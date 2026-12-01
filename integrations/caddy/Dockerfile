@@ -1,4 +1,4 @@
-FROM caddy:2.11.9-builder@sha256:3fddbec729442a56b942d4c9eaef1df80893dbf2cf5b86701bfae6aad1408eeb AS build
+FROM caddy:2.11.9-builder@sha256:cda07fe9d82728c7ac44d844306d435e98131423dc7b114f05a8a8ecfff94707 AS build
 ENV XCADDY_SETCAP=0
 WORKDIR /src
 COPY . .
@@ -7,5 +7,5 @@ RUN xcaddy build \
     --with github.com/tn3w/iplore/integrations=. \
     --output /caddy
 
-FROM caddy:2.11.9@sha256:0c2243efcf437ab7f7a978f1027fcf0d4f9be8a75df27b1b3fbc5dbe0ffa8cf0
+FROM caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 COPY --from=build /caddy /usr/bin/caddy
