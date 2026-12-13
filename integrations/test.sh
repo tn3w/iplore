@@ -108,7 +108,7 @@ scenarios() {
     expect "$name" "$port" /open/deep/path 1.1.1.1 200 "X-Iplore-Country: AU"
     expect "$name" "$port" /open 185.220.101.1 403
     expect "$name" "$port" /open 10.0.0.1 200 -H "X-Iplore-Country: XX" "!X-Iplore-"
-    expect "$name" "$port" /open 2606:4700:4700::1111 200 "X-Iplore-Asn: 13335" \
+    expect "$name" "$port" /open 2001:4860:4860::8888 200 "X-Iplore-Asn: 15169" \
         "X-Iplore-Country: US"
     expect "$name" "$port" /open "185.220.101.1, 1.1.1.1" 200 "X-Iplore-Country: AU"
     expect "$name" "$port" /open 1.1.1.1 200 -H "X-Iplore-Country: XX" \
