@@ -201,7 +201,7 @@ license.
 ## Website
 
 `site/` is the website and API of ip.tn3w.dev: your own address and country in plain text,
-every other address as JSON. `src/lib.rs` exposes it as an `axum::Router` that reloads the
+every other address as JSON. `src/lib.rs` exposes its routes as an `axum::Router` that reloads the
 database when the file changes, `src/main.rs` runs it on its own:
 
 ```sh
