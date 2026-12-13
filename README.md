@@ -197,3 +197,15 @@ source keeps its own license: [LICENSES](data/LICENSES), also embedded in every 
 Build from source, data files, scoring and file format:
 [CONTRIBUTING.md](.github/CONTRIBUTING.md). New feed ideas: open an issue with URL and
 license.
+
+## Website
+
+`site/` is the website and API of ip.tn3w.dev: your own address and country in plain text,
+every other address as JSON. `src/lib.rs` exposes it as an `axum::Router` that reloads the
+database when the file changes, `src/main.rs` runs it on its own:
+
+```sh
+cd site
+cargo run --release -- ../iplore-full.ipl        # http://127.0.0.1:8000
+curl http://127.0.0.1:8000/lookup/1.1.1.1
+```

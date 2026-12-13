@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iplore: what is my IP address, and whose is any other?</title>
+<link rel="canonical" href="https://ip.tn3w.dev/">
+<meta name="description" content="What is my IP address? Location, ASN, VPN and Tor check for any IP, with a free API">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1>iplore</h1>
+  <p class="muted">Location, network and reputation of any IP address, starting with
+    yours: <button id="own" type="button" hidden></button></p>
+
+  <form id="form">
+    <input id="query" placeholder="Addresses, separated by spaces or commas"
+      autofocus autocomplete="off" spellcheck="false" aria-label="IP addresses">
+    <button>Look up</button>
+  </form>
+
+  <p id="examples" class="muted">
+    Try <button type="button">1.1.1.1</button> <button type="button">8.8.8.8</button>
+    <button type="button">185.220.101.1</button>
+    <button type="button">2a00:1450::1</button>
+  </p>
+  <section id="results"></section>
+
+  <footer>
+    <p class="muted">Free API, no key, open to every website:</p>
+    <pre>curl https://ip.tn3w.dev/ip                your address
+curl -4 https://ip.tn3w.dev/ipv4           your IPv4 address
+curl -6 https://ip.tn3w.dev/ipv6           your IPv6 address
+curl https://ip.tn3w.dev/country           your country
+curl https://ip.tn3w.dev/lookup/1.1.1.1    everything about an address, as JSON</pre>
+    <p class="muted">
+      The same data offline, in one file:
+      <a href="https://github.com/tn3w/iplore">GitHub</a> ·
+      <a href="https://github.com/tn3w/iplore/releases/latest">Downloads</a>
+    </p>
+  </footer>
+</main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

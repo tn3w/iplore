@@ -1,0 +1,175 @@
+use axum::{
+    Json, Router,
+    extract::{ConnectInfo, Path, State},
+    http::{HeaderName, HeaderValue, StatusCode, header},
+    middleware::map_response,
+    response::{IntoResponse, Response},
+    routing::{MethodRouter, get},
+};
+use reader::{Answer, Error, Reader};
+use std::{
+    fs, io,
+    net::{IpAddr, SocketAddr},
+    path::PathBuf,
+    sync::{Arc, RwLock},
+    time::{Duration, SystemTime},
+};
+use tokio::{task::spawn_blocking, time::sleep};
+
+const CHECK_INTERVAL: Duration = Duration::from_secs(60);
+const CACHE: &str = "public, max-age=3600, stale-while-revalidate=86400";
+const HEADERS: [(&str, &str); 4] = [
+    ("access-control-allow-origin", "*"),
+    ("x-content-type-options", "nosniff"),
+    ("referrer-policy", "no-referrer"),
+    (
+        "content-security-policy",
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; \
+         base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    ),
+];
+
+type Database = Arc<RwLock<Option<Reader>>>;
+type Failure = (StatusCode, &'static str);
+type Visitor = ConnectInfo<SocketAddr>;
+
+pub fn router(path: impl Into<PathBuf>) -> Router {
+    let database = Database::default();
+    tokio::spawn(keep_updated(path.into(), database.clone()));
+    routes(database)
+}
+
+fn routes(database: Database) -> Router {
+    Router::new()
+        .route(
+            "/",
+            file("text/html; charset=utf-8", include_str!("../static/index.html")),
+        )
+        .route("/app.js", file("text/javascript", include_str!("../static/app.js")))
+        .route("/style.css", file("text/css", include_str!("../static/style.css")))
+        .route("/ip", get(|visitor| own_address(visitor, |_| true)))
+        .route("/ipv4", get(|visitor| own_address(visitor, IpAddr::is_ipv4)))
+        .route("/ipv6", get(|visitor| own_address(visitor, IpAddr::is_ipv6)))
+        .route("/country", get(country))
+        .route("/lookup/{address}", get(lookup))
+        .layer(map_response(add_headers))
+        .with_state(database)
+}
+
+async fn keep_updated(path: PathBuf, database: Database) {
+    let mut loaded: Option<SystemTime> = None;
+    loop {
+        let modified = fs::metadata(&path).and_then(|file| file.modified()).ok();
+        if modified.is_some() && modified != loaded {
+            match open(path.clone()).await {
+                Ok(reader) => *database.write().unwrap() = Some(reader),
+                Err(error) => eprintln!("cannot load {}: {error}", path.display()),
+            }
+            loaded = modified;
+        }
+        sleep(CHECK_INTERVAL).await;
+    }
+}
+
+async fn open(path: PathBuf) -> io::Result<Reader> {
+    spawn_blocking(|| Reader::open(path)).await.map_err(io::Error::other)?
+}
+
+fn file(content_type: &'static str, content: &'static str) -> MethodRouter<Database> {
+    let headers = [(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, CACHE)];
+    get(move || async move { (headers, content) })
+}
+
+async fn own_address(
+    ConnectInfo(visitor): Visitor,
+    is_wanted: impl Fn(&IpAddr) -> bool,
+) -> Result<String, Failure> {
+    let address = visitor.ip().to_canonical();
+    if !is_wanted(&address) {
+        return Err((StatusCode::NOT_FOUND, "you are connected with the other type\n"));
+    }
+    Ok(format!("{address}\n"))
+}
+
+async fn country(
+    State(database): State<Database>,
+    ConnectInfo(visitor): Visitor,
+) -> Result<String, Failure> {
+    let answer = find(&database, &visitor.ip().to_string())?;
+    let country = answer.place.and_then(|place| place.country);
+    let code = country.and_then(|country| country.code);
+    code.map(|code| format!("{code}\n"))
+        .ok_or((StatusCode::NOT_FOUND, "unknown country\n"))
+}
+
+async fn lookup(
+    State(database): State<Database>,
+    Path(address): Path<String>,
+) -> Result<Response, Failure> {
+    let answer = find(&database, &address)?;
+    Ok(([(header::CACHE_CONTROL, CACHE)], Json(answer)).into_response())
+}
+
+fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
+    let database = database.read().unwrap();
+    let loading = (StatusCode::SERVICE_UNAVAILABLE, "the database is not loaded yet\n");
+    database.as_ref().ok_or(loading)?.lookup(address).map_err(|error| match error {
+        Error::InvalidAddress => (StatusCode::BAD_REQUEST, "not an IP address\n"),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "the database is damaged\n"),
+    })
+}
+
+async fn add_headers(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    for (name, value) in HEADERS {
+        headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+    }
+    headers.entry(header::CACHE_CONTROL).or_insert(HeaderValue::from_static("no-store"));
+    response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{
+        body::{Body, to_bytes},
+        http::Request,
+    };
+    use tower::ServiceExt;
+
+    async fn ask(path: &str, visitor: &str) -> (StatusCode, String) {
+        let reader = std::env::var("IPLORE_DATABASE").ok();
+        let reader = reader.map(|path| Reader::open(path).unwrap());
+        let visitor = SocketAddr::new(visitor.parse().unwrap(), 0);
+        let request = Request::get(path).extension(ConnectInfo(visitor));
+        let request = request.body(Body::empty()).unwrap();
+
+        let router = routes(Arc::new(RwLock::new(reader)));
+        let response = router.oneshot(request).await.unwrap();
+        let status = response.status();
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (status, String::from_utf8(body.into()).unwrap())
+    }
+
+    #[tokio::test]
+    async fn visitors_get_their_own_address() {
+        let found = |address: &str| (StatusCode::OK, format!("{address}\n"));
+        assert_eq!(ask("/ip", "2001:db8::1").await, found("2001:db8::1"));
+        assert_eq!(ask("/ipv4", "::ffff:192.0.2.1").await, found("192.0.2.1"));
+        assert_eq!(ask("/ipv6", "192.0.2.1").await.0, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn lookups_need_a_database() {
+        if std::env::var("IPLORE_DATABASE").is_err() {
+            let status = ask("/lookup/1.1.1.1", "192.0.2.1").await.0;
+            return assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        }
+        assert_eq!(ask("/country", "1.1.1.1").await, (StatusCode::OK, "AU\n".into()));
+        assert_eq!(ask("/lookup/x", "1.1.1.1").await.0, StatusCode::BAD_REQUEST);
+
+        let (_, answer) = ask("/lookup/1.1.1.1", "192.0.2.1").await;
+        let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        assert_eq!(answer["network"]["asn"], 13335);
+    }
+}
