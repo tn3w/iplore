@@ -1,10 +1,8 @@
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, State},
-    http::{HeaderName, HeaderValue, StatusCode, header},
-    middleware::map_response,
-    response::{IntoResponse, Response},
-    routing::{MethodRouter, get},
+    http::StatusCode,
+    routing::get,
 };
 use reader::{Answer, Error, Reader};
 use std::{
@@ -17,18 +15,6 @@ use std::{
 use tokio::{task::spawn_blocking, time::sleep};
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
-const CACHE: &str = "public, max-age=3600, stale-while-revalidate=86400";
-const HEADERS: [(&str, &str); 4] = [
-    ("access-control-allow-origin", "*"),
-    ("x-content-type-options", "nosniff"),
-    ("referrer-policy", "no-referrer"),
-    (
-        "content-security-policy",
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; \
-         base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-    ),
-];
-
 type Database = Arc<RwLock<Option<Reader>>>;
 type Failure = (StatusCode, &'static str);
 type Visitor = ConnectInfo<SocketAddr>;
@@ -41,18 +27,11 @@ pub fn router(path: impl Into<PathBuf>) -> Router {
 
 fn routes(database: Database) -> Router {
     Router::new()
-        .route(
-            "/",
-            file("text/html; charset=utf-8", include_str!("../static/index.html")),
-        )
-        .route("/app.js", file("text/javascript", include_str!("../static/app.js")))
-        .route("/style.css", file("text/css", include_str!("../static/style.css")))
         .route("/ip", get(|visitor| own_address(visitor, |_| true)))
         .route("/ipv4", get(|visitor| own_address(visitor, IpAddr::is_ipv4)))
         .route("/ipv6", get(|visitor| own_address(visitor, IpAddr::is_ipv6)))
         .route("/country", get(country))
         .route("/lookup/{address}", get(lookup))
-        .layer(map_response(add_headers))
         .with_state(database)
 }
 
@@ -73,11 +52,6 @@ async fn keep_updated(path: PathBuf, database: Database) {
 
 async fn open(path: PathBuf) -> io::Result<Reader> {
     spawn_blocking(|| Reader::open(path)).await.map_err(io::Error::other)?
-}
-
-fn file(content_type: &'static str, content: &'static str) -> MethodRouter<Database> {
-    let headers = [(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, CACHE)];
-    get(move || async move { (headers, content) })
 }
 
 async fn own_address(
@@ -105,9 +79,8 @@ async fn country(
 async fn lookup(
     State(database): State<Database>,
     Path(address): Path<String>,
-) -> Result<Response, Failure> {
-    let answer = find(&database, &address)?;
-    Ok(([(header::CACHE_CONTROL, CACHE)], Json(answer)).into_response())
+) -> Result<Json<Answer>, Failure> {
+    find(&database, &address).map(Json)
 }
 
 fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
@@ -117,15 +90,6 @@ fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
         Error::InvalidAddress => (StatusCode::BAD_REQUEST, "not an IP address\n"),
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "the database is damaged\n"),
     })
-}
-
-async fn add_headers(mut response: Response) -> Response {
-    let headers = response.headers_mut();
-    for (name, value) in HEADERS {
-        headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
-    }
-    headers.entry(header::CACHE_CONTROL).or_insert(HeaderValue::from_static("no-store"));
-    response
 }
 
 #[cfg(test)]
