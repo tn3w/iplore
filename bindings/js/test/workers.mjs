@@ -36,18 +36,22 @@ export default {
 };
 `;
 
-const module = (type, name, contents) => ({ type, path: name, contents });
-const miniflare = new Miniflare({
+const module = (type, contents) => ({ type, contents });
+const modules = {
+  "worker.mjs": module("esm", worker),
+  "iplore.js": module("esm", readFileSync(here("../dist/index.js"))),
+  "iplore.wasm": module("wasm", readFileSync(here("../dist/iplore.wasm"))),
+};
+for (const name of databases) {
+  const contents = readFileSync(`${dataDirectory}/iplore-${name}.ipl`);
+  modules[`${name}.ipl`] = module("data", contents);
+}
+const config = {
+  name: "iplore",
   compatibilityDate: "2025-01-01",
-  modules: [
-    module("ESModule", "worker.mjs", worker),
-    module("ESModule", "iplore.js", readFileSync(here("../dist/index.js"))),
-    module("CompiledWasm", "iplore.wasm", readFileSync(here("../dist/iplore.wasm"))),
-    ...databases.map((name) =>
-      module("Data", `${name}.ipl`, readFileSync(`${dataDirectory}/iplore-${name}.ipl`)),
-    ),
-  ],
-});
+  manifest: { mainModule: "worker.mjs", modules },
+};
+const miniflare = new Miniflare({ workers: [{ config }] });
 
 async function ask(database, address) {
   const query = new URLSearchParams({ database, address });
