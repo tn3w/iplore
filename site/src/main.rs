@@ -1,7 +1,10 @@
 use axum::middleware::map_request;
 use iplore_site::{router, trust_local_proxy};
 use std::{env, net::SocketAddr};
-use tokio::net::TcpListener;
+use tokio::{
+    net::TcpListener,
+    signal::unix::{SignalKind, signal},
+};
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
@@ -13,16 +16,23 @@ async fn main() {
             "usage: iplore-site <iplore-full.ipl> <directory of rdns-scanner> [address]"
         ),
     };
-    let listener = TcpListener::bind(address).await.expect("address is free");
-    println!("http://{address}");
-
     let static_files = memory_serve::load!()
         .enable_clean_url(true)
         .fallback(Some("/404.html"))
         .into_router();
-    let router =
-        router(database, names).layer(map_request(trust_local_proxy)).merge(static_files);
+    let router = router(database, names).await;
+    let router = router.layer(map_request(trust_local_proxy)).merge(static_files);
 
     let service = router.into_make_service_with_connect_info::<SocketAddr>();
-    axum::serve(listener, service).await.expect("server runs");
+    let listener = TcpListener::bind(address).await.expect("address is free");
+    println!("http://{address}");
+    axum::serve(listener, service)
+        .with_graceful_shutdown(stopped())
+        .await
+        .expect("server runs");
+}
+
+async fn stopped() {
+    let mut signals = signal(SignalKind::terminate()).expect("signals work");
+    signals.recv().await;
 }

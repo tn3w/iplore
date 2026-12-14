@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "dev.tn3w/ip",
+  "version": "1.0.0",
+  "title": "IP address lookup",
+  "description": "Location, network, operator, abuse contact, VPN, proxy, Tor, risk and reverse DNS of IP addresses",
+  "websiteUrl": "https://ip.tn3w.dev/",
+  "repository": { "url": "https://github.com/tn3w/iplore", "source": "github" },
+  "remotes": [{ "type": "streamable-http", "url": "https://ip.tn3w.dev/mcp" }]
+}

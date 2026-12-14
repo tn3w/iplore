@@ -1,0 +1,17 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://ip.tn3w.dev/",
+      "service-desc": [
+        { "href": "https://ip.tn3w.dev/openapi.json", "type": "application/json" }
+      ],
+      "service-doc": [
+        { "href": "https://ip.tn3w.dev/docs", "type": "text/html" },
+        { "href": "https://ip.tn3w.dev/llms.txt", "type": "text/plain" }
+      ],
+      "service-meta": [
+        { "href": "https://ip.tn3w.dev/.well-known/mcp/server-card.json", "type": "application/json" }
+      ]
+    }
+  ]
+}

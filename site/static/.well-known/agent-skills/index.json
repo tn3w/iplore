@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "ip-lookup",
+      "type": "skill-md",
+      "description": "Look up the location, network, operator, abuse contact, VPN, proxy, Tor and risk of a public IP address, or its reverse DNS names. Use when a task involves an IP address from a log, a login, an email header or a firewall.",
+      "url": "/.well-known/agent-skills/ip-lookup/SKILL.md",
+      "digest": "sha256:6439adda557caa5180b0496f1f5b458b236131a7d6c2897b92291d56c8abd06d"
+    }
+  ]
+}

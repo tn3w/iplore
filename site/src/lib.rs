@@ -1,3 +1,4 @@
+mod mcp;
 mod names;
 
 use axum::{
@@ -45,9 +46,10 @@ const NEVER_CACHE: [(HeaderName, &str); 1] = [(CACHE_CONTROL, "no-store")];
 const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] =
     [(CACHE_CONTROL, "public, max-age=3600")];
 
-pub fn router(path: impl Into<PathBuf>, names: impl Into<PathBuf>) -> Router {
-    let database = Database::default();
-    tokio::spawn(keep_updated(path.into(), database.clone()));
+pub async fn router(path: impl Into<PathBuf>, names: impl Into<PathBuf>) -> Router {
+    let (path, database) = (path.into(), Database::default());
+    let loaded = update(&path, &database, None).await;
+    tokio::spawn(keep_updated(path, database.clone(), loaded));
     routes(Data { database, names: names.into() })
 }
 
@@ -75,22 +77,31 @@ fn routes(data: Data) -> Router {
         .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
         .route("/ptr/{address}", get(ptr))
+        .route_service("/mcp", mcp::service(data.clone()))
         .with_state(data)
 }
 
-async fn keep_updated(path: PathBuf, database: Database) {
-    let mut loaded: Option<SystemTime> = None;
+async fn keep_updated(path: PathBuf, database: Database, mut loaded: Option<SystemTime>) {
     loop {
-        let modified = fs::metadata(&path).and_then(|file| file.modified()).ok();
-        if modified.is_some() && modified != loaded {
-            match open(path.clone()).await {
-                Ok(reader) => *database.write().unwrap() = Some(reader),
-                Err(error) => eprintln!("cannot load {}: {error}", path.display()),
-            }
-            loaded = modified;
-        }
         sleep(CHECK_INTERVAL).await;
+        loaded = update(&path, &database, loaded).await;
     }
+}
+
+async fn update(
+    path: &FilePath,
+    database: &Database,
+    loaded: Option<SystemTime>,
+) -> Option<SystemTime> {
+    let modified = fs::metadata(path).and_then(|file| file.modified()).ok();
+    if modified.is_none() || modified == loaded {
+        return loaded;
+    }
+    match open(path.into()).await {
+        Ok(reader) => *database.write().unwrap() = Some(reader),
+        Err(error) => eprintln!("cannot load {}: {error}", path.display()),
+    }
+    modified
 }
 
 async fn open(path: PathBuf) -> io::Result<Reader> {
@@ -128,9 +139,7 @@ async fn lookup(
     State(data): State<Data>,
     Path(address): Path<String>,
 ) -> Result<Cached<Json<Lookup>>, Failure> {
-    let answer = find(&data.database, &address)?;
-    let ptr = find_names(&data.names, &address)?;
-    Ok((CACHE_FOR_AN_HOUR, Json(Lookup { answer, ptr })))
+    Ok((CACHE_FOR_AN_HOUR, Json(find_everything(&data, &address)?)))
 }
 
 async fn ptr(
@@ -142,6 +151,12 @@ async fn ptr(
         return Err((StatusCode::NOT_FOUND, "no name\n"));
     }
     Ok((CACHE_FOR_AN_HOUR, names.join("\n") + "\n"))
+}
+
+fn find_everything(data: &Data, address: &str) -> Result<Lookup, Failure> {
+    let answer = find(&data.database, address)?;
+    let ptr = find_names(&data.names, address)?;
+    Ok(Lookup { answer, ptr })
 }
 
 fn find_names(directory: &FilePath, address: &str) -> Result<Vec<String>, Failure> {
@@ -210,7 +225,7 @@ mod tests {
                 request.extension(ConnectInfo(peer)).body(Body::empty()).unwrap();
 
             let router =
-                router("missing", "missing").layer(map_request(trust_local_proxy));
+                router("missing", "missing").await.layer(map_request(trust_local_proxy));
             let response = router.oneshot(request).await.unwrap();
             assert_eq!(response.headers()[CACHE_CONTROL], "no-store");
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();

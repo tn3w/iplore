@@ -1,0 +1,1120 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "iplore IP address API",
+    "summary": "Location, network, operator, reputation and reverse DNS of any IP address",
+    "description": "Free, without a key and open to every website (CORS). Answers come from an offline database that is built every week; reverse DNS names are renewed within 30 days.\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/), [how to use them](https://github.com/tn3w/iplore).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "version": "1.0.0",
+    "contact": {
+      "name": "TN3W",
+      "url": "https://github.com/tn3w/iplore/issues"
+    },
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://ip.tn3w.dev"
+    }
+  ],
+  "security": [],
+  "externalDocs": {
+    "description": "Source code and offline databases",
+    "url": "https://github.com/tn3w/iplore"
+  },
+  "tags": [
+    {
+      "name": "Any address",
+      "description": "Facts about an address in the path"
+    },
+    {
+      "name": "Your address",
+      "description": "Facts about the address the request comes from, never cached"
+    }
+  ],
+  "paths": {
+    "/lookup/{address}": {
+      "get": {
+        "operationId": "lookup",
+        "tags": [
+          "Any address"
+        ],
+        "summary": "Everything about an address",
+        "description": "Place, network, operator, abuse and reverse DNS names in one answer.",
+        "responses": {
+          "200": {
+            "description": "Everything known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotAnAddress"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          }
+        ]
+      }
+    },
+    "/country/{address}": {
+      "get": {
+        "operationId": "country",
+        "tags": [
+          "Any address"
+        ],
+        "summary": "Country of an address",
+        "description": "ISO 3166-1 alpha-2 code and a line break.",
+        "responses": {
+          "200": {
+            "description": "Country code",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "AU\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotAnAddress"
+          },
+          "404": {
+            "$ref": "#/components/responses/UnknownCountry"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          }
+        ]
+      }
+    },
+    "/ptr/{address}": {
+      "get": {
+        "operationId": "ptr",
+        "tags": [
+          "Any address"
+        ],
+        "summary": "Reverse DNS names of an address",
+        "description": "One name per line.",
+        "responses": {
+          "200": {
+            "description": "Names",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "one.one.one.one\n"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotAnAddress"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoName"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          }
+        ]
+      }
+    },
+    "/ip": {
+      "get": {
+        "operationId": "ownAddress",
+        "tags": [
+          "Your address"
+        ],
+        "summary": "Your address",
+        "description": "IPv4 or IPv6, whichever you are connected with.",
+        "responses": {
+          "200": {
+            "description": "Address",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "2001:db8::1\n"
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/ipv4": {
+      "get": {
+        "operationId": "ownIpv4",
+        "tags": [
+          "Your address"
+        ],
+        "summary": "Your IPv4 address",
+        "description": "Connect with IPv4, for example `curl -4`.",
+        "responses": {
+          "200": {
+            "description": "IPv4 address",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "192.0.2.1\n"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/OtherType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/ipv6": {
+      "get": {
+        "operationId": "ownIpv6",
+        "tags": [
+          "Your address"
+        ],
+        "summary": "Your IPv6 address",
+        "description": "Connect with IPv6, for example `curl -6`.",
+        "responses": {
+          "200": {
+            "description": "IPv6 address",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "2001:db8::1\n"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/OtherType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/country": {
+      "get": {
+        "operationId": "ownCountry",
+        "tags": [
+          "Your address"
+        ],
+        "summary": "Your country",
+        "description": "ISO 3166-1 alpha-2 code and a line break.",
+        "responses": {
+          "200": {
+            "description": "Country code",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "AU\n"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/UnknownCountry"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Address": {
+        "name": "address",
+        "in": "path",
+        "required": true,
+        "description": "IPv4 or IPv6 address",
+        "schema": {
+          "type": "string"
+        },
+        "examples": {
+          "ipv4": {
+            "value": "1.1.1.1"
+          },
+          "ipv6": {
+            "value": "2606:4700:4700::1111"
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotAnAddress": {
+        "description": "The path has no valid address",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "not an IP address\n"
+          }
+        }
+      },
+      "UnknownCountry": {
+        "description": "The country is not known",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "unknown country\n"
+          }
+        }
+      },
+      "NoName": {
+        "description": "The address has no reverse DNS name",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "no name\n"
+          }
+        }
+      },
+      "OtherType": {
+        "description": "You are connected with the other address type",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "you are connected with the other type\n"
+          }
+        }
+      },
+      "Loading": {
+        "description": "The service has no database at the moment, try again",
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "the database is not loaded yet\n"
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds",
+        "content": {
+          "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Lookup": {
+        "type": "object",
+        "description": "Everything known about an address. Fields without a value are null.",
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Place"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Network"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "abuse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Abuse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ptr": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Reverse DNS names, empty if there are none",
+            "examples": [
+              [
+                "one.one.one.one"
+              ]
+            ]
+          }
+        },
+        "required": [
+          "place",
+          "network",
+          "abuse",
+          "ptr"
+        ],
+        "additionalProperties": false
+      },
+      "Place": {
+        "type": "object",
+        "description": "Estimated location",
+        "properties": {
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Latitude",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Longitude",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "accuracy": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Radius of the estimate in kilometers",
+            "minimum": 0,
+            "examples": [
+              153
+            ]
+          },
+          "confidence": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Confidence in percent",
+            "minimum": 0,
+            "examples": [
+              60
+            ],
+            "maximum": 100
+          },
+          "city": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/City"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Region"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Country"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lat",
+          "lon",
+          "accuracy",
+          "confidence",
+          "city",
+          "region",
+          "country"
+        ],
+        "additionalProperties": false
+      },
+      "City": {
+        "type": "object",
+        "description": "City",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name in English",
+            "examples": [
+              "Sydney"
+            ]
+          },
+          "geonames_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GeoNames id",
+            "minimum": 0,
+            "examples": [
+              2147714
+            ]
+          },
+          "population": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Inhabitants",
+            "minimum": 0,
+            "examples": [
+              5638830
+            ]
+          },
+          "district": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "District"
+          },
+          "postal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postal code",
+            "examples": [
+              "1001"
+            ]
+          },
+          "metro": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Metropolitan area"
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the IANA database",
+            "examples": [
+              "Australia/Sydney"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "geonames_id",
+          "population",
+          "district",
+          "postal",
+          "metro",
+          "timezone"
+        ],
+        "additionalProperties": false
+      },
+      "Region": {
+        "type": "object",
+        "description": "State or province",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name in English",
+            "examples": [
+              "New South Wales"
+            ]
+          },
+          "iso": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-2 code",
+            "examples": [
+              "AU-NSW"
+            ]
+          },
+          "geonames_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "GeoNames id",
+            "minimum": 0,
+            "examples": [
+              2155400
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "iso",
+          "geonames_id"
+        ],
+        "additionalProperties": false
+      },
+      "Country": {
+        "type": "object",
+        "description": "Country",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2 code",
+            "examples": [
+              "AU"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name in English",
+            "examples": [
+              "Australia"
+            ]
+          },
+          "continent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "AF",
+              "AN",
+              "AS",
+              "EU",
+              "NA",
+              "OC",
+              "SA",
+              null
+            ],
+            "description": "Continent"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 4217 code",
+            "examples": [
+              "AUD"
+            ]
+          },
+          "calling_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Telephone prefix",
+            "examples": [
+              "+61"
+            ]
+          },
+          "languages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Language codes, separated by commas",
+            "examples": [
+              "en-AU"
+            ]
+          },
+          "eu": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Member of the European Union"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "continent",
+          "currency",
+          "calling_code",
+          "languages",
+          "eu"
+        ],
+        "additionalProperties": false
+      },
+      "Network": {
+        "type": "object",
+        "description": "Announced network and its operator",
+        "properties": {
+          "asn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Autonomous system number",
+            "minimum": 0,
+            "examples": [
+              13335
+            ]
+          },
+          "handle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the autonomous system",
+            "examples": [
+              "CLOUDFLARENET"
+            ]
+          },
+          "prefix": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Prefix length of the announced network",
+            "minimum": 0,
+            "examples": [
+              24
+            ],
+            "maximum": 128
+          },
+          "rir": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "afrinic",
+              "apnic",
+              "arin",
+              "lacnic",
+              "ripencc",
+              null
+            ],
+            "description": "Regional internet registry"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country of registration, ISO 3166-1 alpha-2",
+            "examples": [
+              "AU"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Year of allocation",
+            "minimum": 0,
+            "examples": [
+              2011
+            ]
+          },
+          "rpki": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "unknown",
+              "valid",
+              "invalid",
+              null
+            ],
+            "description": "Route origin validation"
+          },
+          "users": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Estimated users of the autonomous system",
+            "minimum": 0,
+            "examples": [
+              32824343
+            ]
+          },
+          "mobile_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Mobile country and network code"
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Share of abuse in this network, 1 is worst",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Operator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "asn",
+          "handle",
+          "prefix",
+          "rir",
+          "country",
+          "year",
+          "rpki",
+          "users",
+          "mobile_code",
+          "risk",
+          "operator"
+        ],
+        "additionalProperties": false
+      },
+      "Operator": {
+        "type": "object",
+        "description": "Company behind the autonomous system",
+        "properties": {
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name",
+            "examples": [
+              "Cloudflare, Inc."
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "residential",
+              "cellular",
+              "business",
+              "hosting",
+              "cdn",
+              "content",
+              "transit",
+              "exchange",
+              "infrastructure",
+              "education",
+              "government",
+              "military",
+              "non-profit",
+              "search_engine_spider",
+              null
+            ],
+            "description": "Kind of operator"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Domain",
+            "examples": [
+              "cloudflare.com"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postal address"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country, ISO 3166-1 alpha-2",
+            "examples": [
+              "US"
+            ]
+          },
+          "abuse_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where to report abuse",
+            "examples": [
+              "abuse@cloudflare.com"
+            ]
+          },
+          "since": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Year of the first registration",
+            "minimum": 0,
+            "examples": [
+              2010
+            ]
+          },
+          "tier": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Place in the transit hierarchy, 1 is the top",
+            "minimum": 0,
+            "examples": [
+              2
+            ]
+          },
+          "cone": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Autonomous systems reached through its customers",
+            "minimum": 0,
+            "examples": [
+              1064
+            ]
+          }
+        },
+        "required": [
+          "company",
+          "category",
+          "website",
+          "address",
+          "country",
+          "abuse_email",
+          "since",
+          "tier",
+          "cone"
+        ],
+        "additionalProperties": false
+      },
+      "Abuse": {
+        "type": "object",
+        "description": "Anonymizers, threats and kind of user",
+        "properties": {
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Risk of this address, 1 is worst",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "threat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "botnet",
+              "malware",
+              "phishing",
+              "bruteforce",
+              "web_attack",
+              "abuse",
+              "spam",
+              "scanner",
+              null
+            ],
+            "description": "Most serious observed threat"
+          },
+          "reports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of sources that report it",
+            "minimum": 0,
+            "examples": [
+              6
+            ]
+          },
+          "last_seen_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days since the last report",
+            "minimum": 0,
+            "examples": [
+              1
+            ]
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ],
+            "description": "Anonymizing service"
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "published",
+              "measured",
+              "reported",
+              "inferred",
+              null
+            ],
+            "description": "How the service is known"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Service or provider behind the address",
+            "examples": [
+              "Cloudflare DNS"
+            ]
+          },
+          "user_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "residential",
+              "cellular",
+              "business",
+              "hosting",
+              "cdn",
+              "content",
+              "transit",
+              "exchange",
+              "infrastructure",
+              "education",
+              "government",
+              "military",
+              "non-profit",
+              "search_engine_spider",
+              null
+            ],
+            "description": "Kind of user behind the address"
+          },
+          "flags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "anycast",
+                "satellite"
+              ]
+            },
+            "description": "Further properties"
+          }
+        },
+        "required": [
+          "risk",
+          "threat",
+          "reports",
+          "last_seen_days",
+          "service",
+          "evidence",
+          "provider",
+          "user_type",
+          "flags"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
