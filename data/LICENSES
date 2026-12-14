@@ -40,6 +40,8 @@ Sources (data/sources.json)
   caida_asrank                             CAIDA AUA https://www.caida.org/about/legal/aua/
   peeringdb_net                            PeeringDB AUP https://www.peeringdb.com/aup
   peeringdb_org                            PeeringDB AUP https://www.peeringdb.com/aup
+  tn3w_abuse                               CC0-1.0 https://ip.tn3w.dev/
+  previous_iplore                          MIT https://github.com/tn3w/iplore/blob/master/LICENSE
   abuse_contacts                           MIT https://github.com/tn3w/asn-abuse/blob/master/LICENSE
   bgptools_asns                            publisher terms https://bgp.tools/
   apnic_aspop                              publisher terms https://stats.labs.apnic.net/aspop
@@ -237,9 +239,9 @@ Feeds (data/feeds.json)
   shadowwhisperer_dropper                  Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   shadowwhisperer_recon                    Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   shadowwhisperer_intrusion                Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
-  tn3w_bruteforce                          CC0-1.0 https://github.com/tn3w/opendata
-  tn3w_web_attack                          CC0-1.0 https://github.com/tn3w/opendata
-  tn3w_scanner                             CC0-1.0 https://github.com/tn3w/opendata
+  tn3w_bruteforce                          CC0-1.0 https://ip.tn3w.dev/
+  tn3w_web_attack                          CC0-1.0 https://ip.tn3w.dev/
+  tn3w_scanner                             CC0-1.0 https://ip.tn3w.dev/
   shadowwhisperer_abuse                    Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   aws                                      publisher terms https://ip-ranges.amazonaws.com/ip-ranges.json
   gcp                                      publisher terms https://www.gstatic.com/ipranges/cloud.json

@@ -33,7 +33,9 @@ jobs:
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           BGPTOOLS_USER_AGENT: ${{ secrets.BGPTOOLS_USER_AGENT }}
-        run: target/release/builder fetch
+        run: |
+          target/release/builder fetch
+          target/release/builder curate
 
       - name: Build databases
         run: |

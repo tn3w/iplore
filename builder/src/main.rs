@@ -1,5 +1,6 @@
 mod abuse;
 mod assemble;
+mod curate;
 mod feeds;
 mod fetch;
 mod geo;
@@ -217,10 +218,11 @@ fn benchmark_categories() -> io::Result<()> {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
-    let usage = "usage: builder fetch | rdns | licenses | bench-place | bench-category \
+    let usage = "usage: builder fetch | curate | rdns | licenses | bench-place | bench-category \
                  | check <a> <b> | <selection>... (full, blocklist, place+metro, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
+        Some("curate") => curate::run(),
         Some("rdns") => rdns::run(),
         Some("bench-place") => benchmark_places(),
         Some("bench-category") => benchmark_categories(),
