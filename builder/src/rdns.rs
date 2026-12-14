@@ -4,7 +4,6 @@ use std::iter::Peekable;
 use std::net::Ipv4Addr;
 use std::time::Instant;
 
-use liblzma::read::XzDecoder;
 use liblzma::stream::PRESET_EXTREME;
 use rayon::prelude::*;
 use reader::rdns::{LZMA_SETTINGS, MAGIC, Run, SEPARATOR, WINDOW, push_varint};
@@ -13,7 +12,7 @@ use crate::log;
 use crate::template::{renders, template};
 use crate::write::lzma;
 
-const DUMP: &str = "inputs/rdns-v4.tsv.xz";
+const DUMP: &str = "inputs/rdns-v4.tsv.zst";
 const OUTPUT: &str = "dist/rdns-v4.rdns";
 const BLOCK_BYTES: usize = 1 << 20;
 const BATCH_BLOCKS: usize = 64;
@@ -151,7 +150,7 @@ impl Packed {
 }
 
 fn pack() -> io::Result<()> {
-    let input = BufReader::new(XzDecoder::new(File::open(DUMP)?));
+    let input = BufReader::new(zstd::Decoder::new(File::open(DUMP)?)?);
     let mut records = records(input).peekable();
     let mut buffer = Vec::new();
     let mut packed = Packed::default();

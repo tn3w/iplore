@@ -42,11 +42,8 @@ jobs:
             network.asn+network.operator.category+abuse.user_type blocklist
 
       - name: Build reverse DNS database
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download data --repo tn3w/opendata --pattern rdns-v4.tsv.xz \
-            --dir inputs --clobber
+          .github/fetch-rdns.sh inputs/rdns-v4.tsv.zst
           target/release/builder rdns
 
       - name: Name release assets

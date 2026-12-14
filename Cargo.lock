@@ -105,6 +105,7 @@ dependencies = [
  "tar",
  "ureq",
  "zip",
+ "zstd",
 ]
 
 [[package]]
