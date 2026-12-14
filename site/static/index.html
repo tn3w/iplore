@@ -34,6 +34,7 @@ curl -4 https://ip.tn3w.dev/ipv4           your IPv4 address
 curl -6 https://ip.tn3w.dev/ipv6           your IPv6 address
 curl https://ip.tn3w.dev/country           your country
 curl https://ip.tn3w.dev/country/1.1.1.1   country of any address
+curl https://ip.tn3w.dev/ptr/1.1.1.1       its reverse DNS names, one per line
 curl https://ip.tn3w.dev/lookup/1.1.1.1    everything about an address, as JSON</pre>
     <p class="muted">
       The same data offline, new every week:
@@ -49,9 +50,15 @@ curl https://ip.tn3w.dev/lookup/1.1.1.1    everything about an address, as JSON<
     </p>
     <p class="muted">
       How to use them: <a href="https://github.com/tn3w/iplore">GitHub</a> ·
-      MaxMind and reverse DNS files:
-      <a href="https://github.com/tn3w/iplore/releases/latest">releases</a>
+      MaxMind files: <a href="https://github.com/tn3w/iplore/releases/latest">releases</a>
     </p>
+    <p class="muted">
+      Reverse DNS names of all IPv4 addresses, renewed within 30 days, in the public domain
+      (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>). One file per
+      /16, <a href="/downloads/rdns/v4/files.txt">list of all files</a>,
+      <a href="/downloads/rdns/stats.json">progress</a>:
+    </p>
+    <pre>curl https://ip.tn3w.dev/downloads/rdns/v4/8/8.tsv.zst | zstd -d</pre>
   </footer>
 </main>
 

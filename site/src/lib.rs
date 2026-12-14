@@ -1,3 +1,5 @@
+mod names;
+
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Request, State},
@@ -7,11 +9,12 @@ use axum::{
     },
     routing::get,
 };
-use reader::{Answer, Error, Reader};
+use reader::{Answer, Error, Reader, parse_address};
+use serde::Serialize;
 use std::{
     fs, io,
     net::{IpAddr, SocketAddr},
-    path::PathBuf,
+    path::{Path as FilePath, PathBuf},
     sync::{Arc, RwLock},
     time::{Duration, SystemTime},
 };
@@ -21,16 +24,31 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 type Database = Arc<RwLock<Option<Reader>>>;
 type Failure = (StatusCode, &'static str);
 type Visitor = ConnectInfo<SocketAddr>;
+
+#[derive(Clone)]
+struct Data {
+    database: Database,
+    names: PathBuf,
+}
+
+#[derive(Serialize)]
+struct Lookup {
+    #[serde(flatten)]
+    answer: Answer,
+    ptr: Vec<String>,
+}
+
 type Cached<T> = ([(HeaderName, &'static str); 1], T);
 
+const NOT_AN_ADDRESS: Failure = (StatusCode::BAD_REQUEST, "not an IP address\n");
 const NEVER_CACHE: [(HeaderName, &str); 1] = [(CACHE_CONTROL, "no-store")];
 const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] =
     [(CACHE_CONTROL, "public, max-age=3600")];
 
-pub fn router(path: impl Into<PathBuf>) -> Router {
+pub fn router(path: impl Into<PathBuf>, names: impl Into<PathBuf>) -> Router {
     let database = Database::default();
     tokio::spawn(keep_updated(path.into(), database.clone()));
-    routes(database)
+    routes(Data { database, names: names.into() })
 }
 
 pub async fn trust_local_proxy(
@@ -48,7 +66,7 @@ pub async fn trust_local_proxy(
     request
 }
 
-fn routes(database: Database) -> Router {
+fn routes(data: Data) -> Router {
     Router::new()
         .route("/ip", get(|visitor| own_address(visitor, |_| true)))
         .route("/ipv4", get(|visitor| own_address(visitor, IpAddr::is_ipv4)))
@@ -56,7 +74,8 @@ fn routes(database: Database) -> Router {
         .route("/country", get(own_country))
         .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
-        .with_state(database)
+        .route("/ptr/{address}", get(ptr))
+        .with_state(data)
 }
 
 async fn keep_updated(path: PathBuf, database: Database) {
@@ -90,27 +109,44 @@ async fn own_address(
 }
 
 async fn own_country(
-    State(database): State<Database>,
+    State(data): State<Data>,
     ConnectInfo(visitor): Visitor,
 ) -> Result<Cached<String>, Failure> {
-    let country = find_country(&database, &visitor.ip().to_string())?;
+    let country = find_country(&data.database, &visitor.ip().to_string())?;
     Ok((NEVER_CACHE, country))
 }
 
 async fn country(
-    State(database): State<Database>,
+    State(data): State<Data>,
     Path(address): Path<String>,
 ) -> Result<Cached<String>, Failure> {
-    let country = find_country(&database, &address)?;
+    let country = find_country(&data.database, &address)?;
     Ok((CACHE_FOR_AN_HOUR, country))
 }
 
 async fn lookup(
-    State(database): State<Database>,
+    State(data): State<Data>,
     Path(address): Path<String>,
-) -> Result<Cached<Json<Answer>>, Failure> {
-    let answer = find(&database, &address)?;
-    Ok((CACHE_FOR_AN_HOUR, Json(answer)))
+) -> Result<Cached<Json<Lookup>>, Failure> {
+    let answer = find(&data.database, &address)?;
+    let ptr = find_names(&data.names, &address)?;
+    Ok((CACHE_FOR_AN_HOUR, Json(Lookup { answer, ptr })))
+}
+
+async fn ptr(
+    State(data): State<Data>,
+    Path(address): Path<String>,
+) -> Result<Cached<String>, Failure> {
+    let names = find_names(&data.names, &address)?;
+    if names.is_empty() {
+        return Err((StatusCode::NOT_FOUND, "no name\n"));
+    }
+    Ok((CACHE_FOR_AN_HOUR, names.join("\n") + "\n"))
+}
+
+fn find_names(directory: &FilePath, address: &str) -> Result<Vec<String>, Failure> {
+    let address = parse_address(address).ok_or(NOT_AN_ADDRESS)?;
+    Ok(names::names(directory, address))
 }
 
 fn find_country(database: &Database, address: &str) -> Result<String, Failure> {
@@ -125,7 +161,7 @@ fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
     let database = database.read().unwrap();
     let loading = (StatusCode::SERVICE_UNAVAILABLE, "the database is not loaded yet\n");
     database.as_ref().ok_or(loading)?.lookup(address).map_err(|error| match error {
-        Error::InvalidAddress => (StatusCode::BAD_REQUEST, "not an IP address\n"),
+        Error::InvalidAddress => NOT_AN_ADDRESS,
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "the database is damaged\n"),
     })
 }
@@ -147,7 +183,8 @@ mod tests {
         let request = Request::get(path).extension(ConnectInfo(visitor));
         let request = request.body(Body::empty()).unwrap();
 
-        let router = routes(Arc::new(RwLock::new(reader)));
+        let database = Arc::new(RwLock::new(reader));
+        let router = routes(Data { database, names: "missing".into() });
         let response = router.oneshot(request).await.unwrap();
         let status = response.status();
         let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
@@ -173,12 +210,18 @@ mod tests {
                 request.extension(ConnectInfo(peer)).body(Body::empty()).unwrap();
 
             let router =
-                routes(Database::default()).layer(map_request(trust_local_proxy));
+                router("missing", "missing").layer(map_request(trust_local_proxy));
             let response = router.oneshot(request).await.unwrap();
             assert_eq!(response.headers()[CACHE_CONTROL], "no-store");
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
             assert_eq!(body, expected);
         }
+    }
+
+    #[tokio::test]
+    async fn names_need_no_database() {
+        assert_eq!(ask("/ptr/1.1.1.1", "::1").await.0, StatusCode::NOT_FOUND);
+        assert_eq!(ask("/ptr/x", "::1").await.0, StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]
@@ -197,5 +240,6 @@ mod tests {
         let (_, answer) = ask("/lookup/1.1.1.1", "192.0.2.1").await;
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
         assert_eq!(answer["network"]["asn"], 13335);
+        assert_eq!(answer["ptr"], serde_json::json!([]));
     }
 }

@@ -14,7 +14,7 @@ const join = (...parts) => [...new Set(parts.filter(Boolean))].join(", ");
 const flag = (code) =>
   String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
 
-function rows({ place, network, abuse }) {
+function rows({ place, network, abuse, ptr }) {
   const country = place?.country;
   const operator = network?.operator;
   const map = place?.lat != null &&
@@ -25,6 +25,7 @@ function rows({ place, network, abuse }) {
   );
 
   return [
+    ["Hostname", ptr?.join(", ")],
     ["Location", join(
       place?.city?.name,
       place?.region?.name,
