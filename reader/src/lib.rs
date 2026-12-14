@@ -1,3 +1,4 @@
+mod packed;
 pub mod rdns;
 
 use std::collections::HashMap;
@@ -9,6 +10,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use lzma_rust2::LzmaReader;
+use packed::Packed;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -174,10 +176,29 @@ struct Header {
 }
 
 enum Block {
-    Ints(Vec<u32>),
-    Keys4(Vec<u32>),
-    Keys6(Vec<u128>),
-    Strings(Vec<Box<str>>),
+    Ints(Packed<u32>),
+    Keys4(Packed<u32>),
+    Keys6(Packed<u128>),
+    Strings(Texts),
+}
+
+#[derive(Default)]
+struct Texts {
+    joined: String,
+    ends: Vec<u32>,
+}
+
+impl Texts {
+    fn push(&mut self, text: &str) {
+        self.joined.push_str(text);
+        self.ends.push(self.joined.len() as u32);
+    }
+
+    fn get(&self, index: usize) -> Option<&str> {
+        let end = *self.ends.get(index)?;
+        let start = index.checked_sub(1).map_or(0, |before| self.ends[before]);
+        self.joined.get(start as usize..end as usize)
+    }
 }
 
 enum Decode {
@@ -273,7 +294,7 @@ fn decode_ints(raw: &[u8], limit: usize) -> Result<Block> {
             if delta { previous.wrapping_add(unzigzag(value) as u64) } else { value };
         u32::try_from(previous).map_err(|_| corrupt("integer out of range"))
     });
-    Ok(Block::Ints(values.collect::<Result<_>>()?))
+    Ok(Block::Ints(Packed::new(&values.collect::<Result<Vec<_>>>()?)))
 }
 
 fn next_key6(previous: u128, gap: u128, low: u128) -> Result<u128> {
@@ -305,17 +326,17 @@ fn decode_keys(raw: &[u8], first: u128, family: u32, limit: usize) -> Result<Blo
         previous = key;
     }
     if family == 6 {
-        return Ok(Block::Keys6(keys));
+        return Ok(Block::Keys6(Packed::new(&keys)));
     }
     let narrow = keys.into_iter().map(u32::try_from);
-    Ok(Block::Keys4(narrow.collect::<std::result::Result<_, _>>().map_err(corrupt)?))
+    let narrow = narrow.collect::<std::result::Result<Vec<_>, _>>().map_err(corrupt)?;
+    Ok(Block::Keys4(Packed::new(&narrow)))
 }
 
 fn decode_strings(raw: &[u8], limit: usize) -> Result<Block> {
-    let (mut strings, mut position, mut previous) = (Vec::new(), 0, Vec::new());
-    let mut total = 0usize;
+    let (mut texts, mut position, mut previous) = (Texts::default(), 0, Vec::new());
     while position < raw.len() {
-        ensure(strings.len() < limit, "too many rows")?;
+        ensure(texts.ends.len() < limit, "too many rows")?;
         let shared = usize::try_from(varint(raw, &mut position)?).map_err(corrupt)?;
         let length = usize::try_from(varint(raw, &mut position)?).map_err(corrupt)?;
         ensure(shared <= previous.len(), "shared prefix too long")?;
@@ -324,19 +345,13 @@ fn decode_strings(raw: &[u8], limit: usize) -> Result<Block> {
         previous.truncate(shared);
         previous.extend_from_slice(suffix.ok_or_else(|| corrupt("truncated string"))?);
         position += length;
-        total = total.saturating_add(previous.len());
+        let total = texts.joined.len().saturating_add(previous.len());
         ensure(total <= MAX_DECOMPRESSED, "strings too large")?;
-        strings.push(String::from_utf8_lossy(&previous).into());
+        texts.push(&String::from_utf8_lossy(&previous));
     }
-    Ok(Block::Strings(strings))
-}
-
-fn last_at_most<T: Copy + Into<u128>>(
-    keys: &[T],
-    address: u128,
-) -> Option<(usize, u128)> {
-    let index = keys.partition_point(|&key| key.into() <= address).checked_sub(1)?;
-    Some((index, keys.get(index).copied()?.into()))
+    texts.joined.shrink_to_fit();
+    texts.ends.shrink_to_fit();
+    Ok(Block::Strings(texts))
 }
 
 impl Section {
@@ -544,16 +559,16 @@ impl Reader {
         let Block::Ints(values) = self.block(section, block)? else {
             return Err(corrupt("not an integer section"));
         };
-        values.get(offset).copied().ok_or_else(|| corrupt("row out of range"))
+        values.get(offset).ok_or_else(|| corrupt("row out of range"))
     }
 
     fn text(&self, index: usize) -> Result<String> {
         let section = self.header.sections.len().saturating_sub(1);
         let (block, offset) = self.locate(section, index)?;
-        let Block::Strings(strings) = self.block(section, block)? else {
+        let Block::Strings(texts) = self.block(section, block)? else {
             return Err(corrupt("not a string section"));
         };
-        let text = strings.get(offset).ok_or_else(|| corrupt("string out of range"))?;
+        let text = texts.get(offset).ok_or_else(|| corrupt("string out of range"))?;
         Ok(text.to_string())
     }
 
@@ -568,8 +583,8 @@ impl Reader {
         let covering = firsts.partition_point(|&first| first <= address);
         let Some(block) = covering.checked_sub(1) else { return Ok(None) };
         let found = match self.block(section, block)? {
-            Block::Keys4(keys) => last_at_most(keys, address),
-            Block::Keys6(keys) => last_at_most(keys, address),
+            Block::Keys4(keys) => keys.last_at_most(address),
+            Block::Keys6(keys) => keys.last_at_most(address),
             _ => None,
         };
         let Some((index, key)) = found else { return Ok(None) };
@@ -748,7 +763,10 @@ mod tests {
     #[test]
     fn ints_reject_bad_widths_and_partial_chunks() {
         let Ok(Block::Ints(values)) = decode_ints(&[0x81, 2, 2, 1], 8) else { panic!() };
-        assert_eq!(values, vec![1, 2, 1]);
+        assert_eq!(
+            [0, 1, 2, 3].map(|row| values.get(row)),
+            [Some(1), Some(2), Some(1), None]
+        );
         assert_eq!(message(decode_ints(&[], 8)), "empty block");
         assert_eq!(message(decode_ints(&[0, 1], 8)), "bad integer width");
         assert_eq!(message(decode_ints(&[9; 20], 8)), "bad integer width");
@@ -763,7 +781,10 @@ mod tests {
         let Ok(Block::Keys4(keys)) = decode_keys(&[0, 5, 0x80, 1], 10, 4, 8) else {
             panic!()
         };
-        assert_eq!(keys, vec![10, 15, 143]);
+        assert_eq!(
+            [0, 1, 2, 3].map(|row| keys.get(row)),
+            [Some(10), Some(15), Some(143), None]
+        );
         assert_eq!(message(decode_keys(&[0, 0x80], 0, 4, 8)), "truncated varint");
         assert_eq!(message(decode_keys(&[0, 0], 0, 4, 8)), "keys not increasing");
         assert_eq!(message(decode_keys(&[0, 1, 0, 1], 0, 4, 2)), "too many rows");
@@ -779,7 +800,7 @@ mod tests {
     fn strings_reject_bad_prefixes_and_blowup() {
         let valid = [0, 2, b'a', b'b', 1, 1, b'c'];
         let Ok(Block::Strings(strings)) = decode_strings(&valid, 8) else { panic!() };
-        assert_eq!(strings, vec!["ab".into(), "ac".into()]);
+        assert_eq!([0, 1, 2].map(|row| strings.get(row)), [Some("ab"), Some("ac"), None]);
         let shared = [0, 1, b'a', 2, 0];
         assert_eq!(message(decode_strings(&shared, 8)), "shared prefix too long");
         let long = [0, 5, b'a'];
@@ -834,16 +855,17 @@ mod tests {
         let fill = |section: usize, block: Block| {
             assert!(reader.cache[section][0].set(Ok(block)).is_ok());
         };
-        fill(0, Block::Keys4(vec![0]));
-        fill(1, Block::Ints(vec![2]));
-        fill(2, Block::Ints(vec![0, 3]));
-        fill(3, Block::Ints(vec![0, 0, 5]));
+        fill(0, Block::Keys4(Packed::new(&[0])));
+        fill(1, Block::Ints(Packed::new(&[2])));
+        fill(2, Block::Ints(Packed::new(&[0, 3])));
+        fill(3, Block::Ints(Packed::new(&[0, 0, 5])));
         reader
     }
 
     fn texts(reader: &Reader, strings: &[&str]) {
-        let block = strings.iter().map(|text| Box::from(*text)).collect();
-        assert!(reader.cache[4][0].set(Ok(Block::Strings(block))).is_ok());
+        let mut texts = Texts::default();
+        strings.iter().for_each(|text| texts.push(text));
+        assert!(reader.cache[4][0].set(Ok(Block::Strings(texts))).is_ok());
     }
 
     #[test]

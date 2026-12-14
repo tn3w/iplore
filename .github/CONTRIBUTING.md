@@ -535,7 +535,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Union vs full (100k addresses): 0 mismatches for place, network, abuse;
   place.country.code 27 (/24 snapping).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
-  3.3M/s (country), 7.8M/s (Tor); peak RSS 16–215 MB. Each lookup walks every link once
+  3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
 - Every header carries the license list of all 480 sources and feeds (~5 KB).
 
