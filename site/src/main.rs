@@ -1,7 +1,9 @@
+use axum::middleware::map_request;
+use iplore_site::{router, trust_local_proxy};
 use std::{env, net::SocketAddr};
 use tokio::net::TcpListener;
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     let arguments: Vec<String> = env::args().skip(1).collect();
     let (database, address) = match arguments.as_slice() {
@@ -16,7 +18,8 @@ async fn main() {
         .enable_clean_url(true)
         .fallback(Some("/404.html"))
         .into_router();
-    let router = iplore_site::router(database).merge(static_files);
+    let router =
+        router(database).layer(map_request(trust_local_proxy)).merge(static_files);
 
     let service = router.into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service).await.expect("server runs");

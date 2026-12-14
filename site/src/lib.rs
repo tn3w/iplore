@@ -1,7 +1,10 @@
 use axum::{
     Json, Router,
-    extract::{ConnectInfo, Path, State},
-    http::StatusCode,
+    extract::{ConnectInfo, Path, Request, State},
+    http::{
+        StatusCode,
+        header::{CACHE_CONTROL, HeaderName},
+    },
     routing::get,
 };
 use reader::{Answer, Error, Reader};
@@ -18,11 +21,31 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 type Database = Arc<RwLock<Option<Reader>>>;
 type Failure = (StatusCode, &'static str);
 type Visitor = ConnectInfo<SocketAddr>;
+type Cached<T> = ([(HeaderName, &'static str); 1], T);
+
+const NEVER_CACHE: [(HeaderName, &str); 1] = [(CACHE_CONTROL, "no-store")];
+const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] =
+    [(CACHE_CONTROL, "public, max-age=3600")];
 
 pub fn router(path: impl Into<PathBuf>) -> Router {
     let database = Database::default();
     tokio::spawn(keep_updated(path.into(), database.clone()));
     routes(database)
+}
+
+pub async fn trust_local_proxy(
+    ConnectInfo(peer): Visitor,
+    mut request: Request,
+) -> Request {
+    let address = request.headers().get("x-real-ip");
+    let address = address.and_then(|address| address.to_str().ok()?.parse().ok());
+    if let Some(address) = address
+        && peer.ip().is_loopback()
+    {
+        let visitor = SocketAddr::new(address, 0);
+        request.extensions_mut().insert(ConnectInfo(visitor));
+    }
+    request
 }
 
 fn routes(database: Database) -> Router {
@@ -57,30 +80,31 @@ async fn open(path: PathBuf) -> io::Result<Reader> {
 async fn own_address(
     ConnectInfo(visitor): Visitor,
     is_wanted: impl Fn(&IpAddr) -> bool,
-) -> Result<String, Failure> {
+) -> Result<Cached<String>, Failure> {
     let address = visitor.ip().to_canonical();
     if !is_wanted(&address) {
         return Err((StatusCode::NOT_FOUND, "you are connected with the other type\n"));
     }
-    Ok(format!("{address}\n"))
+    Ok((NEVER_CACHE, format!("{address}\n")))
 }
 
 async fn country(
     State(database): State<Database>,
     ConnectInfo(visitor): Visitor,
-) -> Result<String, Failure> {
+) -> Result<Cached<String>, Failure> {
     let answer = find(&database, &visitor.ip().to_string())?;
     let country = answer.place.and_then(|place| place.country);
     let code = country.and_then(|country| country.code);
-    code.map(|code| format!("{code}\n"))
+    code.map(|code| (NEVER_CACHE, format!("{code}\n")))
         .ok_or((StatusCode::NOT_FOUND, "unknown country\n"))
 }
 
 async fn lookup(
     State(database): State<Database>,
     Path(address): Path<String>,
-) -> Result<Json<Answer>, Failure> {
-    find(&database, &address).map(Json)
+) -> Result<Cached<Json<Answer>>, Failure> {
+    let answer = find(&database, &address)?;
+    Ok((CACHE_FOR_AN_HOUR, Json(answer)))
 }
 
 fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
@@ -98,6 +122,7 @@ mod tests {
     use axum::{
         body::{Body, to_bytes},
         http::Request,
+        middleware::map_request,
     };
     use tower::ServiceExt;
 
@@ -121,6 +146,25 @@ mod tests {
         assert_eq!(ask("/ip", "2001:db8::1").await, found("2001:db8::1"));
         assert_eq!(ask("/ipv4", "::ffff:192.0.2.1").await, found("192.0.2.1"));
         assert_eq!(ask("/ipv6", "192.0.2.1").await.0, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn only_a_local_proxy_names_the_visitor() {
+        for (peer, expected) in
+            [("127.0.0.1", "192.0.2.7\n"), ("192.0.2.1", "192.0.2.1\n")]
+        {
+            let peer = SocketAddr::new(peer.parse().unwrap(), 0);
+            let request = Request::get("/ip").header("x-real-ip", "192.0.2.7");
+            let request =
+                request.extension(ConnectInfo(peer)).body(Body::empty()).unwrap();
+
+            let router =
+                routes(Database::default()).layer(map_request(trust_local_proxy));
+            let response = router.oneshot(request).await.unwrap();
+            assert_eq!(response.headers()[CACHE_CONTROL], "no-store");
+            let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            assert_eq!(body, expected);
+        }
     }
 
     #[tokio::test]
