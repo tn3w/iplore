@@ -461,7 +461,7 @@ dependencies = [
 [[package]]
 name = "reader"
 version = "0.1.0"
-source = "git+https://github.com/tn3w/iplore?rev=0e59817c26ff710289d8701b0241d233bdd59f81#0e59817c26ff710289d8701b0241d233bdd59f81"
+source = "git+https://github.com/tn3w/iplore?rev=81234a4ce432b82421949217aba0274ee3453804#81234a4ce432b82421949217aba0274ee3453804"
 dependencies = [
  "lzma-rust2",
  "serde",

@@ -7,7 +7,7 @@ publish = false
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 memory-serve = { version = "2", features = ["force-embed"] }
-reader = { git = "https://github.com/tn3w/iplore", rev = "0e59817c26ff710289d8701b0241d233bdd59f81" }
+reader = { git = "https://github.com/tn3w/iplore", rev = "81234a4ce432b82421949217aba0274ee3453804" }
 tokio = { version = "1", features = ["macros", "net", "rt", "time"] }
 
 [build-dependencies]
