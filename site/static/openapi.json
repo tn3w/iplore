@@ -181,7 +181,7 @@
           "Your address"
         ],
         "summary": "Your IPv4 address",
-        "description": "Connect with IPv4, for example `curl -4`.",
+        "description": "Connected with the other type, you are redirected to https://ipv4.tn3w.dev, which is reachable only with IPv4 and answers the same.",
         "responses": {
           "200": {
             "description": "IPv4 address",
@@ -194,8 +194,8 @@
               }
             }
           },
-          "404": {
-            "$ref": "#/components/responses/OtherType"
+          "307": {
+            "$ref": "#/components/responses/OnlyIpv4"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -210,7 +210,7 @@
           "Your address"
         ],
         "summary": "Your IPv6 address",
-        "description": "Connect with IPv6, for example `curl -6`.",
+        "description": "Connected with the other type, you are redirected to https://ipv6.tn3w.dev, which is reachable only with IPv6 and answers the same.",
         "responses": {
           "200": {
             "description": "IPv6 address",
@@ -223,8 +223,8 @@
               }
             }
           },
-          "404": {
-            "$ref": "#/components/responses/OtherType"
+          "307": {
+            "$ref": "#/components/responses/OnlyIpv6"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -319,14 +319,41 @@
           }
         }
       },
-      "OtherType": {
-        "description": "You are connected with the other address type",
+      "OnlyIpv4": {
+        "description": "You are connected with the other type",
+        "headers": {
+          "Location": {
+            "schema": {
+              "type": "string",
+              "const": "https://ipv4.tn3w.dev"
+            }
+          }
+        },
         "content": {
           "text/plain": {
             "schema": {
               "type": "string"
             },
-            "example": "you are connected with the other type\n"
+            "example": "see https://ipv4.tn3w.dev\n"
+          }
+        }
+      },
+      "OnlyIpv6": {
+        "description": "You are connected with the other type",
+        "headers": {
+          "Location": {
+            "schema": {
+              "type": "string",
+              "const": "https://ipv6.tn3w.dev"
+            }
+          }
+        },
+        "content": {
+          "text/plain": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "see https://ipv6.tn3w.dev\n"
           }
         }
       },

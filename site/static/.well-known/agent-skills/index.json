@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Look up the location, network, operator, abuse contact, VPN, proxy, Tor and risk of a public IP address, or its reverse DNS names. Use when a task involves an IP address from a log, a login, an email header or a firewall.",
       "url": "/.well-known/agent-skills/ip-lookup/SKILL.md",
-      "digest": "sha256:6439adda557caa5180b0496f1f5b458b236131a7d6c2897b92291d56c8abd06d"
+      "digest": "sha256:9390e6bd717c05308fb661226051d8b39a2956d5fb5d35dc971e9bbe9f62be6e"
     }
   ]
 }
