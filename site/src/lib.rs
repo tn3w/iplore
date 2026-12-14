@@ -6,16 +6,15 @@ use axum::{
     extract::{ConnectInfo, Path, Request, State},
     http::{
         StatusCode,
-        header::{CACHE_CONTROL, HeaderName, LOCATION},
+        header::{CACHE_CONTROL, HeaderName},
     },
-    response::{IntoResponse, Response},
     routing::get,
 };
 use reader::{Answer, Error, Reader, parse_address};
 use serde::Serialize;
 use std::{
     fs, io,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     path::{Path as FilePath, PathBuf},
     sync::{Arc, RwLock},
     time::{Duration, SystemTime},
@@ -71,9 +70,9 @@ pub async fn trust_local_proxy(
 
 fn routes(data: Data) -> Router {
     Router::new()
-        .route("/ip", get(own_address))
-        .route("/ipv4", get(own_ipv4))
-        .route("/ipv6", get(own_ipv6))
+        .route("/ip", get(|visitor| own_address(visitor, |_| true)))
+        .route("/ipv4", get(|visitor| own_address(visitor, IpAddr::is_ipv4)))
+        .route("/ipv6", get(|visitor| own_address(visitor, IpAddr::is_ipv6)))
         .route("/country", get(own_country))
         .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
@@ -109,27 +108,15 @@ async fn open(path: PathBuf) -> io::Result<Reader> {
     spawn_blocking(|| Reader::open(path)).await.map_err(io::Error::other)?
 }
 
-async fn own_address(ConnectInfo(visitor): Visitor) -> Cached<String> {
-    (NEVER_CACHE, format!("{}\n", visitor.ip().to_canonical()))
-}
-
-async fn own_ipv4(visitor: Visitor) -> Response {
-    if !visitor.ip().to_canonical().is_ipv4() {
-        return redirect("https://ipv4.tn3w.dev");
+async fn own_address(
+    ConnectInfo(visitor): Visitor,
+    is_wanted: impl Fn(&IpAddr) -> bool,
+) -> Result<Cached<String>, Failure> {
+    let address = visitor.ip().to_canonical();
+    if !is_wanted(&address) {
+        return Err((StatusCode::NOT_FOUND, "you are connected with the other type\n"));
     }
-    own_address(visitor).await.into_response()
-}
-
-async fn own_ipv6(visitor: Visitor) -> Response {
-    if !visitor.ip().to_canonical().is_ipv6() {
-        return redirect("https://ipv6.tn3w.dev");
-    }
-    own_address(visitor).await.into_response()
-}
-
-fn redirect(address: &'static str) -> Response {
-    let headers = [(LOCATION, address), (CACHE_CONTROL, "no-store")];
-    (StatusCode::TEMPORARY_REDIRECT, headers, format!("see {address}\n")).into_response()
+    Ok((NEVER_CACHE, format!("{address}\n")))
 }
 
 async fn own_country(
@@ -224,11 +211,7 @@ mod tests {
         let found = |address: &str| (StatusCode::OK, format!("{address}\n"));
         assert_eq!(ask("/ip", "2001:db8::1").await, found("2001:db8::1"));
         assert_eq!(ask("/ipv4", "::ffff:192.0.2.1").await, found("192.0.2.1"));
-        assert_eq!(ask("/ipv6", "2001:db8::1").await, found("2001:db8::1"));
-        let redirected = |body: &str| (StatusCode::TEMPORARY_REDIRECT, body.into());
-        let (ipv4, ipv6) = ("see https://ipv4.tn3w.dev\n", "see https://ipv6.tn3w.dev\n");
-        assert_eq!(ask("/ipv4", "2001:db8::1").await, redirected(ipv4));
-        assert_eq!(ask("/ipv6", "::ffff:192.0.2.1").await, redirected(ipv6));
+        assert_eq!(ask("/ipv6", "192.0.2.1").await.0, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

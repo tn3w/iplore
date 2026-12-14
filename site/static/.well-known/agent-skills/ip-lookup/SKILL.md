@@ -14,7 +14,6 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
 | Only its country | `GET /country/{address}`, for example `AU` |
 | Only its reverse DNS names | `GET /ptr/{address}`, one per line |
 | The address you are calling from | `GET /ip` |
-| Only its IPv4 or IPv6 address | `GET https://ipv4.tn3w.dev` or `GET https://ipv6.tn3w.dev` |
 
 ## Reading the answer
 
