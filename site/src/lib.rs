@@ -53,7 +53,8 @@ fn routes(database: Database) -> Router {
         .route("/ip", get(|visitor| own_address(visitor, |_| true)))
         .route("/ipv4", get(|visitor| own_address(visitor, IpAddr::is_ipv4)))
         .route("/ipv6", get(|visitor| own_address(visitor, IpAddr::is_ipv6)))
-        .route("/country", get(country))
+        .route("/country", get(own_country))
+        .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
         .with_state(database)
 }
@@ -88,15 +89,20 @@ async fn own_address(
     Ok((NEVER_CACHE, format!("{address}\n")))
 }
 
-async fn country(
+async fn own_country(
     State(database): State<Database>,
     ConnectInfo(visitor): Visitor,
 ) -> Result<Cached<String>, Failure> {
-    let answer = find(&database, &visitor.ip().to_string())?;
-    let country = answer.place.and_then(|place| place.country);
-    let code = country.and_then(|country| country.code);
-    code.map(|code| (NEVER_CACHE, format!("{code}\n")))
-        .ok_or((StatusCode::NOT_FOUND, "unknown country\n"))
+    let country = find_country(&database, &visitor.ip().to_string())?;
+    Ok((NEVER_CACHE, country))
+}
+
+async fn country(
+    State(database): State<Database>,
+    Path(address): Path<String>,
+) -> Result<Cached<String>, Failure> {
+    let country = find_country(&database, &address)?;
+    Ok((CACHE_FOR_AN_HOUR, country))
 }
 
 async fn lookup(
@@ -105,6 +111,14 @@ async fn lookup(
 ) -> Result<Cached<Json<Answer>>, Failure> {
     let answer = find(&database, &address)?;
     Ok((CACHE_FOR_AN_HOUR, Json(answer)))
+}
+
+fn find_country(database: &Database, address: &str) -> Result<String, Failure> {
+    let answer = find(database, address)?;
+    let country = answer.place.and_then(|place| place.country);
+    let code = country.and_then(|country| country.code);
+    code.map(|code| format!("{code}\n"))
+        .ok_or((StatusCode::NOT_FOUND, "unknown country\n"))
 }
 
 fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
@@ -173,7 +187,11 @@ mod tests {
             let status = ask("/lookup/1.1.1.1", "192.0.2.1").await.0;
             return assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         }
-        assert_eq!(ask("/country", "1.1.1.1").await, (StatusCode::OK, "AU\n".into()));
+        let australia = (StatusCode::OK, "AU\n".to_string());
+        assert_eq!(ask("/country", "1.1.1.1").await, australia);
+        assert_eq!(ask("/country/1.1.1.1", "8.8.8.8").await, australia);
+        assert_eq!(ask("/country/x", "1.1.1.1").await.0, StatusCode::BAD_REQUEST);
+        assert_eq!(ask("/country/10.0.0.1", "1.1.1.1").await.0, StatusCode::NOT_FOUND);
         assert_eq!(ask("/lookup/x", "1.1.1.1").await.0, StatusCode::BAD_REQUEST);
 
         let (_, answer) = ask("/lookup/1.1.1.1", "192.0.2.1").await;
