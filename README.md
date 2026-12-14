@@ -27,7 +27,8 @@ iplore iplore-full.ipl 1.1.1.1
 }
 ```
 
-Quick check without installing anything: [iplore.tn3w.dev](https://iplore.tn3w.dev/).
+Quick check and free API without installing anything: [ip.tn3w.dev](https://ip.tn3w.dev/). The `.ipl` files and
+the blocklist are also at `https://ip.tn3w.dev/downloads/<file>`.
 
 Missing values are `null`. Reserved addresses (private, loopback, …) answer nothing.
 IPv4, IPv6, v4-mapped, `[addr]:port` and `%zone` are accepted (no surrounding whitespace);
