@@ -77,7 +77,7 @@ Built every Sunday, newest 3 releases kept.
 | `iplore-anonymizer` | detect VPN, proxy, Tor, private relay | 2.2 MB | 78 MB |
 | `iplore-abuse` | risk scoring: services, providers, threat risk | 5.2 MB | 165 MB |
 | `blocklist.netset` | web server protection: 420k CIDRs for nginx, ipset, nftables | 7.3 MB | |
-| `rdns-v4.rdns` | reverse DNS: every IPv4 PTR record, [newer ones](https://ip.tn3w.dev/downloads/rdns/v4/files.txt) on ip.tn3w.dev | 254 MB | |
+| `rdns-v4.rdns` | reverse DNS: every IPv4 PTR record, [newer ones](https://ip.tn3w.dev/downloads/rdns/v4/) on ip.tn3w.dev | 254 MB | |
 
 Every `.ipl` also ships as a MaxMind DB (`.mmdb`, same answer, IPv4 also under
 `::ffff:0:0/96`) for any MaxMind reader: `mmdblookup`, `maxminddb` in Python, Go, Java,
