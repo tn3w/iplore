@@ -201,12 +201,13 @@ license.
 
 ## Website
 
-`site/` is the website and API of ip.tn3w.dev: your own address and country in plain text,
-every other address as JSON. `src/lib.rs` exposes its routes as an `axum::Router` that reloads the
-database when the file changes, `src/main.rs` runs it on its own:
+`site/` is the website and API of ip.tn3w.dev: addresses, networks, companies, domains and places,
+and how they are connected. `src/lib.rs` exposes its routes as an `axum::Router` that reloads the
+files when they change, `src/main.rs` runs it on its own. `atlas.db` is built by
+[atlas](.github/CONTRIBUTING.md#atlas):
 
 ```sh
 cd site
-cargo run --release -- ../iplore-full.ipl rdns   # http://127.0.0.1:8000
+cargo run --release -- ../iplore-full.ipl ../atlas.db rdns   # http://127.0.0.1:8000
 curl http://127.0.0.1:8000/lookup/1.1.1.1
 ```

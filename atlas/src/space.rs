@@ -1,0 +1,138 @@
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+pub const MAPPED: u128 = 0xffff << 32;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Prefix {
+    pub start: u128,
+    pub length: u8,
+}
+
+impl Prefix {
+    pub fn parse(text: &str) -> Option<Self> {
+        let (address, length) = text.split_once('/')?;
+        let address: IpAddr = address.trim().parse().ok()?;
+        let length: u8 = length.trim().parse().ok()?;
+        let length = if address.is_ipv4() { length.checked_add(96)? } else { length };
+        (length <= 128).then(|| Self::around(number(address), length))
+    }
+
+    pub fn around(address: u128, length: u8) -> Self {
+        let mask = u128::MAX.checked_shl(128 - u32::from(length)).unwrap_or(0);
+        Self { start: address & mask, length }
+    }
+
+    pub fn is_v4(&self) -> bool {
+        self.length >= 96 && is_v4(self.start)
+    }
+
+    pub fn addresses(&self) -> u64 {
+        if self.is_v4() { 1 << (128 - self.length) } else { 0 }
+    }
+
+    pub fn key(&self) -> [u8; 17] {
+        let mut key = [self.length; 17];
+        key[..16].copy_from_slice(&self.start.to_be_bytes());
+        key
+    }
+
+    pub fn covering(self) -> impl Iterator<Item = Self> {
+        let shortest = if self.is_v4() { 96 } else { 0 };
+        (shortest..=self.length).rev().map(move |length| Self::around(self.start, length))
+    }
+}
+
+impl std::fmt::Display for Prefix {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let length = if self.is_v4() { self.length - 96 } else { self.length };
+        write!(formatter, "{}/{length}", address(self.start))
+    }
+}
+
+pub fn is_v4(number: u128) -> bool {
+    number >> 32 == MAPPED >> 32
+}
+
+pub fn number(address: IpAddr) -> u128 {
+    match address {
+        IpAddr::V4(address) => MAPPED | u128::from(u32::from(address)),
+        IpAddr::V6(address) => address.into(),
+    }
+}
+
+pub fn address(number: u128) -> IpAddr {
+    if is_v4(number) {
+        return Ipv4Addr::from(number as u32).into();
+    }
+    Ipv6Addr::from(number).into()
+}
+
+pub fn is_public(number: u128) -> bool {
+    match address(number) {
+        IpAddr::V4(address) => {
+            let [first, second, ..] = address.octets();
+            let is_shared = first == 100 && (64..128).contains(&second);
+            !(matches!(first, 0 | 127 | 224..) || is_shared)
+                && !address.is_private()
+                && !address.is_link_local()
+                && !address.is_documentation()
+        }
+        IpAddr::V6(address) => address.segments()[0] >> 13 == 1,
+    }
+}
+
+pub fn parse_range(text: &str) -> Option<(u128, u128)> {
+    if let Some((first, last)) = text.split_once(" - ") {
+        let bounds = [first, last].map(|bound| bound.trim().parse().ok().map(number));
+        return Some((bounds[0]?, bounds[1]?));
+    }
+    let prefix = Prefix::parse(text)?;
+    let size = u128::MAX.checked_shr(u32::from(prefix.length)).unwrap_or(0);
+    Some((prefix.start, prefix.start | size))
+}
+
+pub fn range_text(first: u128, last: u128) -> String {
+    let size = last - first;
+    let length = 128 - (u128::BITS - size.leading_zeros()) as u8;
+    let is_prefix = (size + 1).is_power_of_two() && first & size == 0;
+    if is_prefix {
+        return Prefix { start: first, length }.to_string();
+    }
+    format!("{} - {}", address(first), address(last))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefixes_read_and_write_both_families() {
+        for text in ["1.1.1.0/24", "0.0.0.0/0", "2001:db8::/32", "::/0", "8.8.8.8/32"] {
+            assert_eq!(Prefix::parse(text).unwrap().to_string(), text);
+        }
+        assert_eq!(Prefix::parse("1.1.1.9/24").unwrap().to_string(), "1.1.1.0/24");
+        assert!(Prefix::parse("1.1.1.0/33").is_none());
+        assert_eq!(Prefix::parse("1.0.0.0/8").unwrap().addresses(), 1 << 24);
+    }
+
+    #[test]
+    fn reserved_addresses_are_not_public() {
+        let is_public = |text: &str| is_public(number(text.parse().unwrap()));
+        for text in ["1.1.1.1", "100.128.0.1", "172.32.0.1", "2606:4700::1"] {
+            assert!(is_public(text), "{text}");
+        }
+        for text in ["10.0.0.1", "127.0.0.1", "100.64.0.1", "240.0.0.1", "::1", "fd00::1"]
+        {
+            assert!(!is_public(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn ranges_become_prefixes_where_possible() {
+        let text = |range: &str| parse_range(range).map(|(a, b)| range_text(a, b));
+        assert_eq!(text("1.0.0.0 - 1.0.0.255").unwrap(), "1.0.0.0/24");
+        assert_eq!(text("1.0.0.1 - 1.0.0.2").unwrap(), "1.0.0.1 - 1.0.0.2");
+        assert_eq!(text("1.0.0.7 - 1.0.0.7").unwrap(), "1.0.0.7/32");
+        assert_eq!(text("2001:db8::/32").unwrap(), "2001:db8::/32");
+    }
+}

@@ -7,13 +7,15 @@ publish = false
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 memory-serve = { version = "2", features = ["force-embed"] }
-reader = { git = "https://github.com/tn3w/iplore", rev = "81234a4ce432b82421949217aba0274ee3453804" }
+reader = { path = "../reader" }
 rmcp = { version = "3", default-features = false, features = [
     "macros", "server", "transport-streamable-http-server",
 ] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-tokio = { version = "1", features = ["macros", "net", "rt", "signal", "time"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+store = { path = "../store" }
+tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
+ureq = "3"
 zstd = { version = "0.14", default-features = false }
 
 [build-dependencies]

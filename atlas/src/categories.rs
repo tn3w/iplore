@@ -1,0 +1,189 @@
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    sync::LazyLock,
+};
+
+use crate::{
+    output::Link,
+    world::{Autonomous, Summary, Website, World, operators},
+};
+
+const HOSTS_WEBSITES: usize = 1000;
+const LARGE_TRANSIT: u64 = 1000;
+const LARGE_ACCESS: u64 = 1_000_000;
+
+pub struct Service {
+    pub id: String,
+    pub name: &'static str,
+    pub purpose: &'static str,
+}
+
+static SERVICES: LazyLock<HashMap<&str, Service>> = LazyLock::new(|| {
+    let rows = include_str!("services.tsv").lines().filter_map(|row| {
+        let mut fields = row.split('\t');
+        let (token, name, purpose) = (fields.next()?, fields.next()?, fields.next()?);
+        let id = name.to_lowercase().replace([' ', '.'], "-");
+        Some((token, Service { id, name, purpose }))
+    });
+    rows.collect()
+});
+
+impl Service {
+    pub fn known(token: &str) -> Option<&'static Self> {
+        SERVICES.get(token)
+    }
+
+    pub fn link(&self) -> Link {
+        Link::new("service", &self.id, self.name, "").note(self.purpose)
+    }
+}
+
+#[derive(Default)]
+pub struct Members {
+    pub networks: HashMap<u32, u64>,
+    pub companies: Vec<(u64, Link)>,
+}
+
+#[derive(Default)]
+pub struct Categories {
+    pub members: BTreeMap<String, Members>,
+}
+
+impl Categories {
+    pub fn add_network(&mut self, categories: &[String], asn: u32, addresses: u64) {
+        for category in categories {
+            let members = self.members.entry(category.clone()).or_default();
+            members.networks.insert(asn, addresses);
+        }
+    }
+
+    pub fn add_company(&mut self, categories: &[String], addresses: u64, company: &Link) {
+        for category in categories {
+            let members = self.members.entry(category.clone()).or_default();
+            members.companies.push((addresses, company.clone()));
+        }
+    }
+}
+
+impl World {
+    pub fn network_categories(&self, asn: u32, network: &Autonomous) -> Vec<String> {
+        let summary = &network.summary;
+        let is_mostly = |count: u64| count > 0 && count * 2 >= summary.addresses;
+        let rpki: BTreeSet<&str> =
+            network.prefixes.iter().map(|it| self.routes.rpki(*it, asn)).collect();
+        let is_contested =
+            network.prefixes.iter().any(|it| self.routes.origins[it].len() > 1);
+        let has_v4 = network.prefixes.iter().any(|prefix| prefix.is_v4());
+        let has_v6 = network.prefixes.iter().any(|prefix| !prefix.is_v4());
+        let users = self.users.get(&asn).map_or(network.users, |users| users.users);
+        let service =
+            |name: &str| summary.services.iter().any(|(known, _)| *known == name);
+        let cone = network.operator["cone"].as_u64().unwrap_or(0);
+
+        let found = [
+            ("tier_1", network.operator["tier"] == 1),
+            ("large_transit", cone >= LARGE_TRANSIT),
+            ("large_access", users >= LARGE_ACCESS),
+            ("edge", network.customers.is_empty() && !network.prefixes.is_empty()),
+            ("multihomed", network.providers.len() > 1),
+            ("anycast", is_mostly(summary.anycast)),
+            ("web_hosting", network.websites.total >= HOSTS_WEBSITES),
+            ("tor_exits", service("tor_exit_node")),
+            ("vpn_exits", service("anonymous_vpn")),
+            ("proxies", service("residential_proxy") || service("public_proxy")),
+            ("risky", is_mostly(summary.risky)),
+            ("ipv6", has_v6),
+            ("ipv6_only", has_v6 && !has_v4),
+            ("fully_signed", rpki.len() == 1 && rpki.contains("valid")),
+            ("invalid_routes", rpki.contains("invalid")),
+            ("contested_routes", is_contested),
+            ("unannounced", network.prefixes.is_empty()),
+        ];
+        let kind = network.operator["category"].as_str().filter(|kind| !kind.is_empty());
+        named(kind, &found)
+    }
+
+    pub fn website_categories(&self, website: &Website) -> Vec<String> {
+        let networks: BTreeSet<u32> =
+            website.addresses.iter().filter_map(|ip| self.routes.origin(*ip)).collect();
+        let hosts: Vec<&Autonomous> =
+            networks.iter().filter_map(|asn| self.networks.get(asn)).collect();
+        let operator = |field: &str, value: &str| {
+            hosts.iter().any(|network| network.operator[field] == value)
+        };
+        let name_servers = operators(website.name_servers());
+        let mail_servers = operators(website.mail_servers());
+        let policies = website.policies();
+        let action = policies.report_action().to_lowercase();
+        let has_v6 = website.addresses.iter().any(|ip| !crate::space::is_v4(*ip));
+
+        let found = [
+            ("behind_cdn", operator("category", "cdn")),
+            ("own_network", operator("website", &website.name)),
+            ("several_networks", networks.len() > 1),
+            ("ipv6", has_v6),
+            ("own_dns", name_servers.contains(&website.name)),
+            ("several_dns_operators", name_servers.len() > 1),
+            ("own_mail", mail_servers.contains(&website.name)),
+            ("no_mail", mail_servers.is_empty()),
+            ("strict_senders", policies.sender_policy.trim_end().ends_with("-all")),
+            ("dmarc_enforced", matches!(&action[..], "quarantine" | "reject")),
+            ("dmarc_monitoring", action == "none"),
+            ("limited_issuers", !policies.issuers.is_empty()),
+        ];
+        named(sector(&website.name), &found)
+    }
+}
+
+pub fn industry(name: &str) -> String {
+    let words = name.split(|letter: char| !letter.is_alphanumeric());
+    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
+    words.join("_").to_lowercase().trim_end_matches("_industry").to_string()
+}
+
+pub fn main_service(summary: &Summary) -> &'static str {
+    let main = summary.services.iter().find(|(_, count)| count * 2 > summary.addresses);
+    main.map_or("", |(service, _)| service)
+}
+
+fn named(kind: Option<&str>, found: &[(&str, bool)]) -> Vec<String> {
+    let found = found.iter().filter(|(_, is_found)| *is_found).map(|(name, _)| *name);
+    kind.into_iter().chain(found).map(String::from).collect()
+}
+
+fn sector(name: &str) -> Option<&'static str> {
+    let mut labels = name.rsplit('.');
+    let ending = labels.next()?;
+    let second = labels.next().filter(|_| ending.len() == 2 && labels.next().is_some());
+    match (ending, second) {
+        ("gov", _) | (_, Some("gov" | "gob" | "gouv" | "gv" | "govt" | "go" | "gub")) => {
+            Some("government")
+        }
+        ("edu", _) | (_, Some("edu" | "ac" | "sch")) => Some("education"),
+        ("mil", _) | (_, Some("mil")) => Some("military"),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn endings_tell_the_sector() {
+        assert_eq!(sector("nasa.gov"), Some("government"));
+        assert_eq!(sector("service.gov.uk"), Some("government"));
+        assert_eq!(sector("ox.ac.uk"), Some("education"));
+        for name in ["example.ac", "go.com", "edu.com", "ac.uk"] {
+            assert_eq!(sector(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn verification_records_name_their_service() {
+        let service = Service::known("ms").unwrap();
+        assert_eq!((&service.id[..], service.name), ("microsoft-365", "Microsoft 365"));
+        assert!(Service::known("include").is_none());
+        assert_eq!(industry("E-commerce / retail"), "e_commerce_retail");
+    }
+}

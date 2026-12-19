@@ -1,112 +1,182 @@
-const form = document.querySelector("#form");
-const query = document.querySelector("#query");
-const own = document.querySelector("#own");
-const results = document.querySelector("#results");
+import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
+import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
+import { homePage } from "./home.js";
+import { drawMap } from "./map.js";
+import { describe, describeLive } from "./pages.js";
+import { batchAddress, listedWords, resolve, startSearch } from "./search.js";
+import { addressGrid, heading, section, sectionLinks } from "./sections.js";
+import { batchPage, compareAddress, sharedPage, splitThings } from "./tools.js";
 
-const element = (tag, properties = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
+const MAP_ENTRIES = 9;
+const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city", "exchange",
+  "facility", "provider", "tld", "service", "category"];
+const TOOLS = { "/batch": batchPage, "/shared": sharedPage };
+const LEADS = {
+  asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
 };
+const LIVE = ["ip", "asn", "domain"];
+const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
+  "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
+  "search_engine_spider", "name_server", "mail_server", "exchange_port",
+  "hosts_websites", "has_reverse_name", "botnet", "malware", "phishing", "bruteforce",
+  "web_attack", "abuse", "spam", "scanner"];
+const HOME_TITLE = document.title;
 
-const join = (...parts) => [...new Set(parts.filter(Boolean))].join(", ");
+const page = document.querySelector("#page");
+const canonical = document.querySelector("link[rel=canonical]");
+let stopMap = () => {};
+let visit = 0;
+let shownAddress = "";
 
-const flag = (code) =>
-  String.fromCodePoint(...[...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
-
-function rows({ place, network, abuse, ptr }) {
-  const country = place?.country;
-  const operator = network?.operator;
-  const map = place?.lat != null &&
-    `https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}`;
-  const accuracy = place?.accuracy != null && join(
-    `±${place.accuracy} km`,
-    place.confidence != null && `${place.confidence}% confidence`,
-  );
-
-  return [
-    ["Hostname", ptr?.join(", ")],
-    ["Location", join(
-      place?.city?.name,
-      place?.region?.name,
-      country?.code && `${flag(country.code)} ${country.name}`,
-    ), map],
-    ["Accuracy", accuracy],
-    ["Network", network?.asn && join(`AS${network.asn}`, operator?.company),
-      network?.asn && `https://bgp.tools/as/${network.asn}`],
-    ["Category", join(operator?.category, abuse?.user_type)],
-    ["Service", join(abuse?.service, abuse?.provider)],
-    ["Risk", abuse?.risk ?? network?.risk],
-    ["Threat", abuse?.threat],
-    ["Flags", abuse?.flags?.join(", ")],
-    ["Abuse contact", operator?.abuse_email],
-  ].filter(([, value]) => value != null && value !== "" && value !== false);
-}
-
-function row([label, value, link]) {
-  const content = link
-    ? element("a", { href: link, target: "_blank", textContent: value })
-    : String(value);
-  return [element("dt", { textContent: label }), element("dd", {}, content)];
-}
-
-async function card(address, expanded) {
-  const response = await fetch(`/lookup/${encodeURIComponent(address)}`);
-  if (!response.ok) {
-    const title = element("h2", { textContent: address });
-    const message = element("p", { textContent: await response.text() });
-    return element("article", { className: "error" }, title, message);
+function parse({ pathname }) {
+  const [kind, ...rest] = pathname.split("/").slice(1);
+  if (!KINDS.includes(kind) || !rest[0]) return null;
+  try {
+    const id = rest.map(decodeURIComponent).join("/");
+    return { kind: kind === "place" ? "country" : kind, id };
+  } catch {
+    return null;
   }
-  const answer = await response.json();
+}
 
-  const json = JSON.stringify(answer, null, 2);
-  const copy = element("button", { type: "button", textContent: "Copy JSON" });
-  copy.onclick = async () => {
-    await navigator.clipboard.writeText(json);
-    copy.textContent = "Copied";
+function categoryLabels(ids = []) {
+  if (!ids.length) return null;
+  return element("ul", { className: "categories" }, ids.map((id) => {
+    const text = explain("categories", id) ||
+      "Companies in this industry, from Wikidata.";
+    if (ONLY_ADDRESSES.includes(id)) return element("li", {}, hinted(words(id), text));
+    const link = element("a", {
+      href: path({ kind: "category", id }), textContent: words(id),
+    });
+    return element("li", {}, withHint(link, text));
+  }));
+}
+
+async function addLive(target, nav) {
+  const live = await ask(`/api/live${source(target).slice(4)}`).catch(() => null);
+  if (!nav.isConnected || !live) return;
+  const { facts, shares, lists } = describeLive(live);
+  const node = section({ id: "live", title: "Live", facts, shares, lists });
+  if (!node) return;
+  node.querySelector("h2").append(element("small", {
+    textContent: "asked just now",
+  }));
+  page.querySelector(".json").before(node);
+  nav.querySelector(".compare").before(element("a", {
+    href: "#live", textContent: "Live",
+  }));
+}
+
+function entityPage(target, data) {
+  const description = describe(target, data);
+  const { map, grid, title, line, about, categories } = description;
+  const lead = hinted(LEADS[target.kind] ?? words(target.kind),
+    explain("kinds", target.kind));
+  const hero = element("div", { className: `hero ${target.kind}` }, heading({
+    kind: target.kind, title, lead, line, about, isAddress: isNumeric(target),
+    labels: categoryLabels(categories),
+  }));
+  const drawing = map.length > 0 && drawMap([target], map.slice(0, MAP_ENTRIES));
+  if (drawing) hero.append(drawing.figure);
+
+  const sections = description.sections.map((part) =>
+    section(part, part.id === "dns" && grid ? addressGrid(grid) : null)).filter(Boolean);
+  const nav = sectionLinks(sections, compareAddress(target));
+  return {
+    title,
+    stop: drawing?.stop,
+    nodes: [
+      hero,
+      nav,
+      sections.length ? sections : element("p", {
+        className: "empty", textContent: "Reserved or not in use.",
+      }),
+      element("p", { className: "json" }, element("a", {
+        href: source(target), textContent: "This page as JSON",
+      })),
+    ],
+    after: () => LIVE.includes(target.kind) && addLive(target, nav),
   };
-
-  const fields = rows(answer);
-  const details = fields.length
-    ? element("dl", {}, ...fields.flatMap(row))
-    : element("p", { className: "muted", textContent: "Reserved or unknown address." });
-  const raw = element("details", { open: expanded },
-    element("summary", { textContent: "JSON" }), element("pre", { textContent: json }));
-  const header = element("header", {}, element("h2", { textContent: address }), copy);
-  return element("article", {}, header, details, raw);
 }
 
-async function lookup(text) {
-  const addresses = text.split(/[\s,]+/).filter(Boolean);
-  const search = addresses.map(encodeURIComponent).join(",");
-  history.replaceState(null, "", search ? `?q=${search}` : location.pathname);
-
-  const single = addresses.length === 1;
-  const cards = addresses.map((address) => card(address, single));
-  results.replaceChildren(...await Promise.all(cards));
+function failurePage(title, reason) {
+  const about = `${words(reason)}.`;
+  const hero = heading({ kind: "ip", title, lead: "No result", about });
+  return { title, nodes: [element("div", { className: "hero" }, hero)] };
 }
 
-async function showOwnAddress() {
-  const response = await fetch("/ip");
-  own.textContent = (await response.text()).trim();
-  own.hidden = false;
+async function oldAddress() {
+  const text = new URLSearchParams(location.search).get("q")?.trim();
+  if (!text) return;
+  const listed = listedWords(text);
+  const known = listed ? null : await resolve(text).catch(() => null);
+  const address = known ? path(known) : batchAddress(listed ?? splitThings(text));
+  history.replaceState(null, "", address);
 }
 
-function ask(address) {
-  query.value = address;
-  form.requestSubmit();
+async function load() {
+  if (location.pathname === "/") await oldAddress();
+  const query = new URLSearchParams(location.search);
+  const tool = TOOLS[location.pathname];
+  if (tool) return tool(query.get("q") ?? "", open);
+
+  const target = parse(location);
+  if (!target) return homePage(query.get("list"));
+  try {
+    return entityPage(target, await ask(source(target)));
+  } catch (error) {
+    return failurePage(target.id, error.message);
+  }
 }
 
-form.onsubmit = (event) => {
+async function show(isNavigation) {
+  const current = ++visit;
+  page.setAttribute("aria-busy", "true");
+  await hints;
+  const built = await load().catch(() =>
+    failurePage("Offline", "The database did not answer"));
+  if (current !== visit) return;
+
+  stopMap();
+  stopMap = built.stop ?? (() => {});
+  page.replaceChildren(...built.nodes.flat().filter(Boolean));
+  page.setAttribute("aria-busy", "false");
+  document.body.classList.toggle("at-home", !built.title);
+  document.title = built.title ? `${built.title} · iplore` : HOME_TITLE;
+  canonical.href = location.origin + location.pathname;
+  shownAddress = location.pathname + location.search;
+  built.after?.();
+
+  const isHome = !built.title;
+  const part = location.hash.slice(1) || (isHome && location.search ? "browse" : "");
+  if (isNavigation) scrollTo(0, 0);
+  if (isHome && !part) document.querySelector("#query").focus({ preventScroll: true });
+  else if (isNavigation) page.querySelector("h1")?.focus({ preventScroll: true });
+  if (part) document.getElementById(part)?.scrollIntoView();
+}
+
+function open(target) {
+  history.pushState(null, "", target);
+  show(true);
+}
+
+const isOurs = (link) =>
+  link.pathname === "/" || Object.hasOwn(TOOLS, link.pathname) || parse(link);
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  const isPlain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  if (event.defaultPrevented || !link || !isPlain) return;
+  if (link.origin !== location.origin || !isOurs(link)) return;
+  if (link.hash && link.pathname + link.search === shownAddress) return;
   event.preventDefault();
-  lookup(query.value);
-};
+  open(link.href);
+});
+addEventListener("popstate", () => {
+  if (location.pathname + location.search !== shownAddress) show(false);
+});
 
-document.querySelector("#examples").onclick = ({ target }) => {
-  if (target.tagName === "BUTTON") ask(target.textContent);
-};
-own.onclick = () => ask(own.textContent);
-
-query.value = new URLSearchParams(location.search).get("q") ?? "";
-if (query.value) lookup(query.value);
-showOwnAddress();
+const hints = loadHints();
+startHints();
+startSearch(open, notify);
+show(false);

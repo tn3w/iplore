@@ -1,22 +1,27 @@
 # ip.tn3w.dev
 
-> Free API for IP addresses: location, network, operator, abuse contact, VPN, proxy, Tor, risk and
-> reverse DNS. No key, open to every website, 1,000 requests in 10 seconds.
+> Free API that connects the dots of the internet: IP addresses, networks, AS numbers, companies,
+> domains, DNS, mail, places, internet exchanges, data centres and clouds. No key, open to every
+> website, 1,000 requests in 10 seconds.
 
-`GET https://ip.tn3w.dev/lookup/1.1.1.1` answers everything about an address as JSON. Fields without
-a value are null. Locations are estimates with an accuracy in kilometers.
+`GET https://ip.tn3w.dev/api/resolve?q=github.com` recognizes anything and answers `kind` and `id`.
+`GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
+to whatever it belongs to. Fields without a value are null or missing.
 
 ## API
 
 - [OpenAPI](https://ip.tn3w.dev/openapi.json): every request and the full schema of the answers
 - [Documentation](https://ip.tn3w.dev/docs): the same for people
-- [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `lookup_ip` and `reverse_dns`
-- [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/ip-lookup/SKILL.md): which
-  request answers which question, and how to read the answer
+- [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
+  `search`, `batch`, `shared`, `live`, `explain`, `lookup_ip` and `reverse_dns`
+- [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md):
+  which request answers which question, and how to read the answer
+- [IP lookup only](https://ip.tn3w.dev/.well-known/agent-skills/ip-lookup/SKILL.md)
+- [Glossary](https://ip.tn3w.dev/glossary.json): what every field, list and category means
 
 ## Data
 
-- [Downloads](https://ip.tn3w.dev/downloads/): the databases and reverse DNS names of all IPv4
+- [Downloads](https://ip.tn3w.dev/downloads/): the IP databases and reverse DNS names of all IPv4
   addresses, for offline use
 
 ## Optional

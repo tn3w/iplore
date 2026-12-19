@@ -1,17 +1,24 @@
+mod atlas;
+mod explore;
+mod live;
 mod mcp;
 mod names;
 
+use atlas::Page;
 use axum::{
     Json, Router,
-    extract::{ConnectInfo, Path, Request, State},
+    extract::{ConnectInfo, Path, Query, Request, State},
     http::{
         StatusCode,
-        header::{CACHE_CONTROL, HeaderName},
+        header::{CACHE_CONTROL, CONTENT_TYPE, HeaderName},
     },
     routing::get,
 };
+use explore::Thing;
+use live::Live;
 use reader::{Answer, Error, Reader, parse_address};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use std::{
     fs, io,
     net::{IpAddr, SocketAddr},
@@ -19,17 +26,34 @@ use std::{
     sync::{Arc, RwLock},
     time::{Duration, SystemTime},
 };
-use tokio::{task::spawn_blocking, time::sleep};
+use store::Store;
+use tokio::{sync::Semaphore, task::spawn_blocking, time::sleep};
 
+const DESCRIBED_AT_ONCE: usize = 4;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
-type Database = Arc<RwLock<Option<Reader>>>;
+type Loaded<T> = Arc<RwLock<Option<Arc<T>>>>;
+type Database = Loaded<Reader>;
 type Failure = (StatusCode, &'static str);
 type Visitor = ConnectInfo<SocketAddr>;
 
 #[derive(Clone)]
 struct Data {
     database: Database,
+    atlas: Loaded<Store>,
+    live: Live,
     names: PathBuf,
+    places: Arc<Semaphore>,
+}
+
+impl Data {
+    async fn in_background<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
+    ) -> Result<T, Failure> {
+        let _place = self.places.acquire().await.map_err(|_| FAILED)?;
+        let data = self.clone();
+        spawn_blocking(move || work(&data)).await.unwrap_or(Err(FAILED))
+    }
 }
 
 #[derive(Serialize)]
@@ -43,14 +67,25 @@ type Cached<T> = ([(HeaderName, &'static str); 1], T);
 
 const NOT_AN_ADDRESS: Failure = (StatusCode::BAD_REQUEST, "not an IP address\n");
 const NEVER_CACHE: [(HeaderName, &str); 1] = [(CACHE_CONTROL, "no-store")];
-const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] =
-    [(CACHE_CONTROL, "public, max-age=3600")];
+const CACHED: (HeaderName, &str) = (CACHE_CONTROL, "public, max-age=3600");
+const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] = [CACHED];
 
-pub async fn router(path: impl Into<PathBuf>, names: impl Into<PathBuf>) -> Router {
-    let (path, database) = (path.into(), Database::default());
-    let loaded = update(&path, &database, None).await;
-    tokio::spawn(keep_updated(path, database.clone(), loaded));
-    routes(Data { database, names: names.into() })
+pub async fn router(
+    database: impl Into<PathBuf>,
+    atlas: impl Into<PathBuf>,
+    names: impl Into<PathBuf>,
+) -> Router {
+    let (database, atlas) = tokio::join!(
+        keep_loaded(database.into(), |path| Reader::open(path)),
+        keep_loaded(atlas.into(), |path| Store::open(path)),
+    );
+    routes(Data {
+        database,
+        atlas,
+        live: Live::default(),
+        names: names.into(),
+        places: Arc::new(Semaphore::new(DESCRIBED_AT_ONCE)),
+    })
 }
 
 pub async fn trust_local_proxy(
@@ -77,35 +112,54 @@ fn routes(data: Data) -> Router {
         .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
         .route("/ptr/{address}", get(ptr))
+        .route("/api/search", get(search))
+        .route("/api/resolve", get(resolve))
+        .route("/api/batch", get(batch))
+        .route("/api/shared", get(shared))
+        .route("/api/overview", get(overview))
+        .route("/api/ip/{address}", get(explore_address))
+        .route("/api/network/{address}/{length}", get(explore_network))
+        .route("/api/domain/{name}/addresses.txt", get(domain_addresses))
+        .route("/api/live/{kind}/{id}", get(explore_live))
+        .route("/api/{kind}/{id}", get(explore))
+        .route("/api/{kind}/{id}/{list}", get(explore_list))
         .route_service("/mcp", mcp::service(data.clone()))
         .with_state(data)
 }
 
-async fn keep_updated(path: PathBuf, database: Database, mut loaded: Option<SystemTime>) {
-    loop {
-        sleep(CHECK_INTERVAL).await;
-        loaded = update(&path, &database, loaded).await;
-    }
+async fn keep_loaded<T: Send + Sync + 'static>(
+    path: PathBuf,
+    open: fn(&FilePath) -> io::Result<T>,
+) -> Loaded<T> {
+    let loaded = Loaded::default();
+    let mut version = update(&path, &loaded, open, None).await;
+    let current = loaded.clone();
+    tokio::spawn(async move {
+        loop {
+            sleep(CHECK_INTERVAL).await;
+            version = update(&path, &loaded, open, version).await;
+        }
+    });
+    current
 }
 
-async fn update(
+async fn update<T: Send + Sync + 'static>(
     path: &FilePath,
-    database: &Database,
-    loaded: Option<SystemTime>,
+    loaded: &Loaded<T>,
+    open: fn(&FilePath) -> io::Result<T>,
+    version: Option<SystemTime>,
 ) -> Option<SystemTime> {
     let modified = fs::metadata(path).and_then(|file| file.modified()).ok();
-    if modified.is_none() || modified == loaded {
-        return loaded;
+    if modified.is_none() || modified == version {
+        return version;
     }
-    match open(path.into()).await {
-        Ok(reader) => *database.write().unwrap() = Some(reader),
+    let file = path.to_path_buf();
+    let opened = spawn_blocking(move || open(&file)).await;
+    match opened.map_err(io::Error::other).flatten() {
+        Ok(opened) => *loaded.write().unwrap() = Some(Arc::new(opened)),
         Err(error) => eprintln!("cannot load {}: {error}", path.display()),
     }
     modified
-}
-
-async fn open(path: PathBuf) -> io::Result<Reader> {
-    spawn_blocking(|| Reader::open(path)).await.map_err(io::Error::other)?
 }
 
 async fn own_address(
@@ -153,6 +207,128 @@ async fn ptr(
     Ok((CACHE_FOR_AN_HOUR, names.join("\n") + "\n"))
 }
 
+#[derive(Deserialize)]
+struct Search {
+    q: String,
+}
+
+const FAILED: Failure = (StatusCode::INTERNAL_SERVER_ERROR, "this went wrong\n");
+const UNKNOWN: Failure = (StatusCode::NOT_FOUND, "nothing known about this\n");
+
+type Text = Result<([(HeaderName, &'static str); 2], String), Failure>;
+
+fn plain(body: String) -> Text {
+    Ok(([CACHED, (CONTENT_TYPE, "text/plain")], body))
+}
+
+fn as_json(body: String) -> Text {
+    Ok(([CACHED, (CONTENT_TYPE, "application/json")], body))
+}
+
+async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+    as_json(atlas::search(&*current(&data.atlas)?, &search.q))
+}
+
+async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+    let thing = Thing::find(&*current(&data.atlas)?, &search.q).ok_or(UNKNOWN)?;
+    as_json(json!({ "kind": thing.kind, "id": thing.id }).to_string())
+}
+
+async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+    let found = data.in_background(move |data| explore::batch(data, &search.q));
+    as_json(found.await?.to_string())
+}
+
+async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+    let found = data.in_background(move |data| explore::shared(data, &search.q));
+    as_json(found.await?.to_string())
+}
+
+async fn overview(State(data): State<Data>) -> Text {
+    as_json(describe_entity(&data, "overview", "all")?)
+}
+
+async fn explore_address(State(data): State<Data>, Path(address): Path<String>) -> Text {
+    let found = data.in_background(move |data| describe_address(data, &address));
+    as_json(found.await?.to_string())
+}
+
+async fn explore_network(
+    State(data): State<Data>,
+    Path((address, length)): Path<(String, u8)>,
+) -> Text {
+    let found = data.in_background(move |data| describe_network(data, &address, length));
+    as_json(found.await?.to_string())
+}
+
+async fn explore(
+    State(data): State<Data>,
+    Path((kind, id)): Path<(String, String)>,
+) -> Text {
+    let found = data.in_background(move |data| describe_entity(data, &kind, &id));
+    as_json(found.await?)
+}
+
+async fn explore_list(
+    State(data): State<Data>,
+    Path((kind, id, list)): Path<(String, String, String)>,
+    Query(Page { page }): Query<Page>,
+) -> Text {
+    let atlas = current(&data.atlas)?;
+    as_json(atlas::list(&atlas, &kind, &id, &list, page).ok_or(UNKNOWN)?)
+}
+
+async fn explore_live(
+    State(data): State<Data>,
+    Path((kind, id)): Path<(String, String)>,
+) -> Text {
+    as_json(data.live.describe(&kind, &id).await?)
+}
+
+async fn domain_addresses(State(data): State<Data>, Path(name): Path<String>) -> Text {
+    let atlas = current(&data.atlas)?;
+    plain(atlas::reverse_ranges(&atlas, &name).ok_or(UNKNOWN)?)
+}
+
+fn describe_entity(data: &Data, kind: &str, id: &str) -> Result<String, Failure> {
+    let atlas = current(&data.atlas)?;
+    let found = match kind {
+        "domain" => atlas::domain(&atlas, id).map(|domain| domain.to_string()),
+        _ => atlas::entity(&atlas, kind, id),
+    };
+    found.ok_or(UNKNOWN)
+}
+
+fn describe_address(data: &Data, text: &str) -> Result<Value, Failure> {
+    let address = parse_address(text).ok_or(NOT_AN_ADDRESS)?;
+    let mut description = json!(find_everything(data, text)?);
+    let more = atlas::address(&*current(&data.atlas)?, address);
+    let facts = description.as_object_mut().unwrap();
+    facts.extend(more);
+    let categories = explore::address_categories(address, facts);
+    facts.insert("categories".into(), json!(categories));
+    Ok(description)
+}
+
+fn describe_network(data: &Data, address: &str, length: u8) -> Result<Value, Failure> {
+    let start = parse_address(address).ok_or(NOT_AN_ADDRESS)?;
+    let longest = if start.is_ipv4() { 32 } else { 128 };
+    let shortest = if start.is_ipv4() { 8 } else { 16 };
+    if !(shortest..=longest).contains(&length) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "this network is too large or too small\n",
+        ));
+    }
+    let (start, mut description) = atlas::network(&*current(&data.atlas)?, start, length);
+    let facts = find_everything(data, &start.to_string())?;
+    description["first_address"] = json!(facts);
+    if let IpAddr::V4(start) = start {
+        description["names"] = json!(names::of_network(&data.names, start, length));
+    }
+    Ok(description)
+}
+
 fn find_everything(data: &Data, address: &str) -> Result<Lookup, Failure> {
     let answer = find(&data.database, address)?;
     let ptr = find_names(&data.names, address)?;
@@ -172,10 +348,13 @@ fn find_country(database: &Database, address: &str) -> Result<String, Failure> {
         .ok_or((StatusCode::NOT_FOUND, "unknown country\n"))
 }
 
-fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
-    let database = database.read().unwrap();
+fn current<T>(loaded: &Loaded<T>) -> Result<Arc<T>, Failure> {
     let loading = (StatusCode::SERVICE_UNAVAILABLE, "the database is not loaded yet\n");
-    database.as_ref().ok_or(loading)?.lookup(address).map_err(|error| match error {
+    loaded.read().unwrap().clone().ok_or(loading)
+}
+
+fn find(database: &Database, address: &str) -> Result<Answer, Failure> {
+    current(database)?.lookup(address).map_err(|error| match error {
         Error::InvalidAddress => NOT_AN_ADDRESS,
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "the database is damaged\n"),
     })
@@ -193,13 +372,20 @@ mod tests {
 
     async fn ask(path: &str, visitor: &str) -> (StatusCode, String) {
         let reader = std::env::var("IPLORE_DATABASE").ok();
-        let reader = reader.map(|path| Reader::open(path).unwrap());
+        let reader = reader.map(|path| Arc::new(Reader::open(path).unwrap()));
         let visitor = SocketAddr::new(visitor.parse().unwrap(), 0);
         let request = Request::get(path).extension(ConnectInfo(visitor));
         let request = request.body(Body::empty()).unwrap();
 
         let database = Arc::new(RwLock::new(reader));
-        let router = routes(Data { database, names: "missing".into() });
+        let atlas = Loaded::default();
+        let router = routes(Data {
+            database,
+            atlas,
+            live: Live::default(),
+            names: "missing".into(),
+            places: Arc::new(Semaphore::new(1)),
+        });
         let response = router.oneshot(request).await.unwrap();
         let status = response.status();
         let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
@@ -224,8 +410,9 @@ mod tests {
             let request =
                 request.extension(ConnectInfo(peer)).body(Body::empty()).unwrap();
 
-            let router =
-                router("missing", "missing").await.layer(map_request(trust_local_proxy));
+            let router = router("missing", "missing", "missing")
+                .await
+                .layer(map_request(trust_local_proxy));
             let response = router.oneshot(request).await.unwrap();
             assert_eq!(response.headers()[CACHE_CONTROL], "no-store");
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();

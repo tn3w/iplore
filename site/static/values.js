@@ -1,0 +1,136 @@
+import { element, entity, full, outside, short, words } from "./dom.js";
+
+const regions = new Intl.DisplayNames("en", { type: "region" });
+const currencies = new Intl.DisplayNames("en", { type: "currency" });
+const languages = new Intl.DisplayNames("en", { type: "language" });
+const dates = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+
+const CONTINENTS = {
+  AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America",
+  OC: "Oceania", SA: "South America",
+};
+const REGISTRIES = {
+  afrinic: "AFRINIC", apnic: "APNIC", arin: "ARIN", lacnic: "LACNIC",
+  ripe: "RIPE NCC", ripencc: "RIPE NCC",
+};
+const WIKIDATA = "https://www.wikidata.org/wiki/";
+const PEERINGDB = "https://www.peeringdb.com/net/";
+const HOST = /^[\w-]+(\.[\w-]+)+$/;
+
+const isLink = (value) => Boolean(value?.kind && value.id);
+const percent = (value) => `${value.toFixed(value < 10 ? 1 : 0)}%`;
+const rank = (value) => `#${full(value)}`;
+const mono = (value) => element("span", { className: "mono", textContent: value });
+
+export const isHost = (text) => HOST.test(text);
+export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
+export const day = (seconds) => dates.format(seconds * 1000);
+
+export function country(code) {
+  if (!/^[A-Z]{2}$/i.test(code)) return String(code);
+  const id = code.toUpperCase();
+  return entity({ kind: "country", id, name: regions.of(id) });
+}
+
+function attempt(names, code) {
+  try {
+    return names.of(code);
+  } catch {
+    return code;
+  }
+}
+
+function spoken(codes) {
+  const known = String(codes).split(",").map((code) => attempt(languages, code.trim()));
+  return known.join(", ");
+}
+
+function website(address) {
+  const host = String(address).replace(/^https?:\/\//i, "").split("/")[0];
+  const name = host.replace(/^www\./, "");
+  if (!isHost(name)) return String(address);
+  return entity({ kind: "domain", id: name });
+}
+
+function page(address) {
+  return /^https?:\/\//i.test(address) ? outside("Open", address) : String(address);
+}
+
+function mail(address) {
+  if (!/^[^\s@?]+@[^\s@?]+$/.test(address)) return String(address);
+  return element("a", { href: `mailto:${address}`, textContent: address });
+}
+
+function meter(value) {
+  const bar = element("span", { className: "meter" });
+  bar.style.setProperty("--share", value);
+  return [bar, value.toFixed(2)];
+}
+
+function position({ latitude, longitude, accuracy }) {
+  const marker = `mlat=${latitude}&mlon=${longitude}`;
+  const place = `#map=10/${latitude}/${longitude}`;
+  const point = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+  const link = outside(point, `https://www.openstreetmap.org/?${marker}${place}`);
+  return [link, accuracy ? ` within ${full(accuracy)} km` : null];
+}
+
+const FORMATS = {
+  asn: (value) => (isLink(value) ? entity(value) : `AS${value}`),
+  abuse_email: mail,
+  accuracy: (value) => `${full(value)} km`,
+  addresses_per_person: (value) => value.toFixed(2),
+  built: day,
+  capacity_mbps: (value) => `${(value / 1e6).toFixed(1)} Tbit/s`,
+  confidence: percent,
+  continent: (value) => CONTINENTS[value] ?? value,
+  country: (value) => (isLink(value) ? entity(value) : country(value)),
+  country_share_percent: percent,
+  currency: (value) => attempt(currencies, value),
+  employees: full,
+  founded: String,
+  handle: mono,
+  languages: spoken,
+  last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
+  looking_glass: page,
+  network_risk: meter,
+  operator_country: country,
+  peeringdb: (value) => outside(`Network ${value}`, `${PEERINGDB}${value}`),
+  peering_website: website,
+  position,
+  prefix: (value) => `/${value}`,
+  rank,
+  rank_common_crawl: rank,
+  rank_majestic: rank,
+  rank_tranco: rank,
+  rank_umbrella: rank,
+  registered_country: country,
+  registry: (value) => REGISTRIES[value.toLowerCase()] ?? value,
+  reverse_file: (value) => element("a", { href: value, textContent: "Text file" }),
+  risk: meter,
+  sender_policy: mono,
+  since: String,
+  square_kilometers: (value) => full(Math.round(value)),
+  top_level_domain: (value) => entity({ kind: "tld", id: value, name: `.${value}` }),
+  visibility: (value) => `${value}% of peers`,
+  website,
+  wikidata: (value) => outside(value, `${WIKIDATA}${encodeURIComponent(value)}`),
+  world_share_percent: percent,
+  year: String,
+};
+const WORDED = ["category", "evidence", "flags", "description",
+  "industry", "operator_category", "purpose", "report_action", "service",
+  "status", "threat", "user_type"];
+
+function plain(value) {
+  if (isLink(value)) return entity(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return typeof value === "number" ? full(value) : String(value);
+}
+
+export function present(key, value) {
+  if (Object.hasOwn(FORMATS, key)) return FORMATS[key](value);
+  if (!Array.isArray(value)) return WORDED.includes(key) ? words(value) : plain(value);
+  if (value.every(isLink)) return value.map(entity);
+  return value.map(WORDED.includes(key) ? words : String).join(", ");
+}

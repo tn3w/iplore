@@ -131,6 +131,37 @@ characters.
 | `blocklist.netset` | `blocklist` |
 | `SHA256SUMS` | checksums of all of the above |
 
+## Atlas
+
+`atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places, exchanges,
+domains and how they are connected. `store/` is its file format: sorted records with an index,
+memory-mapped, no SQL. `site/` reads it. All three are crates of their own.
+
+```sh
+PEERINGDB_API_KEY=... atlas/fetch.sh all sources        # a free key from peeringdb.com/apikeys
+cd atlas && cargo build --release
+target/release/atlas domains ../sources ../sources/domains.txt
+target/release/atlas resolve websites resolvers.txt ../sources/domains.txt ../sources/dns.tsv
+target/release/atlas build ../sources ../atlas.db
+```
+
+| file | content |
+| --- | --- |
+| `atlas/fetch.sh` | Every source and where it comes from |
+| `atlas/src/sources.rs`, `bulk.rs` | Read the sources |
+| `atlas/src/world.rs` | Counts everything in memory |
+| `atlas/src/categories.rs` | Rules for the categories of networks and websites |
+| `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `atlas/src/build.rs` | Writes the tables |
+| `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+
+A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
+
+`.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6
+million websites, one builds the file. It needs the secret `PEERINGDB_API_KEY`. The result goes into
+the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`, because WHOIS and
+PeeringDB data may not be republished as a whole.
+
 ## Quick start
 
 ```sh

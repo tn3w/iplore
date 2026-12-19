@@ -9,18 +9,19 @@ use tokio::{
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let arguments: Vec<String> = env::args().skip(1).collect();
-    let (database, names, address) = match arguments.as_slice() {
-        [database, names] => (database, names, "127.0.0.1:8000"),
-        [database, names, address] => (database, names, address.as_str()),
+    let (database, atlas, names, address) = match arguments.as_slice() {
+        [database, atlas, names] => (database, atlas, names, "127.0.0.1:8000"),
+        [database, atlas, names, address] => (database, atlas, names, address.as_str()),
         _ => panic!(
-            "usage: iplore-site <iplore-full.ipl> <directory of rdns-scanner> [address]"
+            "usage: iplore-site <iplore-full.ipl> <atlas.db> <directory of rdns-scanner> \
+             [address]"
         ),
     };
     let static_files = memory_serve::load!()
         .enable_clean_url(true)
         .fallback(Some("/404.html"))
         .into_router();
-    let router = router(database, names).await;
+    let router = router(database, atlas, names).await;
     let router = router.layer(map_request(trust_local_proxy)).merge(static_files);
 
     let service = router.into_make_service_with_connect_info::<SocketAddr>();

@@ -1,0 +1,12 @@
+[package]
+name = "store"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+memmap2 = "0.9"
+psl = "2"
+
+[lints.rust]
+unsafe_code = "deny"

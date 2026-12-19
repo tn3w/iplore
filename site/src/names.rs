@@ -17,9 +17,7 @@ pub fn names(directory: &Path, address: IpAddr) -> Vec<String> {
 
 fn read(directory: &Path, address: Ipv4Addr) -> io::Result<Vec<String>> {
     let [first, second, third, _] = address.octets();
-    let network = directory.join(format!("v4/{first}/{second}.tsv.zst"));
-    let records = zstd::decode_all(part_with(&fs::read(network)?, third)?)?;
-    let records = String::from_utf8_lossy(&records);
+    let records = read_part(directory, [first, second, third])?;
 
     let own = format!("{address}\t");
     let names = records
@@ -27,6 +25,30 @@ fn read(directory: &Path, address: Ipv4Addr) -> io::Result<Vec<String>> {
         .skip_while(|record| !record.starts_with(&own))
         .map_while(|record| record.strip_prefix(&own));
     Ok(names.map(String::from).collect())
+}
+
+pub fn of_network(directory: &Path, start: Ipv4Addr, length: u8) -> Vec<[String; 2]> {
+    const LARGEST: u8 = 24;
+    if length < LARGEST {
+        return Vec::new();
+    }
+    let [first, second, third, fourth] = start.octets();
+    let last = fourth | (255_u16 >> (length - LARGEST)) as u8;
+    let records = read_part(directory, [first, second, third]).unwrap_or_default();
+
+    let names = records.lines().filter_map(|record| {
+        let (address, name) = record.split_once('\t')?;
+        let octets = address.parse::<Ipv4Addr>().ok()?.octets();
+        let is_inside = octets[2] == third && (fourth..=last).contains(&octets[3]);
+        is_inside.then(|| [address.into(), name.into()])
+    });
+    names.collect()
+}
+
+fn read_part(directory: &Path, [first, second, third]: [u8; 3]) -> io::Result<String> {
+    let network = directory.join(format!("v4/{first}/{second}.tsv.zst"));
+    let records = zstd::decode_all(part_with(&fs::read(network)?, third)?)?;
+    Ok(String::from_utf8_lossy(&records).into_owned())
 }
 
 fn part_with(mut file: &[u8], third: u8) -> io::Result<&[u8]> {
@@ -78,6 +100,14 @@ mod tests {
         for unnamed in ["8.8.8.0", "8.8.8.9", "9.9.9.9", "2001:db8::1"] {
             assert!(names(unnamed).is_empty(), "{unnamed}");
         }
+
+        let in_network = |start: &str, length| {
+            let names = of_network(&directory, start.parse().unwrap(), length);
+            names.into_iter().map(|[address, _]| address).collect::<Vec<_>>()
+        };
+        assert_eq!(in_network("8.8.8.0", 24), ["8.8.8.8", "8.8.8.8", "8.8.8.80"]);
+        assert_eq!(in_network("8.8.8.80", 32), ["8.8.8.80"]);
+        assert!(in_network("8.8.0.0", 16).is_empty());
         fs::remove_dir_all(directory).unwrap();
     }
 }
