@@ -158,8 +158,9 @@ target/release/atlas build ../sources ../atlas.db
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6
-million websites, one builds the file. It needs the secret `PEERINGDB_API_KEY`. The result goes into
-the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`, because WHOIS and
+million websites, one builds the file. It needs the secrets `PEERINGDB_API_KEY` and
+`AFRINIC_DATABASE`, the address of a copy of `afrinic.db.gz`, because AFRINIC drops connections from
+GitHub. The result goes into the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`, because WHOIS and
 PeeringDB data may not be republished as a whole.
 
 ## Quick start

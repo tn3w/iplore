@@ -11,8 +11,8 @@ download() {
     local file=$1 address=$2
     [ -s "$file" ] && return
     curl -fsSL --retry 5 --retry-all-errors --max-time 1800 -A "$agent" \
-        -o "$file.part" "$address"
-    mv "$file.part" "$file"
+        -o "$file.part" "$address" &&
+        mv "$file.part" "$file"
 }
 
 download_all() {
@@ -35,6 +35,13 @@ fetch_common_crawl() {
         zstd -q -f -o commoncrawl.part || true
     [ "$(zstdcat commoncrawl.part | wc -l)" = 5000001 ]
     mv commoncrawl.part commoncrawl.tsv.zst
+}
+
+fetch_afrinic() {
+    local official=https://ftp.afrinic.net/dbase/afrinic.db.gz
+    download afrinic.db.gz "${AFRINIC_DATABASE:-$official}" && return
+    echo "AFRINIC is unreachable, building without its WHOIS data" >&2
+    gzip < /dev/null > afrinic.db.gz
 }
 
 fetch_azure() {
@@ -145,12 +152,11 @@ ripe.db.organisation.gz https://ftp.ripe.net/ripe/dbase/split/ripe.db.organisati
 apnic.db.inetnum.gz https://ftp.apnic.net/apnic/whois/apnic.db.inetnum.gz
 apnic.db.inet6num.gz https://ftp.apnic.net/apnic/whois/apnic.db.inet6num.gz
 apnic.db.organisation.gz https://ftp.apnic.net/apnic/whois/apnic.db.organisation.gz
-afrinic.db.gz https://ftp.afrinic.net/dbase/afrinic.db.gz
 transfers-ripe.json https://ftp.ripe.net/pub/stats/ripencc/transfers/transfers_latest.json
 transfers-arin.json https://ftp.arin.net/pub/stats/arin/transfers/transfers_latest.json
 transfers-apnic.json https://ftp.apnic.net/stats/apnic/transfers/transfers_latest.json
 transfers-lacnic.json https://ftp.lacnic.net/pub/stats/lacnic/transfers/transfers_latest.json
-transfers-afrinic.json https://ftp.afrinic.net/stats/afrinic/transfers/transfers_latest.json
+transfers-afrinic.json https://ftp.lacnic.net/pub/stats/afrinic/transfers/transfers_latest.json
 cloud-aws.json https://ip-ranges.amazonaws.com/ip-ranges.json
 cloud-google.json https://www.gstatic.com/ipranges/cloud.json
 cloud-oracle.json https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json
@@ -161,6 +167,7 @@ relays.json https://onionoo.torproject.org/details?type=relay&running=true
 abuse.json https://ip.tn3w.dev/downloads/abuse.json
 crawlers.json https://ip.tn3w.dev/downloads/crawlers.json
 LIST
+fetch_afrinic
 fetch_azure
 fetch_relationships
 fetch_wikidata
