@@ -8,7 +8,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --paper: #e4e7e8; --raised: #f1f3f3; --ink: #15191c; --muted: #545d63;
   --line: #b9c0c3;
   --ip: #f0401f; --network: #e08a00; --asn: #2448e8; --company: #7a2fd0;
@@ -16,25 +16,12 @@
   --facility: #4d6472; --provider: #15191c; --tld: #00875a; --service: #007c90;
   --category: #687400;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111416; --raised: #1b2023; --ink: #e8eced; --muted: #98a3a9;
-    --line: #363f44;
-    --ip: #ff6444; --network: #ffb02e; --asn: #7590ff; --company: #b886ff;
-    --domain: #2fca8f; --country: #ff62ab; --city: #ff62ab; --exchange: #93abb9;
-    --facility: #93abb9; --provider: #e8eced; --tld: #2fca8f; --service: #42c5d8;
-    --category: #bccb4a;
-  }
-}
 
 * { box-sizing: border-box; }
 body {
   margin: 0; min-height: 100vh; color: var(--ink);
   background: url("/s/grain.png") var(--paper);
   font: 17px/1.45 Familjen, system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  body { background-image: url("/s/grain-dark.png"); }
 }
 a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }

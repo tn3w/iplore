@@ -173,8 +173,10 @@ export function drawMap(centers, entries) {
     cancelAnimationFrame(frame);
     observer.disconnect();
     dark.removeEventListener("change", repaint);
+    removeEventListener("darkreader", repaint);
   };
   dark.addEventListener("change", repaint);
+  addEventListener("darkreader", repaint);
   const rows = Math.max(entries.length, centers.length * 1.5);
   figure.style.setProperty("--rows", rows);
   observer.observe(figure);
