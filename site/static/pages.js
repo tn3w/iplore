@@ -496,12 +496,6 @@ function detected(detection, host) {
   };
 }
 
-export function detectionFacts(detection, host) {
-  const facts = Object.entries(detected(detection, host));
-  return facts.filter(([, value]) => isGiven(value)).map(([key, value]) => (
-    { key, label: labelOf(key), text: textOf(key), value }));
-}
-
 function entityPage(id, { kind, facts: given, lists, registration, detection }) {
   const { peering, reverse, ranks, latitude, longitude, ...others } = given;
   const { exchange, transfers, name_servers, mail_servers, ...facts } = others;

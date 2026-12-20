@@ -80,16 +80,20 @@ function filterScore({ blocked, checked }) {
   return [bar, `${blocked} of ${checked} block it`];
 }
 
-function checks(host) {
+export function checksOf(host) {
   const query = encodeURIComponent(host);
   return [
-    ["Google Safe Browsing",
-      `https://transparencyreport.google.com/safe-browsing/search?url=${query}`],
-    ["VirusTotal", `https://www.virustotal.com/gui/domain/${query}`],
-    ["urlscan.io", `https://urlscan.io/domain/${query}`],
-    ["URLhaus", `https://urlhaus.abuse.ch/browse.php?search=${query}`],
-  ].flatMap(([name, address], index) => [index > 0 && ", ", outside(name, address)]);
+    { name: "Google Safe Browsing", note: "What Chrome, Firefox and Safari use",
+      url: `https://transparencyreport.google.com/safe-browsing/search?url=${query}` },
+    { name: "VirusTotal", note: "Dozens of antivirus engines and blocklists",
+      url: `https://www.virustotal.com/gui/domain/${query}` },
+    { name: "urlscan.io", note: "Earlier scans with screenshots",
+      url: `https://urlscan.io/domain/${query}` },
+  ];
 }
+
+const checks = (host) => checksOf(host).flatMap(({ name, url }, index) =>
+  [index > 0 && ", ", outside(name, url)]);
 
 const FORMATS = {
   asn: (value) => (isLink(value) ? entity(value) : `AS${value}`),

@@ -1,8 +1,8 @@
 import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
 import { drawMap } from "./map.js";
-import { detectionFacts, labelOf } from "./pages.js";
-import { country, mail } from "./values.js";
-import { factList, heading, row } from "./sections.js";
+import { labelOf } from "./pages.js";
+import { checksOf, country, mail } from "./values.js";
+import { heading, row } from "./sections.js";
 
 const MAP_ENTRIES = 12;
 
@@ -201,7 +201,8 @@ export async function sharedPage(query, open) {
 
 const ROLES = {
   platform: "Platform", hosting: "Host", registrar: "Registrar", registry: "Registry",
-  dns: "DNS", mail: "Mail",
+  dns: "DNS", mail: "Mail", blocklist: "Blocklist", authority: "Your authority",
+  filters: "Security filters", check: "Look it up",
 };
 const ZONES = {
   AT: "Europe/Vienna", AU: "Australia/", CH: "Europe/Zurich", DE: "Europe/Berlin",
@@ -233,11 +234,12 @@ function isHome(country) {
 
 function contactRow(contact) {
   const { name, roles = [], url, email, note } = contact;
-  const open = contact.is_filled ? "Open with the address filled in"
-    : contact.is_unknown ? "Open page of the registry" : "Open report page";
+  const filled = contact.is_filled && "Open with the address filled in";
+  const registry = contact.is_unknown && "Open page of the registry";
+  const open = contact.action || filled || registry || "Open report page";
   const links = [url && outside(open, url), email && mail(email)];
   const lines = [
-    note, !url && !email && "No contact known",
+    note, !url && !email && !contact.isResult && "No contact known",
     contact.is_standard_address && "Standard mailbox for abuse, not confirmed",
   ];
   return element("li", {},
@@ -273,29 +275,46 @@ function reportForm(text, open) {
 
 async function contactsFor(query) {
   const found = await ask(`/api/report?q=${encodeURIComponent(query)}`);
-  const isFirst = ({ is_important: isImportant, country: code }) =>
-    isImportant || isHome(code);
-  const isLater = (contact) => !isFirst(contact);
+  const blocklists = Object.groupBy(found.blocklists, (blocklist) =>
+    (blocklist.is_important ? "main" : "other"));
+  const authorities = Object.groupBy(found.authorities, (authority) =>
+    (isHome(authority.country) ? "main" : "other"));
+  const withRole = (contacts = [], role) =>
+    contacts.map((contact) => ({ ...contact, roles: [role] }));
   return {
     ...found,
-    first: [...found.blocklists, ...found.authorities].filter(isFirst),
-    blocklists: found.blocklists.filter(isLater),
-    authorities: found.authorities.filter(isLater),
+    contacts: [...withRole(blocklists.main, "blocklist"), ...found.providers,
+      ...withRole(authorities.main, "authority")],
+    blocklists: blocklists.other,
+    authorities: authorities.other,
+  };
+}
+
+function filterContact(detection) {
+  const { blocked, checked, filters = [] } = detection ?? {};
+  const named = (isBlocked) => filters.filter((filter) =>
+    filter.is_blocked === isBlocked).map(({ name }) => name).join(", ");
+  const notes = [named(true) && `Blocked by ${named(true)}`,
+    named(false) && `Not blocked by ${named(false)}`];
+  return {
+    roles: ["filters"],
+    name: checked ? `${blocked} of ${checked} block it` : "No answer",
+    note: notes.filter(Boolean).join(". "), isResult: true,
   };
 }
 
 function detectionSection({ host, domain, detection }) {
   if (!domain) return null;
-  return element("section", { className: "contacts" },
-    element("h2", {}, "Is it known as harmful?",
-      element("small", { textContent: "New phishing is often not listed yet" })),
-    factList(detectionFacts(detection, host)));
+  const checks = checksOf(host).map((check) => (
+    { ...check, roles: ["check"], action: "Open result" }));
+  return contactSection("Is it known as harmful?", "New phishing is often not listed yet",
+    [filterContact(detection), ...checks], "main");
 }
 
 export async function reportPage(query, open) {
   const found = query && await contactsFor(query).catch((error) => (
     { host: "No result", about: `${words(error.message)}.` }));
-  const { host, address, domain, addresses = [], providers = [] } = found || {};
+  const { host, address, domain, addresses = [] } = found || {};
   const networks = new Map(addresses.filter(({ network }) => network)
     .map(({ network }) => [network.id, network]));
   const title = host ?? "Report a website";
@@ -313,14 +332,13 @@ export async function reportPage(query, open) {
           element("code", { textContent: address }), button),
       })),
       reportForm(query, open),
-      contactSection("Report here first", "They reach the most people",
-        found?.first ?? [], "first"),
+      contactSection("Report it here",
+        "Blocklists warn visitors, the others can take it down",
+        found?.contacts ?? [], "main"),
       found && detectionSection(found),
-      contactSection("Who can take it down", "The closest to the website first",
-        providers),
-      contactSection("Who else warns others", "Antivirus, firewalls and blocklists",
+      contactSection("Other blocklists", "Antivirus, firewalls and mail",
         found?.blocklists ?? []),
-      contactSection("Authorities elsewhere", "Related countries first",
+      contactSection("Other authorities", "Related countries first",
         found?.authorities ?? []),
     ],
   };
