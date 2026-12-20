@@ -13,8 +13,9 @@ download() {
     local file=$1 address=$2
     [ -s "$file" ] && return
     curl -fsSL --retry 5 --retry-all-errors --max-time 1800 -A "$agent" \
-        -o "$file.part" "$address" &&
-        mv "$file.part" "$file"
+        -o "$file.part" "$address" && mv "$file.part" "$file" && return
+    echo "cannot fetch $address" >&2
+    return 1
 }
 
 download_all() {
@@ -23,7 +24,9 @@ download_all() {
         download "$file" "$address" &
         jobs+=($!)
     done
-    for job in "${jobs[@]}"; do wait "$job"; done
+    local failed=0
+    for job in "${jobs[@]}"; do wait "$job" || failed=1; done
+    return "$failed"
 }
 
 fetch_common_crawl() {

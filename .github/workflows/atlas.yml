@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "47 9 * * 0"
   workflow_dispatch:
+    inputs:
+      dns_run:
+        description: Earlier run whose DNS answers are used again, at most a day old
 
 permissions: {}
 
@@ -12,6 +15,7 @@ concurrency:
 
 jobs:
   domains:
+    if: ${{ !inputs.dns_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -73,9 +77,11 @@ jobs:
 
   build:
     needs: resolve
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
+      actions: read
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -88,11 +94,15 @@ jobs:
         with:
           name: lists
           path: sources
+          run-id: ${{ inputs.dns_run || github.run_id }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dns-*
           path: dns
           merge-multiple: true
+          run-id: ${{ inputs.dns_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Fetch sources
         env:
