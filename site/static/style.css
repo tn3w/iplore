@@ -186,13 +186,23 @@ figure { flex: none; width: 272px; margin: 0; }
 figcaption { margin-top: 8px; color: var(--muted); font-size: 15px; }
 .place-map { position: relative; width: 100%; max-width: none; }
 .world {
-  position: relative; height: 380px; overflow: hidden; border: 1px solid var(--line);
+  position: relative; height: 380px; overflow: hidden; border: 1.5px solid var(--ink);
+  border-radius: 4px; background: var(--raised);
 }
 .world canvas { position: absolute; inset: 0; }
 .world .maplibregl-interactive { cursor: grab; touch-action: pan-x pan-y; }
 .world .maplibregl-interactive:active { cursor: grabbing; }
-.zoom { position: absolute; top: 10px; right: 10px; display: grid; gap: 4px; }
-.zoom button { width: 36px; height: 36px; padding: 0; font-size: 20px; }
+.zoom {
+  position: absolute; top: 12px; right: 12px; display: grid; overflow: hidden;
+  border: 1.5px solid var(--ink); border-radius: 4px;
+}
+.zoom button {
+  width: 36px; height: 36px; padding: 0; border-radius: 0;
+  background: url("/s/grain.png") var(--raised); color: var(--ink); font-size: 20px;
+}
+.zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:hover { background: var(--ink); color: var(--paper); }
+.zoom button:focus-visible { outline-offset: -3px; }
 .screenshot { width: min(100%, 560px); max-width: none; }
 .screenshot img {
   display: block; width: 100%; height: auto; border: 1px solid var(--line);

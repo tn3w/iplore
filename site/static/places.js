@@ -8,7 +8,7 @@ const LIBRARY = {
 const TILES = "https://tiles.openfreemap.org";
 const NEAR = 4;
 const CLOSEST = 9;
-const PATTERN = 128;
+const PATTERN = 512;
 const BALL = 96;
 const EARTH_KM = 6371;
 
@@ -46,69 +46,106 @@ function inBall() {
   return [(across + 1) * (BALL / 2 - 1), (down + 1) * (BALL / 2 - 1)];
 }
 
+function drawTown() {
+  const canvas = element("canvas", { width: 12, height: 12 });
+  const context = canvas.getContext("2d");
+  context.fillStyle = color("muted");
+  context.arc(6, 6, 4.5, 0, Math.PI * 2);
+  context.fill();
+  return context.getImageData(0, 0, 12, 12);
+}
+
 const IMAGES = {
-  water: () => drawGrains(PATTERN, "asn", 420, anywhere),
-  wood: () => drawGrains(PATTERN, "domain", 260, anywhere),
-  area: () => drawGrains(PATTERN, "city", 900, anywhere),
+  water: () => drawGrains(PATTERN, "asn", 5200, anywhere),
+  wood: () => drawGrains(PATTERN, "domain", 3200, anywhere),
+  area: () => drawGrains(PATTERN, "city", 11000, anywhere),
   ball: () => drawGrains(BALL, "city", 3600, inBall),
+  town: drawTown,
 };
 
-function label(id, classes, size, more = {}) {
+function label(id, filter, ink, layout, more = {}) {
   return {
-    id, type: "symbol", source: "world", "source-layer": "place",
-    filter: ["in", ["get", "class"], ["literal", classes]],
+    id, type: "symbol", source: "world", "source-layer": "place", filter,
     layout: {
       "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
-      "text-font": ["Noto Sans Regular"], "text-size": size, "text-max-width": 7,
+      "text-font": ["Familjen"], "text-max-width": 7, "text-padding": 6,
+      "symbol-sort-key": ["coalesce", ["get", "rank"], 99], ...layout,
     },
     paint: {
-      "text-color": color("ink"), "text-halo-color": color("paper"),
+      "text-color": color(ink), "text-halo-color": color("paper"),
       "text-halo-width": 1.5,
     },
     ...more,
   };
 }
 
+const ofClass = (...classes) => ["in", ["get", "class"], ["literal", classes]];
+
+const besideTown = (size) => ({
+  "icon-image": "town", "icon-optional": true, "text-size": size,
+  "text-variable-anchor": ["left", "right", "bottom", "top"],
+  "text-radial-offset": 0.85, "text-justify": "auto",
+});
+
+const spaced = (size) => ({
+  "text-size": size, "text-transform": "uppercase", "text-letter-spacing": 0.14,
+});
+
+const byZoom = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops];
+
 function worldStyle(data) {
   const world = (id, type, layer, paint, more = {}) =>
     ({ id, type, source: "world", "source-layer": layer, paint, ...more });
-  const roads = ["in", ["get", "class"],
-    ["literal", ["motorway", "trunk", "primary"]]];
+  const roads = ofClass("motorway", "trunk", "primary");
+  const onLand = (level) => ["all", ["==", ["get", "admin_level"], level],
+    ["!=", ["get", "maritime"], 1]];
+  const rounded = { "line-cap": "round", "line-join": "round" };
   return {
     version: 8,
-    glyphs: `${TILES}/fonts/{fontstack}/{range}.pbf`,
     sources: {
       world: { type: "vector", url: `${TILES}/planet` },
       areas: { type: "geojson", data: data.areas },
       points: { type: "geojson", data: data.points },
     },
     layers: [
-      world("wood", "fill", "landcover", { "fill-pattern": "wood", "fill-opacity": 0.5 },
-        { filter: ["==", ["get", "class"], "wood"] }),
-      world("water", "fill", "water", { "fill-color": color("line"),
-        "fill-opacity": 0.45 }),
-      world("grains", "fill", "water", { "fill-pattern": "water", "fill-opacity": 0.6 }),
-      world("roads", "line", "transportation", { "line-color": color("line"),
-        "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 14, 4] },
-      { filter: roads, minzoom: 6 }),
+      { id: "land", type: "background", paint: { "background-color": color("raised") } },
+      world("wood", "fill", "landcover", { "fill-pattern": "wood",
+        "fill-opacity": 0.3 }, { filter: ofClass("wood") }),
+      world("water", "fill", "water", { "fill-color": color("paper") }),
+      world("tint", "fill", "water", { "fill-color": color("asn"),
+        "fill-opacity": 0.1 }),
+      world("grains", "fill", "water", { "fill-pattern": "water",
+        "fill-opacity": 0.4 }),
+      world("rivers", "line", "waterway", { "line-color": color("asn"),
+        "line-opacity": 0.3, "line-width": byZoom(6, 0.5, 14, 2) },
+      { filter: ofClass("river"), minzoom: 6, layout: rounded }),
       world("streets", "line", "transportation", { "line-color": color("line"),
-        "line-width": 0.8 }, { filter: ["!", roads], minzoom: 12 }),
+        "line-width": 0.8 },
+      { filter: ofClass("secondary", "tertiary", "minor"), minzoom: 11 }),
+      world("roads", "line", "transportation", { "line-color": color("line"),
+        "line-width": byZoom(5, 0.4, 9, 1.2, 14, 4) },
+      { filter: roads, minzoom: 5, layout: rounded }),
       world("regions", "line", "boundary", { "line-color": color("muted"),
-        "line-width": 0.5, "line-dasharray": [3, 3] },
-      { filter: ["all", ["==", ["get", "admin_level"], 4],
-        ["!=", ["get", "maritime"], 1]], minzoom: 4 }),
-      world("borders", "line", "boundary", { "line-color": color("ink"),
-        "line-width": 0.8, "line-opacity": 0.7 },
-      { filter: ["all", ["==", ["get", "admin_level"], 2],
-        ["!=", ["get", "maritime"], 1]] }),
+        "line-width": 0.7, "line-opacity": 0.45, "line-dasharray": [2, 3] },
+      { filter: onLand(4), minzoom: 4 }),
+      world("borders", "line", "boundary", { "line-color": color("muted"),
+        "line-width": byZoom(1, 0.5, 6, 1.2) },
+      { filter: onLand(2), layout: rounded }),
       { id: "areas", type: "fill", source: "areas",
-        paint: { "fill-pattern": "area", "fill-opacity": 0.55 } },
-      label("towns", ["town", "village", "suburb"], 12, { minzoom: 9 }),
-      label("cities", ["city"], 14, { minzoom: 4 }),
-      label("countries", ["country"], 13, { maxzoom: 7 }),
+        paint: { "fill-pattern": "area", "fill-opacity": 0.5 } },
+      { id: "edges", type: "line", source: "areas",
+        paint: { "line-color": color("city"), "line-width": 1.2 } },
+      label("towns", ofClass("town", "village", "suburb"), "muted", besideTown(13),
+        { minzoom: 9 }),
+      label("cities", ofClass("city"), "ink", besideTown(byZoom(4, 13, 9, 17)),
+        { minzoom: 4 }),
+      label("states", ofClass("state"), "muted", spaced(11),
+        { minzoom: 5, maxzoom: 8 }),
+      label("countries", ofClass("country"), "muted", spaced(byZoom(1, 10, 5, 13)),
+        { maxzoom: 6 }),
       { id: "points", type: "symbol", source: "points", layout: {
         "icon-image": "ball", "icon-size": ["get", "size"],
-        "icon-allow-overlap": true, "icon-ignore-placement": true } },
+        "icon-allow-overlap": true, "icon-padding": 0 } },
     ],
   };
 }
@@ -150,7 +187,8 @@ function view(points) {
 }
 
 async function start(container, points, open) {
-  const maplibre = await loadLibrary();
+  const [maplibre] = await Promise.all([loadLibrary(),
+    document.fonts.load("24px Familjen")]);
   if (!container.isConnected) return () => {};
   const data = features(points);
   const map = new maplibre.Map({

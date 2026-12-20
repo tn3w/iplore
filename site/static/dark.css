@@ -8,4 +8,4 @@
   --category: #bccb4a;
 }
 
-body { background-image: url("/s/grain-dark.png"); }
+body, .zoom button:not(:hover) { background-image: url("/s/grain-dark.png"); }
