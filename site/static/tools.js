@@ -1,8 +1,8 @@
 import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
 import { drawMap } from "./map.js";
-import { labelOf } from "./pages.js";
+import { detectionFacts, labelOf } from "./pages.js";
 import { country, mail } from "./values.js";
-import { heading, row } from "./sections.js";
+import { factList, heading, row } from "./sections.js";
 
 const MAP_ENTRIES = 12;
 
@@ -200,33 +200,61 @@ export async function sharedPage(query, open) {
 }
 
 const ROLES = {
-  platform: "Runs the platform it is on", hosting: "Hosts it",
-  registrar: "Sold the domain", registry: "Runs the ending", dns: "Runs its DNS",
-  mail: "Runs its mail",
+  platform: "Platform", hosting: "Host", registrar: "Registrar", registry: "Registry",
+  dns: "DNS", mail: "Mail",
 };
+const ZONES = {
+  AT: "Europe/Vienna", AU: "Australia/", CH: "Europe/Zurich", DE: "Europe/Berlin",
+  EE: "Europe/Tallinn", ES: "Europe/Madrid Atlantic/Canary Africa/Ceuta",
+  FI: "Europe/Helsinki", FR: "Europe/Paris", GB: "Europe/London",
+  HK: "Asia/Hong_Kong", IN: "Asia/Kolkata Asia/Calcutta", IT: "Europe/Rome",
+  JP: "Asia/Tokyo", KR: "Asia/Seoul", LU: "Europe/Luxembourg", LV: "Europe/Riga",
+  NL: "Europe/Amsterdam", NZ: "Pacific/Auckland Pacific/Chatham", PL: "Europe/Warsaw",
+  SE: "Europe/Stockholm", SG: "Asia/Singapore", TR: "Europe/Istanbul",
+  TW: "Asia/Taipei", UA: "Europe/Kyiv Europe/Kiev",
+  BR: "America/Sao_Paulo America/Bahia America/Fortaleza America/Recife " +
+    "America/Manaus America/Belem America/Cuiaba America/Campo_Grande " +
+    "America/Porto_Velho America/Rio_Branco America/Maceio America/Araguaina " +
+    "America/Boa_Vista America/Santarem America/Noronha America/Eirunepe",
+  CA: "America/Toronto America/Vancouver America/Edmonton America/Winnipeg " +
+    "America/Halifax America/St_Johns America/Regina America/Moncton " +
+    "America/Whitehorse America/Yellowknife America/Iqaluit America/Glace_Bay",
+  US: "America/New_York America/Chicago America/Denver America/Los_Angeles " +
+    "America/Phoenix America/Detroit America/Anchorage America/Boise America/Juneau " +
+    "America/Indiana/ America/Indianapolis America/Kentucky/ America/Louisville " +
+    "America/North_Dakota/ Pacific/Honolulu",
+};
+
+function isHome(country) {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  return (ZONES[country] ?? "").split(" ").some((zone) => zone && (
+    zone.endsWith("/") ? timeZone.startsWith(zone) : timeZone === zone));
+}
 
 function contactRow(contact) {
   const { name, roles = [], url, email, note } = contact;
-  const open = contact.is_filled ? "Open with the address filled in" : "Open report page";
+  const open = contact.is_filled ? "Open with the address filled in"
+    : contact.is_unknown ? "Open page of the registry" : "Open report page";
   const links = [url && outside(open, url), email && mail(email)];
   const lines = [
-    roles.map((role) => ROLES[role]).join(", "), note,
-    !url && !email && "No contact known",
+    note, !url && !email && "No contact known",
     contact.is_standard_address && "Standard mailbox for abuse, not confirmed",
   ];
-  return element("li", {}, element("b", { textContent: name }),
-    contact.country && element("span", { className: "brief note" },
-      country(contact.country)),
+  return element("li", {},
+    roles.length > 0 && element("small", { className: "tag",
+      textContent: roles.map((role) => ROLES[role]).join(", ") }),
+    element("b", { textContent: name }),
+    contact.country && element("span", { className: "via" }, country(contact.country)),
     element("span", { className: "via" }, links),
     lines.filter(Boolean).map((textContent) =>
       element("span", { className: "note", textContent })));
 }
 
-function contactSection(title, about, contacts) {
+function contactSection(title, about, contacts, layout = "columns") {
   if (!contacts.length) return null;
   return element("section", { className: "contacts" },
     element("h2", {}, title, element("small", { textContent: about })),
-    element("ul", { className: "rows columns" }, contacts.map(contactRow)));
+    element("ul", { className: `rows ${layout}` }, contacts.map(contactRow)));
 }
 
 function reportForm(text, open) {
@@ -244,13 +272,24 @@ function reportForm(text, open) {
 }
 
 async function contactsFor(query) {
-  const visitor = fetch("/country").then((answer) => answer.text(), () => "");
-  const [found, code] = await Promise.all([
-    ask(`/api/report?q=${encodeURIComponent(query)}`), visitor]);
-  const isOwn = (authority) => authority.country === code.trim();
-  const authorities = found.authorities.toSorted((left, right) =>
-    isOwn(right) - isOwn(left));
-  return { ...found, authorities };
+  const found = await ask(`/api/report?q=${encodeURIComponent(query)}`);
+  const isFirst = ({ is_important: isImportant, country: code }) =>
+    isImportant || isHome(code);
+  const isLater = (contact) => !isFirst(contact);
+  return {
+    ...found,
+    first: [...found.blocklists, ...found.authorities].filter(isFirst),
+    blocklists: found.blocklists.filter(isLater),
+    authorities: found.authorities.filter(isLater),
+  };
+}
+
+function detectionSection({ host, domain, detection }) {
+  if (!domain) return null;
+  return element("section", { className: "contacts" },
+    element("h2", {}, "Is it known as harmful?",
+      element("small", { textContent: "New phishing is often not listed yet" })),
+    factList(detectionFacts(detection, host)));
 }
 
 export async function reportPage(query, open) {
@@ -274,11 +313,15 @@ export async function reportPage(query, open) {
           element("code", { textContent: address }), button),
       })),
       reportForm(query, open),
+      contactSection("Report here first", "They reach the most people",
+        found?.first ?? [], "first"),
+      found && detectionSection(found),
       contactSection("Who can take it down", "The closest to the website first",
         providers),
-      contactSection("Who warns others", "Browsers, antivirus and blocklists",
+      contactSection("Who else warns others", "Antivirus, firewalls and blocklists",
         found?.blocklists ?? []),
-      contactSection("Authorities", "Yours first", found?.authorities ?? []),
+      contactSection("Authorities elsewhere", "Related countries first",
+        found?.authorities ?? []),
     ],
   };
 }

@@ -17,6 +17,7 @@ const TOOLS = { "/batch": batchPage, "/report": reportPage, "/shared": sharedPag
 const LEADS = {
   asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
 };
+const ASKED_LATER = { registration: "registration", detection: "reputation" };
 const REPORTABLE = ["ip", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
@@ -55,17 +56,23 @@ function categoryLabels(ids = []) {
   }));
 }
 
-async function addRegistration(target, data, nav) {
-  const registration = await ask(`${source(target)}/registration`).catch(() => null);
-  if (!nav.isConnected || !registration) return;
-  const { sections } = describe(target, { ...data, registration });
-  const position = sections.findIndex(({ id }) => id === "registration");
+async function addLater(target, data, nav, key) {
+  const found = await ask(`${source(target)}/${key}`).catch(() => null);
+  if (!nav.isConnected || !found) return;
+  data[key] = found;
+  const { sections } = describe(target, data);
+  const position = sections.findIndex(({ id }) => id === ASKED_LATER[key]);
+  const { id, title } = sections[position];
   const node = section(sections[position]);
-  const next = sections.slice(position + 1).find(({ id }) => document.getElementById(id));
+  const shown = document.getElementById(id);
+  if (shown) return shown.replaceChildren(...node.children);
+
+  const next = sections.slice(position + 1).find((part) =>
+    document.getElementById(part.id));
   if (!node || !next) return;
   document.getElementById(next.id).before(node);
   nav.querySelector(`[href="#${next.id}"]`).before(element("a", {
-    href: "#registration", textContent: "Registration",
+    href: `#${id}`, textContent: title,
   }));
 }
 
@@ -109,7 +116,8 @@ function entityPage(target, data) {
         href: source(target), textContent: "This page as JSON",
       })),
     ],
-    after: () => target.kind === "domain" && addRegistration(target, data, nav),
+    after: () => target.kind === "domain" && Object.keys(ASKED_LATER).forEach((key) =>
+      addLater(target, data, nav, key)),
   };
 }
 

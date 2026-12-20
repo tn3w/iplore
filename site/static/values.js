@@ -75,6 +75,22 @@ function position({ latitude, longitude, accuracy }) {
   return [link, accuracy ? ` within ${full(accuracy)} km` : null];
 }
 
+function filterScore({ blocked, checked }) {
+  const [bar] = meter(blocked / checked);
+  return [bar, `${blocked} of ${checked} block it`];
+}
+
+function checks(host) {
+  const query = encodeURIComponent(host);
+  return [
+    ["Google Safe Browsing",
+      `https://transparencyreport.google.com/safe-browsing/search?url=${query}`],
+    ["VirusTotal", `https://www.virustotal.com/gui/domain/${query}`],
+    ["urlscan.io", `https://urlscan.io/domain/${query}`],
+    ["URLhaus", `https://urlhaus.abuse.ch/browse.php?search=${query}`],
+  ].flatMap(([name, address], index) => [index > 0 && ", ", outside(name, address)]);
+}
+
 const FORMATS = {
   asn: (value) => (isLink(value) ? entity(value) : `AS${value}`),
   abuse_email: mail,
@@ -92,6 +108,7 @@ const FORMATS = {
   handle: mono,
   languages: spoken,
   last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
+  look_up_at: checks,
   looking_glass: page,
   policy_page: page,
   status_page: page,
@@ -111,6 +128,7 @@ const FORMATS = {
   registry: (value) => REGISTRIES[value.toLowerCase()] ?? value,
   reverse_file: (value) => element("a", { href: value, textContent: "Text file" }),
   risk: meter,
+  security_filters: filterScore,
   sender_policy: mono,
   since: String,
   square_kilometers: (value) => full(Math.round(value)),

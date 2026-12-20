@@ -45,7 +45,8 @@ const SECTIONS = [
   {
     id: "reputation",
     title: "Reputation",
-    fields: ["risk", "network_risk", "risky_addresses", "threat", "reports",
+    fields: ["security_filters", "blocked_by", "look_up_at",
+      "risk", "network_risk", "risky_addresses", "threat", "reports",
       "last_seen_days", "evidence", "tor_relays", "abuse_email"],
     shares: ["threats", "services"],
     lists: ["relays", "observed"],
@@ -100,7 +101,9 @@ const LABELS = {
   addresses: "Addresses", as_set: "AS set",
   asn: "Network", asns: "Networks",
   authorised_upstreams: "Authorised upstreams", block: "Announced block",
-  block_websites: "Websites", capacity_mbps: "Capacity", clouds: "Cloud ranges",
+  block_websites: "Websites",
+  blocked_by: "Blocked by",
+  capacity_mbps: "Capacity", clouds: "Cloud ranges",
   changed: "Last change", clouds_inside: "Cloud ranges inside",
   cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
@@ -481,7 +484,23 @@ function aboutEntity(kind, id, facts) {
   return explain("categories", id) || "Companies in this industry, from Wikidata.";
 }
 
-function entityPage(id, { kind, facts: given, lists, registration }) {
+function detected(detection, host) {
+  const { blocked, checked, filters = [] } = detection ?? {};
+  const blocking = filters.filter((filter) => filter.is_blocked);
+  return {
+    security_filters: checked && { blocked, checked },
+    blocked_by: blocking.map(({ name }) => name),
+    look_up_at: host,
+  };
+}
+
+export function detectionFacts(detection, host) {
+  const facts = Object.entries(detected(detection, host));
+  return facts.filter(([, value]) => isGiven(value)).map(([key, value]) => (
+    { key, label: labelOf(key), text: textOf(key), value }));
+}
+
+function entityPage(id, { kind, facts: given, lists, registration, detection }) {
   const { peering, reverse, ranks, latitude, longitude, ...others } = given;
   const { exchange, transfers, name_servers, mail_servers, ...facts } = others;
   const services = Array.isArray(facts.services) ? facts.services : null;
@@ -495,6 +514,7 @@ function entityPage(id, { kind, facts: given, lists, registration }) {
     facts: {
       ...facts,
       ...registration,
+      ...(kind === "domain" && detected(detection, id)),
       services: services ? null : facts.services,
       networks: networks ? null : facts.networks,
       ...connection,

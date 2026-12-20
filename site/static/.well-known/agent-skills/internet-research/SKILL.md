@@ -19,6 +19,7 @@ tools have the names in the last column.
 | What do they share? | `GET /api/shared?q=github.com,npmjs.com` | `shared` |
 | All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
+| Do security filters block it? | `GET /api/domain/{name}/detection` | `where_to_report` |
 | Where to report phishing? | `GET /api/report?q={URL, domain or address}` | `where_to_report` |
 | Counts and rankings | `GET /api/overview` | `describe`, thing `overview:all` |
 | Meaning of a field | `GET /glossary.json` | `explain` |
@@ -45,6 +46,8 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 - The company of an address is who registered the block. Its customer may be someone else.
 - Locations are estimates of a city, never of a person.
 - `websites` covers about 5 million popular domains, not all.
+- `detection` counts security filters that block a name. 0 does not mean safe: new phishing is often not
+  listed yet.
 - In `report`, prefer `url` to `email`. `is_standard_address` marks a mailbox that may not exist. Never
   open the reported website.
 

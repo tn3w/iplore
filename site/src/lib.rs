@@ -124,6 +124,7 @@ fn routes(data: Data) -> Router {
         .route("/api/domain/{name}", get(explore_domain))
         .route("/api/domain/{name}/addresses.txt", get(domain_addresses))
         .route("/api/domain/{name}/registration", get(domain_registration))
+        .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
         .route_service("/mcp", mcp::service(data.clone()))
@@ -287,6 +288,12 @@ async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> T
 
 async fn domain_registration(State(data): State<Data>, Path(name): Path<String>) -> Text {
     as_json(find_registration(&data, &name).await?.to_string())
+}
+
+async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Text {
+    let name = name.to_lowercase();
+    registrable(&name).ok_or(UNKNOWN)?;
+    as_json(data.live.detection(&name).await?.to_string())
 }
 
 async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>) -> Text {

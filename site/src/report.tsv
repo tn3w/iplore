@@ -1,6 +1,6 @@
 provider	Cloudflare	https://abuse.cloudflare.com/		cloudflare.com cloudflare.net pages.dev workers.dev r2.dev trycloudflare.com AS13335 AS209242	Passes the report on to the real host
 provider	Amazon Web Services	https://support.aws.amazon.com/#/contacts/report-abuse	trustandsafety@support.aws.com	amazonaws.com amazonaws.com.cn cloudfront.net awsapps.com amplifyapp.com elasticbeanstalk.com awsdns.com amazon.com amazon.co.uk aws.com AS16509 AS14618	
-provider	Google Cloud	https://support.google.com/code/contact/cloud_platform_report		googleusercontent.com run.app appspot.com cloudfunctions.net storage.googleapis.com web.app firebaseapp.com googledomains.com google.com AS15169 AS396982	
+provider	Google Cloud	https://support.google.com/code/contact/cloud_platform_report		googleusercontent.com run.app appspot.com cloudfunctions.net storage.googleapis.com web.app firebaseapp.com googledomains.com google.com googlemail.com AS15169 AS396982	
 provider	Google Docs and Forms	https://support.google.com/docs/answer/2463296		docs.google.com drive.google.com forms.gle	Report from the menu of the document
 provider	Google Sites	https://support.google.com/sites/answer/116262		sites.google.com	Report from the foot of the page
 provider	Blogger	https://www.blogger.com/report		blogger.com blogspot.com	
@@ -99,9 +99,9 @@ registry	XYZ	https://gen.xyz/abuse		xyz college rent security protection theatre
 registry	Identity Digital	https://www.identity.digital/policies/report-abuse		live info pro mobi life world email support digital today rocks social agency solutions services company network zone center finance money loans exchange	
 registry	DENIC	https://www.denic.de/en/report-a-concern/		de	
 registry	Nominet	https://nominet.uk/tackling-domain-abuse/		uk	
-blocklist	Google Safe Browsing	https://safebrowsing.google.com/safebrowsing/report_phish/?url={address}			Warns in Chrome, Firefox, Safari and Android
-blocklist	Microsoft SmartScreen	https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest			Warns in Edge and Windows
-blocklist	Netcraft	https://report.netcraft.com/report			Also asks hosts to take the site down
+blocklist	Google Safe Browsing	https://safebrowsing.google.com/safebrowsing/report_phish/?url={address}		important	Warns in Chrome, Firefox, Safari and Android
+blocklist	Microsoft SmartScreen	https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest		important	Warns in Edge and Windows
+blocklist	Netcraft	https://report.netcraft.com/report		important	Also asks hosts to take the site down
 blocklist	Anti-Phishing Working Group	https://apwg.org/reportphishing/	reportphishing@apwg.org		Shared with banks, browsers and police
 blocklist	PhishTank	https://phishtank.org/add_web_phish.php			Needs an account
 blocklist	OpenPhish		report@openphish.com		Feed used by security products

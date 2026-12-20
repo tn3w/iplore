@@ -213,7 +213,8 @@ impl Tools {
         description = "Where to report a phishing, scam or malware website or a harmful \
             address: the providers responsible for it (platform, host, registrar, \
             registry, DNS, mail) with their report pages, blocklists such as Google \
-            Safe Browsing, and authorities. The website itself is not opened",
+            Safe Browsing, and authorities. Also how many security filters already block \
+            it. The website itself is not opened",
         annotations(title = "Where to report abuse", read_only_hint = true)
     )]
     async fn where_to_report(

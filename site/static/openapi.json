@@ -915,6 +915,66 @@
         }
       }
     },
+    "/api/domain/{name}/detection": {
+      "get": {
+        "operationId": "domainDetection",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "How many security filters block a domain",
+        "description": "Asks six DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, CleanBrowsing, Control D) right now whether they block the name, and remembers the answer for an hour. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Domain or host name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "github.com"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many security filters block a domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing known about this",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/{kind}/{id}": {
       "get": {
         "operationId": "describe",
@@ -5036,6 +5096,14 @@
           "is_related": {
             "type": "boolean",
             "description": "The website is hosted in this country or has its ending."
+          },
+          "is_important": {
+            "type": "boolean",
+            "description": "Reaches the most people, report here first."
+          },
+          "is_unknown": {
+            "type": "boolean",
+            "description": "The registry did not name the registrar. The page is the one of the registry."
           }
         },
         "required": [
@@ -5086,6 +5154,17 @@
               "$ref": "#/components/schemas/Contact"
             },
             "description": "Police and security agencies, related countries first."
+          },
+          "detection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Detection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many security filters already block it. Null if unknown."
           }
         },
         "required": [
@@ -5095,7 +5174,51 @@
           "addresses",
           "providers",
           "blocklists",
-          "authorities"
+          "authorities",
+          "detection"
+        ],
+        "additionalProperties": false
+      },
+      "Detection": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "blocked": {
+            "type": "integer",
+            "description": "Number of filters that block the name."
+          },
+          "checked": {
+            "type": "integer",
+            "description": "Number of filters that answered."
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "is_blocked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "is_blocked"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every filter that answered."
+          }
+        },
+        "required": [
+          "host",
+          "blocked",
+          "checked",
+          "filters"
         ],
         "additionalProperties": false
       }

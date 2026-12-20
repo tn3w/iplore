@@ -10,6 +10,8 @@ use crate::{
 };
 
 const ADDRESSES: usize = 6;
+const IMPORTANT: &str = "important";
+const REGISTRIES: &str = "https://www.iana.org/domains/root/db";
 const INVALID: Failure =
     (StatusCode::BAD_REQUEST, "this is not a web address, domain or IP address\n");
 
@@ -119,9 +121,15 @@ impl Contact {
 pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
     let target = Target::parse(query).ok_or(INVALID)?;
     let mut providers = Providers::default();
-    let (addresses, aliases, domain) = match target.number {
-        Some(number) => (vec![number.to_string()], Vec::new(), Value::Null),
-        None => locate(data, &target).await?,
+    let ((addresses, aliases, domain), detection) = match target.number {
+        Some(number) => {
+            ((vec![number.to_string()], Vec::new(), Value::Null), Value::Null)
+        }
+        None => {
+            let detection = data.live.detection(&target.host);
+            let (location, detection) = tokio::join!(locate(data, &target), detection);
+            (location?, detection.unwrap_or_default())
+        }
     };
 
     let is_on_platform =
@@ -144,8 +152,14 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
     for address in &addresses {
         add_host(&mut providers, address, &target);
     }
+    if target.number.is_none() {
+        let registration = find_registration(data, &target.host).await;
+        let registrar = registrar(&registration.unwrap_or_default(), &target);
+        let is_wanted = |entry: &Value| !is_on_platform || entry["is_unknown"].is_null();
+        providers.0.extend(Some(registrar).filter(is_wanted));
+    }
     if !is_on_platform && target.number.is_none() {
-        add_domain(data, &mut providers, &domain, &target).await;
+        add_domain(&mut providers, &domain, &target);
     }
 
     let ending = target.host.rsplit('.').next().unwrap_or_default().to_uppercase();
@@ -166,11 +180,16 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
         .collect();
     authorities.sort_by_key(|authority| authority["is_related"] != true);
 
-    let blocklists = of_kind("blocklist").map(|contact| contact.describe(&target));
+    let blocklists = of_kind("blocklist").map(|contact| {
+        let mut blocklist = contact.describe(&target);
+        blocklist["is_important"] = contact.matches.contains(&IMPORTANT).into();
+        blocklist
+    });
     Ok(json!({
         "address": target.address,
         "host": target.host,
         "domain": domain["id"],
+        "detection": detection,
         "addresses": addresses.iter().map(network_of).collect::<Vec<_>>(),
         "providers": providers.0,
         "blocklists": blocklists.collect::<Vec<_>>(),
@@ -240,21 +259,31 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     providers.add("hosting", json!({ "name": name, "email": email }));
 }
 
-async fn add_domain(
-    data: &Data,
-    providers: &mut Providers,
-    domain: &Value,
-    target: &Target,
-) {
-    let registration = find_registration(data, &target.host).await.unwrap_or_default();
-    let registrar = registration["registrar"].as_str();
+fn registrar(registration: &Value, target: &Target) -> Value {
+    let Some(name) = registration["registrar"].as_str() else {
+        let ending = target.host.rsplit('.').next().unwrap_or_default();
+        return json!({
+            "name": "Unknown registrar",
+            "roles": ["registrar"],
+            "url": format!("{REGISTRIES}/{ending}.html"),
+            "note": format!("The registry of .{ending} did not name it to us. \
+                The page links its own search"),
+            "is_unknown": true,
+        });
+    };
     let email = registration["abuse_email"].as_str();
-    if let Some(contact) = email.and_then(of_mail).or(registrar.and_then(of_name)) {
-        providers.add("registrar", contact.describe(target));
-    } else if let Some(name) = registrar.filter(|_| email.is_some()) {
-        providers.add("registrar", json!({ "name": name, "email": email }));
+    let listed = email.and_then(of_mail).or(of_name(name));
+    let mut registrar = listed.map_or(json!({}), |contact| contact.describe(target));
+    registrar["name"] = name.into();
+    registrar["note"] = Value::Null;
+    registrar["roles"] = json!(["registrar"]);
+    if let Some(email) = email {
+        registrar["email"] = email.into();
     }
+    registrar
+}
 
+fn add_domain(providers: &mut Providers, domain: &Value, target: &Target) {
     for (role, field) in [("dns", "name_servers"), ("mail", "mail_servers")] {
         let servers = domain["facts"][field].as_array().into_iter().flatten();
         for host in servers.filter_map(|server| server["host"].as_str()) {
@@ -273,6 +302,7 @@ fn of_kind(kind: &'static str) -> impl Iterator<Item = &'static Contact> {
 }
 
 fn of_host(host: &str) -> Option<&'static Contact> {
+    let host = if host.contains(".awsdns-") { "awsdns.com" } else { host };
     let found = of_kind("provider").filter_map(|it| Some((it.covers(host)?, it)));
     found.max_by_key(|(length, _)| *length).map(|(_, contact)| contact)
 }
@@ -363,6 +393,21 @@ mod tests {
     }
 
     #[test]
+    fn registrars_are_always_listed() {
+        let target = Target::parse("example.de").unwrap();
+        let known =
+            json!({ "registrar": "Cloudflare, Inc.", "abuse_email": "a@b.example" });
+        let known = registrar(&known, &target);
+        assert_eq!(known["name"], "Cloudflare, Inc.");
+        assert_eq!(known["email"], "a@b.example");
+        assert_eq!(known["url"], "https://abuse.cloudflare.com/");
+        let unknown = registrar(&Value::Null, &target);
+        assert_eq!(unknown["is_unknown"], true);
+        assert_eq!(unknown["url"], "https://www.iana.org/domains/root/db/de.html");
+        assert_eq!(of_host("ns-1.awsdns-07.org").unwrap().name, "Amazon Web Services");
+    }
+
+    #[test]
     fn every_contact_can_be_reached() {
         let mut seen = HashSet::new();
         for contact in CONTACTS.iter() {
@@ -370,7 +415,8 @@ mod tests {
             assert!(url.is_empty() || url.starts_with("https://"), "{name}");
             assert!(!url.is_empty() || email.contains('@'), "{name}");
             assert!(!url.replace("{address}", "").contains('{'), "{name}");
-            for text in matches.iter().filter(|_| *kind != "authority") {
+            for text in matches.iter().filter(|_| ["provider", "registry"].contains(kind))
+            {
                 assert!(seen.insert(*text), "{name} repeats {text}");
             }
         }

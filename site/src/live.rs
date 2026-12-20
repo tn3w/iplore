@@ -1,7 +1,8 @@
 use std::{
     collections::HashMap,
+    net::{Ipv4Addr, UdpSocket},
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use axum::http::StatusCode;
@@ -26,6 +27,22 @@ const NS: u16 = 2;
 const CNAME: u16 = 5;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
+
+const CHECK: &str = "check ";
+const DNS_TIMEOUT: Duration = Duration::from_secs(2);
+const DNS_ATTEMPTS: usize = 2;
+const DNS_HEADER: usize = 12;
+const NO_SUCH_NAME: u8 = 3;
+const UNFILTERED: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
+const FILTERS: [(&str, Ipv4Addr); 6] = [
+    ("Cloudflare", Ipv4Addr::new(1, 1, 1, 2)),
+    ("Quad9", Ipv4Addr::new(9, 9, 9, 9)),
+    ("OpenDNS", Ipv4Addr::new(208, 67, 222, 222)),
+    ("DNS4EU", Ipv4Addr::new(86, 54, 11, 1)),
+    ("CleanBrowsing", Ipv4Addr::new(185, 228, 168, 9)),
+    ("Control D", Ipv4Addr::new(76, 76, 2, 1)),
+];
+const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
 const BUSY: Failure = (StatusCode::TOO_MANY_REQUESTS, "too many live questions\n");
 
@@ -66,6 +83,13 @@ impl Live {
 
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
         let found = self.ask(host.to_string(), records);
+        found.await?.ok_or(UNKNOWN)
+    }
+
+    pub async fn detection(&self, host: &str) -> Result<Value, Failure> {
+        let found = self.ask(format!("{CHECK}{host}"), |_, subject| {
+            detection(subject.trim_start_matches(CHECK))
+        });
         found.await?.ok_or(UNKNOWN)
     }
 
@@ -176,6 +200,73 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
     })
 }
 
+fn detection(host: &str) -> Option<Value> {
+    let question = question(host);
+    let (exists, verdicts) = std::thread::scope(|scope| {
+        let ask = |server| {
+            let question = &question;
+            scope.spawn(move || ask_server(server, question))
+        };
+        let unfiltered = ask(UNFILTERED);
+        let filters = FILTERS.map(|(name, server)| (name, ask(server)));
+        let verdicts = filters.map(|(name, answer)| {
+            let answer = answer.join().ok()??;
+            Some(json!({ "name": name, "is_blocked": is_blocked(&answer)? }))
+        });
+        let answer = unfiltered.join().ok().flatten();
+        (answer.is_some_and(|answer| answer[3] & 15 == 0), verdicts)
+    });
+    let filters: Vec<Value> = verdicts.into_iter().flatten().collect();
+    let blocked = filters.iter().filter(|filter| filter["is_blocked"] == true).count();
+    (exists && !filters.is_empty()).then(|| {
+        json!({
+            "host": host,
+            "blocked": blocked,
+            "checked": filters.len(),
+            "filters": filters,
+        })
+    })
+}
+
+fn question(host: &str) -> Vec<u8> {
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    let [.., high, low] = now.unwrap_or_default().subsec_micros().to_be_bytes();
+    let mut question = vec![high, low, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    for label in host.split('.') {
+        question.push(label.len() as u8);
+        question.extend(label.bytes());
+    }
+    question.extend([0, 0, 1, 0, 1]);
+    question
+}
+
+fn ask_server(server: Ipv4Addr, question: &[u8]) -> Option<Vec<u8>> {
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((server, 53)).ok()?;
+    socket.set_read_timeout(Some(DNS_TIMEOUT)).ok()?;
+    let mut answer = [0; 2048];
+    (0..DNS_ATTEMPTS).find_map(|_| {
+        socket.send(question).ok()?;
+        let length = socket.recv(&mut answer).ok()?;
+        let answer = answer.get(..length)?;
+        let is_ours = answer.get(..2)? == &question[..2]
+            && answer.get(DNS_HEADER..question.len())? == &question[DNS_HEADER..];
+        is_ours.then(|| answer.to_vec())
+    })
+}
+
+fn is_blocked(answer: &[u8]) -> Option<bool> {
+    match answer[3] & 15 {
+        0 => {
+            let has_records = answer[6..8] != [0, 0];
+            let [first, second, third, _] = *answer.last_chunk()?;
+            Some(has_records && BLOCK_PAGES.contains(&[first, second, third]))
+        }
+        NO_SUCH_NAME => Some(true),
+        _ => None,
+    }
+}
+
 fn values(answer: &Value, kind: u16) -> Vec<String> {
     let records = items(&answer["Answer"]).filter(|record| record["type"] == kind);
     let values = records.filter_map(|record| record["data"].as_str());
@@ -202,6 +293,21 @@ mod tests {
         assert_eq!(values(&answer, CNAME), ["shop.example.net"]);
         assert_eq!(values(&answer, MX), ["mail.example.org"]);
         assert!(values(&json!(null), A).is_empty());
+    }
+
+    #[test]
+    fn filters_block_with_a_block_page_or_a_denial() {
+        let answer = |code: u8, records: u8, address: [u8; 4]| {
+            let header = [0, 0, 0x81, 0x80 | code, 0, 1, 0, records, 0, 0, 0, 0];
+            is_blocked(&[&header[..], &address].concat())
+        };
+        assert_eq!(answer(0, 1, [0, 0, 0, 0]), Some(true));
+        assert_eq!(answer(0, 1, [146, 112, 61, 108]), Some(true));
+        assert_eq!(answer(0, 1, [140, 82, 121, 4]), Some(false));
+        assert_eq!(answer(0, 0, [0, 0, 0, 0]), Some(false));
+        assert_eq!(answer(NO_SUCH_NAME, 0, [0, 0, 0, 0]), Some(true));
+        assert_eq!(answer(2, 0, [0, 0, 0, 0]), None);
+        assert_eq!(question("a.bc")[DNS_HEADER..], *b"\x01a\x02bc\0\0\x01\0\x01");
     }
 
     #[test]
