@@ -230,7 +230,7 @@ figcaption { margin-top: 8px; color: var(--muted); font-size: 15px; }
 :is(.wide, .column:only-child) > .list:only-child > .rows li { break-inside: avoid; }
 h2 {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 14px;
-  font-size: 27px;
+  font-size: 27px; overflow-wrap: anywhere;
   line-height: 1.1; letter-spacing: -0.02em;
 }
 h3 {
