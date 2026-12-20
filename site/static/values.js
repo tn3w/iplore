@@ -22,7 +22,7 @@ const percent = (value) => `${value.toFixed(value < 10 ? 1 : 0)}%`;
 const rank = (value) => `#${full(value)}`;
 const mono = (value) => element("span", { className: "mono", textContent: value });
 
-export const isHost = (text) => HOST.test(text);
+const isHost = (text) => HOST.test(text);
 export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
 export const day = (seconds) => dates.format(seconds * 1000);
 
@@ -56,7 +56,7 @@ function page(address) {
   return /^https?:\/\//i.test(address) ? outside("Open", address) : String(address);
 }
 
-function mail(address) {
+export function mail(address) {
   if (!/^[^\s@?]+@[^\s@?]+$/.test(address)) return String(address);
   return element("a", { href: `mailto:${address}`, textContent: address });
 }
@@ -93,6 +93,8 @@ const FORMATS = {
   languages: spoken,
   last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
   looking_glass: page,
+  policy_page: page,
+  status_page: page,
   network_risk: meter,
   operator_country: country,
   peeringdb: (value) => outside(`Network ${value}`, `${PEERINGDB}${value}`),
@@ -100,6 +102,7 @@ const FORMATS = {
   position,
   prefix: (value) => `/${value}`,
   rank,
+  rank_chrome: (value) => `top ${full(value)}`,
   rank_common_crawl: rank,
   rank_majestic: rank,
   rank_tranco: rank,
@@ -120,7 +123,7 @@ const FORMATS = {
 };
 const WORDED = ["category", "evidence", "flags", "description",
   "industry", "operator_category", "purpose", "report_action", "service",
-  "status", "threat", "user_type"];
+  "status", "threat", "type", "user_type"];
 
 function plain(value) {
   if (isLink(value)) return entity(value);

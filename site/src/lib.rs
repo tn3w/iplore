@@ -3,6 +3,7 @@ mod explore;
 mod live;
 mod mcp;
 mod names;
+mod report;
 
 use atlas::Page;
 use axum::{
@@ -26,7 +27,7 @@ use std::{
     sync::{Arc, RwLock},
     time::{Duration, SystemTime},
 };
-use store::Store;
+use store::{Store, registrable};
 use tokio::{sync::Semaphore, task::spawn_blocking, time::sleep};
 
 const DESCRIBED_AT_ONCE: usize = 4;
@@ -119,8 +120,10 @@ fn routes(data: Data) -> Router {
         .route("/api/overview", get(overview))
         .route("/api/ip/{address}", get(explore_address))
         .route("/api/network/{address}/{length}", get(explore_network))
+        .route("/api/report", get(where_to_report))
+        .route("/api/domain/{name}", get(explore_domain))
         .route("/api/domain/{name}/addresses.txt", get(domain_addresses))
-        .route("/api/live/{kind}/{id}", get(explore_live))
+        .route("/api/domain/{name}/registration", get(domain_registration))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
         .route_service("/mcp", mcp::service(data.clone()))
@@ -278,11 +281,16 @@ async fn explore_list(
     as_json(atlas::list(&atlas, &kind, &id, &list, page).ok_or(UNKNOWN)?)
 }
 
-async fn explore_live(
-    State(data): State<Data>,
-    Path((kind, id)): Path<(String, String)>,
-) -> Text {
-    as_json(data.live.describe(&kind, &id).await?)
+async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> Text {
+    as_json(describe_domain(&data, &name).await?.to_string())
+}
+
+async fn domain_registration(State(data): State<Data>, Path(name): Path<String>) -> Text {
+    as_json(find_registration(&data, &name).await?.to_string())
+}
+
+async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+    as_json(report::find(&data, &search.q).await?.to_string())
 }
 
 async fn domain_addresses(State(data): State<Data>, Path(name): Path<String>) -> Text {
@@ -290,13 +298,26 @@ async fn domain_addresses(State(data): State<Data>, Path(name): Path<String>) ->
     plain(atlas::reverse_ranges(&atlas, &name).ok_or(UNKNOWN)?)
 }
 
+async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
+    let name = name.to_lowercase();
+    data.live.registration(registrable(&name).ok_or(UNKNOWN)?).await
+}
+
+async fn describe_domain(data: &Data, name: &str) -> Result<Value, Failure> {
+    let store = current(&data.atlas)?;
+    let (name, mut facts) = atlas::domain_facts(&store, name).ok_or(UNKNOWN)?;
+    if !facts.contains_key("rank") {
+        let records = data.live.records(&name).await;
+        if facts.is_empty() || records.is_ok() {
+            facts.insert("is_asked_now".into(), true.into());
+            facts.extend(records?.as_object().cloned().unwrap_or_default());
+        }
+    }
+    data.in_background(move |_| Ok(atlas::describe_domain(&store, &name, facts))).await
+}
+
 fn describe_entity(data: &Data, kind: &str, id: &str) -> Result<String, Failure> {
-    let atlas = current(&data.atlas)?;
-    let found = match kind {
-        "domain" => atlas::domain(&atlas, id).map(|domain| domain.to_string()),
-        _ => atlas::entity(&atlas, kind, id),
-    };
-    found.ok_or(UNKNOWN)
+    atlas::entity(&*current(&data.atlas)?, kind, id).ok_or(UNKNOWN)
 }
 
 fn describe_address(data: &Data, text: &str) -> Result<Value, Failure> {

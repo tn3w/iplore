@@ -1,6 +1,6 @@
 import { full, nameOf, words } from "./dom.js";
 import { explain } from "./hints.js";
-import { bits, day, isHost } from "./values.js";
+import { bits, day } from "./values.js";
 
 const SECTIONS = [
   {
@@ -13,7 +13,9 @@ const SECTIONS = [
       "country_share_percent", "world_share_percent", "mobile_code", "members",
       "members_with_ipv6", "capacity_mbps", "networks", "asns", "companies", "ranges",
       "rank", "rank_tranco", "rank_umbrella", "rank_majestic", "rank_common_crawl",
-      "referring_networks", "ending", "website"],
+      "rank_chrome",
+      "referring_networks", "ending", "website", "also_known_as", "probes",
+      "technical_operator", "signed_websites", "status_page"],
     shares: ["user_types", "member_categories"],
     lists: ["services", "members", "member_countries"],
   },
@@ -24,17 +26,19 @@ const SECTIONS = [
       "port_speed", "port_network", "prefixes_v4", "prefixes_v6", "tier", "cone",
       "policy", "traffic",
       "ratio", "scope", "type", "as_set", "looking_glass", "peering_website",
-      "peeringdb"],
-    shares: ["rpki"],
+      "policy_page", "peeringdb"],
+    shares: ["rpki", "irr"],
     lists: ["routes", "more_specific", "asns", "networks", "networks_by_users",
       "prefixes",
-      "contested_prefixes", "invalid_prefixes", "upstreams", "customers", "peers",
+      "contested_prefixes", "invalid_prefixes", "upstreams",
+      "authorised_upstreams", "customers", "peers",
       "exchanges", "facilities"],
   },
   {
     id: "registration",
     title: "Registration",
-    fields: ["registry", "registered", "year", "registered_country", "status"],
+    fields: ["registrar", "holder", "registry", "registered", "changed", "expires",
+      "year", "registered_country", "status"],
     lists: ["registered", "registered_inside", "transfers", "transfers_inside", "clouds",
       "clouds_inside", "ranges"],
   },
@@ -57,7 +61,8 @@ const SECTIONS = [
     id: "dns",
     title: "DNS and mail",
     fields: ["ptr", "host_count", "name_server_for", "mail_server_for", "report_action",
-      "report_readers", "senders", "certificate_issuers", "sender_policy",
+      "report_readers", "senders", "certificate_issuers", "is_signed", "aliases",
+      "sender_policy",
       "reverse_addresses", "reverse_ranges", "reverse_file"],
     lists: ["name_servers", "mail_servers", "dns_users", "mail_users", "sender_users",
       "report_users", "issuer_users", "website_dns", "website_mail", "hosts", "names",
@@ -91,23 +96,28 @@ const SECTIONS = [
 ];
 
 const LABELS = {
-  abuse_email: "Report abuse to", addresses: "Addresses", as_set: "AS set",
-  asn: "Network", asns: "Networks", block: "Announced block",
+  abuse_email: "Report abuse to", also_known_as: "Also known as",
+  addresses: "Addresses", as_set: "AS set",
+  asn: "Network", asns: "Networks",
+  authorised_upstreams: "Authorised upstreams", block: "Announced block",
   block_websites: "Websites", capacity_mbps: "Capacity", clouds: "Cloud ranges",
-  clouds_inside: "Cloud ranges inside", cone: "Networks behind it",
+  changed: "Last change", clouds_inside: "Cloud ranges inside",
+  cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
   eu: "In the European Union", facilities: "Data centres", hosts: "Host names",
   handle: "Short name", first: "First address", last: "Last address", isin: "ISIN",
+  irr: "Route registry", is_signed: "Signed with DNSSEC",
   issuer_users: "Lets it issue certificates", last_seen_days: "Last reported",
   lei: "LEI", long_name: "Full name", mail_server_for: "Mail server for websites",
   mail_users: "Uses its mail", more_specific: "Announced inside",
   name_server_for: "Name server for websites", names: "Reverse names",
   nearby_websites: "Websites nearby", observed: "Seen by our sensors",
   peering_website: "Peering website", peeringdb: "PeeringDB",
-  port_network: "Port of", ptr: "Reverse name",
+  port_network: "Port of", probes: "RIPE Atlas probes", ptr: "Reverse name",
   prefix: "Size of the block", prefixes: "Address blocks", prefixes_v4: "IPv4 blocks",
   prefixes_v6: "IPv6 blocks", ranges: "Ranges", rank: "Popularity",
-  rank_common_crawl: "Common Crawl", rank_majestic: "Majestic", rank_tranco: "Tranco",
+  rank_chrome: "Chrome", rank_common_crawl: "Common Crawl", rank_majestic: "Majestic",
+  rank_tranco: "Tranco",
   rank_umbrella: "Cisco Umbrella", region_code: "Region code", registered: "Registered",
   registered_country: "Registered in", registered_inside: "Registered inside",
   relays: "Tor relays", report_action: "Forged mail", report_users: "Sends it reports",
@@ -127,12 +137,16 @@ const SAME_TEXT = {
   block: "prefix", block_websites: "websites", network_risk: "risk",
   operator_category: "category", operator_country: "country", organisation: "company",
   peering_website: "website", port_network: "port", port_speed: "port", position: "lat",
-  rank_common_crawl: "common_crawl", rank_majestic: "majestic", rank_tranco: "tranco",
+  rank_chrome: "chrome", rank_common_crawl: "common_crawl", rank_majestic: "majestic",
+  rank_tranco: "tranco",
   rank_umbrella: "umbrella", region_code: "iso", registered_country: "country",
   reverse_addresses: "reverse", reverse_ranges: "ranges", stock_exchange: "exchange",
 };
-const SHARES = ["user_types", "member_categories", "threats", "services"];
-const HIDDEN = ["name", "categories", "geonames_id"];
+const SHARES = ["user_types", "member_categories", "threats", "services", "rpki", "irr"];
+const MOVED = {
+  domain: { registration: ["abuse_email"] }, tld: { overview: ["type"] },
+};
+const HIDDEN = ["name", "categories", "geonames_id", "is_asked_now"];
 
 const MAPS = {
   ip: [["Port of", "port_network"], ["Port at", "exchange"],
@@ -194,8 +208,9 @@ function rangeLink(range) {
   return isOne ? address(start) : { kind: "network", id: range };
 }
 
-function originText({ rpki, visibility }) {
-  return `RPKI ${rpki}, seen by ${visibility}%`;
+function originText({ rpki, irr, visibility }) {
+  const registry = irr && irr !== "unknown" && `route registry ${irr}`;
+  return joined(`RPKI ${rpki}`, registry, `seen by ${visibility}%`);
 }
 
 function routeItem(route) {
@@ -213,13 +228,15 @@ function routeItem(route) {
 }
 
 function registeredItem(entry) {
-  const { range, name, description, status, created, registry, company, country } = entry;
+  const { range, name, description, status, created, registry, company } = entry;
+  const { country, abuse_email: contact, geofeed } = entry;
   const since = created && !created.startsWith("1970") && `since ${created}`;
   return {
     ...rangeLink(range),
     via: [company],
     note: joined(name, description),
-    lines: [joined(words(status), registry, country, since)],
+    lines: [joined(words(status), registry, country, since),
+      contact && `Report abuse to ${contact}`, geofeed && `Geofeed ${geofeed}`],
   };
 }
 
@@ -399,6 +416,8 @@ function ipPage(id, data) {
     websites: lists.websites?.total,
   };
   facts.asn ??= origins[0];
+  const contact = lists.registered?.find((entry) => entry.abuse_email);
+  if (contact) facts.abuse_email = contact.abuse_email;
 
   return {
     facts: origins.length > 1 ? { ...facts, origins } : facts,
@@ -456,10 +475,17 @@ function networkPage(id, data) {
   };
 }
 
-function entityPage(id, { kind, facts: given, lists }) {
+function aboutEntity(kind, id, facts) {
+  if (facts.is_asked_now) return "Not in the weekly data, so DNS was asked just now.";
+  if (kind !== "category") return "";
+  return explain("categories", id) || "Companies in this industry, from Wikidata.";
+}
+
+function entityPage(id, { kind, facts: given, lists, registration }) {
   const { peering, reverse, ranks, latitude, longitude, ...others } = given;
   const { exchange, transfers, name_servers, mail_servers, ...facts } = others;
   const services = Array.isArray(facts.services) ? facts.services : null;
+  const networks = Array.isArray(facts.networks) ? facts.networks : null;
   const { website, ...connection } = peering ?? {};
   const named = kind === "domain" ? { ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
@@ -468,7 +494,9 @@ function entityPage(id, { kind, facts: given, lists }) {
     title: facts.name ?? id,
     facts: {
       ...facts,
+      ...registration,
       services: services ? null : facts.services,
+      networks: networks ? null : facts.networks,
       ...connection,
       ...prefixed("rank_", ranks),
       peering_website: website,
@@ -479,15 +507,18 @@ function entityPage(id, { kind, facts: given, lists }) {
       reverse_file: reverse && `/api/domain/${encodeURIComponent(id)}/addresses.txt`,
     },
     lists: {
-      ...lists, ...named, services, name_servers, mail_servers,
+      ...lists, ...(networks && { networks }), ...named, services,
+      name_servers, mail_servers,
       reverse_hosts: reverse?.hosts,
       ...(transfers && { transfers: [{ range: null, facts: transfers }] }),
     },
     categories: facts.categories,
-    titles: kind === "asn" ? { asn: "Number" } : {},
-    about: kind === "category"
-      ? explain("categories", id) || "Companies in this industry, from Wikidata."
-      : "",
+    titles: {
+      ...(kind === "asn" && { asn: "Number" }),
+      ...(networks && { networks: "Networks of its owner" }),
+    },
+    moved: MOVED[kind],
+    about: aboutEntity(kind, id, facts),
     extra: {
       host: hosts?.find(Boolean),
       other_names: lists.same_name?.items?.filter((other) => other.id !== id),
@@ -507,7 +538,7 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
   const isListed = (key) => key === "websites" &&
     (!facts.websites || lists.websites?.items?.length > 0);
   const isShown = (key) => isGiven(facts[key]) && !isShare(key) && !isListed(key);
-  const isShare = (key) => isSum(facts[key]) && (SHARES.includes(key) || key === "rpki");
+  const isShare = (key) => isSum(facts[key]) && SHARES.includes(key);
   const known = SECTIONS.flatMap(({ fields = [] }) => fields);
   const unknown = Object.keys(facts).filter((key) =>
     !known.includes(key) && !HIDDEN.includes(key) && !isSum(facts[key]));
@@ -544,6 +575,19 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
   });
 }
 
+function pointsOf(kind, { facts, lists }) {
+  const listed = ["cities", "facilities", "nearby"].flatMap((key) =>
+    (Array.isArray(lists[key]) ? lists[key] : lists[key]?.items) ?? []);
+  const points = kind === "ip" ? [] : listed.filter((link) => link.position)
+    .map(({ position: [latitude, longitude], ...link }) => (
+      { at: [longitude, latitude], link }));
+  const { position } = facts;
+  const isOwn = position && (kind !== "network" || !points.length);
+  const own = isOwn && { at: [position.longitude, position.latitude],
+    accuracy: position.accuracy };
+  return own ? [own, ...points] : points;
+}
+
 export function describe({ kind, id }, data) {
   const build = { ip: ipPage, network: networkPage }[kind] ?? entityPage;
   const page = { title: id, titles: {}, ...build(data.id ?? id, data) };
@@ -562,6 +606,7 @@ export function describe({ kind, id }, data) {
     line: (LINES[kind] ?? []).flatMap((key) => pick(key)),
     map: MAPS[kind].flatMap(([relation, key, count]) =>
       pick(key, count).map((link) => ({ relation, link: number(link) }))),
+    points: pointsOf(kind, page),
     sections: sectionsOf({ kind, id: data.id ?? id, ...page }),
   };
 }
@@ -571,47 +616,6 @@ export function overviewList(key, value) {
     ...listOf("overview", key, value, "/api/overview/all"),
     title: LABELS[key] ?? words(key),
     text: textOf(key, true),
-  };
-}
-
-const RECORDS = {
-  A: address,
-  AAAA: address,
-  NS: (text) => hostRecord(text),
-  PTR: (text) => hostRecord(text),
-  MX: (text) => {
-    const [priority, host] = text.split(" ");
-    return hostRecord(host ?? "", `priority ${priority}`, text);
-  },
-};
-
-function hostRecord(text, note, whole = text) {
-  const host = text.replace(/\.$/, "");
-  return isHost(host) ? { ...domain(host), note } : { text: whole };
-}
-
-const RECORD_TITLES = { PTR: "Reverse name" };
-
-export function describeLive({ registry, records }) {
-  const { first, last, is_signed: isSigned, name, type, ...rest } = registry ?? {};
-  const facts = { name, type, ...rest, first, last, is_signed: isSigned };
-  const given = Object.entries(facts).filter(([, value]) => isGiven(value));
-  const found = Object.entries(records ?? {}).filter(([, values]) => values.length);
-  return {
-    facts: given.map(([key, value]) => ({
-      key,
-      value,
-      label: { name: "Name in the registry", is_signed: "Signed with DNSSEC",
-        type: "Type", changed: "Last change" }[key] ?? LABELS[key] ?? words(key),
-      text: textOf(key),
-    })),
-    shares: [],
-    lists: found.map(([type, values]) => ({
-      title: RECORD_TITLES[type] ?? `${type} records`,
-      total: values.length,
-      reachable: values.length,
-      items: values.map(RECORDS[type] ?? ((text) => ({ text }))),
-    })),
   };
 }
 

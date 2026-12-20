@@ -5,7 +5,7 @@ use std::{
 
 use crate::{
     output::Link,
-    world::{Autonomous, Summary, Website, World, operators},
+    world::{Autonomous, Notes, Summary, Website, World, operators},
 };
 
 const HOSTS_WEBSITES: usize = 1000;
@@ -71,6 +71,8 @@ impl World {
         let is_mostly = |count: u64| count > 0 && count * 2 >= summary.addresses;
         let rpki: BTreeSet<&str> =
             network.prefixes.iter().map(|it| self.routes.rpki(*it, asn)).collect();
+        let irr: BTreeSet<&str> =
+            network.prefixes.iter().map(|it| self.routes.irr(*it, asn)).collect();
         let is_contested =
             network.prefixes.iter().any(|it| self.routes.origins[it].len() > 1);
         let has_v4 = network.prefixes.iter().any(|prefix| prefix.is_v4());
@@ -97,6 +99,8 @@ impl World {
             ("fully_signed", rpki.len() == 1 && rpki.contains("valid")),
             ("invalid_routes", rpki.contains("invalid")),
             ("contested_routes", is_contested),
+            ("authorised_upstreams", self.upstream_permits.contains_key(&asn)),
+            ("undocumented_routes", irr.contains("invalid")),
             ("unannounced", network.prefixes.is_empty()),
         ];
         let kind = network.operator["category"].as_str().filter(|kind| !kind.is_empty());
@@ -116,6 +120,8 @@ impl World {
         let policies = website.policies();
         let action = policies.report_action().to_lowercase();
         let has_v6 = website.addresses.iter().any(|ip| !crate::space::is_v4(*ip));
+        let note =
+            |is_true: fn(&Notes) -> bool| website.notes.as_deref().is_some_and(is_true);
 
         let found = [
             ("behind_cdn", operator("category", "cdn")),
@@ -130,6 +136,10 @@ impl World {
             ("dmarc_enforced", matches!(&action[..], "quarantine" | "reject")),
             ("dmarc_monitoring", action == "none"),
             ("limited_issuers", !policies.issuers.is_empty()),
+            ("signed_dns", policies.is_signed),
+            ("disposable_mail", note(|notes| notes.is_disposable)),
+            ("blocked_by_ad_blockers", note(|notes| notes.is_blocked)),
+            ("runs_a_network", note(|notes| !notes.networks.is_empty())),
         ];
         named(sector(&website.name), &found)
     }

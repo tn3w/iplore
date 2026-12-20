@@ -1,4 +1,4 @@
-import { ask, dot, element, entity, full, short, words } from "./dom.js";
+import { ask, dot, element, entity, full, outside, short, words } from "./dom.js";
 import { explain, hinted } from "./hints.js";
 import { present } from "./values.js";
 
@@ -179,12 +179,13 @@ export function section({ id, title, facts, shares, lists }, extra) {
   return node;
 }
 
-export function sectionLinks(sections, compare) {
+export function sectionLinks(sections, actions) {
   const links = sections.map((node) => element("a", {
     href: `#${node.id}`, textContent: node.querySelector("h2").textContent,
   }));
   const nav = element("nav", { className: "sections", label: "Sections" }, links,
-    element("a", { className: "compare", href: compare, textContent: "Compare" }));
+    element("span", { className: "actions" }, actions.map(([textContent, href]) =>
+      element("a", { href, textContent }))));
   const visible = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       const link = links.find(({ hash }) => hash === `#${target.id}`);
@@ -214,6 +215,22 @@ export function addressGrid({ start, names }) {
   return element("figure", {}, grid, element("figcaption", {
     textContent: `${known.size} of 256 addresses have a name`,
   }));
+}
+
+export function screenshot(host) {
+  const query = new URLSearchParams({
+    url: `https://${host}`, screenshot: true, meta: false, embed: "screenshot.url",
+    "screenshot.type": "jpeg", "viewport.deviceScaleFactor": 1,
+  });
+  const image = element("img", {
+    alt: `Screenshot of ${host}`, width: 1280, height: 800, loading: "lazy",
+    src: `https://api.microlink.io/?${query}`,
+  });
+  const figure = element("figure", { className: "screenshot" }, image,
+    element("figcaption", {}, "Screenshot by ",
+      outside("Microlink", "https://microlink.io/")));
+  image.onerror = () => figure.remove();
+  return figure;
 }
 
 export function heading({ kind, title, lead, line = [], labels, about, isAddress }) {

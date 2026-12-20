@@ -18,7 +18,8 @@ tools have the names in the last column.
 | Up to 50 things at once | `GET /api/batch?q=1.1.1.1,AS3320,github.com` | `batch` |
 | What do they share? | `GET /api/shared?q=github.com,npmjs.com` | `shared` |
 | All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
-| Registration and DNS now | `GET /api/live/{ip, asn or domain}/{id}` | `live` |
+| Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
+| Where to report phishing? | `GET /api/report?q={URL, domain or address}` | `where_to_report` |
 | Counts and rankings | `GET /api/overview` | `describe`, thing `overview:all` |
 | Meaning of a field | `GET /glossary.json` | `explain` |
 
@@ -31,7 +32,8 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 2. Follow the links: every object with `kind` and `id` is the next request.
 3. Compare suspects with `shared`. A shared mail provider means little, a shared small network, own
    name server or the same address means a lot.
-4. Confirm what matters with `live`: the other answers come from a data set that is built weekly.
+4. The data is built weekly. Only domains outside of it (`is_asked_now`), their registration and
+   `report` are asked right now.
 
 ## Reading the answer
 
@@ -43,10 +45,12 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 - The company of an address is who registered the block. Its customer may be someone else.
 - Locations are estimates of a city, never of a person.
 - `websites` covers about 5 million popular domains, not all.
+- In `report`, prefer `url` to `email`. `is_standard_address` marks a mailbox that may not exist. Never
+  open the reported website.
 
 ## Limits
 
-1,000 requests in 10 seconds, then status 429 for 10 seconds. `live` is limited further and also
-answers 429: wait a minute.
+1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and
+registries are limited further and also answer 429: wait a minute.
 
 Full schema: https://ip.tn3w.dev/openapi.json

@@ -147,7 +147,8 @@ impl Pool {
             |text: &String| text.to_lowercase().starts_with("v=dmarc1");
         let reports = reports.into_iter().find(is_report_policy).unwrap_or_default();
         let issuers = self.list(name, RecordType::CAA).await;
-        vec![senders, services.join(","), reports, issuers.join(",")]
+        let signed = self.list(name, RecordType::DS).await;
+        vec![senders, services.join(","), reports, issuers.join(","), signed.concat()]
     }
 
     async fn server(&self, name: &Name) -> Vec<String> {
@@ -299,6 +300,7 @@ fn values(reply: &Message, kind: RecordType) -> Vec<String> {
         RData::CAA(permit) if permit.tag.starts_with("issue") => {
             Some(issuer(&permit.value))
         }
+        _ if kind == RecordType::DS => Some("signed".into()),
         _ => None,
     });
     let mut values: Vec<String> = values.filter(|value| !value.is_empty()).collect();

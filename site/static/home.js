@@ -51,6 +51,7 @@ function actions({ lists }) {
     action("Look up a list", "/batch", anchor("1.1.1.1, github.com, AS3320", batch)),
     action("Find what things share", "/shared",
       anchor("github.com and gitlab.com", shared)),
+    action("Report a website", "/report", anchor("Who can take it down", "/report")),
     action("Browse categories", listAddress("categories"),
       entity({ kind: "category", id: "government" })),
     action("Rank networks", listAddress("networks_by_users"),

@@ -186,7 +186,6 @@
     "expires": "Day the registration ends unless renewed.",
     "holder": "Organisation that holds the domain. Names of people are left out.",
     "is_signed": "DNSSEC: answers are signed, so forged ones are noticed.",
-    "records": "DNS records as they are right now.",
     "count": "How often it occurs, in the unit of the list.",
     "note": "Extra detail of this entry.",
     "total": "Number of entries that exist.",
@@ -201,7 +200,21 @@
     "requests": "Requests our sensors counted.",
     "robots_txt": "Whether the crawler read the rules for crawlers.",
     "user_agents": "Names the program gave itself. Easy to fake.",
-    "first_address": "Everything about the first address of the network."
+    "first_address": "Everything about the first address of the network.",
+    "irr": "Whether the route is written down in a public route registry. Valid: for this network. Invalid: only for others. Unknown: not at all.",
+    "geofeed": "File in which the holder states where the addresses are used.",
+    "probes": "Small measuring devices of RIPE Atlas connected in this network, mostly run by volunteers.",
+    "also_known_as": "Other names the network gives itself.",
+    "policy_page": "Page with the rules for connecting to the network.",
+    "status_page": "Page on which the network reports outages.",
+    "chrome": "Chrome: in which group the website falls by visits of Chrome users. Top 1,000 is the first.",
+    "technical_operator": "Company that runs the servers of the ending.",
+    "operator_country": "Country of the company that runs it.",
+    "signed_websites": "Websites with this ending that are signed with DNSSEC.",
+    "organisation": "Organisation that holds it. For .gov websites from the official list.",
+    "is_asked_now": "The website is not in the weekly data. Its DNS records were asked just now.",
+    "aliases": "Names the address leads through, often the CDN or the host.",
+    "position": "Latitude and longitude."
   },
   "lists": {
     "prefixes": "Blocks it announces. The note is the RPKI state.",
@@ -251,7 +264,8 @@
     "companies": "Companies in this category.",
     "networks": "Networks, the largest first.",
     "providers": "VPN, proxy, cloud and other providers, by addresses.",
-    "services": "Services by number of websites."
+    "services": "Services by number of websites.",
+    "authorised_upstreams": "Networks it allows to pass on its routes, signed in RPKI (ASPA)."
   },
   "categories": {
     "residential": "Internet for homes.",
@@ -316,6 +330,12 @@
     "web_attack": "Attacks websites.",
     "abuse": "Reported for abuse.",
     "spam": "Sends spam.",
-    "scanner": "Searches the internet for open services."
+    "scanner": "Searches the internet for open services.",
+    "authorised_upstreams": "Signed which networks may pass on its routes (ASPA).",
+    "undocumented_routes": "Announces routes that the route registries list only for other networks.",
+    "signed_dns": "DNS answers are signed with DNSSEC, so forged ones are noticed.",
+    "disposable_mail": "Gives out throwaway mail addresses.",
+    "blocked_by_ad_blockers": "On the StevenBlack list, which ad blockers use against ads, trackers and malware.",
+    "runs_a_network": "Its owner runs networks of their own."
   }
 }

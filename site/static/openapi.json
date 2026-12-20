@@ -508,6 +508,66 @@
         }
       }
     },
+    "/api/report": {
+      "get": {
+        "operationId": "whereToReport",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Where to report a website",
+        "description": "Finds the providers responsible for a phishing, scam or malware website (platform, host, registrar, registry, DNS, mail) and where to report it: first their pages, then email addresses. Also lists blocklists such as Google Safe Browsing, and authorities. The website itself is never opened.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://example.pages.dev/login"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to report a website",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing known about this",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/overview": {
       "get": {
         "operationId": "overview",
@@ -682,7 +742,7 @@
           "Connect the dots"
         ],
         "summary": "A domain",
-        "description": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain.",
+        "description": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the weekly data are looked up in DNS.",
         "parameters": [
           {
             "name": "name",
@@ -762,6 +822,66 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not valid",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing known about this",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/domain/{name}/registration": {
+      "get": {
+        "operationId": "domainRegistration",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Who registered a domain",
+        "description": "Asks the registry (RDAP) right now and remembers the answer for an hour. Names of people are left out. Some country endings have no such service, then 404.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Domain or host name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "github.com"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Who registered a domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationAnswer"
                 }
               }
             }
@@ -949,81 +1069,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListAnswer"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/api/live/{kind}/{id}": {
-      "get": {
-        "operationId": "live",
-        "tags": [
-          "Connect the dots"
-        ],
-        "summary": "Registration and DNS right now",
-        "description": "Asks the registry (RDAP) and a public DNS resolver. Takes about a second and is remembered for an hour. Names of people are left out.",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "path",
-            "required": true,
-            "description": "What it is",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "ip",
-                "asn",
-                "domain"
-              ]
-            },
-            "example": "domain"
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Address, AS number or domain",
-            "schema": {
-              "type": "string"
-            },
-            "example": "example.org"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Registration and DNS right now",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LiveAnswer"
                 }
               }
             }
@@ -1961,6 +2006,15 @@
                 "type": "null"
               }
             ]
+          },
+          "position": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Latitude and longitude. Only cities and data centres."
           }
         },
         "required": [
@@ -2089,6 +2143,18 @@
                   "website": {
                     "type": "string",
                     "description": "Official website."
+                  },
+                  "also_known_as": {
+                    "type": "string",
+                    "description": "Other names the network gives itself."
+                  },
+                  "policy_page": {
+                    "type": "string",
+                    "description": "Page with the rules for connecting to the network."
+                  },
+                  "status_page": {
+                    "type": "string",
+                    "description": "Page on which the network reports outages."
                   }
                 },
                 "additionalProperties": false,
@@ -2211,6 +2277,17 @@
               "world_share_percent": {
                 "type": "number",
                 "description": "Share of the world's internet users on this network."
+              },
+              "irr": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Whether the route is written down in a public route registry. Valid: for this network. Invalid: only for others. Unknown: not at all."
+              },
+              "probes": {
+                "type": "integer",
+                "description": "Small measuring devices of RIPE Atlas connected in this network, mostly run by volunteers."
               }
             },
             "additionalProperties": false
@@ -2291,6 +2368,10 @@
               "websites": {
                 "$ref": "#/components/schemas/List",
                 "description": "Websites hosted here, the most popular first."
+              },
+              "authorised_upstreams": {
+                "$ref": "#/components/schemas/List",
+                "description": "Networks it allows to pass on its routes, signed in RPKI (ASPA)."
               }
             },
             "additionalProperties": false
@@ -2456,6 +2537,10 @@
               "wikidata": {
                 "type": "string",
                 "description": "Entry in Wikidata."
+              },
+              "abuse_email": {
+                "type": "string",
+                "description": "Where the operator wants reports of abuse."
               }
             },
             "additionalProperties": false
@@ -3067,6 +3152,22 @@
               "websites": {
                 "type": "integer",
                 "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+              },
+              "operator_country": {
+                "type": "string",
+                "description": "Country of the company that runs it."
+              },
+              "technical_operator": {
+                "type": "string",
+                "description": "Company that runs the servers of the ending."
+              },
+              "type": {
+                "type": "string",
+                "description": "Generic, country-code, special-use or test."
+              },
+              "signed_websites": {
+                "type": "integer",
+                "description": "Websites with this ending that are signed with DNSSEC."
               }
             },
             "additionalProperties": false
@@ -3345,6 +3446,10 @@
                   "umbrella": {
                     "type": "integer",
                     "description": "Cisco Umbrella: how often the name is asked in DNS, also by apps and devices."
+                  },
+                  "chrome": {
+                    "type": "integer",
+                    "description": "Chrome: in which group the website falls by visits of Chrome users. Top 1,000 is the first."
                   }
                 },
                 "additionalProperties": false,
@@ -3407,6 +3512,35 @@
                   "$ref": "#/components/schemas/Link"
                 },
                 "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+              },
+              "is_asked_now": {
+                "type": "boolean",
+                "description": "The website is not in the weekly data. Its DNS records were asked just now."
+              },
+              "is_signed": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "DNSSEC: answers are signed, so forged ones are noticed."
+              },
+              "organisation": {
+                "type": "string",
+                "description": "Organisation that holds it. For .gov websites from the official list."
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Names the address leads through, often the CDN or the host."
+              },
+              "networks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Link"
+                },
+                "description": "Networks whose owner has this website."
               }
             },
             "additionalProperties": false
@@ -3666,6 +3800,10 @@
                       "visibility": {
                         "type": "integer",
                         "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
+                      },
+                      "irr": {
+                        "type": "string",
+                        "description": "Whether the route is written down in a public route registry. Valid: for this network. Invalid: only for others. Unknown: not at all."
                       }
                     },
                     "additionalProperties": false
@@ -3899,6 +4037,10 @@
                           "visibility": {
                             "type": "integer",
                             "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
+                          },
+                          "irr": {
+                            "type": "string",
+                            "description": "Whether the route is written down in a public route registry. Valid: for this network. Invalid: only for others. Unknown: not at all."
                           }
                         },
                         "additionalProperties": false
@@ -4084,6 +4226,10 @@
                       "visibility": {
                         "type": "integer",
                         "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
+                      },
+                      "irr": {
+                        "type": "string",
+                        "description": "Whether the route is written down in a public route registry. Valid: for this network. Invalid: only for others. Unknown: not at all."
                       }
                     },
                     "additionalProperties": false
@@ -4493,136 +4639,6 @@
       "ListAnswer": {
         "$ref": "#/components/schemas/List"
       },
-      "LiveAnswer": {
-        "type": "object",
-        "properties": {
-          "records": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "description": "DNS records as they are right now."
-          },
-          "registry": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "abuse_email": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Where the operator wants reports of abuse."
-              },
-              "changed": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Last change of the registration."
-              },
-              "country": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
-              },
-              "expires": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Day the registration ends unless renewed."
-              },
-              "first": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "First address of the block."
-              },
-              "handle": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Short name in the registry."
-              },
-              "holder": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Organisation that holds the domain. Names of people are left out."
-              },
-              "is_signed": {
-                "type": [
-                  "boolean",
-                  "null"
-                ],
-                "description": "DNSSEC: answers are signed, so forged ones are noticed."
-              },
-              "last": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Last address of the block."
-              },
-              "name": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Name of this thing. Registries and databases may spell it differently."
-              },
-              "registered": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "For a network: day the number was given out. For addresses: registry entries around them, the smallest first."
-              },
-              "registrar": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Company through which the domain was registered."
-              },
-              "status": {
-                "type": [
-                  "array",
-                  "null"
-                ],
-                "items": {
-                  "type": "string"
-                },
-                "description": "State of the registration. Assigned is for own use, allocated may be passed on."
-              },
-              "type": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Kind of network or allocation."
-              }
-            },
-            "additionalProperties": false,
-            "description": "Regional registry that keeps the record."
-          }
-        },
-        "additionalProperties": false,
-        "required": [
-          "registry"
-        ]
-      },
       "Page": {
         "anyOf": [
           {
@@ -4691,6 +4707,14 @@
           "status": {
             "type": "string",
             "description": "State of the registration. Assigned is for own use, allocated may be passed on."
+          },
+          "abuse_email": {
+            "type": "string",
+            "description": "Where the operator wants reports of abuse."
+          },
+          "geofeed": {
+            "type": "string",
+            "description": "File in which the holder states where the addresses are used."
           }
         },
         "additionalProperties": false,
@@ -4896,6 +4920,184 @@
         "required": [
           "range"
         ]
+      },
+      "RegistrationAnswer": {
+        "type": "object",
+        "properties": {
+          "registrar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company through which the domain was registered."
+          },
+          "holder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Organisation that holds the domain. Names of people are left out."
+          },
+          "abuse_email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the registrar wants reports of abuse."
+          },
+          "registered": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Day the domain was registered."
+          },
+          "changed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last change of the registration."
+          },
+          "expires": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Day the registration ends unless renewed."
+          },
+          "status": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "State of the registration. Assigned is for own use, allocated may be passed on."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Page to report on. Prefer it to the email address."
+          },
+          "is_filled": {
+            "type": "boolean",
+            "description": "The page opens with the reported address filled in."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address for reports."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to know before reporting."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "platform",
+                "hosting",
+                "registrar",
+                "registry",
+                "dns",
+                "mail"
+              ]
+            },
+            "description": "What the provider does for the website."
+          },
+          "is_standard_address": {
+            "type": "boolean",
+            "description": "The mailbox every domain should have for abuse (RFC 2142), not confirmed."
+          },
+          "country": {
+            "type": "string",
+            "description": "Two-letter code of the country an authority is responsible for."
+          },
+          "is_related": {
+            "type": "boolean",
+            "description": "The website is hosted in this country or has its ending."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "ReportAnswer": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The address to report. It was not opened."
+          },
+          "host": {
+            "type": "string"
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "Addresses it answers on, with their networks."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "description": "Who can take it down, the closest to the website first."
+          },
+          "blocklists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "description": "Who warns others: browsers, antivirus and filters."
+          },
+          "authorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "description": "Police and security agencies, related countries first."
+          }
+        },
+        "required": [
+          "address",
+          "host",
+          "domain",
+          "addresses",
+          "providers",
+          "blocklists",
+          "authorities"
+        ],
+        "additionalProperties": false
       }
     }
   }

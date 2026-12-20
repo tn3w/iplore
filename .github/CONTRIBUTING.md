@@ -153,7 +153,13 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
 | `atlas/src/build.rs` | Writes the tables |
+| `site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks |
+| `site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
 | `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+
+`report.tsv` has the columns kind, name, page, email, matches and note. Providers match host names and
+AS numbers, registries endings, authorities a country. `{address}` in a page becomes the reported
+address: use it only where the page really fills it in. Open every page before adding it.
 
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
 

@@ -2,19 +2,22 @@ import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
 import { homePage } from "./home.js";
 import { drawMap } from "./map.js";
-import { describe, describeLive } from "./pages.js";
+import { describe } from "./pages.js";
+import { placeMap } from "./places.js";
 import { batchAddress, listedWords, resolve, startSearch } from "./search.js";
-import { addressGrid, heading, section, sectionLinks } from "./sections.js";
-import { batchPage, compareAddress, sharedPage, splitThings } from "./tools.js";
+import { addressGrid, heading, screenshot, section, sectionLinks } from "./sections.js";
+import {
+  batchPage, compareAddress, reportAddress, reportPage, sharedPage, splitThings,
+} from "./tools.js";
 
 const MAP_ENTRIES = 9;
 const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city", "exchange",
   "facility", "provider", "tld", "service", "category"];
-const TOOLS = { "/batch": batchPage, "/shared": sharedPage };
+const TOOLS = { "/batch": batchPage, "/report": reportPage, "/shared": sharedPage };
 const LEADS = {
   asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
 };
-const LIVE = ["ip", "asn", "domain"];
+const REPORTABLE = ["ip", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
   "search_engine_spider", "name_server", "mail_server", "exchange_port",
@@ -52,24 +55,23 @@ function categoryLabels(ids = []) {
   }));
 }
 
-async function addLive(target, nav) {
-  const live = await ask(`/api/live${source(target).slice(4)}`).catch(() => null);
-  if (!nav.isConnected || !live) return;
-  const { facts, shares, lists } = describeLive(live);
-  const node = section({ id: "live", title: "Live", facts, shares, lists });
-  if (!node) return;
-  node.querySelector("h2").append(element("small", {
-    textContent: "asked just now",
-  }));
-  page.querySelector(".json").before(node);
-  nav.querySelector(".compare").before(element("a", {
-    href: "#live", textContent: "Live",
+async function addRegistration(target, data, nav) {
+  const registration = await ask(`${source(target)}/registration`).catch(() => null);
+  if (!nav.isConnected || !registration) return;
+  const { sections } = describe(target, { ...data, registration });
+  const position = sections.findIndex(({ id }) => id === "registration");
+  const node = section(sections[position]);
+  const next = sections.slice(position + 1).find(({ id }) => document.getElementById(id));
+  if (!node || !next) return;
+  document.getElementById(next.id).before(node);
+  nav.querySelector(`[href="#${next.id}"]`).before(element("a", {
+    href: "#registration", textContent: "Registration",
   }));
 }
 
 function entityPage(target, data) {
   const description = describe(target, data);
-  const { map, grid, title, line, about, categories } = description;
+  const { map, grid, points, title, line, about, categories } = description;
   const lead = hinted(LEADS[target.kind] ?? words(target.kind),
     explain("kinds", target.kind));
   const hero = element("div", { className: `hero ${target.kind}` }, heading({
@@ -79,12 +81,24 @@ function entityPage(target, data) {
   const drawing = map.length > 0 && drawMap([target], map.slice(0, MAP_ENTRIES));
   if (drawing) hero.append(drawing.figure);
 
-  const sections = description.sections.map((part) =>
-    section(part, part.id === "dns" && grid ? addressGrid(grid) : null)).filter(Boolean);
-  const nav = sectionLinks(sections, compareAddress(target));
+  const world = points.length > 0 && placeMap(points, open);
+  const extras = {
+    dns: grid && addressGrid(grid),
+    location: world?.figure,
+    overview: target.kind === "domain" && screenshot(target.id),
+  };
+  const parts = description.sections.map((part) => section(part, extras[part.id]));
+  const sections = parts.filter(Boolean);
+  const nav = sectionLinks(sections, [
+    REPORTABLE.includes(target.kind) && ["Report abuse", reportAddress(target.id)],
+    ["Compare", compareAddress(target)],
+  ].filter(Boolean));
   return {
     title,
-    stop: drawing?.stop,
+    stop: () => {
+      drawing?.stop?.();
+      world?.stop?.();
+    },
     nodes: [
       hero,
       nav,
@@ -95,7 +109,7 @@ function entityPage(target, data) {
         href: source(target), textContent: "This page as JSON",
       })),
     ],
-    after: () => LIVE.includes(target.kind) && addLive(target, nav),
+    after: () => target.kind === "domain" && addRegistration(target, data, nav),
   };
 }
 

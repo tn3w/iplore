@@ -1,18 +1,15 @@
 use std::{
     collections::HashMap,
-    net::IpAddr,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
 use axum::http::StatusCode;
-use reader::parse_address;
 use serde_json::{Value, json};
-use store::registrable;
 use tokio::{sync::Semaphore, task::spawn_blocking};
 use ureq::Agent;
 
-use crate::Failure;
+use crate::{Failure, UNKNOWN};
 
 const CONCURRENT: usize = 8;
 const QUESTIONS_PER_MINUTE: usize = 120;
@@ -22,18 +19,23 @@ const HOUR: Duration = Duration::from_secs(3600);
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
-const REGISTRY: &str = "https://rdap.org";
+const REGISTRY: &str = "https://rdap.org/domain";
 const RESOLVER: &str = "https://cloudflare-dns.com/dns-query";
-const RECORD_TYPES: [&str; 8] = ["A", "AAAA", "NS", "MX", "TXT", "SOA", "CAA", "HTTPS"];
+const A: u16 = 1;
+const NS: u16 = 2;
+const CNAME: u16 = 5;
+const MX: u16 = 15;
+const AAAA: u16 = 28;
 
 const BUSY: Failure = (StatusCode::TOO_MANY_REQUESTS, "too many live questions\n");
-const INVALID: Failure = (StatusCode::BAD_REQUEST, "live facts need a public name\n");
+
+type Remembered = (Instant, Option<Value>);
 
 #[derive(Clone)]
 pub struct Live {
     agent: Agent,
     places: Arc<Semaphore>,
-    answers: Arc<Mutex<HashMap<String, (Instant, String)>>>,
+    answers: Arc<Mutex<HashMap<String, Remembered>>>,
     asked: Arc<Mutex<(Option<Instant>, usize)>>,
 }
 
@@ -53,10 +55,26 @@ impl Default for Live {
 }
 
 impl Live {
-    pub async fn describe(&self, kind: &str, id: &str) -> Result<String, Failure> {
-        let question = Question::parse(kind, id).ok_or(INVALID)?;
-        let key = format!("{question:?}");
-        if let Some(answer) = self.remembered(&key) {
+    pub async fn registration(&self, domain: &str) -> Result<Value, Failure> {
+        let address = format!("{REGISTRY}/{domain}");
+        let found = self.ask(address, |agent, address| {
+            let object = get(agent, address, "application/rdap+json")?;
+            Some(registration(&object))
+        });
+        found.await?.ok_or(UNKNOWN)
+    }
+
+    pub async fn records(&self, host: &str) -> Result<Value, Failure> {
+        let found = self.ask(host.to_string(), records);
+        found.await?.ok_or(UNKNOWN)
+    }
+
+    async fn ask(
+        &self,
+        subject: String,
+        question: fn(&Agent, &str) -> Option<Value>,
+    ) -> Result<Option<Value>, Failure> {
+        if let Some(answer) = self.remembered(&subject) {
             return Ok(answer);
         }
         if !self.may_ask() {
@@ -64,25 +82,25 @@ impl Live {
         }
 
         let _place = self.places.acquire().await.map_err(|_| BUSY)?;
-        let agent = self.agent.clone();
-        let answer = spawn_blocking(move || question.ask(&agent)).await;
-        let answer = answer.map_err(|_| BUSY)?.to_string();
-        self.remember(key, answer.clone());
+        let (agent, asked) = (self.agent.clone(), subject.clone());
+        let answer = spawn_blocking(move || question(&agent, &asked)).await;
+        let answer = answer.map_err(|_| BUSY)?;
+        self.remember(subject, answer.clone());
         Ok(answer)
     }
 
-    fn remembered(&self, key: &str) -> Option<String> {
+    fn remembered(&self, subject: &str) -> Option<Option<Value>> {
         let answers = self.answers.lock().unwrap();
-        let (asked, answer) = answers.get(key)?;
+        let (asked, answer) = answers.get(subject)?;
         (asked.elapsed() < HOUR).then(|| answer.clone())
     }
 
-    fn remember(&self, key: String, answer: String) {
+    fn remember(&self, subject: String, answer: Option<Value>) {
         let mut answers = self.answers.lock().unwrap();
         if answers.len() >= REMEMBERED {
             answers.clear();
         }
-        answers.insert(key, (Instant::now(), answer));
+        answers.insert(subject, (Instant::now(), answer));
     }
 
     fn may_ask(&self) -> bool {
@@ -95,50 +113,10 @@ impl Live {
     }
 }
 
-#[derive(Debug)]
-enum Question {
-    Address(IpAddr),
-    Network(u32),
-    Domain(String),
-}
-
-impl Question {
-    fn parse(kind: &str, id: &str) -> Option<Self> {
-        match kind {
-            "ip" => parse_address(id).map(Self::Address),
-            "asn" => id.parse().ok().map(Self::Network),
-            "domain" => registrable(&id.to_lowercase()).map(|it| Self::Domain(it.into())),
-            _ => None,
-        }
-    }
-
-    fn ask(&self, agent: &Agent) -> Value {
-        match self {
-            Self::Address(address) => json!({
-                "registry": registry(agent, &format!("ip/{address}")),
-                "records": records(agent, &reverse_name(*address), &["PTR"]),
-            }),
-            Self::Network(asn) => json!({
-                "registry": registry(agent, &format!("autnum/{asn}")),
-            }),
-            Self::Domain(name) => std::thread::scope(|scope| {
-                let registry = scope.spawn(|| registry(agent, &format!("domain/{name}")));
-                let records = records(agent, name, &RECORD_TYPES);
-                json!({ "registry": registry.join().ok().flatten(), "records": records })
-            }),
-        }
-    }
-}
-
 fn get(agent: &Agent, address: &str, accept: &str) -> Option<Value> {
     let mut answer = agent.get(address).header("Accept", accept).call().ok()?;
     let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
     serde_json::from_slice(&body.ok()?).ok()
-}
-
-fn registry(agent: &Agent, path: &str) -> Option<Value> {
-    let object = get(agent, &format!("{REGISTRY}/{path}"), "application/rdap+json")?;
-    Some(registration(&object))
 }
 
 fn registration(object: &Value) -> Value {
@@ -153,12 +131,6 @@ fn registration(object: &Value) -> Value {
     let holder = entity(object, "registrant")
         .filter(|holder| contact(holder, "kind").is_none_or(|kind| kind != "individual"));
     json!({
-        "name": object["name"],
-        "handle": object["handle"],
-        "type": object["type"],
-        "country": object["country"],
-        "first": object["startAddress"],
-        "last": object["endAddress"],
         "status": object["status"],
         "registered": event("registration"),
         "changed": event("last changed"),
@@ -166,7 +138,6 @@ fn registration(object: &Value) -> Value {
         "registrar": registrar.and_then(|registrar| contact(registrar, "fn")),
         "holder": holder.and_then(|holder| contact(holder, "org")),
         "abuse_email": abuse.and_then(|abuse| contact(abuse, "email")),
-        "is_signed": object["secureDNS"]["delegationSigned"],
     })
 }
 
@@ -179,38 +150,38 @@ fn contact<'a>(entity: &'a Value, field: &str) -> Option<&'a str> {
     found[3].as_str().filter(|value| !value.is_empty())
 }
 
-fn records(agent: &Agent, name: &str, kinds: &[&'static str]) -> Value {
+fn records(agent: &Agent, host: &str) -> Option<Value> {
     let ask = |kind: &str| {
-        let question = format!("{RESOLVER}?name={name}&type={kind}");
-        let answer = get(agent, &question, "application/dns-json")?;
-        let values =
-            items(&answer["Answer"]).filter_map(|record| record["data"].as_str());
-        let values: Vec<String> =
-            values.map(|value| value.replace("\" \"", "")).collect();
-        (!values.is_empty()).then(|| values.into())
+        let question = format!("{RESOLVER}?name={host}&type={kind}");
+        get(agent, &question, "application/dns-json").unwrap_or_default()
     };
-    std::thread::scope(|scope| {
-        let asked: Vec<_> =
-            kinds.iter().map(|kind| (*kind, scope.spawn(|| ask(kind)))).collect();
-        let found = asked.into_iter().filter_map(|(kind, values)| {
-            Some((kind.to_string(), values.join().ok().flatten()?))
-        });
-        Value::Object(found.collect())
+    let [v4, v6, name_servers, mail_servers] = std::thread::scope(|scope| {
+        let asked = ["A", "AAAA", "NS", "MX"].map(|kind| scope.spawn(move || ask(kind)));
+        asked.map(|answer| answer.join().unwrap_or_default())
+    });
+
+    let addresses = [values(&v4, A), values(&v6, AAAA)].concat();
+    let name_servers = values(&name_servers, NS);
+    let mail_servers = values(&mail_servers, MX);
+    let is_unknown =
+        addresses.is_empty() && name_servers.is_empty() && mail_servers.is_empty();
+    (!is_unknown).then(|| {
+        json!({
+            "addresses": addresses,
+            "aliases": values(&v4, CNAME),
+            "is_signed": v4["AD"],
+            "name_servers": name_servers,
+            "mail_servers": mail_servers,
+        })
     })
 }
 
-fn reverse_name(address: IpAddr) -> String {
-    match address {
-        IpAddr::V4(address) => {
-            let [first, second, third, fourth] = address.octets();
-            format!("{fourth}.{third}.{second}.{first}.in-addr.arpa")
-        }
-        IpAddr::V6(address) => {
-            let digits = format!("{:032x}", u128::from(address));
-            let digits = digits.chars().rev().map(|digit| format!("{digit}."));
-            digits.collect::<String>() + "ip6.arpa"
-        }
-    }
+fn values(answer: &Value, kind: u16) -> Vec<String> {
+    let records = items(&answer["Answer"]).filter(|record| record["type"] == kind);
+    let values = records.filter_map(|record| record["data"].as_str());
+    let values = values.filter_map(|value| value.split(' ').next_back());
+    let values = values.map(|value| value.trim_end_matches('.').to_lowercase());
+    values.filter(|value| !value.is_empty()).collect()
 }
 
 fn items(value: &Value) -> impl Iterator<Item = &Value> {
@@ -222,28 +193,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_public_names_are_asked_about() {
-        assert!(Question::parse("domain", "www.Example.com").is_some());
-        assert!(Question::parse("ip", "1.1.1.1").is_some());
-        for (kind, id) in [
-            ("domain", "localhost"),
-            ("domain", "a.com&type=ANY"),
-            ("domain", "a.com/../x"),
-            ("ip", "x"),
-            ("asn", "13335/x"),
-            ("company", "a"),
-        ] {
-            assert!(Question::parse(kind, id).is_none(), "{kind} {id}");
-        }
-    }
-
-    #[test]
-    fn addresses_are_reversed() {
-        assert_eq!(reverse_name("1.2.3.4".parse().unwrap()), "4.3.2.1.in-addr.arpa");
-        let name = reverse_name("2001:db8::1".parse().unwrap());
-        assert!(
-            name.starts_with("1.0.0.0.") && name.ends_with("8.b.d.0.1.0.0.2.ip6.arpa")
-        );
+    fn only_records_of_the_asked_type_count() {
+        let answer = json!({ "Answer": [
+            { "type": 5, "data": "shop.Example.net." },
+            { "type": 15, "data": "10 mail.example.org." },
+            { "type": 15, "data": "0 ." },
+        ] });
+        assert_eq!(values(&answer, CNAME), ["shop.example.net"]);
+        assert_eq!(values(&answer, MX), ["mail.example.org"]);
+        assert!(values(&json!(null), A).is_empty());
     }
 
     #[test]

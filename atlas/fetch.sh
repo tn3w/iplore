@@ -6,6 +6,8 @@ mkdir -p "$2"
 cd "$2"
 agent='iplore (+https://github.com/tn3w/iplore)'
 release=https://github.com/tn3w/iplore/releases/latest/download
+raw=https://raw.githubusercontent.com
+disposable=disposable-email-domains/disposable-email-domains
 
 download() {
     local file=$1 address=$2
@@ -35,6 +37,14 @@ fetch_common_crawl() {
         zstd -q -f -o commoncrawl.part || true
     [ "$(zstdcat commoncrawl.part | wc -l)" = 5000001 ]
     mv commoncrawl.part commoncrawl.tsv.zst
+}
+
+fetch_optional() {
+    while read -r file address; do
+        download "$file" "$address" && continue
+        echo "$address is unreachable, building without it" >&2
+        gzip < /dev/null > "$file"
+    done
 }
 
 fetch_afrinic() {
@@ -152,6 +162,18 @@ ripe.db.organisation.gz https://ftp.ripe.net/ripe/dbase/split/ripe.db.organisati
 apnic.db.inetnum.gz https://ftp.apnic.net/apnic/whois/apnic.db.inetnum.gz
 apnic.db.inet6num.gz https://ftp.apnic.net/apnic/whois/apnic.db.inet6num.gz
 apnic.db.organisation.gz https://ftp.apnic.net/apnic/whois/apnic.db.organisation.gz
+ripe.db.role.gz https://ftp.ripe.net/ripe/dbase/split/ripe.db.role.gz
+routes-ripe-v4.gz https://ftp.ripe.net/ripe/dbase/split/ripe.db.route.gz
+routes-ripe-v6.gz https://ftp.ripe.net/ripe/dbase/split/ripe.db.route6.gz
+routes-apnic-v4.gz https://ftp.apnic.net/apnic/whois/apnic.db.route.gz
+routes-apnic-v6.gz https://ftp.apnic.net/apnic/whois/apnic.db.route6.gz
+rpki.json https://console.rpki-client.org/rpki.json
+probes.json.bz2 https://ftp.ripe.net/ripe/atlas/probes/archive/meta-latest
+endings.json https://data.iana.org/TLD/v1/tlds.json
+chrome.csv.gz $raw/zakird/crux-top-lists/main/data/global/current.csv.gz
+government.csv $raw/cisagov/dotgov-data/main/current-full.csv
+disposable.txt $raw/$disposable/main/disposable_email_blocklist.conf
+blocked.txt $raw/StevenBlack/hosts/master/hosts
 transfers-ripe.json https://ftp.ripe.net/pub/stats/ripencc/transfers/transfers_latest.json
 transfers-arin.json https://ftp.arin.net/pub/stats/arin/transfers/transfers_latest.json
 transfers-apnic.json https://ftp.apnic.net/stats/apnic/transfers/transfers_latest.json
@@ -163,9 +185,20 @@ cloud-oracle.json https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json
 cloud-digitalocean.csv https://digitalocean.com/geo/google.csv
 cloud-linode.csv https://geoip.linode.com/
 cloud-vultr.json https://geofeed.constant.com/?json
+cloud-github.json https://api.github.com/meta
+cloud-atlassian.json https://ip-ranges.atlassian.com/
+cloud-fastly.json https://api.fastly.com/public-ip-list
+cloud-telegram.txt https://core.telegram.org/resources/cidr.txt
+cloud-cloudflare-v4.txt https://www.cloudflare.com/ips-v4
+cloud-cloudflare-v6.txt https://www.cloudflare.com/ips-v6
 relays.json https://onionoo.torproject.org/details?type=relay&running=true
 abuse.json https://ip.tn3w.dev/downloads/abuse.json
 crawlers.json https://ip.tn3w.dev/downloads/crawlers.json
+LIST
+fetch_optional <<LIST
+routes-radb.gz ftp://ftp.radb.net/radb/dbase/radb.db.gz
+routes-arin.gz https://ftp.arin.net/pub/rr/arin.db.gz
+routes-lacnic.gz https://ftp.lacnic.net/lacnic/irr/lacnic.db.gz
 LIST
 fetch_afrinic
 fetch_azure

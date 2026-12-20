@@ -191,6 +191,12 @@ pub fn registrable(host: &str) -> Option<&str> {
     psl::domain_str(name)
 }
 
+pub fn platform(host: &str) -> Option<&str> {
+    let suffix = psl::suffix(host.as_bytes())?;
+    let suffix = std::str::from_utf8(suffix.as_bytes()).ok()?;
+    is_private(host).then_some(suffix)
+}
+
 fn is_private(name: &str) -> bool {
     let suffix = psl::suffix(name.as_bytes());
     suffix.and_then(|suffix| suffix.typ()) == Some(psl::Type::Private)

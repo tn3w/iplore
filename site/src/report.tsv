@@ -1,0 +1,156 @@
+provider	Cloudflare	https://abuse.cloudflare.com/		cloudflare.com cloudflare.net pages.dev workers.dev r2.dev trycloudflare.com AS13335 AS209242	Passes the report on to the real host
+provider	Amazon Web Services	https://support.aws.amazon.com/#/contacts/report-abuse	trustandsafety@support.aws.com	amazonaws.com amazonaws.com.cn cloudfront.net awsapps.com amplifyapp.com elasticbeanstalk.com awsdns.com amazon.com amazon.co.uk aws.com AS16509 AS14618	
+provider	Google Cloud	https://support.google.com/code/contact/cloud_platform_report		googleusercontent.com run.app appspot.com cloudfunctions.net storage.googleapis.com web.app firebaseapp.com googledomains.com google.com AS15169 AS396982	
+provider	Google Docs and Forms	https://support.google.com/docs/answer/2463296		docs.google.com drive.google.com forms.gle	Report from the menu of the document
+provider	Google Sites	https://support.google.com/sites/answer/116262		sites.google.com	Report from the foot of the page
+provider	Blogger	https://www.blogger.com/report		blogger.com blogspot.com	
+provider	Microsoft	https://msrc.microsoft.com/report/abuse		azurewebsites.net windows.net azureedge.net azurefd.net azurestaticapps.net cloudapp.net cloudapp.azure.com trafficmanager.net azure-dns.com azure-dns.net azure-dns.org azure-dns.info outlook.com sharepoint.com onedrive.live.com 1drv.ms forms.office.com microsoft.com AS8075	
+provider	Akamai and Linode	https://www.akamai.com/legal/abuse		akamai.com akamai.net akamaiedge.net akamaized.net edgekey.net edgesuite.net akam.net linode.com linodeobjects.com linodeusercontent.com AS20940 AS16625 AS63949	
+provider	DigitalOcean	https://www.digitalocean.com/company/contact/abuse		digitalocean.com ondigitalocean.app digitaloceanspaces.com AS14061	
+provider	Hetzner	https://abuse.hetzner.com/		hetzner.com hetzner.de your-server.de your-objectstorage.com first-ns.de AS24940 AS213230 AS212317	
+provider	OVHcloud	https://www.ovhcloud.com/en/abuse/		ovh.net ovh.com ovh.ca ovhcloud.com anycast.me AS16276	
+provider	Contabo	https://contabo.com/en/abuse/		contabo.de contabo.com contabo.net contaboserver.net AS51167 AS40021 AS141995	
+provider	Scaleway	https://console.scaleway.com/support/abuses/create/		scaleway.com scw.cloud online.net AS12876	
+provider	Leaseweb	https://www.leaseweb.com/en/abuse		leaseweb.com leaseweb.nl leaseweb.net leaseweb.de AS60781 AS28753 AS30633 AS59253 AS7203	
+provider	UpCloud	https://upcloud.com/reporting-abuse/		upcloud.com AS202053 AS25697	
+provider	Gcore	https://abuse.gcore.com/hc/en-us		gcore.com gcore.lu gcorelabs.net gcdn.co AS199524	
+provider	bunny.net	https://bunny.net/abuse/		bunny.net b-cdn.net bunnyinfra.net AS200325	
+provider	DataCamp and CDN77		abuse@datacamp.co.uk	datacamp.co.uk cdn77.com cdn77.org AS60068 AS212238	
+provider	Fastly		abuse@fastly.com	fastly.com fastly.net fastlylb.net AS54113	
+provider	servers.com	https://abuse-form.servers.com		servers.com AS7979	
+provider	HOSTKEY	https://hostkey.com/about-us/abuse/		hostkey.com hostkey.ru AS57043 AS395839	
+provider	Alibaba Cloud	https://report.alibabacloud.com/		alibabacloud.com aliyun.com aliyuncs.com alibaba-inc.com hichina.com alidns.com AS45102 AS37963	
+provider	Tencent Cloud	https://www.tencentcloud.com/report-platform		tencentcloud.com myqcloud.com tencent.com dnspod.com dnspod.net AS132203 AS45090	
+provider	GoDaddy	https://legalportal.godaddy.com/abuse		godaddy.com domaincontrol.com secureserver.net godaddysites.com AS26496 AS398101	
+provider	Namecheap	https://www.namecheap.com/support/knowledgebase/article.aspx/9196/5/how-and-where-can-i-file-abuse-complaints/	abuse@namecheap.com	namecheap.com registrar-servers.com web-hosting.com namecheaphosting.com privateemail.com AS22612	
+provider	Hostinger	https://www.hostinger.com/report-abuse	abuse@hostinger.com	hostinger.com hostingersite.com dns-parking.com 000webhostapp.com hostinger.io AS47583	
+provider	IONOS		abuse@ionos.com	ionos.com ionos.space ui-dns.com ui-dns.de ui-dns.org ui-dns.biz kundenserver.de 1and1.com oneandone.net AS8560	
+provider	Tucows	https://bullwark.tucows.com/report		tucows.com opensrs.net hostedemail.com hover.com	
+provider	Enom	https://cp.enom.com/help/abusepolicy.aspx		enom.com name-services.com	
+provider	NameSilo	https://www.namesilo.com/report_abuse.php		namesilo.com dnsowl.com	
+provider	Porkbun	https://porkbun.com/abuse		porkbun.com	
+provider	Dynadot	https://www.dynadot.com/report-abuse		dynadot.com	
+provider	Gandi	https://help.gandi.net/en/abuse	abuse@gandi.net	gandi.net support.gandi.net	
+provider	WebNIC	https://webnic.cc/report-abuse/		webnic.cc	
+provider	INWX	https://www.inwx.com/en/abuse		inwx.com inwx.de	
+provider	Openprovider	https://www.openprovider.com/company/contact-us/report-abuse		openprovider.com openprovider.nl openprovider.eu openprovider.be	
+provider	MarkMonitor	https://www.markmonitor.com/abuse-policy/		markmonitor.com	
+provider	Nameshield	https://www.nameshield.com/en/abuse/		nameshield.com nameshield.net	
+provider	Infomaniak	https://www.infomaniak.com/en/domains/abuse		infomaniak.com infomaniak.ch AS29222	
+provider	Aruba	https://www.aruba.it/en/report-abuse.aspx		aruba.it arubapec.it technorail.com staff.aruba.it AS31034	
+provider	Register.it	https://www.register.it/abuse/	abuse@register.it	register.it AS39729	
+provider	Domeneshop	https://domainname.shop/abuse		domene.shop domeneshop.no hyp.net AS12996	
+provider	REG.RU	https://www.reg.ru/support/abuse		reg.ru reg.com hosting.reg.ru AS197695	
+provider	NameBright		abuse@namebright.com	namebright.com namebrightdns.com	
+provider	DreamHost	https://www.dreamhost.com/legal/abuse/	abuse@dreamhost.com	dreamhost.com dreamhosters.com AS26347	
+provider	Hivelocity		abuse@hivelocity.net	hivelocity.net AS29802	
+provider	GitHub	https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam		github.com github.io githubusercontent.com github.dev AS36459	
+provider	GitLab	https://handbook.gitlab.com/handbook/security/security-operations/trustandsafety/	abuse@gitlab.com	gitlab.com gitlab.io	
+provider	Vercel	https://vercel.com/abuse		vercel.com vercel.app vercel-dns.com now.sh	
+provider	Netlify	https://www.netlify.com/support/?topic=Report%20Fraud%20or%20Abuse	fraud@netlify.com	netlify.com netlify.app nsone.netlify.com	
+provider	Render		abuse@render.com	render.com onrender.com	
+provider	Fly.io		abuse@fly.io	fly.io fly.dev AS40509	
+provider	Heroku and Salesforce	https://www.salesforce.com/company/legal/abuse/	abuse@salesforce.com	heroku.com herokuapp.com herokudns.com salesforce.com force.com my.site.com AS14340	
+provider	Supabase		abuse@supabase.io	supabase.com supabase.co	
+provider	Deno		abuse@deno.com	deno.com deno.dev deno.net	
+provider	Replit	https://docs.replit.com/legal-and-security-info/abuse-report	abuse@replit.com	replit.com replit.app replit.dev repl.co	
+provider	Lovable	https://lovable.dev/abuse		lovable.dev lovable.app	
+provider	Bubble	https://bubble.io/contact?value=abuse-report		bubble.io bubbleapps.io	
+provider	Framer		abuse@framer.com	framer.com framer.app framer.website framer.ai framer.media	
+provider	Webflow	https://support.webflow.com/resources/report-abuse		webflow.com webflow.io	
+provider	Wix	https://www.wix.com/abuse		wix.com wixsite.com wixstudio.com wixdns.net editorx.io AS58182	
+provider	Weebly	https://www.weebly.com/abuse		weebly.com weeblysite.com editmysite.com AS27647	
+provider	Squarespace	https://www.squarespace.com/acceptable-use-policy	abuse@squarespace.com	squarespace.com squarespacedns.com AS53831	
+provider	Shopify	https://www.shopify.com/legal/tools/report-an-issue		shopify.com myshopify.com AS62679	
+provider	WordPress.com	https://wordpress.com/abuse/?report_url={address}		wordpress.com wp.com automattic.com AS2635	
+provider	Tumblr	https://www.tumblr.com/abuse		tumblr.com	
+provider	Tilda	https://tilda.cc/abuse/		tilda.cc tilda.ws tildacdn.com	
+provider	Ghost	https://ghost.org/abuse/	report@ghost.org	ghost.org ghost.io	
+provider	Notion	https://www.notion.com/help/report-inappropriate-content		notion.com notion.so notion.site	
+provider	Jotform	https://www.jotform.com/report-abuse/		jotform.com jotformeu.com jotform.me	
+provider	Typeform	https://www.typeform.com/help/a/report-abuse-360034113252/		typeform.com	
+provider	Formstack	https://www.formstack.com/report-abuse		formstack.com	
+provider	HubSpot	https://policy.hubspot.com/abuse-prevention	abuse@hubspot.com	hubspot.com hubspotpagebuilder.com hs-sites.com hubspotusercontent.com	
+provider	Zoho	https://www.zoho.com/report-abuse/		zoho.com zoho.eu zohosites.com zohopublic.com zohomail.com AS2639	
+provider	Mailchimp	https://mailchimp.com/contact/abuse/	abuse@mailchimp.com	mailchimp.com mailchimpsites.com list-manage.com mcsv.net AS14782	
+provider	Proton	https://proton.me/support/report-abuse	abuse@proton.me	proton.me protonmail.com protonmail.ch AS62371 AS209103	
+provider	Tuta	https://tuta.com/support	abuse@tutao.de	tuta.com tutanota.com tutanota.de	
+provider	Dropbox	https://www.dropbox.com/support/abuse		dropbox.com dropboxusercontent.com db.tt AS19679	
+provider	Docusign	https://www.docusign.com/trust/security/incident-reporting		docusign.com docusign.net	
+provider	Linktree	https://linktr.ee/trust/report		linktr.ee	
+provider	Bitly	https://bitly.com/pages/trust/report-abuse/		bitly.com bit.ly j.mp	
+provider	TinyURL	https://tinyurl.com/app/report-abuse		tinyurl.com	
+provider	Cuttly	https://cutt.ly/report		cutt.ly	
+provider	Rebrandly		trustandsafety@rebrand.ly	rebrandly.com rebrand.ly	
+provider	Short.io	https://abuse.short.io/		short.io short.gy	
+provider	ShortURL	https://www.shorturl.at/report-malicious-url.php		shorturl.at	
+provider	Dub	https://dub.co/legal/abuse		dub.co dub.sh	
+provider	is.gd	https://is.gd/contact.php		is.gd	
+provider	v.gd	https://v.gd/contact.php		v.gd	
+provider	ngrok	https://ngrok.com/abuse	abuse@ngrok.com	ngrok.com ngrok.io ngrok.app ngrok-free.app ngrok.dev ngrok-free.dev	
+provider	No-IP	https://www.noip.com/abuse	abuse@noip.com	noip.com no-ip.com no-ip.org ddns.net hopto.org zapto.org sytes.net servehttp.com myftp.org	
+provider	FreeDNS	https://freedns.afraid.org/contact/		afraid.org mooo.com chickenkiller.com us.to	
+provider	Telegram	https://telegram.org/support		t.me telegram.org telegra.ph AS62041 AS59930	
+registry	Verisign	https://verisign.my.site.com/ReportAbuse/		com net cc name	
+registry	Public Interest Registry	https://pir.org/report-abuse/		org ngo ong charity foundation gives giving	
+registry	Google Registry	https://www.registry.google/report/		app dev page how soy day new zip mov foo dad phd prof esq nexus ing meme boo rsvp	
+registry	Radix	https://abuse.radix.website/	abuse@radix.support	online site store tech website press host fun uno	
+registry	XYZ	https://gen.xyz/abuse		xyz college rent security protection theatre	
+registry	Identity Digital	https://www.identity.digital/policies/report-abuse		live info pro mobi life world email support digital today rocks social agency solutions services company network zone center finance money loans exchange	
+registry	DENIC	https://www.denic.de/en/report-a-concern/		de	
+registry	Nominet	https://nominet.uk/tackling-domain-abuse/		uk	
+blocklist	Google Safe Browsing	https://safebrowsing.google.com/safebrowsing/report_phish/?url={address}			Warns in Chrome, Firefox, Safari and Android
+blocklist	Microsoft SmartScreen	https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest			Warns in Edge and Windows
+blocklist	Netcraft	https://report.netcraft.com/report			Also asks hosts to take the site down
+blocklist	Anti-Phishing Working Group	https://apwg.org/reportphishing/	reportphishing@apwg.org		Shared with banks, browsers and police
+blocklist	PhishTank	https://phishtank.org/add_web_phish.php			Needs an account
+blocklist	OpenPhish		report@openphish.com		Feed used by security products
+blocklist	Spamhaus	https://submit.spamhaus.org/			Used by mail and DNS providers, needs an account
+blocklist	URLhaus	https://urlhaus.abuse.ch/			Only addresses that deliver malware
+blocklist	ESET	https://phishing.eset.com/en-us/report			Antivirus
+blocklist	Norton	https://safeweb.norton.com/			Antivirus
+blocklist	Avira	https://www.avira.com/en/analysis/submit-url			Antivirus
+blocklist	Kaspersky	https://opentip.kaspersky.com/			Shows the verdict, then report it
+blocklist	Trend Micro	https://global.sitesafety.trendmicro.com/			Shows the rating, then ask to change it
+blocklist	Fortinet	https://www.fortiguard.com/faq/wfratingsubmit			Company firewalls
+blocklist	Palo Alto Networks	https://urlfiltering.paloaltonetworks.com/query/?url={address}			Company firewalls: shows the rating, then ask to change it
+blocklist	Symantec	https://sitereview.symantec.com/			Company firewalls
+blocklist	Zscaler	https://sitereview.zscaler.com/			Company firewalls
+blocklist	Trellix	https://sitelookup.mcafee.com/			Company firewalls
+blocklist	Phishing Initiative	https://phishing-initiative.eu/contrib/			Feeds European blocklists
+blocklist	CRDF Threat Center	https://threatcenter.crdf.fr/submit_url.html			Feeds several blocklists
+blocklist	SURBL	https://surbl.org/surbl-analysis			Used by mail providers
+blocklist	AdGuard	https://reports.adguard.com/en/new_issue.html			Ad blockers and DNS
+blocklist	CIRCL	https://www.circl.lu/urlabuse/			Finds and informs the abuse contacts
+blocklist	Chainabuse	https://chainabuse.com/report			Only cryptocurrency scams
+blocklist	NetBeacon	https://app.netbeacon.org/			Sends the report to the registrar, needs an account
+authority	FBI Internet Crime Complaint Center	https://www.ic3.gov/		US	
+authority	Federal Trade Commission	https://reportfraud.ftc.gov/		US	
+authority	National Cyber Security Centre	https://www.ncsc.gov.uk/section/about-this-website/report-scam-website		GB	
+authority	Verbraucherzentrale Phishing-Radar	https://www.verbraucherzentrale.de/wissen/digitale-welt/phishingradar/phishingradar-aktuelle-warnungen-6059	phishing@verbraucherzentrale.nrw	DE	
+authority	PHAROS	https://internet-signalement.gouv.fr/		FR	
+authority	17Cyber	https://17cyber.gouv.fr/		FR	
+authority	Fraudehelpdesk	https://www.fraudehelpdesk.nl/fraude-cat/phishing/		NL	
+authority	Federal Office for Cyber Security	https://www.report.ncsc.admin.ch/en/	reports@antiphishing.ch	CH	
+authority	Watchlist Internet	https://www.watchlist-internet.at/		AT	
+authority	INCIBE	https://www.incibe.es/en/ciudadania/ayuda/reporte-de-fraude		ES	
+authority	Polizia Postale	https://www.commissariatodips.it/		IT	
+authority	CERT Polska	https://incydent.cert.pl/domena		PL	
+authority	CERT-EE	https://report.cert.ee/	cert@cert.ee	EE	
+authority	CERT.LV	https://cert.lv/en/report-an-incident		LV	
+authority	CERT-SE	https://www.cert.se/	cert@cert.se	SE	
+authority	NCSC-FI	https://www.kyberturvallisuuskeskus.fi/en/contact-us/e-services/report-information-security-incident		FI	
+authority	CIRCL	https://www.circl.lu/urlabuse/		LU	
+authority	CERT-UA	https://cert.gov.ua/contact-us		UA	
+authority	USOM	https://www.usom.gov.tr/bildirim		TR	
+authority	Canadian Anti-Fraud Centre	https://antifraudcentre-centreantifraude.ca/report-signalez-eng.htm		CA	
+authority	Scamwatch	https://www.scamwatch.gov.au/report-a-scam		AU	
+authority	National Cyber Security Centre	https://www.ncsc.govt.nz/report/		NZ	
+authority	HKCERT	https://www.hkcert.org/incident-reporting		HK	
+authority	Council of Anti-Phishing Japan	https://www.antiphishing.jp/registration.html		JP	
+authority	JPCERT/CC	https://www.jpcert.or.jp/english/ir/form.html		JP	
+authority	KISA	https://www.boho.or.kr/en/main.do		KR	
+authority	CERT-In	https://www.cert-in.org.in/		IN	
+authority	CERT.br	https://cert.br/reportar/	cert@cert.br	BR	
+authority	165 Anti-Fraud	https://165.npa.gov.tw/		TW	
+authority	Cyber Security Agency	https://www.csa.gov.sg/resources/singcert/cyber-aid/		SG	

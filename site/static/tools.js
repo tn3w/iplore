@@ -1,7 +1,7 @@
-import { ask, copy, element, entity, full, nameOf, words } from "./dom.js";
+import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
-import { country } from "./values.js";
+import { country, mail } from "./values.js";
 import { heading, row } from "./sections.js";
 
 const MAP_ENTRIES = 12;
@@ -198,6 +198,92 @@ export async function sharedPage(query, open) {
     ],
   };
 }
+
+const ROLES = {
+  platform: "Runs the platform it is on", hosting: "Hosts it",
+  registrar: "Sold the domain", registry: "Runs the ending", dns: "Runs its DNS",
+  mail: "Runs its mail",
+};
+
+function contactRow(contact) {
+  const { name, roles = [], url, email, note } = contact;
+  const open = contact.is_filled ? "Open with the address filled in" : "Open report page";
+  const links = [url && outside(open, url), email && mail(email)];
+  const lines = [
+    roles.map((role) => ROLES[role]).join(", "), note,
+    !url && !email && "No contact known",
+    contact.is_standard_address && "Standard mailbox for abuse, not confirmed",
+  ];
+  return element("li", {}, element("b", { textContent: name }),
+    contact.country && element("span", { className: "brief note" },
+      country(contact.country)),
+    element("span", { className: "via" }, links),
+    lines.filter(Boolean).map((textContent) =>
+      element("span", { className: "note", textContent })));
+}
+
+function contactSection(title, about, contacts) {
+  if (!contacts.length) return null;
+  return element("section", { className: "contacts" },
+    element("h2", {}, title, element("small", { textContent: about })),
+    element("ul", { className: "rows columns" }, contacts.map(contactRow)));
+}
+
+function reportForm(text, open) {
+  const input = element("input", {
+    name: "q", value: text, placeholder: "https://example.com/login", spellcheck: false,
+    autocapitalize: "none", autocomplete: "off", label: "Web address, domain or IP",
+  });
+  const form = element("form", { className: "paste", action: "/report" }, input,
+    element("button", { textContent: "Find contacts" }));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (input.value.trim()) open(reportAddress(input.value.trim()));
+  });
+  return form;
+}
+
+async function contactsFor(query) {
+  const visitor = fetch("/country").then((answer) => answer.text(), () => "");
+  const [found, code] = await Promise.all([
+    ask(`/api/report?q=${encodeURIComponent(query)}`), visitor]);
+  const isOwn = (authority) => authority.country === code.trim();
+  const authorities = found.authorities.toSorted((left, right) =>
+    isOwn(right) - isOwn(left));
+  return { ...found, authorities };
+}
+
+export async function reportPage(query, open) {
+  const found = query && await contactsFor(query).catch((error) => (
+    { host: "No result", about: `${words(error.message)}.` }));
+  const { host, address, domain, addresses = [], providers = [] } = found || {};
+  const networks = new Map(addresses.filter(({ network }) => network)
+    .map(({ network }) => [network.id, network]));
+  const title = host ?? "Report a website";
+  const button = element("button", { type: "button", textContent: "Copy address" });
+  button.onclick = () => copy(address, "Address");
+  const line = [domain && { kind: "domain", id: domain }, ...networks.values()];
+
+  return {
+    title,
+    nodes: [
+      element("div", { className: "hero ip" }, heading({
+        kind: "ip", title, lead: "Where to report phishing, scams and malware",
+        line: line.filter(Boolean), about: found?.about,
+        labels: address && element("p", { className: "reported" },
+          element("code", { textContent: address }), button),
+      })),
+      reportForm(query, open),
+      contactSection("Who can take it down", "The closest to the website first",
+        providers),
+      contactSection("Who warns others", "Browsers, antivirus and blocklists",
+        found?.blocklists ?? []),
+      contactSection("Authorities", "Yours first", found?.authorities ?? []),
+    ],
+  };
+}
+
+export const reportAddress = (text) => `/report?q=${encodeURIComponent(text)}`;
 
 export const compareAddress = (target) =>
   `/shared?q=${encodeURIComponent(identify(target))}`;

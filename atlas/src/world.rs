@@ -191,6 +191,7 @@ pub struct Provider {
 #[derive(Default)]
 pub struct Ending {
     pub websites: Websites,
+    pub signed_websites: u64,
     pub networks: HashMap<u32, u64>,
     pub name_servers: HashMap<u32, u64>,
     pub mail_servers: HashMap<u32, u64>,
@@ -202,6 +203,15 @@ pub struct Website {
     name_servers: Box<str>,
     mail_servers: Box<str>,
     policies: Option<Box<str>>,
+    pub notes: Option<Box<Notes>>,
+}
+
+#[derive(Default)]
+pub struct Notes {
+    pub organisation: String,
+    pub is_disposable: bool,
+    pub is_blocked: bool,
+    pub networks: Vec<u32>,
 }
 
 #[derive(Default)]
@@ -210,6 +220,7 @@ pub struct Policies<'a> {
     pub services: Vec<&'static Service>,
     pub report_policy: &'a str,
     pub issuers: Vec<&'a str>,
+    pub is_signed: bool,
 }
 
 #[derive(Default)]
@@ -225,6 +236,7 @@ pub struct Popularity {
     pub majestic: u32,
     pub referring_networks: u32,
     pub common_crawl: u32,
+    pub chrome: u32,
 }
 
 #[derive(Default)]
@@ -245,6 +257,8 @@ pub struct World {
     pub clouds: Vec<Fact>,
     pub relays: Vec<Fact>,
     pub observed: Vec<Fact>,
+    pub probes: HashMap<u32, u64>,
+    pub upstream_permits: HashMap<u32, Vec<u32>>,
     pub peering: HashMap<u32, PeeringNetwork>,
     pub exchanges: Vec<Exchange>,
     pub exchange_prefixes: Vec<ExchangePrefix>,
@@ -354,9 +368,10 @@ impl Website {
     }
 
     pub fn policies(&self) -> Policies<'_> {
-        let columns = self.policies.as_deref().unwrap_or_default().splitn(4, '\t');
+        let columns = self.policies.as_deref().unwrap_or_default().splitn(5, '\t');
         let columns: Vec<&str> = columns.collect();
-        let [sender_policy, services, report_policy, issuers] = columns[..] else {
+        let [sender_policy, services, report_policy, issuers, signed] = columns[..]
+        else {
             return Policies::default();
         };
         Policies {
@@ -364,6 +379,7 @@ impl Website {
             services: known_services(services),
             report_policy,
             issuers: parts(issuers).collect(),
+            is_signed: !signed.is_empty(),
         }
     }
 }
@@ -434,7 +450,7 @@ fn parts(list: &str) -> impl Iterator<Item = &str> {
 impl World {
     pub fn load(sources: &Sources) -> io::Result<Self> {
         let organisations = sources.organisations()?;
-        let mut registered = sources.registered(&organisations.holders)?;
+        let mut registered = sources.registered(&organisations)?;
         registered.par_sort_by_key(|network| (network.first, Reverse(network.last)));
         registered.dedup_by_key(|network| (network.first, network.last));
 
@@ -442,7 +458,6 @@ impl World {
         let mut route_order: Vec<Prefix> = routes.origins.keys().copied().collect();
         route_order.par_sort_unstable_by_key(Prefix::key);
         let numbers = route_order.iter().enumerate();
-        let endings: Vec<TopLevelDomain> = sources.table("wikidata-tlds.csv")?;
         let peering = sources.peering::<PeeringNetwork>("net")?;
 
         let mut world = Self {
@@ -458,6 +473,8 @@ impl World {
             clouds: sources.clouds()?,
             relays: sources.relays()?,
             observed: sources.observed()?,
+            probes: sources.probes()?,
+            upstream_permits: sources.upstream_permits()?,
             peering: peering.into_iter().map(|network| (network.asn, network)).collect(),
             exchanges: sources.peering("ix")?,
             exchange_prefixes: sources.peering("ixpfx")?,
@@ -468,10 +485,7 @@ impl World {
             wikidata: sources.wikidata()?,
             company_facts: read_company_facts(sources)?,
             country_facts: sources.country_facts()?,
-            endings_known: endings
-                .into_iter()
-                .map(|known| (known.tld.trim_start_matches('.').to_lowercase(), known))
-                .collect(),
+            endings_known: sources.endings()?,
             city_names: read_cities(sources)?,
             networks: BTreeMap::new(),
             countries: BTreeMap::new(),
@@ -666,6 +680,7 @@ impl World {
                 name_servers: name_servers.into(),
                 mail_servers: mail_servers.into(),
                 policies: None,
+                notes: None,
             });
         }
         for line in sources.lines("policies.tsv")? {
@@ -674,7 +689,7 @@ impl World {
             };
             let website = ranks.get(name).map(|&rank| &mut self.websites[rank as usize]);
             if let Some(Some(website)) = website {
-                let missing = 3_usize.saturating_sub(policies.matches('\t').count());
+                let missing = 4_usize.saturating_sub(policies.matches('\t').count());
                 website.policies =
                     Some((policies.to_string() + &"\t".repeat(missing)).into());
             }
@@ -688,7 +703,56 @@ impl World {
         }
 
         self.popularity = popularity(sources, &ranks, ranked.len())?;
+        self.read_notes(sources, &ranks)?;
         self.count_websites();
+        Ok(())
+    }
+
+    fn read_notes(
+        &mut self,
+        sources: &Sources,
+        ranks: &HashMap<&str, u32>,
+    ) -> io::Result<()> {
+        #[derive(Deserialize)]
+        struct Government {
+            #[serde(rename = "Domain name")]
+            domain: String,
+            #[serde(rename = "Organization name")]
+            organisation: String,
+        }
+        let websites = &mut self.websites;
+        let mut note = |name: &str, change: &mut dyn FnMut(&mut Notes)| {
+            let website = ranks.get(name).map(|&rank| &mut websites[rank as usize]);
+            if let Some(Some(website)) = website {
+                change(website.notes.get_or_insert_default());
+            }
+        };
+
+        for found in sources.table::<Government>("government.csv")? {
+            note(&found.domain.to_lowercase(), &mut |notes| {
+                notes.organisation.clone_from(&found.organisation);
+            });
+        }
+        for name in sources.lines("disposable.txt")? {
+            note(&name, &mut |notes| notes.is_disposable = true);
+        }
+        for line in sources.lines("blocked.txt")? {
+            if let Some(name) = line.strip_prefix("0.0.0.0 ") {
+                note(name, &mut |notes| notes.is_blocked = true);
+            }
+        }
+        for (&asn, network) in &self.networks {
+            let peering = self.peering.get(&asn).map(|network| &network.website[..]);
+            let listed = network.operator["website"].as_str();
+            let names: BTreeSet<&str> = [listed, peering]
+                .into_iter()
+                .flatten()
+                .filter_map(website_name)
+                .collect();
+            for name in names {
+                note(name, &mut |notes| notes.networks.push(asn));
+            }
+        }
         Ok(())
     }
 
@@ -723,6 +787,7 @@ impl World {
             }
             let of_ending = self.endings.entry(end.to_string()).or_default();
             of_ending.websites.add(rank, WEBSITES_PER_LIST);
+            of_ending.signed_websites += u64::from(website.policies().is_signed);
             increase(&mut of_ending.networks, &networks);
             increase(&mut of_ending.name_servers, &name_servers);
             increase(&mut of_ending.mail_servers, &mail_servers);
@@ -776,6 +841,11 @@ impl World {
     }
 }
 
+fn website_name(address: &str) -> Option<&str> {
+    let (_, rest) = address.split_once("://").unwrap_or(("", address));
+    registrable(rest.split(['/', ':', '?']).next()?)
+}
+
 fn increase<'a>(counts: &mut HashMap<u32, u64>, keys: impl IntoIterator<Item = &'a u32>) {
     for key in keys {
         *counts.entry(*key).or_default() += 1;
@@ -815,6 +885,16 @@ fn popularity(
         let name = fields.get(2).unwrap_or(&"").rsplit('.').collect::<Vec<_>>().join(".");
         if let Some(&rank) = ranks.get(name.as_str()) {
             found[rank as usize].common_crawl = fields[0].parse().unwrap_or_default();
+        }
+    }
+    for line in sources.lines("chrome.csv.gz")?.skip(1) {
+        let Some((origin, position)) = line.rsplit_once(',') else {
+            continue;
+        };
+        if let Some(&rank) = website_name(origin).and_then(|name| ranks.get(name)) {
+            let best = &mut found[rank as usize].chrome;
+            let position = position.parse().unwrap_or(0);
+            *best = if *best == 0 { position } else { position.min(*best) };
         }
     }
     Ok(found)
@@ -876,15 +956,17 @@ mod tests {
             mail_servers: "".into(),
             policies: Some(
                 "v=spf1 include:_spf.google.com ?include:mail.zendesk.com -all\tms,docusign\t\
-                 v=DMARC1; p=reject; rua=mailto:a@rua.agari.com!10m\tpki.goog"
+                 v=DMARC1; p=reject; rua=mailto:a@rua.agari.com!10m\tpki.goog\tsigned"
                     .into(),
             ),
+            notes: None,
         };
         let policies = website.policies();
         let names = |found: BTreeSet<String>| found.into_iter().collect::<Vec<_>>();
         assert_eq!(names(policies.senders()), ["google.com", "zendesk.com"]);
         assert_eq!(names(policies.report_readers()), ["agari.com"]);
         assert_eq!(policies.report_action(), "reject");
+        assert!(policies.is_signed);
         let services = policies.services.iter().map(|service| service.name);
         assert_eq!(services.collect::<Vec<_>>(), ["Docusign", "Microsoft 365"]);
         assert_eq!(names(operators(website.name_servers())), ["a.com"]);

@@ -138,13 +138,24 @@ pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
 }
 
 pub fn domain(store: &Store, name: &str) -> Option<Value> {
+    let (name, facts) = domain_facts(store, name)?;
+    (!facts.is_empty()).then(|| describe_domain(store, &name, facts))
+}
+
+pub fn domain_facts(store: &Store, name: &str) -> Option<(String, Map<String, Value>)> {
     let name = name.trim_end_matches('.').to_lowercase();
     let domains = store.table("domains");
-    let parent = || registrable(&name);
-    let name = if domains.get(&name).is_some() { &name } else { parent()? };
-    let domain: Value = serde_json::from_slice(domains.get(name)?).ok()?;
-    let mut facts = domain.as_object()?.clone();
+    let is_known = domains.get(&name).is_some();
+    let name = if is_known { name } else { registrable(&name)?.to_string() };
+    let facts = domains.get(&name).map(raw).unwrap_or_default();
+    Some((name, facts.as_object().cloned().unwrap_or_default()))
+}
 
+pub fn describe_domain(
+    store: &Store,
+    name: &str,
+    mut facts: Map<String, Value>,
+) -> Value {
     let located = |addresses: &Value| -> Vec<Value> {
         let addresses = addresses.as_array().into_iter().flatten();
         let addresses = addresses.filter_map(|address| address.as_str()?.parse().ok());
@@ -196,7 +207,7 @@ pub fn domain(store: &Store, name: &str) -> Option<Value> {
     let label = name.split('.').next().unwrap_or_default();
     let same_name = store.table("same_name").get(label);
     lists["same_name"] = json!(same_name.map(|ranks| website_page(store, ranks, 0)));
-    Some(json!({ "kind": "domain", "id": name, "facts": facts, "lists": lists }))
+    json!({ "kind": "domain", "id": name, "facts": facts, "lists": lists })
 }
 
 pub fn reverse_ranges(store: &Store, name: &str) -> Option<String> {

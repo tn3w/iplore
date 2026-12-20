@@ -13,7 +13,8 @@ to whatever it belongs to. Fields without a value are null or missing.
 - [OpenAPI](https://ip.tn3w.dev/openapi.json): every request and the full schema of the answers
 - [Documentation](https://ip.tn3w.dev/docs): the same for people
 - [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
-  `search`, `batch`, `shared`, `live`, `explain`, `lookup_ip` and `reverse_dns`
+  `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip` and
+  `reverse_dns`
 - [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md):
   which request answers which question, and how to read the answer
 - [IP lookup only](https://ip.tn3w.dev/.well-known/agent-skills/ip-lookup/SKILL.md)

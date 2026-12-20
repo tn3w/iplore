@@ -1,4 +1,7 @@
-use std::{collections::BTreeMap, fs, io};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fs, io,
+};
 
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -115,7 +118,104 @@ impl Sources {
             }
             ranges.extend(geofeed.facts(name));
         }
+
+        let mut github = Ranges::default();
+        if let Value::Object(services) = self.json("cloud-github.json")? {
+            for (service, prefixes) in &services {
+                let prefixes = items(prefixes).map(text);
+                prefixes.for_each(|prefix| github.add(prefix, "", service));
+            }
+        }
+        ranges.extend(github.facts("GitHub"));
+
+        let mut atlassian = Ranges::default();
+        for range in items(&self.json("cloud-atlassian.json")?["items"]) {
+            let region = items(&range["region"]).map(text).next().unwrap_or_default();
+            let region = if region == "global" { "" } else { region };
+            for product in items(&range["product"]) {
+                atlassian.add(text(&range["cidr"]), region, text(product));
+            }
+        }
+        ranges.extend(atlassian.facts("Atlassian"));
+
+        let mut fastly = Ranges::default();
+        let file = self.json("cloud-fastly.json")?;
+        for list in ["addresses", "ipv6_addresses"] {
+            items(&file[list]).for_each(|prefix| fastly.add(text(prefix), "", "CDN"));
+        }
+        ranges.extend(fastly.facts("Fastly"));
+
+        for (file, name, service) in [
+            ("cloud-cloudflare-v4.txt", "Cloudflare", "CDN"),
+            ("cloud-cloudflare-v6.txt", "Cloudflare", "CDN"),
+            ("cloud-telegram.txt", "Telegram", ""),
+        ] {
+            let mut listed = Ranges::default();
+            self.lines(file)?.for_each(|prefix| listed.add(&prefix, "", service));
+            ranges.extend(listed.facts(name));
+        }
         Ok(ranges)
+    }
+
+    pub fn upstream_permits(&self) -> io::Result<HashMap<u32, Vec<u32>>> {
+        #[derive(Deserialize)]
+        struct File {
+            aspas: Vec<Permit>,
+        }
+        #[derive(Deserialize)]
+        struct Permit {
+            customer_asid: u32,
+            providers: Vec<u32>,
+        }
+        let file: File = serde_json::from_reader(self.reader("rpki.json")?)?;
+        let permits = file.aspas.into_iter().map(|mut permit| {
+            permit.providers.retain(|upstream| *upstream > 0);
+            (permit.customer_asid, permit.providers)
+        });
+        Ok(permits.collect())
+    }
+
+    pub fn probes(&self) -> io::Result<HashMap<u32, u64>> {
+        let file: Value = serde_json::from_reader(self.reader("probes.json.bz2")?)?;
+        let mut probes = HashMap::new();
+        for probe in items(&file["objects"]) {
+            let is_connected = probe["status_name"] == "Connected";
+            if let Some(asn) = asn(&probe["asn_v4"]).filter(|_| is_connected) {
+                *probes.entry(asn).or_default() += 1;
+            }
+        }
+        Ok(probes)
+    }
+
+    pub fn endings(&self) -> io::Result<HashMap<String, TopLevelDomain>> {
+        #[derive(Deserialize)]
+        struct Known {
+            tld: String,
+            year: String,
+        }
+        let known = self.table::<Known>("wikidata-tlds.csv")?;
+        let mut years: HashMap<String, u32> = HashMap::new();
+        for Known { tld, year } in known {
+            if let Ok(year) = year.parse() {
+                years.insert(tld.trim_start_matches('.').to_lowercase(), year);
+            }
+        }
+
+        let file = self.json("endings.json")?;
+        let endings = items(&file["domains"]).map(|ending| {
+            let name = text(&ending["name"]).to_lowercase();
+            let company = &ending["manager"];
+            let facts = TopLevelDomain {
+                operator: text(&company["organization"]).into(),
+                operator_country: text(&company["address"]["country_iso"]).into(),
+                technical_operator: text(&ending["contacts"]["tech"]["organization"])
+                    .into(),
+                kind: text(&ending["type"]).into(),
+                since: years.get(&name).copied(),
+            };
+            (name, facts)
+        });
+        Ok(endings.collect())
     }
 
     pub fn relays(&self) -> io::Result<Vec<Fact>> {
@@ -292,6 +392,10 @@ fn items(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
 }
 
+fn asn(value: &Value) -> Option<u32> {
+    value.as_u64().and_then(|asn| u32::try_from(asn).ok())
+}
+
 fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_default()
 }
@@ -310,12 +414,12 @@ pub struct Ticker {
     pub ticker: String,
 }
 
-#[derive(Deserialize, Clone)]
 pub struct TopLevelDomain {
-    pub tld: String,
-    #[serde(rename = "operatorLabel")]
     pub operator: String,
-    pub year: String,
+    pub operator_country: String,
+    pub technical_operator: String,
+    pub kind: String,
+    pub since: Option<u32>,
 }
 
 #[cfg(test)]

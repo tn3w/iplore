@@ -26,6 +26,7 @@ const NEARBY_KM: f64 = 40.0;
 const NEIGHBOUR_KM: f64 = 60.0;
 const NEIGHBOURS: usize = 24;
 const SEARCHABLE_DOMAINS: usize = 300_000;
+const OWN_NETWORKS: usize = 50;
 const HOSTS_PER_ADDRESS: usize = 20;
 const VALUES_PER_RELATION: usize = 30;
 
@@ -177,7 +178,8 @@ impl World {
 
     fn city_link(&self, id: u32) -> Option<Link> {
         let city = self.city_names.get(&id)?;
-        Some(Link::new("city", id, &city.name, &city.country))
+        let link = Link::new("city", id, &city.name, &city.country);
+        Some(link.at(city.latitude, city.longitude))
     }
 
     fn company_link(&self, id: &str) -> Option<Link> {
@@ -259,8 +261,10 @@ impl World {
             let count_v4 =
                 network.prefixes.iter().filter(|prefix| prefix.is_v4()).count();
             let mut permitted: BTreeMap<&str, u64> = BTreeMap::new();
+            let mut documented: BTreeMap<&str, u64> = BTreeMap::new();
             for prefix in &network.prefixes {
                 *permitted.entry(self.routes.rpki(*prefix, asn)).or_default() += 1;
+                *documented.entry(self.routes.irr(*prefix, asn)).or_default() += 1;
             }
             let contested =
                 network.prefixes.iter().filter(|it| self.routes.origins[*it].len() > 1);
@@ -301,6 +305,8 @@ impl World {
                     "prefixes_v4": count_v4,
                     "prefixes_v6": network.prefixes.len() - count_v4,
                     "rpki": permitted,
+                    "irr": documented,
+                    "probes": self.probes.get(&asn),
                     "websites": network.websites.total,
                     "tor_relays": relays.get(&asn).map(Vec::len),
                     "transfers": self.transfers.networks.get(&asn),
@@ -314,10 +320,14 @@ impl World {
                         "as_set": peering.irr_as_set,
                         "looking_glass": peering.looking_glass,
                         "website": peering.website,
+                        "policy_page": peering.policy_url,
+                        "also_known_as": peering.aka,
+                        "status_page": peering.status_dashboard,
                     })),
                 }),
             );
 
+            let permits = self.upstream_permits.get(&asn).map_or(&[][..], |it| it);
             let ports = exchange_links(ports.get(&asn), &exchanges);
             let housed = presences.get(&asn).into_iter().flatten();
             let housed =
@@ -332,6 +342,7 @@ impl World {
                 ("contested_prefixes", self.prefix_links(asn, contested.copied())),
                 ("invalid_prefixes", self.prefix_links(asn, invalid.copied())),
                 ("upstreams", self.neighbours(&network.providers)),
+                ("authorised_upstreams", self.neighbours(permits)),
                 ("customers", self.neighbours(&network.customers)),
                 ("peers", self.neighbours(&network.peers)),
                 ("siblings", siblings.unwrap_or_default()),
@@ -403,7 +414,7 @@ impl World {
         let presences = self.presences_by_network();
         let mut ranges: HashMap<&str, Vec<&Registered>> = HashMap::new();
         for network in &self.registered {
-            ranges.entry(&network.company).or_default().push(network);
+            ranges.entry(&*network.company).or_default().push(network);
         }
         let mut transfers: HashMap<String, Vec<&Fact>> = HashMap::new();
         for transfer in &self.transfers.ranges {
@@ -451,6 +462,8 @@ impl World {
 
             let mut facts = summary.facts();
             extend(&mut facts, json!({ "name": name, "country": country }));
+            let contact = self.organisations.abuse_contacts.get(id);
+            extend(&mut facts, json!({ "abuse_email": contact.map(|email| &**email) }));
             extend(&mut facts, self.encyclopedia(networks));
             let kinds =
                 networks.iter().map(|asn| &self.networks[asn].operator["category"]);
@@ -873,8 +886,12 @@ impl World {
                 "name": format!(".{name}"),
                 "country": country,
                 "operator": known.map(|known| &known.operator),
-                "since": known.and_then(|known| known.year.parse::<u32>().ok()),
+                "operator_country": known.map(|known| &known.operator_country),
+                "technical_operator": known.map(|known| &known.technical_operator),
+                "type": known.map(|known| &known.kind),
+                "since": known.and_then(|known| known.since),
                 "websites": found.websites.total,
+                "signed_websites": some(found.signed_websites),
             });
             let lists = vec![
                 ("websites", self.website_links(&found.websites)),
@@ -1216,6 +1233,8 @@ impl World {
                 "status": network.status,
                 "created": network.created,
                 "registry": network.registry,
+                "abuse_email": network.abuse_email.as_deref(),
+                "geofeed": network.geofeed,
             });
             range_record((network.first, network.last), *parent, facts)
         });
@@ -1366,6 +1385,9 @@ impl World {
         let addresses = website.addresses.iter().map(|ip| address(*ip).to_string());
         let popularity = self.popularity[rank as usize];
         let policies = website.policies();
+        let notes = website.notes.as_deref();
+        let networks = notes.into_iter().flat_map(|notes| &notes.networks);
+        let networks = networks.map(|&asn| self.network_link(asn));
         clean(json!({
             "rank": rank + 1,
             "ranks": {
@@ -1373,6 +1395,7 @@ impl World {
                 "umbrella": some(popularity.umbrella.into()),
                 "majestic": some(popularity.majestic.into()),
                 "common_crawl": some(popularity.common_crawl.into()),
+                "chrome": some(popularity.chrome.into()),
             },
             "referring_networks": some(popularity.referring_networks.into()),
             "addresses": addresses.collect::<Vec<_>>(),
@@ -1383,6 +1406,9 @@ impl World {
             "report_action": policies.report_action(),
             "report_readers": policies.report_readers(),
             "certificate_issuers": policies.issuers,
+            "is_signed": policies.is_signed.then_some(true),
+            "organisation": notes.map(|notes| &notes.organisation),
+            "networks": networks.take(OWN_NETWORKS).collect::<Vec<_>>(),
             "services": policies.services.iter().map(|it| it.link()).collect::<Vec<_>>(),
             "categories": self.website_categories(website),
             "reverse": reverse,
@@ -1550,8 +1576,12 @@ fn exchange_link(exchange: &Exchange) -> Link {
 }
 
 fn facility_link(facility: &Facility) -> Link {
-    Link::new("facility", facility.id, &facility.name, &facility.country)
-        .note(&facility.city)
+    let link = Link::new("facility", facility.id, &facility.name, &facility.country)
+        .note(&facility.city);
+    match (facility.latitude, facility.longitude) {
+        (Some(latitude), Some(longitude)) => link.at(latitude, longitude),
+        _ => link,
+    }
 }
 
 fn speed_text(megabits: u64) -> String {

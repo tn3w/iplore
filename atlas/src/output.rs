@@ -17,6 +17,8 @@ pub struct Link {
     pub note: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position: Option<[f64; 2]>,
 }
 
 impl Link {
@@ -32,6 +34,12 @@ impl Link {
 
     pub fn note(mut self, note: impl ToString) -> Self {
         self.note = note.to_string();
+        self
+    }
+
+    pub fn at(mut self, latitude: f64, longitude: f64) -> Self {
+        let rounded = |degrees: f64| (degrees * 100.0).round() / 100.0;
+        self.position = Some([rounded(latitude), rounded(longitude)]);
         self
     }
 

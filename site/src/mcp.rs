@@ -1,9 +1,9 @@
 use std::sync::LazyLock;
 
 use crate::{
-    Data, Failure, UNKNOWN, atlas, current,
+    Data, Failure, UNKNOWN, atlas, current, describe_domain,
     explore::{Thing, batch, shared},
-    find_everything, find_names,
+    find_everything, find_names, find_registration, report,
 };
 use rmcp::{
     ServerHandler,
@@ -25,9 +25,10 @@ const INSTRUCTIONS: &str = "Connects the dots of the internet: IP addresses, net
     AS numbers, companies, websites, DNS, countries, cities, internet exchanges, \
     data centres, clouds and the services websites use. Start with describe, it \
     recognizes whatever you have. Every answer holds links with kind and id: pass them \
-    on as kind:id, for example company:ORG-DTA2-RIPE. list reads more of one list, shared \
-    finds what several things have in common, live asks the registry and DNS right now, \
-    explain says what a field means. Locations are estimates. Reverse DNS names are set \
+    on as kind:id, for example company:ORG-DTA2-RIPE. list reads more of one list, \
+    shared finds what several things have in common, registration asks who registered a \
+    domain, where_to_report finds who can take a harmful website down, explain says what \
+    a field means. Locations are estimates. Reverse DNS names are set \
     by whoever holds the address and prove nothing.";
 const LARGEST_LIST: usize = 10;
 
@@ -55,6 +56,18 @@ struct Subject {
         category, overview"
     )]
     thing: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Name {
+    #[schemars(description = "Domain, for example example.org")]
+    domain: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Suspect {
+    #[schemars(description = "URL, domain or IP address. hxxp and [.] are understood")]
+    address: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -129,6 +142,9 @@ impl Tools {
             Ok(thing) => thing,
             Err(failure) => return answer(Err::<Value, _>(failure)),
         };
+        if thing.kind == "domain" {
+            return answer(describe_domain(&self.data, &thing.id).await.map(shorten));
+        }
         let found = self.data.in_background(move |data| thing.describe(data));
         answer(found.await.map(shorten))
     }
@@ -185,18 +201,26 @@ impl Tools {
     }
 
     #[tool(
-        description = "Current registration (registrar, dates, status, abuse contact) \
-            and DNS records of an address, AS number or domain, asked right now. Slower than \
-            the other tools",
-        annotations(title = "Ask the registry and DNS", read_only_hint = true)
+        description = "Who registered a domain and when: registrar with its abuse \
+            contact, dates and status, asked from the registry right now",
+        annotations(title = "Registration of a domain", read_only_hint = true)
     )]
-    async fn live(&self, Parameters(query): Parameters<Subject>) -> CallToolResult {
-        let thing = match self.find(&query.thing) {
-            Ok(thing) => thing,
-            Err(failure) => return answer(Err::<Value, _>(failure)),
-        };
-        let found = self.data.live.describe(&thing.kind, &thing.id).await;
-        answer(found.map(|found| serde_json::from_str::<Value>(&found).ok()))
+    async fn registration(&self, Parameters(query): Parameters<Name>) -> CallToolResult {
+        answer(find_registration(&self.data, &query.domain).await)
+    }
+
+    #[tool(
+        description = "Where to report a phishing, scam or malware website or a harmful \
+            address: the providers responsible for it (platform, host, registrar, \
+            registry, DNS, mail) with their report pages, blocklists such as Google \
+            Safe Browsing, and authorities. The website itself is not opened",
+        annotations(title = "Where to report abuse", read_only_hint = true)
+    )]
+    async fn where_to_report(
+        &self,
+        Parameters(query): Parameters<Suspect>,
+    ) -> CallToolResult {
+        answer(report::find(&self.data, &query.address).await)
     }
 
     #[tool(
