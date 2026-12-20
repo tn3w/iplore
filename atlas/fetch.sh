@@ -14,7 +14,7 @@ download() {
     [ -s "$file" ] && return
     curl -fsSL --retry 5 --retry-all-errors --max-time 1800 -A "$agent" \
         -o "$file.part" "$address" && mv "$file.part" "$file" && return
-    echo "cannot fetch $address" >&2
+    echo "cannot fetch $file" >&2
     return 1
 }
 
