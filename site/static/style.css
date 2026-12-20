@@ -344,7 +344,7 @@ h2 small, h3 small {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
   gap: 14px 32px;
 }
-.main li { align-content: start; border: 0; border-top: 1.5px solid var(--ink); }
+.main li { align-content: start; border: 0; }
 .main b { font-size: 20px; line-height: 1.25; }
 .paste :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .paste button, .actions button { height: 44px; }
