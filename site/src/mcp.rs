@@ -1,13 +1,17 @@
 use std::sync::LazyLock;
 
+use axum::http::request::Parts;
+
 use crate::{
     Data, Failure, UNKNOWN, atlas, current, describe_domain,
     explore::{Thing, batch, shared},
-    find_everything, find_names, find_registration, report,
+    find_everything, find_names, find_registration,
+    live::VISITOR,
+    report, visitor_of,
 };
 use rmcp::{
     ServerHandler,
-    handler::server::wrapper::Parameters,
+    handler::server::{common::Extension, wrapper::Parameters},
     model::{
         CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig,
     },
@@ -137,13 +141,19 @@ impl Tools {
             and the counts of everything",
         annotations(title = "Describe anything", read_only_hint = true)
     )]
-    async fn describe(&self, Parameters(query): Parameters<Subject>) -> CallToolResult {
+    async fn describe(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Subject>,
+    ) -> CallToolResult {
         let thing = match self.find(&query.thing) {
             Ok(thing) => thing,
             Err(failure) => return answer(Err::<Value, _>(failure)),
         };
         if thing.kind == "domain" {
-            return answer(describe_domain(&self.data, &thing.id).await.map(shorten));
+            let found = describe_domain(&self.data, &thing.id);
+            let found = VISITOR.scope(visitor_of(&parts.extensions), found).await;
+            return answer(found.map(shorten));
         }
         let found = self.data.in_background(move |data| thing.describe(data));
         answer(found.await.map(shorten))
@@ -205,8 +215,13 @@ impl Tools {
             contact, dates and status, asked from the registry right now",
         annotations(title = "Registration of a domain", read_only_hint = true)
     )]
-    async fn registration(&self, Parameters(query): Parameters<Name>) -> CallToolResult {
-        answer(find_registration(&self.data, &query.domain).await)
+    async fn registration(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Name>,
+    ) -> CallToolResult {
+        let found = find_registration(&self.data, &query.domain);
+        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
     }
 
     #[tool(
@@ -219,9 +234,11 @@ impl Tools {
     )]
     async fn where_to_report(
         &self,
+        Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Suspect>,
     ) -> CallToolResult {
-        answer(report::find(&self.data, &query.address).await)
+        let found = report::find(&self.data, &query.address);
+        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
     }
 
     #[tool(

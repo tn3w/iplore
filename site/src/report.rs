@@ -7,6 +7,7 @@ use store::{platform, registrable};
 
 use crate::{
     Data, Failure, UNKNOWN, describe_address, describe_domain, find_registration,
+    live::BUSY,
 };
 
 const ADDRESSES: usize = 6;
@@ -154,7 +155,7 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
     }
     if target.number.is_none() {
         let registration = find_registration(data, &target.host).await;
-        let registrar = registrar(&registration.unwrap_or_default(), &target);
+        let registrar = registrar(registration, &target);
         let is_wanted = |entry: &Value| !is_on_platform || entry["is_unknown"].is_null();
         providers.0.extend(Some(registrar).filter(is_wanted));
     }
@@ -259,15 +260,19 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     providers.add("hosting", json!({ "name": name, "email": email }));
 }
 
-fn registrar(registration: &Value, target: &Target) -> Value {
+fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {
+    let reason = match registration {
+        Err(BUSY) => "Too many questions right now, try again later.",
+        _ => "The registry did not name it to us.",
+    };
+    let registration = registration.unwrap_or_default();
     let Some(name) = registration["registrar"].as_str() else {
         let ending = target.host.rsplit('.').next().unwrap_or_default();
         return json!({
             "name": "Unknown registrar",
             "roles": ["registrar"],
             "url": format!("{REGISTRIES}/{ending}.html"),
-            "note": format!("The registry of .{ending} did not name it to us. \
-                The page links its own search"),
+            "note": format!("{reason} The page links the search of the registry"),
             "is_unknown": true,
         });
     };
@@ -397,11 +402,11 @@ mod tests {
         let target = Target::parse("example.de").unwrap();
         let known =
             json!({ "registrar": "Cloudflare, Inc.", "abuse_email": "a@b.example" });
-        let known = registrar(&known, &target);
+        let known = registrar(Ok(known), &target);
         assert_eq!(known["name"], "Cloudflare, Inc.");
         assert_eq!(known["email"], "a@b.example");
         assert_eq!(known["url"], "https://abuse.cloudflare.com/");
-        let unknown = registrar(&Value::Null, &target);
+        let unknown = registrar(Err(UNKNOWN), &target);
         assert_eq!(unknown["is_unknown"], true);
         assert_eq!(unknown["url"], "https://www.iana.org/domains/root/db/de.html");
         assert_eq!(of_host("ns-1.awsdns-07.org").unwrap().name, "Amazon Web Services");

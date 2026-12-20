@@ -10,13 +10,15 @@ use axum::{
     Json, Router,
     extract::{ConnectInfo, Path, Query, Request, State},
     http::{
-        StatusCode,
+        Extensions, StatusCode,
         header::{CACHE_CONTROL, CONTENT_TYPE, HeaderName},
     },
+    middleware::{Next, from_fn},
+    response::Response,
     routing::get,
 };
 use explore::Thing;
-use live::Live;
+use live::{Live, VISITOR};
 use reader::{Answer, Error, Reader, parse_address};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -129,7 +131,17 @@ fn routes(data: Data) -> Router {
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
         .route_service("/mcp", mcp::service(data.clone()))
+        .layer(from_fn(remember_visitor))
         .with_state(data)
+}
+
+async fn remember_visitor(request: Request, next: Next) -> Response {
+    let visitor = visitor_of(request.extensions());
+    VISITOR.scope(visitor, next.run(request)).await
+}
+
+fn visitor_of(extensions: &Extensions) -> Option<IpAddr> {
+    extensions.get::<Visitor>().map(|ConnectInfo(visitor)| visitor.ip())
 }
 
 async fn keep_loaded<T: Send + Sync + 'static>(

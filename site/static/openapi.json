@@ -862,7 +862,7 @@
           "Connect the dots"
         ],
         "summary": "Who registered a domain",
-        "description": "Asks the registry (RDAP) right now and remembers the answer for an hour. Names of people are left out. Some country endings have no such service, then 404.",
+        "description": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. Some country endings have no such service, then 404.",
         "parameters": [
           {
             "name": "name",
@@ -922,7 +922,7 @@
           "Connect the dots"
         ],
         "summary": "How many security filters block a domain",
-        "description": "Asks Google Safe Browsing and five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) right now whether they block the name, and remembers the answer for 5 minutes. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+        "description": "Asks Google Safe Browsing and five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers of Google are remembered for 5 minutes, the others for 6 hours. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
         "parameters": [
           {
             "name": "name",

@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     env,
-    net::{Ipv4Addr, UdpSocket},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket},
     sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant, SystemTime},
 };
@@ -14,11 +14,18 @@ use ureq::Agent;
 use crate::{Failure, UNKNOWN};
 
 const CONCURRENT: usize = 8;
-const QUESTIONS_PER_MINUTE: usize = 120;
-const REMEMBERED: usize = 10_000;
+const REMEMBERED: usize = 50_000;
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
-const DETECTION_LASTS: Duration = Duration::from_secs(300);
+const DAY: Duration = Duration::from_secs(86400);
+const REGISTRATION_LASTS: Duration = DAY;
+const DNS_LASTS: Duration = Duration::from_secs(6 * 3600);
+const GOOGLE_LASTS: Duration = Duration::from_secs(300);
+const FAILURE_LASTS: Duration = Duration::from_secs(600);
+const EVERYONE: IpAddr = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
+const PER_MINUTE: usize = 120;
+const PER_DAY: usize = 20_000;
+const PER_VISITOR_AND_HOUR: usize = 150;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
@@ -35,7 +42,8 @@ const SAFE_BROWSING: &str =
 static SAFE_BROWSING_KEY: LazyLock<Option<String>> =
     LazyLock::new(|| env::var("SAFE_BROWSING_KEY").ok());
 
-const CHECK: &str = "check ";
+const CHECK: &str = "filters ";
+const ADVISORY: &str = "google ";
 const DNS_TIMEOUT: Duration = Duration::from_secs(2);
 const DNS_ATTEMPTS: usize = 2;
 const DNS_HEADER: usize = 12;
@@ -50,16 +58,21 @@ const FILTERS: [(&str, Ipv4Addr); 4] = [
 ];
 const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
-const BUSY: Failure = (StatusCode::TOO_MANY_REQUESTS, "too many live questions\n");
+pub const BUSY: Failure = (StatusCode::TOO_MANY_REQUESTS, "too many live questions\n");
 
 type Remembered = (Instant, Option<Value>);
+type Counted = HashMap<(IpAddr, Duration), (Instant, usize)>;
+
+tokio::task_local! {
+    pub static VISITOR: Option<IpAddr>;
+}
 
 #[derive(Clone)]
 pub struct Live {
     agent: Agent,
     places: Arc<Semaphore>,
     answers: Arc<Mutex<HashMap<String, Remembered>>>,
-    asked: Arc<Mutex<(Option<Instant>, usize)>>,
+    asked: Arc<Mutex<Counted>>,
 }
 
 impl Default for Live {
@@ -80,7 +93,7 @@ impl Default for Live {
 impl Live {
     pub async fn registration(&self, domain: &str) -> Result<Value, Failure> {
         let address = format!("{REGISTRY}/{domain}");
-        let found = self.ask(address, |agent, address| {
+        let found = self.ask(address, REGISTRATION_LASTS, |agent, address| {
             let object = get(agent, address, "application/rdap+json")?;
             Some(registration(&object))
         });
@@ -88,28 +101,42 @@ impl Live {
     }
 
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
-        let found = self.ask(host.to_string(), records);
+        let found = self.ask(host.to_string(), DNS_LASTS, records);
         found.await?.ok_or(UNKNOWN)
     }
 
     pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
         let address = address.split(['?', '#']).next().unwrap_or_default();
-        let found = self.ask(format!("{CHECK}{host} {address}"), |agent, subject| {
-            let (host, address) = subject.strip_prefix(CHECK)?.split_once(' ')?;
-            detection(agent, host, address)
+        let filters = self.ask(format!("{CHECK}{host}"), DNS_LASTS, |agent, subject| {
+            ask_filters(agent, subject.strip_prefix(CHECK)?)
         });
-        found.await?.ok_or(UNKNOWN)
+        let google = format!("{ADVISORY}{address}");
+        let google = self.ask(google, GOOGLE_LASTS, |agent, subject| {
+            ask_google(agent, subject.strip_prefix(ADVISORY)?)
+        });
+        let (filters, google) = tokio::join!(filters, google);
+        let filters = filters?.ok_or(UNKNOWN)?;
+        let filters = google.ok().flatten().into_iter().chain(items(&filters).cloned());
+        let filters: Vec<Value> = filters.collect();
+        let blocked = filters.iter().filter(|filter| filter["is_blocked"] == true);
+        Ok(json!({
+            "host": host,
+            "blocked": blocked.count(),
+            "checked": filters.len(),
+            "filters": filters,
+        }))
     }
 
     async fn ask(
         &self,
         subject: String,
+        lasts: Duration,
         question: fn(&Agent, &str) -> Option<Value>,
     ) -> Result<Option<Value>, Failure> {
         if let Some(answer) = self.remembered(&subject) {
             return Ok(answer);
         }
-        if !self.may_ask() {
+        if !self.may_ask(VISITOR.try_get().ok().flatten()) {
             return Err(BUSY);
         }
 
@@ -117,32 +144,57 @@ impl Live {
         let (agent, asked) = (self.agent.clone(), subject.clone());
         let answer = spawn_blocking(move || question(&agent, &asked)).await;
         let answer = answer.map_err(|_| BUSY)?;
-        self.remember(subject, answer.clone());
+        let lasts = if answer.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
+        self.remember(subject, Instant::now() + lasts, answer.clone());
         Ok(answer)
     }
 
     fn remembered(&self, subject: &str) -> Option<Option<Value>> {
         let answers = self.answers.lock().unwrap();
-        let (asked, answer) = answers.get(subject)?;
-        let lasts = if subject.starts_with(CHECK) { DETECTION_LASTS } else { HOUR };
-        (asked.elapsed() < lasts).then(|| answer.clone())
+        let (until, answer) = answers.get(subject)?;
+        (Instant::now() < *until).then(|| answer.clone())
     }
 
-    fn remember(&self, subject: String, answer: Option<Value>) {
+    fn remember(&self, subject: String, until: Instant, answer: Option<Value>) {
         let mut answers = self.answers.lock().unwrap();
+        if answers.len() >= REMEMBERED {
+            answers.retain(|_, (until, _)| Instant::now() < *until);
+        }
         if answers.len() >= REMEMBERED {
             answers.clear();
         }
-        answers.insert(subject, (Instant::now(), answer));
+        answers.insert(subject, (until, answer));
     }
 
-    fn may_ask(&self) -> bool {
+    fn may_ask(&self, visitor: Option<IpAddr>) -> bool {
+        let limits = [
+            (Some(EVERYONE), MINUTE, PER_MINUTE),
+            (Some(EVERYONE), DAY, PER_DAY),
+            (visitor.map(household), HOUR, PER_VISITOR_AND_HOUR),
+        ];
+        let limits = limits.into_iter();
+        let limits =
+            limits.filter_map(|(who, window, most)| Some(((who?, window), most)));
+        let limits: Vec<_> = limits.collect();
+
         let mut asked = self.asked.lock().unwrap();
-        if asked.0.is_none_or(|start| start.elapsed() > MINUTE) {
-            *asked = (Some(Instant::now()), 0);
+        asked.retain(|(_, window), (start, _)| start.elapsed() < *window);
+        let is_free = limits
+            .iter()
+            .all(|(key, most)| asked.get(key).is_none_or(|(_, count)| count < most));
+        if is_free {
+            for (key, _) in limits {
+                asked.entry(key).or_insert((Instant::now(), 0)).1 += 1;
+            }
         }
-        asked.1 += 1;
-        asked.1 <= QUESTIONS_PER_MINUTE
+        is_free
+    }
+}
+
+fn household(address: IpAddr) -> IpAddr {
+    match address.to_canonical() {
+        IpAddr::V6(address) => Ipv6Addr::from_bits(address.to_bits() >> 64 << 64).into(),
+        address => address,
     }
 }
 
@@ -209,44 +261,26 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
     })
 }
 
-fn detection(agent: &Agent, host: &str, address: &str) -> Option<Value> {
-    let question = question(host);
-    let (exists, google, verdicts) = std::thread::scope(|scope| {
-        let google = scope.spawn(|| ask_google(agent, address));
-        let ask = |server| {
-            let question = &question;
-            scope.spawn(move || ask_server(server, question))
-        };
+fn ask_filters(agent: &Agent, host: &str) -> Option<Value> {
+    let question = &question(host);
+    std::thread::scope(|scope| {
+        let ask = |server| scope.spawn(move || ask_server(server, question));
         let unfiltered = ask(UNFILTERED);
         let filters = FILTERS.map(|(name, server)| (name, ask(server)));
-        let control_d = scope.spawn(|| ask_over_https(agent, CONTROL_D, &question));
+        let control_d = scope.spawn(|| ask_over_https(agent, CONTROL_D, question));
         let filters = filters.into_iter().chain([("Control D", control_d)]);
-        let verdicts = filters.map(|(name, answer)| {
-            let answer = answer.join().ok()??;
-            Some(json!({ "name": name, "is_blocked": is_blocked(&answer)? }))
-        });
-        let verdicts: Vec<Option<Value>> = verdicts.collect();
-        let answer = unfiltered.join().ok().flatten();
-        let exists = answer.is_some_and(|answer| answer[3] & 15 == 0);
-        (exists, google.join().ok().flatten(), verdicts)
-    });
-    let google = google.map(
-        |is_blocked| json!({ "name": "Google Safe Browsing", "is_blocked": is_blocked }),
-    );
-    let filters: Vec<Value> =
-        google.into_iter().chain(verdicts.into_iter().flatten()).collect();
-    let blocked = filters.iter().filter(|filter| filter["is_blocked"] == true).count();
-    (exists && !filters.is_empty()).then(|| {
-        json!({
-            "host": host,
-            "blocked": blocked,
-            "checked": filters.len(),
-            "filters": filters,
-        })
+        let verdicts: Vec<Value> = filters
+            .filter_map(|(name, answer)| {
+                let is_blocked = is_blocked(&answer.join().ok()??)?;
+                Some(json!({ "name": name, "is_blocked": is_blocked }))
+            })
+            .collect();
+        let exists = unfiltered.join().ok()??[3] & 15 == 0;
+        (exists && !verdicts.is_empty()).then(|| json!(verdicts))
     })
 }
 
-fn ask_google(agent: &Agent, address: &str) -> Option<bool> {
+fn ask_google(agent: &Agent, address: &str) -> Option<Value> {
     let key = SAFE_BROWSING_KEY.as_deref()?;
     let question = json!({
         "client": { "clientId": "iplore", "clientVersion": "1" },
@@ -262,7 +296,8 @@ fn ask_google(agent: &Agent, address: &str) -> Option<bool> {
     let mut answer = request.send(question.to_string()).ok()?;
     let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
     let answer: Value = serde_json::from_slice(&body.ok()?).ok()?;
-    Some(items(&answer["matches"]).next().is_some())
+    let is_blocked = items(&answer["matches"]).next().is_some();
+    Some(json!({ "name": "Google Safe Browsing", "is_blocked": is_blocked }))
 }
 
 fn question(host: &str) -> Vec<u8> {
@@ -353,6 +388,33 @@ mod tests {
         assert_eq!(answer(NO_SUCH_NAME, 0, [0, 0, 0, 0]), Some(true));
         assert_eq!(answer(2, 0, [0, 0, 0, 0]), None);
         assert_eq!(question("a.bc")[DNS_HEADER..], *b"\x01a\x02bc\0\0\x01\0\x01");
+    }
+
+    #[test]
+    fn questions_are_limited_by_visitor_and_altogether() {
+        let live = Live::default();
+        let visitor = |last: u8| Some(IpAddr::from([192, 0, 2, last]));
+        let asked = (0..PER_MINUTE).filter(|_| live.may_ask(visitor(1))).count();
+        assert_eq!(asked, PER_MINUTE);
+        assert!(!live.may_ask(visitor(2)));
+
+        live.asked.lock().unwrap().remove(&(EVERYONE, MINUTE));
+        let asked = (0..PER_MINUTE).filter(|_| live.may_ask(visitor(1))).count();
+        assert_eq!(asked, PER_VISITOR_AND_HOUR - PER_MINUTE);
+        assert!(live.may_ask(visitor(2)));
+        let [left, right] =
+            ["2001:db8::1", "2001:db8::ffff:1"].map(|it| it.parse().unwrap());
+        assert_eq!(household(left), household(right));
+    }
+
+    #[test]
+    fn answers_are_kept_until_they_expire() {
+        let live = Live::default();
+        let answer = Some(json!(1));
+        live.remember("new".into(), Instant::now() + MINUTE, answer.clone());
+        live.remember("old".into(), Instant::now(), answer.clone());
+        assert_eq!(live.remembered("new"), Some(answer));
+        assert_eq!(live.remembered("old"), None);
     }
 
     #[test]
