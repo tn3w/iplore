@@ -191,7 +191,7 @@ export async function sharedPage(query, open) {
   const hero = element("div", { className: "hero asn" },
     heading({ kind: "asn", title, lead: "Compare 2 to 10 things", line: things,
       about: things.length > 1 && !items.length &&
-        "We know no network, server, company or service that belongs to both." }));
+        "We know no network, server, company or service that links them." }));
   const isComparable = things.length > 1 && items.length > 0;
   const named = items.filter(({ kind }) => kind !== "ip");
   const entries = (named.length ? named : items).slice(0, MAP_ENTRIES).map((item) => ({
