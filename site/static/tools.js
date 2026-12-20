@@ -1,8 +1,8 @@
 import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
-import { checksOf, country, mail } from "./values.js";
-import { heading, row } from "./sections.js";
+import { checksOf, country, countryName, mail } from "./values.js";
+import { heading, inColumns, listBlock } from "./sections.js";
 
 const MAP_ENTRIES = 12;
 
@@ -20,7 +20,8 @@ export function identify({ kind, id }) {
 
 function listForm(address, text, action, open) {
   const input = element("textarea", {
-    name: "q", rows: 5, value: text, placeholder: EXAMPLES[address], spellcheck: false,
+    name: "q", rows: Math.max(3, text.split("\n").length), value: text,
+    placeholder: EXAMPLES[address], spellcheck: false,
     autocapitalize: "none", label: "Addresses, networks, domains, one per line",
   });
   const form = element("form", { className: "paste", action: `/${address}` }, input,
@@ -158,6 +159,21 @@ function foundText({ shared_by: sharedBy }, things) {
     `${nameOf(things[thing])}: ${places.map(labelOf).join(", ")}`);
 }
 
+function sharedList([title, items], things) {
+  const rows = items.map((item) => {
+    const { shared_by: sharedBy } = item;
+    const places = new Set(sharedBy.map(({ found_in: found }) => found.join()));
+    if (places.size > 1) return { ...item, lines: foundText(item, things) };
+    const isSharedByAll = sharedBy.length === things.length;
+    const names = sharedBy.map(({ thing }) => nameOf(things[thing])).join(", ");
+    return { ...item, lines: isSharedByAll ? [] : [names] };
+  });
+  const sorted = rows.toSorted((left, right) =>
+    (left.kind === "ip") - (right.kind === "ip"));
+  return listBlock({ title, text: "", total: rows.length, reachable: rows.length,
+    items: sorted });
+}
+
 function relationText({ shared_by: sharedBy }) {
   const places = sharedBy.flatMap(({ found_in: found }) => found);
   return [...new Set(places.filter((place) => place !== "itself").map(labelOf))]
@@ -171,25 +187,30 @@ export async function sharedPage(query, open) {
   const things = given?.things ?? [];
   const items = given?.items ?? [];
   const title = things.length > 1
-    ? `${full(given.total)} in common` : "What do they share?";
+    ? `${given.total ? full(given.total) : "Nothing"} in common` : "What do they share?";
   const hero = element("div", { className: "hero asn" },
-    heading({ kind: "asn", title, lead: "Compare 2 to 10 things", line: things }));
+    heading({ kind: "asn", title, lead: "Compare 2 to 10 things", line: things,
+      about: things.length > 1 && !items.length &&
+        "We know no network, server, company or service that belongs to both." }));
   const isComparable = things.length > 1 && items.length > 0;
-  const entries = items.slice(0, MAP_ENTRIES).map((item) => ({
+  const named = items.filter(({ kind }) => kind !== "ip");
+  const entries = (named.length ? named : items).slice(0, MAP_ENTRIES).map((item) => ({
     relation: relationText(item),
     link: item,
     from: item.shared_by.map(({ thing }) => thing),
   }));
   const drawing = isComparable && drawMap(things, entries);
   if (drawing) hero.append(drawing.figure);
-  const rows = items.map((item) => row({ ...item, lines: foundText(item, things) }));
+  const groups = Object.entries(Object.groupBy(items, (item) =>
+    relationText(item) || "Connected directly"));
+  const lists = groups.map((group) => sharedList(group, things));
 
   return {
     title,
     stop: drawing?.stop,
     nodes: [
       hero,
-      rows.length > 0 && element("ul", { className: "rows columns" }, rows),
+      lists.length > 0 && element("div", { className: "lists" }, inColumns(lists)),
       given?.total > items.length && element("p", {
         className: "end",
         textContent: `The first ${items.length} of ${full(given.total)}`,
@@ -201,7 +222,7 @@ export async function sharedPage(query, open) {
 
 const ROLES = {
   platform: "Platform", hosting: "Host", registrar: "Registrar", registry: "Registry",
-  dns: "DNS", mail: "Mail", blocklist: "Blocklist", authority: "Your authority",
+  dns: "DNS", mail: "Mail", blocklist: "Blocklist",
   filters: "Security filters", check: "Look it up",
 };
 const ZONES = {
@@ -242,11 +263,11 @@ function contactRow(contact) {
     note, !url && !email && !contact.isResult && "No contact known",
     contact.is_standard_address && "Standard mailbox for abuse, not confirmed",
   ];
+  const tag = contact.country ? countryName(contact.country)
+    : roles.map((role) => ROLES[role]).join(", ");
   return element("li", {},
-    roles.length > 0 && element("small", { className: "tag",
-      textContent: roles.map((role) => ROLES[role]).join(", ") }),
+    tag && element("small", { className: "tag", textContent: tag }),
     element("b", { textContent: name }),
-    contact.country && element("span", { className: "via" }, country(contact.country)),
     element("span", { className: "via" }, links),
     lines.filter(Boolean).map((textContent) =>
       element("span", { className: "note", textContent })));
@@ -279,12 +300,11 @@ async function contactsFor(query) {
     (blocklist.is_important ? "main" : "other"));
   const authorities = Object.groupBy(found.authorities, (authority) =>
     (isHome(authority.country) ? "main" : "other"));
-  const withRole = (contacts = [], role) =>
-    contacts.map((contact) => ({ ...contact, roles: [role] }));
+  const main = blocklists.main.map((blocklist) => (
+    { ...blocklist, roles: ["blocklist"] }));
   return {
     ...found,
-    contacts: [...withRole(blocklists.main, "blocklist"), ...found.providers,
-      ...withRole(authorities.main, "authority")],
+    contacts: [...main, ...found.providers, ...authorities.main ?? []],
     blocklists: blocklists.other,
     authorities: authorities.other,
   };

@@ -153,7 +153,7 @@ function splitEvenly(blocks) {
   return splits.reduce((best, split) => (split.hole < best.hole ? split : best));
 }
 
-function inColumns(blocks) {
+export function inColumns(blocks) {
   const last = blocks.at(-1);
   const rest = blocks.slice(0, -1);
   const isWide = blocks.length > 2 && last.matches(".list") &&

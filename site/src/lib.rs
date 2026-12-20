@@ -261,8 +261,7 @@ async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Text {
 }
 
 async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    let found = data.in_background(move |data| explore::shared(data, &search.q));
-    as_json(found.await?.to_string())
+    as_json(explore::shared(&data, &search.q).await?.to_string())
 }
 
 async fn overview(State(data): State<Data>) -> Text {

@@ -7,7 +7,10 @@ use reader::parse_address;
 use serde_json::{Map, Value, json};
 use store::{Store, registrable};
 
-use crate::{Data, Failure, UNKNOWN, atlas, current, describe_address, describe_network};
+use crate::{
+    Data, Failure, UNKNOWN, atlas, current, describe_address, describe_domain,
+    describe_network,
+};
 
 const KINDS: [&str; 12] = [
     "asn", "company", "country", "city", "exchange", "facility", "provider", "tld",
@@ -145,7 +148,7 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
     }
 }
 
-pub fn shared(data: &Data, query: &str) -> Result<Value, Failure> {
+pub async fn shared(data: &Data, query: &str) -> Result<Value, Failure> {
     type Places = BTreeMap<usize, BTreeSet<String>>;
     let store = current(&data.atlas)?;
     let found = things(query).filter_map(|text| Thing::find(&store, text));
@@ -153,8 +156,14 @@ pub fn shared(data: &Data, query: &str) -> Result<Value, Failure> {
     let mut links: BTreeMap<(String, String), (Value, Places)> = BTreeMap::new();
 
     for (position, thing) in found.iter().enumerate() {
-        let description = thing.describe(data).unwrap_or_default();
-        collect(&description, "", &mut |place, link| {
+        let description = match &thing.kind[..] {
+            "domain" => describe_domain(data, &thing.id).await,
+            _ => {
+                let thing = thing.clone();
+                data.in_background(move |data| thing.describe(data)).await
+            }
+        };
+        collect(&description.unwrap_or_default(), "", &mut |place, link| {
             let key = (text(&link["kind"]), text(&link["id"]));
             let entry = links.entry(key).or_insert((json!({}), Places::new()));
             for field in ["kind", "id", "name", "country"] {

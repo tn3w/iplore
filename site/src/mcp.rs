@@ -204,10 +204,14 @@ impl Tools {
             two of them, and in which field each was found",
         annotations(title = "Find shared connections", read_only_hint = true)
     )]
-    async fn shared(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
+    async fn shared(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Several>,
+    ) -> CallToolResult {
         let things = query.things.join("\n");
-        let found = self.data.in_background(move |data| shared(data, &things));
-        answer(found.await)
+        let found = shared(&self.data, &things);
+        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
     }
 
     #[tool(

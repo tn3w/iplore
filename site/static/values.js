@@ -26,6 +26,8 @@ const isHost = (text) => HOST.test(text);
 export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
 export const day = (seconds) => dates.format(seconds * 1000);
 
+export const countryName = (code) => regions.of(code);
+
 export function country(code) {
   if (!/^[A-Z]{2}$/i.test(code)) return String(code);
   const id = code.toUpperCase();
