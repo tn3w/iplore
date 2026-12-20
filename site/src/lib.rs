@@ -4,6 +4,7 @@ mod explore;
 mod live;
 mod mcp;
 mod names;
+mod pages;
 mod report;
 mod special;
 
@@ -176,6 +177,9 @@ fn routes(data: Data) -> Router {
         .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
+        .route("/sitemap/{file}", get(pages::sitemap))
+        .route("/network/{address}/{length}", get(pages::network_page))
+        .route("/{kind}/{id}", get(pages::page))
         .route("/api/{path}", get(no_such_path))
         .route("/api/{kind}/{id}/{list}/{*rest}", get(no_such_path))
         .layer(from_fn(finish))
@@ -465,9 +469,7 @@ fn describe_network(data: &Data, start: IpAddr, length: u8) -> Result<Value, Fai
     let (start, mut description) = atlas::network(&*current(&data.atlas)?, start, length);
     let facts = find_everything(data, start, names::scanned(&data.names, start))?;
     description["first_address"] = json!(facts);
-    if let IpAddr::V4(start) = start {
-        description["names"] = json!(names::of_network(&data.names, start, length));
-    }
+    description["names"] = json!(names::of_network(&data.names, start, length));
     Ok(description)
 }
 

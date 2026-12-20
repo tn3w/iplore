@@ -90,7 +90,7 @@
     "tier": "1: reaches the whole internet without paying anyone. 2: buys some connections. 3: buys all.",
     "cone": "Customer cone: networks reachable through its customers and their customers. The usual measure of a network's size in routing.",
     "ptr": "Reverse DNS names (PTR records). Set by whoever holds the address, so they can claim anything. One address can have dozens.",
-    "names": "Reverse DNS names in this network.",
+    "names": "Reverse DNS names in this network, at most 1,000. For IPv6 those our scan has found so far.",
     "named_addresses": "Addresses of the block with a reverse DNS name.",
     "reverse": "Addresses whose reverse DNS name ends in this domain.",
     "hosts": "Sample of the host names found.",

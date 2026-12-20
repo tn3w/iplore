@@ -37,7 +37,7 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 3. Compare suspects with `shared`. A shared mail provider means little, a shared small network, own
    name server or the same address means a lot.
 4. Addresses and threats are built daily, websites weekly. Only domains outside of it
-   (`is_asked_now`), their registration, names of IPv6 addresses and `report` are asked right now.
+   (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found and `report` are asked right now.
 5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
 
 ## Reading the answer

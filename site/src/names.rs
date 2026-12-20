@@ -1,54 +1,67 @@
 use std::{
     fs,
     io::{self, ErrorKind},
-    net::{IpAddr, Ipv4Addr},
+    net::IpAddr,
     path::Path,
 };
 use zstd::zstd_safe::find_frame_compressed_size;
 
 const NETWORKS_PER_PART: u8 = 8;
+const MOST_LISTED: usize = 1000;
 
 pub fn scanned(directory: &Path, address: IpAddr) -> Option<Vec<String>> {
-    match address {
-        IpAddr::V4(address) => Some(read(directory, address).unwrap_or_default()),
-        IpAddr::V6(_) => None,
-    }
-}
-
-fn read(directory: &Path, address: Ipv4Addr) -> io::Result<Vec<String>> {
-    let [first, second, third, _] = address.octets();
-    let records = read_part(directory, [first, second, third])?;
-
+    let is_asked_live = address.is_ipv6();
+    let records = read(directory, address).unwrap_or_default();
     let own = format!("{address}\t");
     let names = records
         .lines()
         .skip_while(|record| !record.starts_with(&own))
         .map_while(|record| record.strip_prefix(&own));
-    Ok(names.map(String::from).collect())
+    let names: Vec<String> = names.map(String::from).collect();
+    (!names.is_empty() || !is_asked_live).then_some(names)
 }
 
-pub fn of_network(directory: &Path, start: Ipv4Addr, length: u8) -> Vec<[String; 2]> {
-    const LARGEST: u8 = 24;
-    if length < LARGEST {
+pub fn of_network(directory: &Path, start: IpAddr, length: u8) -> Vec<[String; 2]> {
+    let (largest, bits) = if start.is_ipv4() { (24, 32) } else { (32, 128) };
+    if length < largest {
         return Vec::new();
     }
-    let [first, second, third, fourth] = start.octets();
-    let last = fourth | (255_u16 >> (length - LARGEST)) as u8;
-    let records = read_part(directory, [first, second, third]).unwrap_or_default();
+    let outside = u32::from(bits - length);
+    let network = |address| match address {
+        IpAddr::V4(address) => u128::from(u32::from(address)).checked_shr(outside),
+        IpAddr::V6(address) => u128::from(address).checked_shr(outside),
+    };
+    let records = read(directory, start).unwrap_or_default();
 
     let names = records.lines().filter_map(|record| {
         let (address, name) = record.split_once('\t')?;
-        let octets = address.parse::<Ipv4Addr>().ok()?.octets();
-        let is_inside = octets[2] == third && (fourth..=last).contains(&octets[3]);
+        let is_inside = network(address.parse().ok()?) == network(start);
         is_inside.then(|| [address.into(), name.into()])
     });
-    names.collect()
+    names.take(MOST_LISTED).collect()
+}
+
+fn read(directory: &Path, address: IpAddr) -> io::Result<String> {
+    match address {
+        IpAddr::V4(address) => {
+            let [first, second, third, _] = address.octets();
+            read_part(directory, [first, second, third])
+        }
+        IpAddr::V6(address) => {
+            let [first, second, ..] = address.segments();
+            let block = directory.join(format!("v6/{first:04x}/{second:04x}.tsv.zst"));
+            unpacked(&fs::read(block)?)
+        }
+    }
 }
 
 fn read_part(directory: &Path, [first, second, third]: [u8; 3]) -> io::Result<String> {
     let network = directory.join(format!("v4/{first}/{second}.tsv.zst"));
-    let records = zstd::decode_all(part_with(&fs::read(network)?, third)?)?;
-    Ok(String::from_utf8_lossy(&records).into_owned())
+    unpacked(part_with(&fs::read(network)?, third)?)
+}
+
+fn unpacked(records: &[u8]) -> io::Result<String> {
+    Ok(String::from_utf8_lossy(&zstd::decode_all(records)?).into_owned())
 }
 
 fn part_with(mut file: &[u8], third: u8) -> io::Result<&[u8]> {
@@ -109,6 +122,14 @@ mod tests {
         assert_eq!(in_network("8.8.8.0", 24), ["8.8.8.8", "8.8.8.8", "8.8.8.80"]);
         assert_eq!(in_network("8.8.8.80", 32), ["8.8.8.80"]);
         assert!(in_network("8.8.0.0", 16).is_empty());
+
+        fs::create_dir_all(directory.join("v6/2001")).unwrap();
+        let records = "2001:db8::1\tone\n2001:db8::1:0:0:0:2\ttwo\n";
+        let file = zstd::encode_all(records.as_bytes(), 3).unwrap();
+        fs::write(directory.join("v6/2001/0db8.tsv.zst"), file).unwrap();
+        assert_eq!(names("2001:db8::1").unwrap(), ["one"]);
+        assert_eq!(in_network("2001:db8::", 64), ["2001:db8::1"]);
+        assert_eq!(in_network("2001:db8::", 32).len(), 2);
         fs::remove_dir_all(directory).unwrap();
     }
 }

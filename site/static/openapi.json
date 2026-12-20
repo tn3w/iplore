@@ -144,7 +144,7 @@
           "Any address"
         ],
         "summary": "Reverse DNS names of an address",
-        "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. IPv4 names come from our own scan, IPv6 names are asked right now.",
+        "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan, IPv6 names it has not found are asked right now.",
         "responses": {
           "200": {
             "description": "Names",
@@ -1435,7 +1435,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not asked: IPv6 names are asked right now, but not in `batch` and not for the start of a network",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found are asked right now, but not in `batch` and not for the start of a network",
             "examples": [
               [
                 "one.one.one.one"
@@ -3986,7 +3986,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not asked: IPv6 names are asked right now, but not in `batch` and not for the start of a network",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found are asked right now, but not in `batch` and not for the start of a network",
             "examples": [
               [
                 "one.one.one.one"
@@ -4392,7 +4392,7 @@
           "names": {
             "type": "array",
             "items": {},
-            "description": "Reverse DNS names in this network."
+            "description": "Reverse DNS names in this network, from /24 for IPv4 and from /32 for IPv6, at most 1,000."
           },
           "observed": {
             "type": "object",

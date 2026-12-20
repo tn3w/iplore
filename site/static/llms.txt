@@ -23,14 +23,16 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 
 ## Data
 
-- [Downloads](https://ip.tn3w.dev/downloads/): the IP databases as `.ipl` and `.mmdb` and the reverse
-  DNS names of all IPv4 addresses, for offline use
+- [Downloads](https://ip.tn3w.dev/downloads/): the IP databases as `.ipl` and `.mmdb`, the reverse
+  DNS names of all IPv4 addresses and the IPv6 names found so far (`rdns-v6.tsv.zst`), for offline use
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
   locations. Threats, proxies and Tor are built daily, websites and reverse names weekly
 - [Report wrong data](https://github.com/tn3w/iplore/issues/new)
+- [Sitemap](https://ip.tn3w.dev/sitemap.xml): the most used addresses, networks, countries, providers,
+  exchanges, data centres and domain endings, each a page of its own
 
 ## Optional
 

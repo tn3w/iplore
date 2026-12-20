@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ip.tn3w.dev/</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://ip.tn3w.dev/batch</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://ip.tn3w.dev/shared</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://ip.tn3w.dev/report</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://ip.tn3w.dev/sources</loc><lastmod>2026-12-20</lastmod></url>
-  <url><loc>https://ip.tn3w.dev/docs</loc><lastmod>2026-12-19</lastmod></url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://ip.tn3w.dev/sitemap-pages.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/ip.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/asn.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/country.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/provider.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/exchange.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/facility.xml</loc></sitemap>
+  <sitemap><loc>https://ip.tn3w.dev/sitemap/tld.xml</loc></sitemap>
+</sitemapindex>

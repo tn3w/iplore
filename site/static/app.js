@@ -31,7 +31,7 @@ const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_pr
   "web_attack", "abuse", "spam", "scanner", "private", "loopback", "link_local",
   "carrier_nat", "documentation", "benchmarking", "multicast", "reserved", "broadcast",
   "this_network", "protocol", "discard"];
-const HOME_TITLE = document.title;
+const HOME_TITLE = "What is my IP address, and what is it connected to?";
 
 const page = document.querySelector("#page");
 const canonical = document.querySelector("link[rel=canonical]");
@@ -181,7 +181,9 @@ async function show(isNavigation) {
   page.replaceChildren(...built.nodes.flat().filter(Boolean));
   page.setAttribute("aria-busy", "false");
   document.body.classList.toggle("at-home", !built.title);
-  document.title = built.title ? `${built.title} · iplore` : HOME_TITLE;
+  if (shownAddress || document.title === HOME_TITLE) {
+    document.title = built.title ? `${built.title} · iplore` : HOME_TITLE;
+  }
   canonical.href = location.origin + location.pathname;
   shownAddress = location.pathname + location.search;
   built.after?.();

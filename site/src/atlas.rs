@@ -79,6 +79,28 @@ fn entity_page(
     store.table("pages").get(key).map(text)
 }
 
+pub fn sizes<'a>(
+    store: &'a Store,
+    kind: &str,
+) -> impl Iterator<Item = (usize, &'a str)> + use<'a> {
+    let start = format!("{kind}/").into_bytes();
+    let entities = store.table("entities").starting_at(&start);
+    let entities = entities.map_while(move |(key, entity)| {
+        Some((entity.len(), key.strip_prefix(&start[..])?))
+    });
+    entities.filter_map(|(size, id)| Some((size, std::str::from_utf8(id).ok()?)))
+}
+
+pub fn servers(store: &Store) -> impl Iterator<Item = (u64, IpAddr)> + use<'_> {
+    store.table("servers").starting_at(&[]).filter_map(|(address, facts)| {
+        let facts = raw(facts);
+        let users =
+            ["name_server_for", "mail_server_for"].map(|role| facts[role].as_u64());
+        let address = u128::from_be_bytes(address.try_into().ok()?);
+        Some((users.into_iter().flatten().sum(), address_of(address)))
+    })
+}
+
 pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
     let number = number(address);
     let length = if address.is_ipv4() { 32 } else { 128 };
