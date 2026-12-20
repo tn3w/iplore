@@ -1,20 +1,19 @@
 use std::{net::IpAddr, sync::LazyLock};
 
-use axum::http::StatusCode;
 use reader::parse_address;
 use serde_json::{Value, json};
 use store::{platform, registrable};
 
 use crate::{
-    Data, Failure, UNKNOWN, describe_address, describe_domain, find_registration,
-    live::BUSY,
+    Data, Failure, UNKNOWN, address_in, describe_address, describe_domain,
+    find_registration, live::BUSY,
 };
 
 const ADDRESSES: usize = 6;
 const IMPORTANT: &str = "important";
 const REGISTRIES: &str = "https://www.iana.org/domains/root/db";
 const INVALID: Failure =
-    (StatusCode::BAD_REQUEST, "this is not a web address, domain or IP address\n");
+    Failure::invalid("invalid_target", "this is not a web address, domain or IP address");
 
 struct Contact {
     kind: &'static str,
@@ -143,7 +142,8 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
         .in_background(move |data| {
             let found = addresses.iter().take(ADDRESSES);
             let described = found.filter_map(|address| {
-                let mut facts = describe_address(data, address).ok()?;
+                let number = address_in(address).ok()?;
+                let mut facts = describe_address(data, number, None).ok()?;
                 facts["id"] = address[..].into();
                 Some(facts)
             });

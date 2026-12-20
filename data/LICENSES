@@ -69,11 +69,9 @@ Feeds (data/feeds.json)
   tag_icrit                                publisher terms https://bgp.tools/tags/icrit.txt
   tag_vpsh                                 publisher terms https://bgp.tools/tags/vpsh.txt
   tag_perso                                publisher terms https://bgp.tools/tags/perso.txt
-  tag_c2s                                  publisher terms https://bgp.tools/tags/c2s.txt
   spamhaus_asndrop                         Spamhaus DROP terms https://www.spamhaus.org/drop/
   riskdb_asn_hosting                       BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_asn_vpn                           BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-  riskdb_asn_scanner                       BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_asn_education                     BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   zscaler                                  publisher terms https://config.zscaler.com/api/zscaler.net/cenr/json
   cloudflare_v4                            publisher terms https://www.cloudflare.com/ips-v4/
@@ -312,10 +310,13 @@ Feeds (data/feeds.json)
   anycatch_v6                              none declared https://github.com/bgptools/anycast-prefixes
   google_public_dns                        publisher terms https://www.gstatic.com/ipranges/publicdns.json
   quad9_dns                                publisher documentation https://quad9.net/service/service-addresses-and-features/
+  google_dns                               publisher documentation https://developers.google.com/speed/public-dns/docs/using
+  apple                                    publisher documentation https://support.apple.com/en-us/101555
   opendns                                  publisher documentation https://www.opendns.com/setupguide/
   adguard_dns                              publisher documentation https://adguard-dns.io/kb/general/dns-providers/
   mullvad_dns                              publisher documentation https://mullvad.net/en/help/dns-over-https-and-dns-over-tls
   dnssb                                    publisher documentation https://dns.sb/
+  cloudflare_dns_network                   publisher documentation https://developers.cloudflare.com/1.1.1.1/ip-addresses/
   cloudflare_dns                           publisher documentation https://developers.cloudflare.com/1.1.1.1/ip-addresses/
   cleanbrowsing_dns                        publisher documentation https://cleanbrowsing.org/filters
   controld_dns                             publisher documentation https://docs.controld.com/docs/free-dns
@@ -486,7 +487,6 @@ Feeds (data/feeds.json)
   riskdb_asn_isp                           BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_net_crawler                       BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_net_education                     BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-  brianhama_bad_asn                        MIT https://github.com/brianhama/bad-asn-list/blob/master/LICENSE
   emerging_block                           publisher terms https://rules.emergingthreats.net/fwrules/emerging-Block-IPs.txt
   bruteforceblocker                        per original list https://iplists.firehol.org/
   stopforumspam_30d_list                   per original list https://iplists.firehol.org/

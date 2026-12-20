@@ -58,7 +58,9 @@ fn is_shared_or_innocent(known: &Answer) -> bool {
     let is_mobile = operator.and_then(|operator| operator.category.as_deref())
         == Some("cellular")
         && user != "hosting";
-    is_mobile || SHARED_SERVICES.contains(&service) || INNOCENT_USERS.contains(&user)
+    let is_provider = abuse.is_some_and(|abuse| abuse.provider.is_some());
+    let is_innocent = is_provider && INNOCENT_USERS.contains(&user);
+    is_mobile || SHARED_SERVICES.contains(&service) || is_innocent
 }
 
 fn threat(categories: &[String]) -> &'static str {
@@ -92,7 +94,8 @@ mod tests {
     fn shared_and_innocent_addresses_are_left_out() {
         let left_out = |answer| is_shared_or_innocent(&from_value(answer).unwrap());
         assert!(left_out(json!({"abuse": {"service": "tor_exit_node"}})));
-        assert!(left_out(json!({"abuse": {"user_type": "cdn"}})));
+        assert!(left_out(json!({"abuse": {"user_type": "cdn", "provider": "A"}})));
+        assert!(!left_out(json!({"abuse": {"user_type": "content"}})));
         let mobile = json!({"operator": {"category": "cellular"}});
         assert!(left_out(json!({"network": mobile})));
         let hosted = json!({"network": mobile, "abuse": {"user_type": "hosting"}});

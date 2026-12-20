@@ -189,6 +189,15 @@ impl Claims {
         self.geofeed_rows.extend(parsed.geofeed_rows);
     }
 
+    pub fn flagged(&self, flag: &str) -> [Vec<(Address, Address)>; 2] {
+        self.ranges.each_ref().map(|spans| {
+            let has_flag = |span: &&Span<u32>| {
+                self.meanings[span.value as usize].flags.iter().any(|it| it == flag)
+            };
+            spans.iter().filter(has_flag).map(|span| (span.first, span.last)).collect()
+        })
+    }
+
     pub fn silent(&self) -> Vec<&str> {
         let silent = self.matches.iter().filter(|(_, count)| *count == 0);
         silent.map(|(name, _)| name.as_str()).collect()

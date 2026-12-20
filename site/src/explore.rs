@@ -8,15 +8,15 @@ use serde_json::{Map, Value, json};
 use store::{Store, registrable};
 
 use crate::{
-    Data, Failure, UNKNOWN, atlas, current, describe_address, describe_domain,
-    describe_network,
+    Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
+    NOTHING_ASKED, TOO_MANY, UNKNOWN, UNKNOWN_KIND, address_in, atlas, current,
+    describe_address, describe_domain, describe_network, names, network_in,
 };
 
 const KINDS: [&str; 12] = [
     "asn", "company", "country", "city", "exchange", "facility", "provider", "tld",
     "service", "category", "domain", "overview",
 ];
-const MOST_THINGS: usize = 50;
 const RISKY: f64 = 0.4;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -62,10 +62,8 @@ impl Thing {
     }
 
     pub fn find(store: &Store, text: &str) -> Option<Self> {
-        Self::recognize(text).or_else(|| Self::by_code(store, text)).or_else(|| {
-            let found: Value = serde_json::from_str(&atlas::search(store, text)).ok()?;
-            Some(Self::new(found[0]["kind"].as_str()?, found[0]["id"].as_str()?))
-        })
+        let best = matches(store, text).into_iter().next()?;
+        Some(Self::new(best["kind"].as_str()?, best["id"].as_str()?))
     }
 
     fn by_code(store: &Store, text: &str) -> Option<Self> {
@@ -78,10 +76,15 @@ impl Thing {
     pub fn describe(&self, data: &Data) -> Result<Value, Failure> {
         let store = current(&data.atlas)?;
         match &self.kind[..] {
-            "ip" => describe_address(data, &self.id),
+            "ip" => {
+                let address = address_in(&self.id)?;
+                let names = names::scanned(&data.names, address);
+                describe_address(data, address, names)
+            }
             "network" => {
-                let (address, length) = self.id.split_once('/').ok_or(UNKNOWN)?;
-                describe_network(data, address, length.parse().map_err(|_| UNKNOWN)?)
+                let (address, length) = self.id.split_once('/').ok_or(NOT_A_NETWORK)?;
+                let (address, length) = network_in(address, length)?;
+                describe_network(data, address, length)
             }
             "domain" => atlas::domain(&store, &self.id).ok_or(UNKNOWN),
             kind => {
@@ -92,7 +95,33 @@ impl Thing {
     }
 }
 
-pub fn things(query: &str) -> impl Iterator<Item = &str> {
+pub fn matches(store: &Store, text: &str) -> Vec<Value> {
+    if let Some(Thing { kind, id }) = Thing::recognize(text) {
+        return vec![json!({ "kind": kind, "id": id })];
+    }
+    let found: Vec<Value> =
+        serde_json::from_str(&atlas::search(store, text)).unwrap_or_default();
+    let Some(Thing { kind, id }) = Thing::by_code(store, text) else {
+        return found;
+    };
+    let is_other = |other: &Value| other["kind"] != kind || other["id"] != id;
+    let others = found.into_iter().filter(is_other);
+    [json!({ "kind": kind, "id": id })].into_iter().chain(others).collect()
+}
+
+pub fn check(kind: &str, id: &str) -> Result<(), Failure> {
+    let id = id.trim();
+    let failure = match kind {
+        "ip" => parse_address(id).is_none().then_some(NOT_AN_ADDRESS),
+        "asn" => atlas::known_id(kind, id).parse::<u32>().is_err().then_some(NOT_AN_ASN),
+        "domain" => registrable(&id.to_lowercase()).is_none().then_some(NOT_A_DOMAIN),
+        "network" => Some(NOT_A_NETWORK),
+        _ => (!KINDS.contains(&kind)).then_some(UNKNOWN_KIND),
+    };
+    failure.map_or(Ok(()), Err)
+}
+
+pub fn things(query: &str, most: usize) -> Result<Vec<String>, Failure> {
     let parts = query.split([',', '\n']).map(str::trim);
     let things = parts.flat_map(|part| {
         let mut words = part.split_whitespace();
@@ -100,19 +129,25 @@ pub fn things(query: &str) -> impl Iterator<Item = &str> {
         let separator = if is_list { ' ' } else { '\n' };
         part.split(separator)
     });
-    things.filter(|thing| !thing.is_empty()).take(MOST_THINGS)
+    let things = things.filter(|thing| !thing.is_empty()).map(String::from);
+    let things: Vec<String> = things.take(most + 1).collect();
+    match things.len() {
+        0 => Err(NOTHING_ASKED),
+        count if count > most => Err(TOO_MANY),
+        _ => Ok(things),
+    }
 }
 
-pub fn batch(data: &Data, query: &str) -> Result<Value, Failure> {
+pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
     let store = current(&data.atlas)?;
-    let described = things(query).map(|text| {
+    let described = things.iter().map(|text| {
         let Some(thing) = Thing::find(&store, text) else {
             return json!({ "query": text, "error": "not recognized" });
         };
         let mut answer = json!({ "query": text, "kind": thing.kind, "id": thing.id });
         match thing.describe(data) {
             Ok(found) => answer["facts"] = short_facts(&thing.kind, found),
-            Err((_, reason)) => answer["error"] = reason.trim().into(),
+            Err(failure) => answer["error"] = failure.message.into(),
         }
         answer
     });
@@ -127,6 +162,9 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
             "city": found["place"]["city"]["name"],
             "country": found["place"]["country"]["code"],
             "risk": found["abuse"]["risk"],
+            "address_risk": found["address_risk"],
+            "network_risk": found["network_risk"],
+            "special": found["special"]["kind"],
             "service": found["abuse"]["service"],
             "provider": found["abuse"]["provider"],
             "categories": found["categories"],
@@ -148,11 +186,11 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
     }
 }
 
-pub async fn shared(data: &Data, query: &str) -> Result<Value, Failure> {
+pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     type Places = BTreeMap<usize, BTreeSet<String>>;
     let store = current(&data.atlas)?;
-    let found = things(query).filter_map(|text| Thing::find(&store, text));
-    let found: Vec<Thing> = found.take(10).collect();
+    let found = things.iter().filter_map(|text| Thing::find(&store, text));
+    let found: Vec<Thing> = found.collect();
     let mut links: BTreeMap<(String, String), (Value, Places)> = BTreeMap::new();
 
     for (position, thing) in found.iter().enumerate() {
@@ -244,10 +282,11 @@ pub fn address_categories(address: IpAddr, facts: &Map<String, Value>) -> Vec<St
         ("has_reverse_name", has_any("ptr")),
         ("risky", abuse["risk"].as_f64().is_some_and(|risk| risk >= RISKY)),
         ("invalid_routes", is_invalid),
-        ("unannounced", !has_any("routes")),
+        ("unannounced", !has_any("routes") && !has("special")),
     ];
     let labels = ["user_type", "service", "threat"];
     let labels = labels.into_iter().filter_map(|label| abuse[label].as_str());
+    let labels = field("special")["kind"].as_str().into_iter().chain(labels);
     let found = found.into_iter().filter(|(_, is_found)| *is_found).map(|(name, _)| name);
     let mut categories: Vec<String> = labels.chain(found).map(String::from).collect();
     categories.dedup();
@@ -289,8 +328,10 @@ mod tests {
 
     #[test]
     fn lists_are_split_but_names_are_not() {
-        let found = |query: &'static str| things(query).collect::<Vec<_>>();
-        assert_eq!(found("1.1.1.1 a.com\nAS3320"), ["1.1.1.1", "a.com", "AS3320"]);
+        let found = |query: &str| things(query, 2).unwrap_or_default();
+        assert_eq!(things(" ,\n", 2), Err(NOTHING_ASKED));
+        assert_eq!(things("a.com,b.com,c.com", 2), Err(TOO_MANY));
+        assert_eq!(found("1.1.1.1 a.com"), ["1.1.1.1", "a.com"]);
         assert_eq!(
             found("provider:Amazon Web Services, AS 3320"),
             ["provider:Amazon Web Services", "AS 3320"]

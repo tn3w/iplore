@@ -16,12 +16,14 @@ tools have the names in the last column.
 | More of a list | `GET /api/{kind}/{id}/{list}?page=1` | `list` |
 | Name to id | `GET /api/search?q={start of a name}` | `search` |
 | Up to 50 things at once | `GET /api/batch?q=1.1.1.1,AS3320,github.com` | `batch` |
+| Up to 500 things at once | `POST /api/batch`, one per line in the body | `batch` |
 | What do they share? | `GET /api/shared?q=github.com,npmjs.com` | `shared` |
 | All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Do security filters block it? | `GET /api/domain/{name}/detection` | `where_to_report` |
 | Where to report phishing? | `GET /api/report?q={URL, domain or address}` | `where_to_report` |
 | Counts and rankings | `GET /api/overview` | `describe`, thing `overview:all` |
+| Dates of the sources, accuracy | `GET /api/sources` | |
 | Meaning of a field | `GET /glossary.json` | `explain` |
 
 Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange`, `facility`,
@@ -29,12 +31,14 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 
 ## How to work
 
-1. Start with `resolve` and read the whole answer before asking more.
+1. Start with `resolve` and read the whole answer before asking more. A name can mean several things:
+   look at all `matches`.
 2. Follow the links: every object with `kind` and `id` is the next request.
 3. Compare suspects with `shared`. A shared mail provider means little, a shared small network, own
    name server or the same address means a lot.
-4. The data is built weekly. Only domains outside of it (`is_asked_now`), their registration and
-   `report` are asked right now.
+4. Addresses and threats are built daily, websites weekly. Only domains outside of it
+   (`is_asked_now`), their registration, names of IPv6 addresses and `report` are asked right now.
+5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
 
 ## Reading the answer
 
@@ -55,6 +59,6 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 
 1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and
 registries are limited further, to about 50 new domains an hour, and then also answer 429.
-Domains asked before do not count.
+Domains asked before do not count. Errors are JSON with a code in `error`.
 
 Full schema: https://ip.tn3w.dev/openapi.json

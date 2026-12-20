@@ -2,7 +2,7 @@ name: database
 
 on:
   schedule:
-    - cron: "0 5 * * 0"
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -37,14 +37,28 @@ jobs:
           target/release/builder fetch
           target/release/builder curate
 
+      - name: Test locations
+        run: target/release/builder bench-place
+
       - name: Build databases
         run: |
+          target/release/builder sources
           target/release/builder full place network place.country.code \
             abuse.service+abuse.provider+abuse.risk abuse.service \
             network.asn+network.operator.category+abuse.user_type blocklist
 
+      - name: Take over reverse DNS database
+        if: github.event.schedule
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u)" != 7 ]; then
+            gh release download --pattern rdns-v4.rdns --dir dist
+          fi
+
       - name: Build reverse DNS database
         run: |
+          [ ! -f dist/rdns-v4.rdns ] || exit 0
           .github/fetch-rdns.sh inputs/rdns-v4.tsv.zst
           target/release/builder rdns
 
@@ -52,7 +66,7 @@ jobs:
         run: |
           mkdir release
           cd dist
-          cp blocklist.netset rdns-v4.rdns ../release/
+          cp blocklist.netset rdns-v4.rdns sources.json ../release/
           for extension in ipl mmdb; do
             cp iplore-full.$extension iplore-place.$extension iplore-network.$extension \
               ../release/
@@ -115,6 +129,11 @@ jobs:
               if any(address in network for network in networks):
                   failures.append(f"{text} is in blocklist.netset")
 
+          accuracy = json.load(open("dist/accuracy.json"))
+          for family, tested in accuracy.items():
+              if tested["right_country_percent"] < 95:
+                  failures.append(f"{family} countries are wrong: {tested}")
+
           previous = "previous/blocklist.netset"
           if os.path.exists(previous):
               before, now = len(blocklist(previous)), len(networks)
@@ -132,7 +151,8 @@ jobs:
       - name: Checksums
         run: |
           cd release
-          sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns blocklist.netset > SHA256SUMS
+          sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns blocklist.netset \
+            sources.json > SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -170,7 +190,7 @@ jobs:
           echo "TAG=$tag" >> "$GITHUB_ENV"
           gh release create "$tag" --draft --target "$GITHUB_SHA" \
             --title "Database $(date -u +%F)" \
-            --notes "Weekly build. Licenses are listed in each file header.
+            --notes "Daily build. Licenses are listed in each file header.
           Verify: sha256sum -c SHA256SUMS" \
             release/*
 

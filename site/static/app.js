@@ -7,13 +7,18 @@ import { placeMap } from "./places.js";
 import { batchAddress, listedWords, resolve, startSearch } from "./search.js";
 import { addressGrid, heading, screenshot, section, sectionLinks } from "./sections.js";
 import {
-  batchPage, compareAddress, reportAddress, reportPage, sharedPage, splitThings,
+  batchPage, compareAddress, reportAddress, reportPage, sharedPage, sourcesPage,
+  splitThings,
 } from "./tools.js";
 
 const MAP_ENTRIES = 9;
 const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city", "exchange",
   "facility", "provider", "tld", "service", "category"];
-const TOOLS = { "/batch": batchPage, "/report": reportPage, "/shared": sharedPage };
+const TOOLS = {
+  "/batch": batchPage, "/report": reportPage, "/shared": sharedPage,
+  "/sources": sourcesPage,
+};
+const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {
   asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
 };
@@ -23,7 +28,9 @@ const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_pr
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
   "search_engine_spider", "name_server", "mail_server", "exchange_port",
   "hosts_websites", "has_reverse_name", "botnet", "malware", "phishing", "bruteforce",
-  "web_attack", "abuse", "spam", "scanner"];
+  "web_attack", "abuse", "spam", "scanner", "private", "loopback", "link_local",
+  "carrier_nat", "documentation", "benchmarking", "multicast", "reserved", "broadcast",
+  "this_network", "protocol", "discard"];
 const HOME_TITLE = document.title;
 
 const page = document.querySelector("#page");
@@ -96,8 +103,9 @@ function entityPage(target, data) {
   };
   const parts = description.sections.map((part) => section(part, extras[part.id]));
   const sections = parts.filter(Boolean);
+  const isReportable = REPORTABLE.includes(target.kind) && !data.special;
   const nav = sectionLinks(sections, [
-    REPORTABLE.includes(target.kind) && ["Report abuse", reportAddress(target.id)],
+    isReportable && ["Report abuse", reportAddress(target.id)],
     ["Compare", compareAddress(target)],
   ].filter(Boolean));
   return {
@@ -109,16 +117,25 @@ function entityPage(target, data) {
     nodes: [
       hero,
       nav,
-      sections.length ? sections : element("p", {
-        className: "empty", textContent: "Reserved or not in use.",
+      sections.length || data.special ? sections : element("p", {
+        className: "empty", textContent: "Nothing more is known.",
       }),
       element("p", { className: "json" }, element("a", {
         href: source(target), textContent: "This page as JSON",
-      })),
+      }), correction(target)),
     ],
     after: () => target.kind === "domain" && Object.keys(ASKED_LATER).forEach((key) =>
       addLater(target, data, nav, key)),
   };
+}
+
+function correction({ kind, id }) {
+  const query = new URLSearchParams({
+    title: `Wrong data: ${kind} ${id}`,
+    body: `${location.origin}${path({ kind, id })}\n\nWhat is wrong:\n\n` +
+      "What is right, and how you know:\n",
+  });
+  return element("a", { href: `${ISSUES}?${query}`, textContent: "Report wrong data" });
 }
 
 function failurePage(title, reason) {

@@ -3,8 +3,8 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Answers come from an offline database that is built every week; reverse DNS names are renewed within 30 days.\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/), [how to use them](https://github.com/tn3w/iplore).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.0.0",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "version": "2.1.0",
     "contact": {
       "name": "TN3W",
       "url": "https://github.com/tn3w/iplore/issues"
@@ -56,6 +56,14 @@
                   "$ref": "#/components/schemas/Lookup"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
@@ -66,11 +74,17 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "308": {
+            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
           {
             "$ref": "#/components/parameters/Address"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ]
       }
@@ -82,7 +96,7 @@
           "Any address"
         ],
         "summary": "Country of an address",
-        "description": "ISO 3166-1 alpha-2 code and a line break.",
+        "description": "Two-letter country code, empty if the country is unknown or the address is private.",
         "responses": {
           "200": {
             "description": "Country code",
@@ -93,19 +107,27 @@
                 },
                 "example": "AU\n"
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
             "$ref": "#/components/responses/NotAnAddress"
-          },
-          "404": {
-            "$ref": "#/components/responses/UnknownCountry"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "308": {
+            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
@@ -122,7 +144,7 @@
           "Any address"
         ],
         "summary": "Reverse DNS names of an address",
-        "description": "One name per line.",
+        "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. IPv4 names come from our own scan, IPv6 names are asked right now.",
         "responses": {
           "200": {
             "description": "Names",
@@ -133,16 +155,24 @@
                 },
                 "example": "one.one.one.one\n"
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
             "$ref": "#/components/responses/NotAnAddress"
           },
-          "404": {
-            "$ref": "#/components/responses/NoName"
-          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "308": {
+            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
@@ -170,6 +200,11 @@
                 },
                 "example": "2001:db8::1\n"
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
             }
           },
           "429": {
@@ -195,6 +230,11 @@
                   "type": "string"
                 },
                 "example": "192.0.2.1\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
               }
             }
           },
@@ -225,6 +265,11 @@
                 },
                 "example": "2001:db8::1\n"
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
             }
           },
           "404": {
@@ -243,7 +288,7 @@
           "Your address"
         ],
         "summary": "Your country",
-        "description": "ISO 3166-1 alpha-2 code and a line break.",
+        "description": "Two-letter country code of your address, empty if it is unknown.",
         "responses": {
           "200": {
             "description": "Country code",
@@ -254,10 +299,12 @@
                 },
                 "example": "AU\n"
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
             }
-          },
-          "404": {
-            "$ref": "#/components/responses/UnknownCountry"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -275,7 +322,7 @@
           "Connect the dots"
         ],
         "summary": "Recognize anything",
-        "description": "Address, network, AS number, domain, URL, email address, kind:id or name: says what it is and where to find it.",
+        "description": "Address, network, AS number, domain, URL, email address, kind:id or name: says what it is and where to find it. `matches` has everything a name can mean.",
         "parameters": [
           {
             "name": "q",
@@ -286,6 +333,9 @@
               "type": "string"
             },
             "example": "https://github.com/tn3w"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -297,27 +347,21 @@
                   "$ref": "#/components/schemas/ResolveAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -346,6 +390,9 @@
               "type": "string"
             },
             "example": "deutsche tel"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -357,27 +404,18 @@
                   "$ref": "#/components/schemas/SearchAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -395,7 +433,7 @@
           "Connect the dots"
         ],
         "summary": "Many things at once",
-        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks.",
+        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400.",
         "parameters": [
           {
             "name": "q",
@@ -406,8 +444,74 @@
               "type": "string"
             },
             "example": "1.1.1.1,AS3320,github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Many things at once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchAnswer"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "post": {
+        "operationId": "batch_post",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Up to 500 things at once",
+        "description": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              },
+              "example": "1.1.1.1\nAS3320\ngithub.com"
+            },
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "maxItems": 500
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Many things at once",
@@ -420,24 +524,7 @@
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -461,11 +548,14 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "The things",
+            "description": "2 to 10 things. More are refused with 400",
             "schema": {
               "type": "string"
             },
             "example": "github.com,npmjs.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -477,27 +567,18 @@
                   "$ref": "#/components/schemas/SharedAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -526,6 +607,9 @@
               "type": "string"
             },
             "example": "https://example.pages.dev/login"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -537,27 +621,18 @@
                   "$ref": "#/components/schemas/ReportAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -576,7 +651,11 @@
         ],
         "summary": "Counts, rankings and categories",
         "description": "Where to start browsing. More of a list: /api/overview/all/{list}.",
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Counts, rankings and categories",
@@ -586,24 +665,53 @@
                   "$ref": "#/components/schemas/OverviewPage"
                 }
               }
-            }
-          },
-          "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
               }
             }
           },
-          "404": {
-            "description": "Nothing known about this",
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "operationId": "sources",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Sources and accuracy",
+        "description": "When the database was built, how accurate its locations are, and the date of every source.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sources and accuracy",
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/SourcesAnswer"
                 }
               }
             }
@@ -628,6 +736,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/Address"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -639,33 +750,30 @@
                   "$ref": "#/components/schemas/IpPage"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "308": {
+            "$ref": "#/components/responses/IsNetwork"
           }
         }
       }
@@ -693,6 +801,9 @@
               "maximum": 128
             },
             "example": 24
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -704,27 +815,21 @@
                   "$ref": "#/components/schemas/NetworkPage"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -753,6 +858,9 @@
               "type": "string"
             },
             "example": "github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -764,27 +872,21 @@
                   "$ref": "#/components/schemas/DomainPage"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -824,27 +926,21 @@
                   "type": "string"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -873,6 +969,9 @@
               "type": "string"
             },
             "example": "github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -884,27 +983,21 @@
                   "$ref": "#/components/schemas/RegistrationAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -933,6 +1026,9 @@
               "type": "string"
             },
             "example": "github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -944,27 +1040,21 @@
                   "$ref": "#/components/schemas/Detection"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -1015,6 +1105,9 @@
               "type": "string"
             },
             "example": "13335"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -1026,27 +1119,21 @@
                   "$ref": "#/components/schemas/Page"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -1120,6 +1207,9 @@
               "minimum": 0,
               "default": 0
             }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
           }
         ],
         "responses": {
@@ -1131,27 +1221,21 @@
                   "$ref": "#/components/schemas/ListAnswer"
                 }
               }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
             }
           },
           "400": {
-            "description": "Not valid",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "description": "Nothing known about this",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Unknown"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -1181,68 +1265,126 @@
             "value": "2606:4700:4700::1111"
           }
         }
+      },
+      "Fields": {
+        "name": "fields",
+        "in": "query",
+        "required": false,
+        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+        "schema": {
+          "type": "string"
+        },
+        "example": "network.asn,place.country.code"
       }
     },
     "responses": {
       "NotAnAddress": {
-        "description": "The path has no valid address",
+        "description": "The path has no valid address or network",
         "content": {
-          "text/plain": {
+          "application/json": {
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/Failure"
             },
-            "example": "not an IP address\n"
-          }
-        }
-      },
-      "UnknownCountry": {
-        "description": "The country is not known",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            },
-            "example": "unknown country\n"
-          }
-        }
-      },
-      "NoName": {
-        "description": "The address has no reverse DNS name",
-        "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            },
-            "example": "no name\n"
+            "example": {
+              "error": "invalid_address",
+              "message": "not an IP address"
+            }
           }
         }
       },
       "OtherType": {
         "description": "You are connected with the other address type",
         "content": {
-          "text/plain": {
+          "application/json": {
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/Failure"
             },
-            "example": "you are connected with the other type\n"
+            "example": {
+              "error": "other_address_type",
+              "message": "you are connected with the other type"
+            }
           }
         }
       },
       "Loading": {
         "description": "The service has no database at the moment, try again",
         "content": {
-          "text/plain": {
+          "application/json": {
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/Failure"
             },
-            "example": "the database is not loaded yet\n"
+            "example": {
+              "error": "not_loaded",
+              "message": "the database is not loaded yet"
+            }
           }
         }
       },
       "TooManyRequests": {
-        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds",
+        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds. Or too many questions that DNS or a registry must answer, then the code is `too_many_live_questions`, wait `Retry-After` seconds",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          }
+        },
         "content": {
           "text/html": {
+            "schema": {
+              "type": "string"
+            }
+          },
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            }
+          }
+        }
+      },
+      "NotValid": {
+        "description": "The question is not valid",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": "missing_query",
+              "message": "q is empty"
+            }
+          }
+        }
+      },
+      "Unknown": {
+        "description": "Nothing known about this",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": "unknown",
+              "message": "nothing known about this"
+            }
+          }
+        }
+      },
+      "IsNetwork": {
+        "description": "A network was asked for, it is described at `/api/network/{address}/{length}`",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": "is_a_network",
+              "message": "networks are described at /api/network/1.1.1.0/24"
+            }
+          }
+        },
+        "headers": {
+          "Location": {
             "schema": {
               "type": "string"
             }
@@ -1286,36 +1428,71 @@
             ]
           },
           "ptr": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "type": "string"
             },
-            "description": "Reverse DNS names, empty if there are none",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not asked: IPv6 names are asked right now, but not in `batch` and not for the start of a network",
             "examples": [
               [
                 "one.one.one.one"
               ]
             ]
+          },
+          "special": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Special"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Private, loopback and other reserved addresses"
+          },
+          "address_risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Risk of this address, 1 is worst. Same as `abuse.risk`"
+          },
+          "network_risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of abuse in the whole network, 1 is worst. Same as `network.risk`"
           }
         },
         "required": [
           "place",
           "network",
           "abuse",
-          "ptr"
+          "ptr",
+          "special",
+          "address_risk",
+          "network_risk"
         ],
         "additionalProperties": false
       },
       "Place": {
         "type": "object",
-        "description": "Estimated location",
+        "description": "Estimated location. Addresses announced from many places at once (anycast) only have a country, unless their network publishes a city",
         "properties": {
           "lat": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Latitude",
+            "description": "Latitude. Null if only the country is known",
             "minimum": -90,
             "maximum": 90
           },
@@ -1324,7 +1501,7 @@
               "number",
               "null"
             ],
-            "description": "Longitude",
+            "description": "Longitude. Null if only the country is known",
             "minimum": -180,
             "maximum": 180
           },
@@ -1333,7 +1510,7 @@
               "integer",
               "null"
             ],
-            "description": "Radius of the estimate in kilometers",
+            "description": "Radius of the estimate in kilometers. Null if only the country is known",
             "minimum": 0,
             "examples": [
               153
@@ -1717,7 +1894,7 @@
               "number",
               "null"
             ],
-            "description": "Share of abuse in this network, 1 is worst",
+            "description": "Share of abuse measured in this network, 1 is worst. Same as `network_risk` of the answer",
             "minimum": 0,
             "maximum": 1
           },
@@ -1878,7 +2055,7 @@
               "number",
               "null"
             ],
-            "description": "Risk of this address, 1 is worst",
+            "description": "Risk of this address, 1 is worst. Same as `address_risk` of the answer",
             "minimum": 0,
             "maximum": 1
           },
@@ -3802,9 +3979,19 @@
             "description": "Port of a network at an internet exchange."
           },
           "ptr": {
-            "type": "array",
-            "items": {},
-            "description": "Reverse DNS names. Set by whoever holds the address, so they can claim anything."
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not asked: IPv6 names are asked right now, but not in `batch` and not for the start of a network",
+            "examples": [
+              [
+                "one.one.one.one"
+              ]
+            ]
           },
           "registered": {
             "type": "array",
@@ -3987,15 +4174,46 @@
               }
             ],
             "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+          },
+          "special": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Special"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Private, loopback and other reserved addresses"
+          },
+          "address_risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Risk of this address, 1 is worst. Same as `abuse.risk`"
+          },
+          "network_risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of abuse in the whole network, 1 is worst. Same as `network.risk`"
           }
         },
         "additionalProperties": false,
         "required": [
           "abuse",
+          "address_risk",
           "categories",
           "clouds",
           "nearby_websites",
           "network",
+          "network_risk",
           "observed",
           "place",
           "port",
@@ -4004,6 +4222,7 @@
           "relays",
           "routes",
           "server",
+          "special",
           "transfers",
           "websites"
         ],
@@ -4590,7 +4809,7 @@
             },
             "facts": {
               "type": "object",
-              "description": "The main facts, like in the answer for this kind"
+              "description": "The main facts, like in the answer for this kind. Of addresses `address_risk`, `network_risk` (`risk` is the old name of the first) and `special`"
             }
           },
           "additionalProperties": false,
@@ -4694,7 +4913,30 @@
         "maxItems": 12
       },
       "ResolveAnswer": {
-        "$ref": "#/components/schemas/Link"
+        "type": "object",
+        "description": "What the text is. With several matches the text was a name, the first is the best",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "Everything the text can mean, best first",
+            "minItems": 1
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "matches"
+        ],
+        "additionalProperties": false
       },
       "ListAnswer": {
         "$ref": "#/components/schemas/List"
@@ -5221,6 +5463,230 @@
           "filters"
         ],
         "additionalProperties": false
+      },
+      "Failure": {
+        "type": "object",
+        "description": "Why there is no answer",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Stable code for programs",
+            "enum": [
+              "invalid_address",
+              "invalid_network",
+              "invalid_domain",
+              "invalid_asn",
+              "invalid_target",
+              "unknown_kind",
+              "missing_query",
+              "too_many_things",
+              "other_address_type",
+              "unknown",
+              "unknown_path",
+              "is_a_network",
+              "too_many_live_questions",
+              "no_answer",
+              "not_loaded",
+              "internal_error"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "The same for people, may change"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Special": {
+        "type": "object",
+        "description": "Set if the address is reserved for a special use and belongs to nobody on the internet",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "private",
+              "loopback",
+              "link_local",
+              "carrier_nat",
+              "documentation",
+              "benchmarking",
+              "multicast",
+              "reserved",
+              "broadcast",
+              "this_network",
+              "protocol",
+              "discard"
+            ]
+          },
+          "network": {
+            "type": "string",
+            "examples": [
+              "10.0.0.0/8"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "examples": [
+              "RFC 1918"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "network",
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "Accuracy": {
+        "type": "object",
+        "properties": {
+          "tested_ranges": {
+            "type": "integer",
+            "description": "Published ranges that were hidden from the build"
+          },
+          "right_country_percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "right_city_percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "with_coordinates_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The others have only a country"
+          },
+          "within_accuracy_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Real place inside the stated `accuracy`, of the ranges with coordinates"
+          },
+          "median_error_km": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Of the ranges with coordinates"
+          },
+          "error_km_of_90_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "9 of 10 ranges with coordinates are closer than this"
+          }
+        },
+        "required": [
+          "tested_ranges",
+          "right_country_percent",
+          "right_city_percent",
+          "with_coordinates_percent",
+          "within_accuracy_percent",
+          "median_error_km",
+          "error_km_of_90_percent"
+        ],
+        "additionalProperties": false
+      },
+      "SourcesAnswer": {
+        "type": "object",
+        "properties": {
+          "built": {
+            "type": "string",
+            "format": "date"
+          },
+          "accuracy": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Locations tested against what networks publish about their own addresses",
+            "properties": {
+              "ipv4": {
+                "$ref": "#/components/schemas/Accuracy"
+              },
+              "ipv6": {
+                "$ref": "#/components/schemas/Accuracy"
+              }
+            },
+            "required": [
+              "ipv4",
+              "ipv6"
+            ],
+            "additionalProperties": false
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "license": {
+                  "type": "string"
+                },
+                "published": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date",
+                  "description": "Date the publisher gives the file, null if it gives none"
+                },
+                "fetched": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date",
+                  "description": "Null if the source did not answer"
+                }
+              },
+              "required": [
+                "name",
+                "license",
+                "published",
+                "fetched"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "built",
+          "accuracy",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "headers": {
+      "RateLimit-Policy": {
+        "description": "Limit of requests (q) in a window of seconds (w), per address",
+        "schema": {
+          "type": "string"
+        },
+        "example": "\"requests\";q=1000;w=10"
+      },
+      "ETag": {
+        "description": "Send it back as `If-None-Match` to get 304 if nothing changed",
+        "schema": {
+          "type": "string"
+        }
       }
     }
   }

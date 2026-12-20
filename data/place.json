@@ -15,6 +15,8 @@
   },
   "accuracy_floor_percentile": 50,
   "postal_radius_km": 10,
+  "city_section": "PPLX",
+  "city_radius_km": 25,
   "holdout_every": 10,
   "region_fixes": {"AZ.35": "AZ-NX"},
   "eu": ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU",

@@ -3,8 +3,9 @@ use std::sync::LazyLock;
 use axum::http::request::Parts;
 
 use crate::{
-    Data, Failure, UNKNOWN, atlas, current, describe_domain,
-    explore::{Thing, batch, shared},
+    Data, Failure, MOST_COMPARED, MOST_THINGS, UNKNOWN, address_in, atlas, current,
+    describe_domain,
+    explore::{Thing, batch, shared, things},
     find_everything, find_names, find_registration,
     live::VISITOR,
     report, visitor_of,
@@ -120,16 +121,31 @@ impl Tools {
             reverse DNS names",
         annotations(title = "Look up an IP address", read_only_hint = true)
     )]
-    fn lookup_ip(&self, Parameters(query): Parameters<Address>) -> CallToolResult {
-        answer(find_everything(&self.data, &query.address))
+    async fn lookup_ip(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Address>,
+    ) -> CallToolResult {
+        let address = match address_in(&query.address) {
+            Ok(address) => address,
+            Err(failure) => return answer(Err::<Value, _>(failure)),
+        };
+        let names = find_names(&self.data, address);
+        let names = VISITOR.scope(visitor_of(&parts.extensions), names).await;
+        answer(find_everything(&self.data, address, names.ok()))
     }
 
     #[tool(
         description = "Only the reverse DNS names of an IP address, the fastest answer",
         annotations(title = "Reverse DNS names", read_only_hint = true)
     )]
-    fn reverse_dns(&self, Parameters(query): Parameters<Address>) -> CallToolResult {
-        let names = find_names(&self.data.names, &query.address);
+    async fn reverse_dns(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Address>,
+    ) -> CallToolResult {
+        let names = async { find_names(&self.data, address_in(&query.address)?).await };
+        let names = VISITOR.scope(visitor_of(&parts.extensions), names).await;
         answer(names.map(|names| json!({ "ptr": names })))
     }
 
@@ -193,7 +209,10 @@ impl Tools {
         annotations(title = "Describe many things", read_only_hint = true)
     )]
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
-        let things = query.things.join("\n");
+        let things = match things(&query.things.join("\n"), MOST_THINGS) {
+            Ok(things) => things,
+            Err(failure) => return answer(Err::<Value, _>(failure)),
+        };
         let found = self.data.in_background(move |data| batch(data, &things));
         answer(found.await.map(|items| json!({ "items": items })))
     }
@@ -209,8 +228,9 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Several>,
     ) -> CallToolResult {
-        let things = query.things.join("\n");
-        let found = shared(&self.data, &things);
+        let found = async {
+            shared(&self.data, &things(&query.things.join("\n"), MOST_COMPARED)?).await
+        };
         answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
     }
 
@@ -290,8 +310,6 @@ fn shorten(value: Value) -> Value {
 fn answer(found: Result<impl Serialize, Failure>) -> CallToolResult {
     match found {
         Ok(found) => CallToolResult::structured(json!(found)),
-        Err((_, reason)) => {
-            CallToolResult::error(vec![ContentBlock::text(reason.trim())])
-        }
+        Err(failure) => CallToolResult::error(vec![ContentBlock::text(failure.message)]),
     }
 }

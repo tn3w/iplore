@@ -8,10 +8,10 @@ use zstd::zstd_safe::find_frame_compressed_size;
 
 const NETWORKS_PER_PART: u8 = 8;
 
-pub fn names(directory: &Path, address: IpAddr) -> Vec<String> {
+pub fn scanned(directory: &Path, address: IpAddr) -> Option<Vec<String>> {
     match address {
-        IpAddr::V4(address) => read(directory, address).unwrap_or_default(),
-        IpAddr::V6(_) => Vec::new(),
+        IpAddr::V4(address) => Some(read(directory, address).unwrap_or_default()),
+        IpAddr::V6(_) => None,
     }
 }
 
@@ -94,12 +94,13 @@ mod tests {
         });
         fs::write(directory.join("v4/8/8.tsv.zst"), file).unwrap();
 
-        let names = |address: &str| names(&directory, address.parse().unwrap());
-        assert_eq!(names("8.8.8.8"), ["dns.google", "second"]);
-        assert_eq!(names("8.8.8.80"), ["other"]);
-        for unnamed in ["8.8.8.0", "8.8.8.9", "9.9.9.9", "2001:db8::1"] {
-            assert!(names(unnamed).is_empty(), "{unnamed}");
+        let names = |address: &str| scanned(&directory, address.parse().unwrap());
+        assert_eq!(names("8.8.8.8").unwrap(), ["dns.google", "second"]);
+        assert_eq!(names("8.8.8.80").unwrap(), ["other"]);
+        for unnamed in ["8.8.8.0", "8.8.8.9", "9.9.9.9"] {
+            assert!(names(unnamed).unwrap().is_empty(), "{unnamed}");
         }
+        assert_eq!(names("2001:db8::1"), None);
 
         let in_network = |start: &str, length| {
             let names = of_network(&directory, start.parse().unwrap(), length);

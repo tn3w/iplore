@@ -10,7 +10,6 @@ use crate::{load_json, log};
 
 #[derive(Deserialize)]
 struct Trusted {
-    damping: f64,
     accepted_evidence: Vec<String>,
 }
 
@@ -148,7 +147,7 @@ impl Rater<'_> {
         days.clone().find(|&days| days >= window).unwrap_or(last)
     }
 
-    fn rate(&self, claims: &[Active]) -> (Record, f64) {
+    fn rate(&self, claims: &[Active], category: Option<&String>) -> (Record, f64) {
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
         let usable = || claims.iter().filter(move |claim| self.accepted(claim, trusted));
         let service = usable()
@@ -168,7 +167,9 @@ impl Rater<'_> {
             service: service.and_then(|claim| claim.meaning.service.clone()),
             evidence: service.and_then(|claim| claim.meaning.evidence.clone()),
             provider: provider.and_then(|claim| claim.meaning.provider.clone()),
-            user_type: user.and_then(|claim| claim.meaning.user.clone()),
+            user_type: user
+                .and_then(|claim| claim.meaning.user.clone())
+                .or_else(|| category.cloned()),
             ..Record::default()
         };
         let named = claims.iter().flat_map(|claim| &claim.meaning.flags);
@@ -176,9 +177,11 @@ impl Rater<'_> {
             let bit = self.flags.iter().position(|known| known == flag);
             record.flags |= bit.map_or(0, |bit| 1 << bit);
         }
-        let own: Vec<&Active> = claims.iter().filter(|claim| !claim.baseline).collect();
+        let is_believed = |claim: &&Active| !trusted || claim.meaning.risk == 0;
+        let own = claims.iter().filter(|claim| !claim.baseline);
+        let own: Vec<&Active> = own.filter(is_believed).collect();
         let own_service = service.filter(|claim| !claim.baseline);
-        let risk = self.risk(&own, trusted, own_service);
+        let risk = self.risk(&own, own_service);
         if risk <= 0.0 {
             return (record, 0.0);
         }
@@ -200,11 +203,10 @@ impl Rater<'_> {
         (record, risk)
     }
 
-    fn risk(&self, own: &[&Active], trusted: bool, service: Option<&Active>) -> f64 {
-        let damping = if trusted { self.scoring.trusted.damping } else { 1.0 };
+    fn risk(&self, own: &[&Active], service: Option<&Active>) -> f64 {
         let mut groups: BTreeMap<&str, f64> = BTreeMap::new();
         for claim in own {
-            let risk = f64::from(claim.meaning.risk) / 1000.0 * damping;
+            let risk = f64::from(claim.meaning.risk) / 1000.0;
             let entry = groups.entry(claim.meaning.group.as_str()).or_default();
             *entry = entry.max(risk);
         }
@@ -354,8 +356,9 @@ fn neighborhoods(
     })
 }
 
-struct Collector {
-    hosting_rows: HashSet<u32>,
+struct Collector<'a> {
+    networks: &'a Networks,
+    hosting: &'a String,
     interner: Interner,
     spans: Families<u32>,
     hosts: [Vec<(Address, u32)>; 2],
@@ -374,11 +377,9 @@ pub fn build(
     let (mut meanings, baseline) = baselines(claims, networks, text, &scoring);
     let nearby = neighborhoods(claims, &mut meanings, &scoring);
     let netnamed = netname_claims(networks, &mut meanings);
-    let hosting = Some(&scoring.hosting.category);
-    let hosting_rows = (0..networks.rows.len() as u32)
-        .filter(|&row| networks.rows[row as usize].operator.category.as_ref() == hosting);
     let mut collector = Collector {
-        hosting_rows: hosting_rows.collect(),
+        networks,
+        hosting: &scoring.hosting.category,
         interner: Interner::default(),
         spans: [Vec::new(), Vec::new()],
         hosts: [Vec::new(), Vec::new()],
@@ -452,7 +453,7 @@ struct Segment {
     unit: u32,
 }
 
-impl Collector {
+impl Collector<'_> {
     fn record(
         &mut self,
         rater: &Rater,
@@ -465,7 +466,9 @@ impl Collector {
         let listed = own.iter().any(|claim| {
             !nearby(claim) && (claim.meaning.risk > 0 || claim.meaning.service.is_some())
         });
-        let hosting = network.is_some_and(|row| self.hosting_rows.contains(&row));
+        let row = network.map(|row| &self.networks.rows[row as usize]);
+        let category = row.and_then(|row| row.operator.category.as_ref());
+        let hosting = category == Some(self.hosting);
         let filled = hosting && !listed && own.iter().any(nearby);
         let own: Vec<Active> =
             own.iter().copied().filter(|claim| filled || !nearby(claim)).collect();
@@ -473,13 +476,13 @@ impl Collector {
         let host = first == last && own.iter().any(|claim| claim.size == 0);
         let ranged = own.iter().filter(|claim| claim.size > 0 || !host);
         let range_claims: Vec<Active> = ranged.chain(base).copied().collect();
-        let (range_record, mut risk) = rater.rate(&range_claims);
+        let (range_record, mut risk) = rater.rate(&range_claims, category);
         if let Some(id) = self.interner.id(range_record.clone()) {
             push_merged(&mut self.spans[family_slot], first, last, id);
         }
         if host {
             let all: Vec<Active> = own.iter().chain(base).copied().collect();
-            let (host_record, host_risk) = rater.rate(&all);
+            let (host_record, host_risk) = rater.rate(&all, category);
             risk = host_risk;
             if host_record != range_record
                 && let Some(id) = self.interner.id(host_record)

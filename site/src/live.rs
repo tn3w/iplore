@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use tokio::{sync::Semaphore, task::spawn_blocking};
 use ureq::Agent;
 
-use crate::{Failure, UNKNOWN};
+use crate::{UNKNOWN, answer::Failure};
 
 const CONCURRENT: usize = 8;
 const REMEMBERED: usize = 50_000;
@@ -34,6 +34,7 @@ const RESOLVER: &str = "https://cloudflare-dns.com/dns-query";
 const A: u16 = 1;
 const NS: u16 = 2;
 const CNAME: u16 = 5;
+const PTR: u16 = 12;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
 
@@ -58,7 +59,13 @@ const FILTERS: [(&str, Ipv4Addr); 4] = [
 ];
 const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
-pub const BUSY: Failure = (StatusCode::TOO_MANY_REQUESTS, "too many live questions\n");
+pub const BUSY: Failure = Failure::new(
+    StatusCode::TOO_MANY_REQUESTS,
+    "too_many_live_questions",
+    "too many live questions, at most 150 per visitor and hour",
+);
+const NO_ANSWER: Failure =
+    Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
 
 type Remembered = (Instant, Option<Value>);
 type Counted = HashMap<(IpAddr, Duration), (Instant, usize)>;
@@ -103,6 +110,17 @@ impl Live {
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
         let found = self.ask(host.to_string(), DNS_LASTS, records);
         found.await?.ok_or(UNKNOWN)
+    }
+
+    pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
+        let found = self.ask(reverse_name(address), DNS_LASTS, |agent, name| {
+            let question = format!("{RESOLVER}?name={name}&type=PTR");
+            let answer = get(agent, &question, "application/dns-json")?;
+            let is_answered = [0, 3].map(Some).contains(&answer["Status"].as_u64());
+            is_answered.then(|| json!(values(&answer, PTR)))
+        });
+        let names = found.await?.ok_or(NO_ANSWER)?;
+        Ok(items(&names).filter_map(Value::as_str).map(String::from).collect())
     }
 
     pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
@@ -195,6 +213,20 @@ fn household(address: IpAddr) -> IpAddr {
     match address.to_canonical() {
         IpAddr::V6(address) => Ipv6Addr::from_bits(address.to_bits() >> 64 << 64).into(),
         address => address,
+    }
+}
+
+fn reverse_name(address: IpAddr) -> String {
+    match address {
+        IpAddr::V4(address) => {
+            let [a, b, c, d] = address.octets();
+            format!("{d}.{c}.{b}.{a}.in-addr.arpa")
+        }
+        IpAddr::V6(address) => {
+            let digits = format!("{:032x}", address.to_bits());
+            let digits = digits.chars().rev().map(|digit| format!("{digit}."));
+            digits.collect::<String>() + "ip6.arpa"
+        }
     }
 }
 
@@ -415,6 +447,16 @@ mod tests {
         live.remember("old".into(), Instant::now(), answer.clone());
         assert_eq!(live.remembered("new"), Some(answer));
         assert_eq!(live.remembered("old"), None);
+    }
+
+    #[test]
+    fn reverse_names_are_spelled_backwards() {
+        let name = |address: &str| reverse_name(address.parse().unwrap());
+        assert_eq!(name("192.0.2.1"), "1.2.0.192.in-addr.arpa");
+        let end = ".8.b.d.0.1.0.0.2.ip6.arpa";
+        assert!(name("2001:db8::1").starts_with("1.0.0."));
+        assert!(name("2001:db8::1").ends_with(end));
+        assert_eq!(name("2001:db8::1").len(), 72);
     }
 
     #[test]

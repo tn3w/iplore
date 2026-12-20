@@ -133,6 +133,7 @@ const FORMATS = {
   registered_country: country,
   registry: (value) => REGISTRIES[value.toLowerCase()] ?? value,
   reverse_file: (value) => element("a", { href: value, textContent: "Text file" }),
+  address_risk: meter,
   risk: meter,
   security_filters: filterScore,
   sender_policy: mono,

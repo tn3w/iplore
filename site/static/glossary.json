@@ -89,7 +89,7 @@
     "since": "First year of operation.",
     "tier": "1: reaches the whole internet without paying anyone. 2: buys some connections. 3: buys all.",
     "cone": "Customer cone: networks reachable through its customers and their customers. The usual measure of a network's size in routing.",
-    "ptr": "Reverse DNS names. Set by whoever holds the address, so they can claim anything.",
+    "ptr": "Reverse DNS names (PTR records). Set by whoever holds the address, so they can claim anything. One address can have dozens.",
     "names": "Reverse DNS names in this network.",
     "named_addresses": "Addresses of the block with a reverse DNS name.",
     "reverse": "Addresses whose reverse DNS name ends in this domain.",
@@ -218,7 +218,10 @@
     "organisation": "Organisation that holds it. For .gov websites from the official list.",
     "is_asked_now": "The website is not in the weekly data. Its DNS records were asked just now.",
     "aliases": "Names the address leads through, often the CDN or the host.",
-    "position": "Latitude and longitude."
+    "position": "Latitude and longitude.",
+    "address_risk": "Risk of this one address, from 0 (nothing known) to 1 (certainly harmful), from public abuse lists and the neighbourhood.",
+    "network_risk": "Risk of the whole network, from 0 to 1, measured by the share of its addresses on abuse lists.",
+    "special": "Reserved for a special use, such as private networks. Belongs to nobody on the internet."
   },
   "lists": {
     "prefixes": "Blocks it announces. The note is the RPKI state.",
@@ -340,6 +343,18 @@
     "signed_dns": "DNS answers are signed with DNSSEC, so forged ones are noticed.",
     "disposable_mail": "Gives out throwaway mail addresses.",
     "blocked_by_ad_blockers": "On the StevenBlack list, which ad blockers use against ads, trackers and malware.",
-    "runs_a_network": "Its owner runs networks of their own."
+    "runs_a_network": "Its owner runs networks of their own.",
+    "private": "For use inside homes and companies, the same addresses are used everywhere.",
+    "loopback": "Leads back to the device itself.",
+    "link_local": "Only works inside one local network.",
+    "carrier_nat": "Shared by customers of a provider, not reachable from outside.",
+    "documentation": "Only for examples in texts.",
+    "benchmarking": "Only for tests of network devices.",
+    "multicast": "Reaches a group of receivers instead of one.",
+    "reserved": "Kept for later use.",
+    "broadcast": "Reaches everybody in the local network.",
+    "this_network": "Means no address or this network.",
+    "protocol": "Kept for internet protocols.",
+    "discard": "Whatever is sent here is thrown away."
   }
 }

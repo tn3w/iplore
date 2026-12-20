@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
-use chrono::{Datelike, Months, Utc};
+use chrono::{DateTime, Datelike, Months, Utc};
 use regex::Regex;
 use serde::Deserialize;
 
@@ -63,6 +63,7 @@ struct FeedSource {
 
 const DEFAULT_MAX_BYTES: u64 = 2 << 30;
 const UNPACK_FACTOR: u64 = 4;
+const PUBLISHED: &str = "published";
 
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
@@ -210,6 +211,7 @@ fn download_source(
     };
     let download = target.with_extension("download");
     let mut file = BufWriter::new(File::create(&download)?);
+    let mut published = None;
     match source.pages {
         Some([start, stop, step]) => {
             for page in (start..=stop).step_by(step as usize) {
@@ -218,7 +220,7 @@ fn download_source(
                 file.write_all(b"\n")?;
             }
         }
-        None => client.get(&url, &mut file)?,
+        None => published = client.get(&url, &mut file)?,
     }
     file.flush()?;
     drop(file);
@@ -227,7 +229,20 @@ fn download_source(
     if let Some(pattern) = &source.hosts {
         resolve_hosts(target, pattern)?;
     }
-    Ok(())
+    fs::write(target.with_extension(PUBLISHED), published.unwrap_or_default())
+}
+
+pub fn dates(name: &str) -> [Option<String>; 2] {
+    let path = input_path(name);
+    let fetched = fs::metadata(&path).and_then(|file| file.modified()).ok();
+    let fetched = fetched.map(|time| day(DateTime::from(time)));
+    let published = fs::read_to_string(path.with_extension(PUBLISHED)).ok();
+    let published = published.and_then(|date| DateTime::parse_from_rfc2822(&date).ok());
+    [fetched, published.map(|date| day(date.to_utc()))]
+}
+
+fn day(time: DateTime<Utc>) -> String {
+    time.format("%Y-%m-%d").to_string()
 }
 
 fn reject_body(path: &Path, pattern: Option<&str>) -> io::Result<()> {
@@ -291,12 +306,15 @@ pub fn expand(
 }
 
 impl Client {
-    fn get(&self, url: &str, output: &mut impl Write) -> io::Result<()> {
+    fn get(&self, url: &str, output: &mut impl Write) -> io::Result<Option<String>> {
         let mut attempt = 0;
         loop {
             let mut buffer = Vec::new();
             match self.try_get(url, &mut buffer) {
-                Ok(()) => return output.write_all(&buffer),
+                Ok(published) => {
+                    output.write_all(&buffer)?;
+                    return Ok(published);
+                }
                 Err(error) if attempt + 1 >= self.retries => return Err(error),
                 Err(_) => std::thread::sleep(Duration::from_secs(1 << attempt)),
             }
@@ -304,7 +322,7 @@ impl Client {
         }
     }
 
-    fn try_get(&self, url: &str, output: &mut Vec<u8>) -> io::Result<()> {
+    fn try_get(&self, url: &str, output: &mut Vec<u8>) -> io::Result<Option<String>> {
         let mut request = self.agent.get(url);
         let host = url.split("://").nth(1).and_then(|rest| rest.split('/').next());
         let headers =
@@ -315,7 +333,8 @@ impl Client {
         }
         let mut response = request.call().map_err(io::Error::other)?;
         copy_capped(response.body_mut().as_reader(), output, self.max_bytes)?;
-        Ok(())
+        let published = response.headers().get("last-modified");
+        Ok(published.and_then(|date| Some(date.to_str().ok()?.to_string())))
     }
 
     fn redact(&self, text: &str) -> String {

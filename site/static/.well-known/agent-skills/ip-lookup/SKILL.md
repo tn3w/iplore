@@ -19,12 +19,17 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
 
 - A field that is null is unknown. Do not present it as "no".
 - `place` is an estimate. Mention `accuracy` (kilometers) and never claim a street or a person.
-- `abuse.risk` and `network.risk` go from 0 to 1. The first is about the address, the second about
+  Without `lat` and `city` only the country is known, as for most anycast addresses.
+- `address_risk` and `network_risk` go from 0 to 1. The first is about the address, the second about
   its whole network.
 - `abuse.service` names an anonymizer: `tor_exit_node`, `private_relay`, `anonymous_vpn`,
   `residential_proxy` or `public_proxy`. Using one is not an attack.
 - `network.operator.abuse_email` is where to report abuse.
-- Private addresses such as 10.0.0.1 have no answer.
+- `special` is set for private and other reserved addresses such as 10.0.0.1. Nothing else is known
+  about them, `/country` and `/ptr` are empty then.
+- `ptr` can have dozens of names. They are all real PTR records and prove nothing.
+- `?fields=network.asn,place.country.code` picks parts of the answer.
+- Errors are JSON with a code in `error`. Networks like 8.8.8.0/24 lead to `/api/network/8.8.8.0/24`.
 
 ## Limits
 

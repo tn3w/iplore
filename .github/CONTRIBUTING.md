@@ -107,10 +107,12 @@ is capped (Workers 128 MB).
 
 ## Releases
 
-`.github/workflows/database.yml` rebuilds every Sunday (or on demand). The `build` job
+`.github/workflows/database.yml` rebuilds every day (or on demand), the reverse
+DNS file only on Sundays: on other days it is taken from the previous release. The `build` job
 (read-only token; secrets only on the fetch step) checks canaries: 1.1.1.1, 8.8.8.8 and
 9.9.9.9 have abuse risk below 0.4 and are not in `blocklist.netset`, whose entry count is
-within 15% of the previous release. Only then the `publish` job writes `SHA256SUMS`,
+within 15% of the previous release, and the location benchmark finds the right country for
+at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest three. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `ABUSECH_AUTH_KEY`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
@@ -129,6 +131,7 @@ characters.
 | `iplore-traffic.ipl` | `network.asn+network.operator.category+abuse.user_type` |
 | `iplore-*.mmdb` | same selections as MaxMind DB |
 | `blocklist.netset` | `blocklist` |
+| `sources.json` | age of every source and the result of the location benchmark, shown on `/sources` |
 | `SHA256SUMS` | checksums of all of the above |
 
 ## Atlas
@@ -186,8 +189,9 @@ cargo build --release
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
-| `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99 |
+| `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
+| `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
 | `builder licenses` | regenerate `data/LICENSES` from the `license` of every source and feed |
 | `builder check <a.ipl> <b.ipl>` | union property: common fields answer identically |
 | `iplore <file> <address>` | JSON answer (v4, v6, v4-mapped, `[addr]:port`, `%zone`); exit 2 invalid address, 1 unreadable or corrupt file |
@@ -275,8 +279,8 @@ network risk = noisy-OR(ASN feeds, √(risk-weighted share of announced space))
 | service | tor 0.85, public proxy 0.75, residential proxy 0.7, VPN 0.5, private relay 0.15 |
 | evidence | published/measured 1.0, reported 0.85, inferred 0.6 |
 
-Trusted (operator-published CDN/crawler, public DNS resolver) ranges damp risk to ¼ and
-accept only published/measured services. Public resolvers (Google, Quad9, OpenDNS,
+Trusted (operator-published CDN/crawler, public DNS resolver, Apple, Meta) ranges carry no
+reported risk and accept only published/measured services. Public resolvers (Google, Quad9, OpenDNS,
 AdGuard, Mullvad, DNS.SB) are trusted because they show up in DNS-recursion and VoIP lists
 by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `voipbl`
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
@@ -342,10 +346,14 @@ bulk dump.
 
 Whois geofeeds: `geofeed:` and `remarks: Geofeed` on RIPE, APNIC, AFRINIC and LACNIC
 inetnums (LACNIC writes short v4 prefixes like `2.152.34/23`, expanded before parsing).
-A geofeed row counts only inside the range that references it. Whois objects without an
+A geofeed row counts only inside the range that references it. Anycast ranges without a
+published city keep only their country, and a range of which only the country is known has no
+coordinates. Parts of a city (`PPLX`) count as the city around them. Whois objects without an
 organisation, description or netname (all of LACNIC) never become holders.
 
-Category per ASN (strongest of `network.json` → `strength` wins):
+Category per ASN: first the few large networks every list disagrees on, named in
+`network.json` → `known`. For all others the strongest of `network.json` → `strength` wins,
+and `cdn` never beats a `hosting` tag:
 
 1. Primary: PeeringDB type, bgp.tools class, AS Rank IXP, and coverage — a category whose
    provider-named feed ranges (AWS, Cloudflare, T-Mobile geofeed, …) cover ≥ 50% of the

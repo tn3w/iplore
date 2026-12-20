@@ -18,7 +18,12 @@ use std::fs;
 use std::io;
 use std::time::Instant;
 
+use serde_json::{Value, json};
+
 use crate::spans::{lookup, slot};
+
+const ANYCAST: &str = "anycast";
+pub const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
 
@@ -70,7 +75,9 @@ fn load_inputs() -> Inputs {
 fn build(selections: &[String]) -> io::Result<()> {
     let started = Instant::now();
     let inputs = load_inputs();
-    let places = geo::resolve(&inputs.geography, &inputs.text, &inputs.geofeeds);
+    let anycast = inputs.claims.flagged(ANYCAST);
+    let places =
+        geo::resolve(&inputs.geography, &inputs.text, &inputs.geofeeds, &anycast);
     log(&format!("places ready after {:.1?}", started.elapsed()));
     let schema = write::Schema::load();
     let abuse =
@@ -107,7 +114,8 @@ fn benchmark_places() -> io::Result<()> {
         .enumerate()
         .partition(|(index, _)| index % every == 0);
     let kept: Vec<geo::GeofeedRow> = kept.into_iter().map(|(_, row)| row).collect();
-    let places = geo::resolve(&inputs.geography, &inputs.text, &kept);
+    let anywhere = [Vec::new(), Vec::new()];
+    let places = geo::resolve(&inputs.geography, &inputs.text, &kept, &anywhere);
     let mut tallies: [PlaceTally; 2] = Default::default();
     for (_, row) in held {
         let expected = geo::place_geofeed_row(&inputs.geography, &inputs.text, &row);
@@ -122,25 +130,27 @@ fn benchmark_places() -> io::Result<()> {
         };
         let point = &places.points[point as usize];
         let city = &inputs.geography.cities[expected];
-        let (lat, lon) = (f64::from(point.lat) / 1e4, f64::from(point.lon) / 1e4);
-        let error = geo::distance_km(lat, lon, city.lat, city.lon);
-        tally.answered += 1;
         tally.cities += usize::from(point.city == Some(expected as u32));
         tally.countries +=
             usize::from(places.country_codes[point.country as usize] == city.country);
-        tally.covered += usize::from(error <= f64::from(point.accuracy));
+        let Some(position) = point.position else {
+            continue;
+        };
+        let (lat, lon) = (f64::from(position.lat) / 1e4, f64::from(position.lon) / 1e4);
+        let error = geo::distance_km(lat, lon, city.lat, city.lon);
+        tally.covered += usize::from(error <= f64::from(position.accuracy));
         tally.errors.push(error);
     }
-    for (family, tally) in [4, 6].iter().zip(tallies) {
-        tally.report(*family);
-    }
-    Ok(())
+    let [v4, v6] = tallies.map(PlaceTally::summary);
+    let accuracy = json!({ "ipv4": v4, "ipv6": v6 });
+    log(&accuracy.to_string());
+    fs::create_dir_all("dist")?;
+    fs::write(ACCURACY, accuracy.to_string())
 }
 
 #[derive(Default)]
 struct PlaceTally {
     total: usize,
-    answered: usize,
     cities: usize,
     countries: usize,
     covered: usize,
@@ -148,27 +158,26 @@ struct PlaceTally {
 }
 
 impl PlaceTally {
-    fn report(mut self, family: u8) {
-        let share = |count: usize| count as f64 * 100.0 / self.total.max(1) as f64;
-        self.errors.sort_by(f64::total_cmp);
-        let percentile = |rank: usize| {
-            let index =
-                (self.errors.len() * rank / 100).min(self.errors.len().max(1) - 1);
-            self.errors.get(index).copied().unwrap_or(0.0)
+    fn summary(mut self) -> Value {
+        let percent = |count: usize, total: usize| {
+            let share = count as f64 * 100.0 / total.max(1) as f64;
+            (share * 10.0).round() / 10.0
         };
-        log(&format!(
-            "held-out geofeed rows v{family}: {}/{} answered, city {:.1}%, \
-             country {:.2}%, within accuracy {:.1}%, \
-             error km p50 {:.0} p90 {:.0} p99 {:.0}",
-            self.answered,
-            self.total,
-            share(self.cities),
-            share(self.countries),
-            share(self.covered),
-            percentile(50),
-            percentile(90),
-            percentile(99),
-        ));
+        let located = self.errors.len();
+        self.errors.sort_by(f64::total_cmp);
+        let error = |rank: usize| {
+            let index = self.errors.len().saturating_sub(1) * rank / 100;
+            self.errors.get(index).map(|error| error.round())
+        };
+        json!({
+            "tested_ranges": self.total,
+            "right_country_percent": percent(self.countries, self.total),
+            "right_city_percent": percent(self.cities, self.total),
+            "with_coordinates_percent": percent(located, self.total),
+            "within_accuracy_percent": percent(self.covered, located),
+            "median_error_km": error(50),
+            "error_km_of_90_percent": error(90),
+        })
     }
 }
 
@@ -218,8 +227,9 @@ fn benchmark_categories() -> io::Result<()> {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
-    let usage = "usage: builder fetch | curate | rdns | licenses | bench-place | bench-category \
-                 | check <a> <b> | <selection>... (full, blocklist, place+metro, ...)";
+    let usage = "usage: builder fetch | curate | rdns | licenses | sources | bench-place \
+                 | bench-category | check <a> <b> \
+                 | <selection>... (full, blocklist, place+metro, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),
@@ -227,6 +237,7 @@ fn main() {
         Some("bench-place") => benchmark_places(),
         Some("bench-category") => benchmark_categories(),
         Some("licenses") => write::write_licenses("data/LICENSES"),
+        Some("sources") => write::write_sources("dist/sources.json"),
         Some("check") if arguments.len() == 3 => {
             check_union(&arguments[1], &arguments[2])
         }

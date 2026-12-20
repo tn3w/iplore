@@ -17,6 +17,9 @@ use crate::text::{Text, decode_line};
 use crate::whois::{abuse_mailboxes, organisations, range_objects};
 use crate::{load_json, log};
 
+const HOSTING: &str = "hosting";
+const CDN: &str = "cdn";
+
 #[derive(Deserialize)]
 struct Limits {
     minimum_prefix: HashMap<String, u32>,
@@ -40,6 +43,7 @@ pub struct Categories {
     strength: Vec<String>,
     covered_share: f64,
     netname_categories: Vec<String>,
+    known: HashMap<String, Vec<u32>>,
     domains: HashMap<String, String>,
     keywords: HashMap<String, Vec<String>>,
     eyeball: Eyeball,
@@ -905,10 +909,15 @@ fn list_sources(
 fn categorize(
     row: &mut NetworkRow,
     (primary, tags): (Vec<Option<String>>, Vec<Option<String>>),
-    netname: Option<String>,
+    guesses: [Option<String>; 2],
     categories: &Categories,
     text: &Text,
 ) -> Option<String> {
+    let is_known = |asns: &Vec<u32>| row.asn.is_some_and(|asn| asns.contains(&asn));
+    if let Some((known, _)) = categories.known.iter().find(|(_, asns)| is_known(asns)) {
+        row.operator.category = Some(known.clone());
+        return Some(known.clone());
+    }
     let operator = &row.operator;
     let eyeball = users_category(row, categories, text);
     let household = |category: &String| {
@@ -916,13 +925,17 @@ fn categorize(
             .contains(&category)
     };
     let mobile = &categories.eyeball.mobile_category;
-    let tagged = |category: &String| tags.iter().flatten().any(|tag| tag == category);
+    let tagged = |category: &str| tags.iter().flatten().any(|tag| tag == category);
     let declared = tags.iter().flatten().any(household);
     let converged = tagged(&categories.eyeball.category) && tagged(mobile);
     let kept =
         |tag: &String| (!declared || household(tag)) && !(converged && tag == mobile);
-    let tags = tags.into_iter().filter(|tag| tag.as_ref().is_some_and(kept));
-    let lists: Vec<Option<String>> = primary.into_iter().chain(tags).collect();
+    let rents_servers = tagged(HOSTING);
+    let tags: Vec<_> =
+        tags.into_iter().filter(|tag| tag.as_ref().is_some_and(kept)).collect();
+    let lists = primary.into_iter().chain(tags);
+    let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
+    let lists: Vec<Option<String>> = lists.collect();
     let lists = lists.as_slice();
     let listed = strongest_category(lists, categories);
     let named = domain_category(
@@ -933,7 +946,10 @@ fn categorize(
     .or_else(|| keyword_category(&row.names, categories, text));
     row.operator.category = match listed {
         Some(_) => strongest_category(&[lists, &[eyeball]].concat(), categories),
-        None => strongest_category(&[named, eyeball, netname], categories),
+        None => {
+            let [netname, guess] = guesses;
+            strongest_category(&[named, eyeball, netname, guess], categories)
+        }
     };
     listed
 }
@@ -1006,8 +1022,15 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let organisation_abuse = load_mailboxes(&rules);
     let sources = load_sources(&rules);
     let mut asn_users: HashMap<u32, Vec<String>> = HashMap::new();
+    let mut guessed_users: HashMap<u32, String> = HashMap::new();
     for &(asn, meaning) in &claims.asns {
-        if let Some(user) = &claims.meanings[meaning as usize].user {
+        let meaning = &claims.meanings[meaning as usize];
+        let Some(user) = &meaning.user else {
+            continue;
+        };
+        if meaning.weak {
+            guessed_users.insert(asn, user.clone());
+        } else {
             asn_users.entry(asn).or_default().push(user.clone());
         }
     }
@@ -1028,8 +1051,9 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         let registration = registry.asns.get(&asn);
         let mut row = operator_row(asn, &sources, registration, text);
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
-        let netname = netname_coverage.get(&asn).cloned();
-        if let Some(listed) = categorize(&mut row, lists, netname, categories, text) {
+        let guesses =
+            [&netname_coverage, &guessed_users].map(|users| users.get(&asn).cloned());
+        if let Some(listed) = categorize(&mut row, lists, guesses, categories, text) {
             list_categories.insert(asn, listed);
         }
         assign_carrier(&mut row, &codes, &rules.categories.eyeball, text);

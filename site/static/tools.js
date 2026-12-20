@@ -1,10 +1,13 @@
 import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
-import { checksOf, country, countryName, mail } from "./values.js";
+import { checksOf, country, countryName, day, mail } from "./values.js";
 import { heading, inColumns, listBlock } from "./sections.js";
 
 const MAP_ENTRIES = 12;
+const MOST_IN_LINK = 50;
+const MOST_LISTED = 500;
+const MOST_COMPARED = 10;
 
 const EXAMPLES = {
   batch: "1.1.1.1\ngithub.com\nAS3320",
@@ -50,7 +53,8 @@ function summary({ query, kind, id, error, facts = {} }) {
     Network: network,
     City: facts.city,
     Country: facts.country,
-    Risk: facts.risk,
+    "Address risk": facts.address_risk,
+    "Network risk": facts.network_risk,
     Service: facts.service && words(facts.service),
     Provider: facts.provider,
     Rank: facts.rank,
@@ -132,21 +136,29 @@ function table(results) {
     label: "Results" }, node);
 }
 
+function askForAll(things) {
+  if (things.length > MOST_IN_LINK) {
+    return ask("/api/batch", { method: "POST", body: things.join("\n") });
+  }
+  return ask(`/api/batch?q=${encodeURIComponent(things.join())}`);
+}
+
 export async function batchPage(query, open) {
   const things = splitThings(query);
-  const results = things.length
-    ? await ask(`/api/batch?q=${encodeURIComponent(things.join())}`) : [];
+  const results = things.length ? await askForAll(things.slice(0, MOST_LISTED)) : [];
   const title = results.length ? `${results.length} looked up` : "Look up a list";
   const button = element("button", { type: "button", textContent: "Copy as CSV" });
   button.onclick = () => copy(asCsv(results), "Table");
-  const note = things.length > results.length && results.length > 0 &&
-    `The first ${results.length} of ${things.length}.`;
+  const note = things.length > MOST_LISTED &&
+    `The first ${MOST_LISTED} of ${things.length}.`;
 
   return {
     title,
     nodes: [
       element("div", { className: "hero ip" },
-        heading({ kind: "ip", title, lead: "Up to 50 at once", about: note })),
+        heading({
+          kind: "ip", title, lead: `Up to ${MOST_LISTED} at once`, about: note,
+        })),
       results.length > 0 && table(results),
       results.length > 0 && element("p", { className: "actions" }, button),
       listForm("batch", things.join("\n"), "Look up", open),
@@ -181,7 +193,7 @@ function relationText({ shared_by: sharedBy }) {
 }
 
 export async function sharedPage(query, open) {
-  const asked = splitThings(query);
+  const asked = splitThings(query).slice(0, MOST_COMPARED);
   const given = asked.length
     ? await ask(`/api/shared?q=${encodeURIComponent(asked.join())}`) : null;
   const things = given?.things ?? [];
@@ -364,6 +376,53 @@ export async function reportPage(query, open) {
         found?.blocklists ?? []),
       contactSection("Other authorities", "Related countries first",
         found?.authorities ?? []),
+    ],
+  };
+}
+
+const ACCURACY = {
+  right_country_percent: "Right country", right_city_percent: "Right city",
+  with_coordinates_percent: "With coordinates",
+  within_accuracy_percent: "Of these inside the stated radius",
+  median_error_km: "Typical error", error_km_of_90_percent: "Error of 9 in 10",
+};
+
+function plainTable(label, heads, lines) {
+  const row = (tag, cells) => element("tr", {}, cells.map((cell) =>
+    element(tag, {}, cell ?? "")));
+  const node = element("table", {}, element("thead", {}, row("th", heads)),
+    element("tbody", {}, lines.map((line) => row("td", line))));
+  return element("div", { className: "table", tabIndex: 0, role: "region", label }, node);
+}
+
+const dayOf = (date) =>
+  date && day(Date.parse(date) / 1000).replaceAll(" ", "\u00a0");
+
+export async function sourcesPage() {
+  const { built, accuracy, sources } = await ask("/api/sources");
+  const { ipv4, ipv6 } = accuracy ?? {};
+  const unit = (key) => (key.includes("_km") ? " km" : "%");
+  const tested = ipv4 && Object.entries(ACCURACY).map(([key, label]) =>
+    [label, ...[ipv4, ipv6].map((found) => `${found[key]}${unit(key)}`)]);
+  const listed = sources.toSorted((left, right) => left.name.localeCompare(right.name));
+  return {
+    title: "Data and accuracy",
+    nodes: [
+      element("div", { className: "hero ip" }, heading({
+        kind: "ip", title: "Data and accuracy", lead: `Built on ${dayOf(built)}`,
+        about: "Threats, proxies, Tor and locations are built anew every day, websites " +
+          "and reverse names every week.",
+      })),
+      tested && element("section", {}, element("h2", { textContent: "Locations" }),
+        element("p", { textContent: "Networks publish where their addresses are. For " +
+          `this test we hid ${full(ipv4.tested_ranges + ipv6.tested_ranges)} of these ` +
+          "statements from the build and compared them with its estimates." }),
+        plainTable("Accuracy of locations", ["", "IPv4", "IPv6"], tested)),
+      element("section", {}, element("h2", { textContent: "Sources" }),
+        plainTable("Sources", ["Source", "Published", "Fetched", "License"],
+          listed.map(({ name, published, fetched, license }) => [
+            words(name), dayOf(published), dayOf(fetched) ?? "Not available", license,
+          ]))),
     ],
   };
 }

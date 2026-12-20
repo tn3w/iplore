@@ -34,7 +34,7 @@
   "evidence_weight": {"published": 1.0, "measured": 1.0, "reported": 0.85, "inferred": 0.6},
   "service_order": ["tor_exit_node", "residential_proxy", "public_proxy", "anonymous_vpn",
     "private_relay"],
-  "trusted": {"damping": 0.25, "accepted_evidence": ["published", "measured"]},
+  "trusted": {"accepted_evidence": ["published", "measured"]},
   "network": {"v6_unit_bits": 64, "minimum": 0.01},
   "widest_feed_prefix": {"4": 8, "6": 16},
   "risk_cap": 0.99,

@@ -360,7 +360,7 @@ th button:hover { background: none; text-decoration: underline; }
 [aria-sort="descending"] button::after { content: " \2193"; }
 .map .center { text-align: right; }
 .empty { font-size: 22px; }
-.json { margin: 46px 0 0; }
+.json { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 46px 0 0; }
 
 footer {
   margin-top: 60px; padding: 20px 0 40px; border-top: 1.5px solid var(--ink);

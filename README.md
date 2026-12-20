@@ -27,8 +27,8 @@ iplore iplore-full.ipl 1.1.1.1
 }
 ```
 
-Quick check and free API without installing anything: [ip.tn3w.dev](https://ip.tn3w.dev/). The `.ipl` files and
-the blocklist are also at `https://ip.tn3w.dev/downloads/<file>`.
+Quick check and free API without installing anything: [ip.tn3w.dev](https://ip.tn3w.dev/). The files
+below are also at `https://ip.tn3w.dev/downloads/<file>`.
 
 Missing values are `null`. Reserved addresses (private, loopback, …) answer nothing.
 IPv4, IPv6, v4-mapped, `[addr]:port` and `%zone` are accepted (no surrounding whitespace);
@@ -63,7 +63,7 @@ Workers setup and a full example: [CONTRIBUTING](.github/CONTRIBUTING.md#edge-wo
 
 ## Downloads
 
-Built every Sunday, newest 3 releases kept.
+Built every day, newest 3 releases kept. `rdns-v4.rdns` is new every Sunday.
 `releases/latest/download/<file>` always points at the current build. Verify with
 `sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`.
 

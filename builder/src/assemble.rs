@@ -363,9 +363,9 @@ fn place_rows(
                 .or_insert_with(|| city_row(builder, geography, places, city as usize))
         });
         let cells = vec![
-            ("lat", Cell::Signed(Some(i64::from(point.lat)))),
-            ("lon", Cell::Signed(Some(i64::from(point.lon)))),
-            ("accuracy", Cell::Int(Some(u64::from(point.accuracy)))),
+            ("lat", Cell::Signed(point.position.map(|it| i64::from(it.lat)))),
+            ("lon", Cell::Signed(point.position.map(|it| i64::from(it.lon)))),
+            ("accuracy", Cell::Int(point.position.map(|it| u64::from(it.accuracy)))),
             ("confidence", Cell::Int(Some(u64::from(point.confidence)))),
             ("city", Cell::Link(city)),
             ("region", Cell::Link(region)),

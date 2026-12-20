@@ -32,6 +32,7 @@
     "redacted", "tbd", "test", "unknown", "unspecified"],
   "placeholder_domains": ["domain.com", "email.com", "example.com", "example.net", "example.org", "localhost",
     "noemail.com", "none.com", "test.com"],
+  "corrections": {"Amphiteathre": "Amphitheatre"},
   "junk_markers": ["-----BEGIN", "-----END"],
   "question_mark_share": 0.33,
   "street_words": ["allee", "av", "ave", "avenida", "avenue", "bldg", "blvd", "boulevard", "building",

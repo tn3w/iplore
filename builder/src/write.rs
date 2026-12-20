@@ -2,14 +2,16 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write};
 
+use chrono::Utc;
 use liblzma::stream::{Action, Filters, LzmaOptions, Stream};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::assemble::{Dataset, SNAPPED, Table};
+use crate::fetch::dates;
 use crate::spans::{Address, aligned_blocks, to_ip};
-use crate::{load_json, log};
+use crate::{ACCURACY, load_json, log};
 
 #[derive(Deserialize, Clone)]
 pub struct Snap {
@@ -69,6 +71,7 @@ struct Spec {
 struct Licensed {
     name: String,
     license: String,
+    url: Option<String>,
     #[serde(default)]
     attribution: Option<String>,
 }
@@ -80,6 +83,30 @@ struct Listing {
 
 fn licensed() -> [Vec<Licensed>; 2] {
     [load_json::<Listing>("sources.json").sources, load_json("feeds.json")]
+}
+
+pub fn write_sources(path: &str) -> io::Result<()> {
+    let [sources, feeds] = licensed();
+    let feeds = feeds.into_iter().filter(|feed| feed.url.is_some());
+    let feeds = feeds.map(|feed| (format!("feeds/{}", feed.name), feed));
+    let sources = sources.into_iter().map(|source| (source.name.clone(), source));
+    let described = sources.chain(feeds).map(|(file, source)| {
+        let [fetched, published] = dates(&file);
+        json!({
+            "name": source.name,
+            "license": source.license,
+            "published": published,
+            "fetched": fetched,
+        })
+    });
+    let accuracy = fs::read_to_string(ACCURACY).unwrap_or_default();
+    let accuracy: Value = serde_json::from_str(&accuracy).unwrap_or_default();
+    let described = json!({
+        "built": Utc::now().format("%Y-%m-%d").to_string(),
+        "accuracy": accuracy,
+        "sources": described.collect::<Vec<_>>(),
+    });
+    fs::write(path, described.to_string())
 }
 
 pub fn write_licenses(path: &str) -> io::Result<()> {

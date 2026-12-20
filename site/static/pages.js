@@ -46,7 +46,7 @@ const SECTIONS = [
     id: "reputation",
     title: "Reputation",
     fields: ["security_filters", "blocked_by", "not_blocked_by", "look_up_at",
-      "risk", "network_risk", "risky_addresses", "threat", "reports",
+      "address_risk", "network_risk", "risk", "risky_addresses", "threat", "reports",
       "last_seen_days", "evidence", "tor_relays", "abuse_email"],
     shares: ["threats", "services"],
     lists: ["relays", "observed"],
@@ -97,7 +97,8 @@ const SECTIONS = [
 ];
 
 const LABELS = {
-  abuse_email: "Report abuse to", also_known_as: "Also known as",
+  abuse_email: "Report abuse to", address_risk: "Risk of the address",
+  also_known_as: "Also known as",
   addresses: "Addresses", as_set: "AS set",
   asn: "Network", asns: "Networks",
   authorised_upstreams: "Authorised upstreams", block: "Announced block",
@@ -113,7 +114,8 @@ const LABELS = {
   issuer_users: "Lets it issue certificates", last_seen_days: "Last reported",
   lei: "LEI", long_name: "Full name", mail_server_for: "Mail server for websites",
   mail_users: "Uses its mail", more_specific: "Announced inside",
-  name_server_for: "Name server for websites", names: "Reverse names",
+  name_server_for: "Name server for websites",
+  network_risk: "Risk of the network", names: "Reverse names",
   nearby_websites: "Websites nearby", observed: "Seen by our sensors",
   peering_website: "Peering website", peeringdb: "PeeringDB",
   port_network: "Port of", probes: "RIPE Atlas probes", ptr: "Reverse name",
@@ -137,7 +139,7 @@ const LABELS = {
   world_share_percent: "Share of the world's users", year: "Given out",
 };
 const SAME_TEXT = {
-  block: "prefix", block_websites: "websites", network_risk: "risk",
+  block: "prefix", block_websites: "websites",
   operator_category: "category", operator_country: "country", organisation: "company",
   peering_website: "website", port_network: "port", port_speed: "port", position: "lat",
   rank_chrome: "chrome", rank_common_crawl: "common_crawl", rank_majestic: "majestic",
@@ -376,8 +378,9 @@ function operatorFacts(network) {
 }
 
 function abuseFacts(abuse) {
-  const { provider, ...facts } = abuse ?? {};
-  return { ...facts, provider: provider && { kind: "provider", id: provider } };
+  const { provider, risk, ...facts } = abuse ?? {};
+  const link = provider && { kind: "provider", id: provider };
+  return { ...facts, address_risk: risk, provider: link };
 }
 
 function blockFacts(route) {
@@ -405,7 +408,8 @@ function blockTitles(prefix) {
 const holderOf = (registered) => registered?.find((entry) => entry.company)?.company;
 
 function ipPage(id, data) {
-  const { place, network, abuse, server, port, routes = [], ...lists } = data;
+  const { place, network, abuse, server, port, special, routes = [], ...others } = data;
+  const { address_risk, network_risk, ...lists } = others;
   const [route] = routes;
   const located = placeFacts(place);
   const { origins, ...block } = blockFacts(route);
@@ -430,6 +434,8 @@ function ipPage(id, data) {
       block_websites: route?.websites,
     },
     categories: lists.categories,
+    about: special && `Reserved for a special use in ${special.network} ` +
+      `(${special.reference}), so it belongs to nobody on the internet.`,
     moved: port ? { routing: OF_ROUTING } : {},
     titles: { exchange: "Port at", ...(port && { asn: "Network in routing data" }),
       ...(route && blockTitles(route.prefix)) },

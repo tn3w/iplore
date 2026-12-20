@@ -14,10 +14,11 @@ const shortNumbers = new Intl.NumberFormat("en", {
 export const full = (number) => numbers.format(number);
 export const short = (number) => shortNumbers.format(number);
 
-export async function ask(address) {
-  const response = await fetch(address);
-  if (!response.ok) throw new Error((await response.text()).trim() || "No answer");
-  return response.json();
+export async function ask(address, options) {
+  const response = await fetch(address, options);
+  const answer = await response.json().catch(() => null);
+  if (!response.ok || !answer) throw new Error(answer?.message ?? "No answer");
+  return answer;
 }
 
 export function element(tag, properties = {}, ...children) {

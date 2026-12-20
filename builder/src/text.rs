@@ -21,6 +21,7 @@ struct TextRules {
     needle_minimum_length: usize,
     placeholders: HashSet<String>,
     placeholder_domains: HashSet<String>,
+    corrections: HashMap<String, String>,
     junk_markers: Vec<String>,
     question_mark_share: f64,
     street_words: HashSet<String>,
@@ -68,6 +69,9 @@ impl Text {
 
     pub fn clean(&self, text: &str) -> Option<String> {
         let text = mend_double_encoding(text);
+        let corrections = self.rules.corrections.iter();
+        let text =
+            corrections.fold(text, |text, (wrong, right)| text.replace(wrong, right));
         let text: String = text
             .chars()
             .filter(|character| {
@@ -170,6 +174,7 @@ mod tests {
             "needle_minimum_length": 3,
             "placeholders": ["n/a"],
             "placeholder_domains": [],
+            "corrections": {"Amphiteathre": "Amphitheatre"},
             "junk_markers": [],
             "question_mark_share": 0.5,
             "street_words": [],
@@ -194,6 +199,12 @@ mod tests {
             Some("Acme Corp Ltd Inc")
         );
         assert_eq!(text.clean("\u{7f}\u{9b}\u{0}"), None);
+    }
+
+    #[test]
+    fn clean_corrects_known_typos() {
+        let cleaned = text().clean("1600 Amphiteathre Parkway");
+        assert_eq!(cleaned.as_deref(), Some("1600 Amphitheatre Parkway"));
     }
 
     #[test]

@@ -22,6 +22,8 @@ pub struct PlaceRules {
     confidence: ConfidenceRules,
     accuracy_floor_percentile: usize,
     postal_radius_km: f64,
+    city_section: String,
+    city_radius_km: f64,
     pub holdout_every: usize,
     region_fixes: HashMap<String, String>,
     pub eu: Vec<String>,
@@ -42,6 +44,7 @@ struct ConfidenceRules {
 
 pub struct City {
     pub geonames_id: u32,
+    kind: String,
     pub name: String,
     pub ascii: String,
     pub lat: f64,
@@ -87,10 +90,15 @@ pub struct Geography {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub struct Point {
+pub struct Position {
     pub lat: i32,
     pub lon: i32,
     pub accuracy: u32,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct Point {
+    pub position: Option<Position>,
     pub country: u16,
     pub region: Option<u32>,
     pub city: Option<u32>,
@@ -302,6 +310,7 @@ impl Geography {
             let district_key = format!("{region_key}.{}", columns[11]);
             let city = City {
                 geonames_id: columns[0].parse().unwrap_or(0),
+                kind: columns[7].to_string(),
                 name: columns[1].to_string(),
                 ascii: columns[2].to_string(),
                 lat: columns[4].parse().unwrap_or(0.0),
@@ -327,8 +336,12 @@ impl Geography {
             self.city_by_id.insert(city.geonames_id, index);
             self.cities.push(city);
         });
+        let sections = self.merge_sections();
         let mut largest: HashMap<String, usize> = HashMap::new();
         for (index, city) in self.cities.iter().enumerate() {
+            if sections.contains_key(&index) {
+                continue;
+            }
             for key in
                 [Some(city.country.clone()), city.region.clone()].into_iter().flatten()
             {
@@ -339,6 +352,44 @@ impl Geography {
             }
         }
         self.largest_city = largest;
+    }
+
+    fn merge_sections(&mut self) -> HashMap<usize, usize> {
+        let cities = self.cities.iter().enumerate();
+        let sections: HashMap<usize, usize> = cities
+            .filter(|(_, city)| city.kind == self.rules.city_section)
+            .filter_map(|(index, city)| Some((index, self.city_around(city)?)))
+            .collect();
+
+        let named = self.names.values_mut().flatten();
+        for index in named.chain(self.city_by_id.values_mut()) {
+            *index = sections.get(index).copied().unwrap_or(*index);
+        }
+        for cell in self.grid.values_mut() {
+            cell.retain(|index| !sections.contains_key(index));
+        }
+        sections
+    }
+
+    fn city_around(&self, section: &City) -> Option<usize> {
+        let (row, column) = cell(section.lat, section.lon);
+        let nearby = neighbours(row, column, 1).into_iter();
+        let nearby = nearby.filter_map(|key| self.grid.get(&key)).flatten().copied();
+        let larger = nearby.filter(|&index| {
+            let city = &self.cities[index];
+            city.kind != self.rules.city_section
+                && city.region == section.region
+                && city.country == section.country
+                && city.population > section.population
+                && distance_km(section.lat, section.lon, city.lat, city.lon)
+                    <= self.rules.city_radius_km
+        });
+        larger.max_by_key(|&index| {
+            let city = &self.cities[index];
+            let same_district =
+                city.district.is_some() && city.district == section.district;
+            (same_district, city.population)
+        })
     }
 
     fn load_postal(&mut self) {
@@ -648,7 +699,12 @@ impl VoteSource {
     }
 }
 
-pub fn resolve(geography: &Geography, text: &Text, geofeeds: &[GeofeedRow]) -> Places {
+pub fn resolve(
+    geography: &Geography,
+    text: &Text,
+    geofeeds: &[GeofeedRow],
+    anycast: &[Vec<(Address, Address)>; 2],
+) -> Places {
     let mut interner = Interner::default();
     let mut metro_mass: HashMap<(usize, u16), u128> = HashMap::new();
     let maxmind = maxmind_votes(geography, text, &mut interner, &mut metro_mass);
@@ -678,21 +734,29 @@ pub fn resolve(geography: &Geography, text: &Text, geofeeds: &[GeofeedRow]) -> P
                 value: (0, span.value),
             });
         }
-        let ranges: Vec<(Address, Address)> =
+        let mut ranges: Vec<(Address, Address)> =
             combined.iter().map(|span| (span.first, span.last)).collect();
+        ranges.extend(&anycast[family_slot]);
         let mut output = Vec::new();
         sweep(&ranges, |first, last, active| {
-            let key = |index: &&usize| {
-                let span = &combined[**index];
-                (span.value.0, span.last - span.first)
+            let placed: Vec<Span<(u8, u32)>> =
+                active.iter().filter_map(|&index| combined.get(index)).cloned().collect();
+            let key = |span: &&Span<(u8, u32)>| (span.value.0, span.last - span.first);
+            let Some(winner) = placed.iter().min_by_key(key).map(|span| span.value)
+            else {
+                return;
             };
-            let winner = combined[*active.iter().min_by_key(key).expect("active")].value;
             let point = |id: u32| &interner.points[id as usize];
-            let refined = active.iter().map(|&index| combined[index].value).find(
-                |&(priority, vote)| {
+            let is_anycast = placed.len() < active.len();
+            let is_published = winner.0 == 0 && point(winner.1).city.is_some();
+            if is_anycast && !is_published {
+                let country = country_only(geography, point(winner.1));
+                return push_merged(&mut output, first, last, interner.point(country));
+            }
+            let refined =
+                placed.iter().map(|span| span.value).find(|&(priority, vote)| {
                     priority == 1 && refines(point(winner.1), point(vote))
-                },
-            );
+                });
             push_merged(&mut output, first, last, refined.unwrap_or(winner).1);
         });
         exact[family_slot] = output;
@@ -711,7 +775,10 @@ pub fn resolve(geography: &Geography, text: &Text, geofeeds: &[GeofeedRow]) -> P
         let mut output = Vec::new();
         for span in family.iter() {
             let mut point = interner.points[span.value as usize];
-            point.accuracy = point.accuracy.max(floors[granularity(&point)]);
+            let floor = floors[granularity(&point)];
+            if let Some(position) = &mut point.position {
+                position.accuracy = position.accuracy.max(floor);
+            }
             push_merged(&mut output, span.first, span.last, floored.point(point));
         }
         *family = output;
@@ -869,6 +936,24 @@ fn minus<T: Clone, U>(spans: &[Span<T>], cover: &[Span<U>]) -> Vec<Span<T>> {
     output
 }
 
+fn country_only(geography: &Geography, point: &Point) -> Point {
+    Point {
+        position: None,
+        region: None,
+        city: None,
+        confidence: geography.rules.confidence.country_agrees,
+        ..*point
+    }
+}
+
+fn position(lat: f64, lon: f64, accuracy: f64) -> Position {
+    Position {
+        lat: (lat * 1e4).round() as i32,
+        lon: (lon * 1e4).round() as i32,
+        accuracy: accuracy.round() as u32,
+    }
+}
+
 pub fn granularity(point: &Point) -> usize {
     match (point.city, point.region) {
         (Some(_), _) => 0,
@@ -885,8 +970,9 @@ fn accuracy_floors(
     let mut accuracies: [Vec<u32>; 3] = Default::default();
     for span in spans.iter().flatten() {
         let point = &points[span.value as usize];
-        if point.accuracy > 0 {
-            accuracies[granularity(point)].push(point.accuracy);
+        let accuracy = point.position.map_or(0, |position| position.accuracy);
+        if accuracy > 0 {
+            accuracies[granularity(point)].push(accuracy);
         }
     }
     accuracies.map(|mut values| {
@@ -912,10 +998,10 @@ fn vote_city<'a>(geography: &'a Geography, vote: &Vote) -> Option<&'a City> {
 }
 
 fn decide(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
+    let is_located = winner.city.is_some() || winner.region.is_some();
+    let radius = disputed_radius(winner, other);
     Point {
-        lat: (winner.lat * 1e4).round() as i32,
-        lon: (winner.lon * 1e4).round() as i32,
-        accuracy: disputed_radius(winner, other).round() as u32,
+        position: is_located.then(|| position(winner.lat, winner.lon, radius)),
         country: winner.country,
         region: winner.region,
         city: winner.city,
@@ -941,9 +1027,11 @@ fn lends_city(winner: &Vote, other: &Vote) -> bool {
 
 fn borrow_city(geography: &Geography, winner: &Vote, lender: &Vote) -> Point {
     Point {
-        lat: (lender.lat * 1e4).round() as i32,
-        lon: (lender.lon * 1e4).round() as i32,
-        accuracy: winner.radius.max(lender.radius).round() as u32,
+        position: Some(position(
+            lender.lat,
+            lender.lon,
+            winner.radius.max(lender.radius),
+        )),
         country: winner.country,
         region: lender.region,
         city: lender.city,
@@ -1136,15 +1224,10 @@ fn geofeed_points(
             continue;
         };
         let (city, region) = city_or_region;
-        let anchor =
-            city.or_else(|| geography.largest_city(region.unwrap_or(&row.country)));
-        let Some(anchor) = anchor.map(|index| &geography.cities[index]) else {
-            continue;
-        };
+        let anchor = city.or_else(|| geography.largest_city(region?));
+        let anchor = anchor.map(|index| &geography.cities[index]);
         let point = Point {
-            lat: (anchor.lat * 1e4).round() as i32,
-            lon: (anchor.lon * 1e4).round() as i32,
-            accuracy: 0,
+            position: anchor.map(|anchor| position(anchor.lat, anchor.lon, 0.0)),
             country: interner.country(&row.country),
             region: region.map(|key| interner.region(key)),
             city: city.map(|index| index as u32),
