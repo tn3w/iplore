@@ -45,7 +45,7 @@ const SECTIONS = [
   {
     id: "reputation",
     title: "Reputation",
-    fields: ["security_filters", "blocked_by", "look_up_at",
+    fields: ["security_filters", "blocked_by", "not_blocked_by", "look_up_at",
       "risk", "network_risk", "risky_addresses", "threat", "reports",
       "last_seen_days", "evidence", "tor_relays", "abuse_email"],
     shares: ["threats", "services"],
@@ -486,10 +486,12 @@ function aboutEntity(kind, id, facts) {
 
 function detected(detection, host) {
   const { blocked, checked, filters = [] } = detection ?? {};
-  const blocking = filters.filter((filter) => filter.is_blocked);
+  const named = (isBlocked) => filters.filter((filter) =>
+    filter.is_blocked === isBlocked).map(({ name }) => name);
   return {
     security_filters: checked && { blocked, checked },
-    blocked_by: blocking.map(({ name }) => name),
+    blocked_by: named(true),
+    not_blocked_by: named(false),
     look_up_at: host,
   };
 }

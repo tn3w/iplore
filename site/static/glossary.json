@@ -184,6 +184,7 @@
     "registrar": "Company through which the domain was registered.",
     "security_filters": "DNS services that keep their users away from phishing and malware, and how many of them block this name. Asked just now. None does not mean safe: new phishing is often not listed yet.",
     "blocked_by": "Security filters that block this name.",
+    "not_blocked_by": "Security filters that were asked and let this name through.",
     "look_up_at": "Opens what others know about this name.",
     "changed": "Last change of the registration.",
     "expires": "Day the registration ends unless renewed.",

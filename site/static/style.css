@@ -339,6 +339,10 @@ h2 small, h3 small {
 }
 .reported button { height: 36px; }
 .contacts .columns { margin-top: 0; }
+.contacts dl {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  column-gap: 32px;
+}
 .contacts .tag { color: var(--muted); font-size: 14px; font-weight: 600; }
 .first {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
