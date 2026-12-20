@@ -61,4 +61,6 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 registries are limited further, to about 50 new domains an hour, and then also answer 429.
 Domains asked before do not count. Errors are JSON with a code in `error`.
 
+If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
+
 Full schema: https://ip.tn3w.dev/openapi.json

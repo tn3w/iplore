@@ -36,4 +36,6 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
 1,000 requests in 10 seconds, then status 429 for 10 seconds. For lists of thousands of addresses
 download a database from https://ip.tn3w.dev/downloads/ and use it offline.
 
+If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
+
 Full schema: https://ip.tn3w.dev/openapi.json
