@@ -126,7 +126,7 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
             ((vec![number.to_string()], Vec::new(), Value::Null), Value::Null)
         }
         None => {
-            let detection = data.live.detection(&target.host);
+            let detection = data.live.detection(&target.host, &target.address);
             let (location, detection) = tokio::join!(locate(data, &target), detection);
             (location?, detection.unwrap_or_default())
         }

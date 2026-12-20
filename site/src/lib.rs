@@ -69,6 +69,7 @@ type Cached<T> = ([(HeaderName, &'static str); 1], T);
 const NOT_AN_ADDRESS: Failure = (StatusCode::BAD_REQUEST, "not an IP address\n");
 const NEVER_CACHE: [(HeaderName, &str); 1] = [(CACHE_CONTROL, "no-store")];
 const CACHED: (HeaderName, &str) = (CACHE_CONTROL, "public, max-age=3600");
+const CACHED_BRIEFLY: (HeaderName, &str) = (CACHE_CONTROL, "public, max-age=300");
 const CACHE_FOR_AN_HOUR: [(HeaderName, &str); 1] = [CACHED];
 
 pub async fn router(
@@ -229,6 +230,10 @@ fn as_json(body: String) -> Text {
     Ok(([CACHED, (CONTENT_TYPE, "application/json")], body))
 }
 
+fn as_json_briefly(body: String) -> Text {
+    Ok(([CACHED_BRIEFLY, (CONTENT_TYPE, "application/json")], body))
+}
+
 async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text {
     as_json(atlas::search(&*current(&data.atlas)?, &search.q))
 }
@@ -293,11 +298,12 @@ async fn domain_registration(State(data): State<Data>, Path(name): Path<String>)
 async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Text {
     let name = name.to_lowercase();
     registrable(&name).ok_or(UNKNOWN)?;
-    as_json(data.live.detection(&name).await?.to_string())
+    let address = format!("https://{name}/");
+    as_json_briefly(data.live.detection(&name, &address).await?.to_string())
 }
 
 async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    as_json(report::find(&data, &search.q).await?.to_string())
+    as_json_briefly(report::find(&data, &search.q).await?.to_string())
 }
 
 async fn domain_addresses(State(data): State<Data>, Path(name): Path<String>) -> Text {

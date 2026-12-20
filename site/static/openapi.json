@@ -922,7 +922,7 @@
           "Connect the dots"
         ],
         "summary": "How many security filters block a domain",
-        "description": "Asks six DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, CleanBrowsing, Control D) right now whether they block the name, and remembers the answer for an hour. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+        "description": "Asks Google Safe Browsing and five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) right now whether they block the name, and remembers the answer for 5 minutes. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
         "parameters": [
           {
             "name": "name",

@@ -1,7 +1,8 @@
 use std::{
     collections::HashMap,
+    env,
     net::{Ipv4Addr, UdpSocket},
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant, SystemTime},
 };
 
@@ -17,6 +18,7 @@ const QUESTIONS_PER_MINUTE: usize = 120;
 const REMEMBERED: usize = 10_000;
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
+const DETECTION_LASTS: Duration = Duration::from_secs(300);
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
@@ -28,19 +30,23 @@ const CNAME: u16 = 5;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
 
+const SAFE_BROWSING: &str =
+    "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=";
+static SAFE_BROWSING_KEY: LazyLock<Option<String>> =
+    LazyLock::new(|| env::var("SAFE_BROWSING_KEY").ok());
+
 const CHECK: &str = "check ";
 const DNS_TIMEOUT: Duration = Duration::from_secs(2);
 const DNS_ATTEMPTS: usize = 2;
 const DNS_HEADER: usize = 12;
 const NO_SUCH_NAME: u8 = 3;
 const UNFILTERED: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
-const FILTERS: [(&str, Ipv4Addr); 6] = [
+const CONTROL_D: &str = "https://freedns.controld.com/p1";
+const FILTERS: [(&str, Ipv4Addr); 4] = [
     ("Cloudflare", Ipv4Addr::new(1, 1, 1, 2)),
     ("Quad9", Ipv4Addr::new(9, 9, 9, 9)),
     ("OpenDNS", Ipv4Addr::new(208, 67, 222, 222)),
     ("DNS4EU", Ipv4Addr::new(86, 54, 11, 1)),
-    ("CleanBrowsing", Ipv4Addr::new(185, 228, 168, 9)),
-    ("Control D", Ipv4Addr::new(76, 76, 2, 1)),
 ];
 const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
@@ -86,9 +92,11 @@ impl Live {
         found.await?.ok_or(UNKNOWN)
     }
 
-    pub async fn detection(&self, host: &str) -> Result<Value, Failure> {
-        let found = self.ask(format!("{CHECK}{host}"), |_, subject| {
-            detection(subject.trim_start_matches(CHECK))
+    pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
+        let address = address.split(['?', '#']).next().unwrap_or_default();
+        let found = self.ask(format!("{CHECK}{host} {address}"), |agent, subject| {
+            let (host, address) = subject.strip_prefix(CHECK)?.split_once(' ')?;
+            detection(agent, host, address)
         });
         found.await?.ok_or(UNKNOWN)
     }
@@ -116,7 +124,8 @@ impl Live {
     fn remembered(&self, subject: &str) -> Option<Option<Value>> {
         let answers = self.answers.lock().unwrap();
         let (asked, answer) = answers.get(subject)?;
-        (asked.elapsed() < HOUR).then(|| answer.clone())
+        let lasts = if subject.starts_with(CHECK) { DETECTION_LASTS } else { HOUR };
+        (asked.elapsed() < lasts).then(|| answer.clone())
     }
 
     fn remember(&self, subject: String, answer: Option<Value>) {
@@ -200,23 +209,32 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
     })
 }
 
-fn detection(host: &str) -> Option<Value> {
+fn detection(agent: &Agent, host: &str, address: &str) -> Option<Value> {
     let question = question(host);
-    let (exists, verdicts) = std::thread::scope(|scope| {
+    let (exists, google, verdicts) = std::thread::scope(|scope| {
+        let google = scope.spawn(|| ask_google(agent, address));
         let ask = |server| {
             let question = &question;
             scope.spawn(move || ask_server(server, question))
         };
         let unfiltered = ask(UNFILTERED);
         let filters = FILTERS.map(|(name, server)| (name, ask(server)));
+        let control_d = scope.spawn(|| ask_over_https(agent, CONTROL_D, &question));
+        let filters = filters.into_iter().chain([("Control D", control_d)]);
         let verdicts = filters.map(|(name, answer)| {
             let answer = answer.join().ok()??;
             Some(json!({ "name": name, "is_blocked": is_blocked(&answer)? }))
         });
+        let verdicts: Vec<Option<Value>> = verdicts.collect();
         let answer = unfiltered.join().ok().flatten();
-        (answer.is_some_and(|answer| answer[3] & 15 == 0), verdicts)
+        let exists = answer.is_some_and(|answer| answer[3] & 15 == 0);
+        (exists, google.join().ok().flatten(), verdicts)
     });
-    let filters: Vec<Value> = verdicts.into_iter().flatten().collect();
+    let google = google.map(
+        |is_blocked| json!({ "name": "Google Safe Browsing", "is_blocked": is_blocked }),
+    );
+    let filters: Vec<Value> =
+        google.into_iter().chain(verdicts.into_iter().flatten()).collect();
     let blocked = filters.iter().filter(|filter| filter["is_blocked"] == true).count();
     (exists && !filters.is_empty()).then(|| {
         json!({
@@ -226,6 +244,25 @@ fn detection(host: &str) -> Option<Value> {
             "filters": filters,
         })
     })
+}
+
+fn ask_google(agent: &Agent, address: &str) -> Option<bool> {
+    let key = SAFE_BROWSING_KEY.as_deref()?;
+    let question = json!({
+        "client": { "clientId": "iplore", "clientVersion": "1" },
+        "threatInfo": {
+            "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
+            "platformTypes": ["ANY_PLATFORM"],
+            "threatEntryTypes": ["URL"],
+            "threatEntries": [{ "url": address }],
+        },
+    });
+    let request = agent.post(format!("{SAFE_BROWSING}{key}"));
+    let request = request.header("Content-Type", "application/json");
+    let mut answer = request.send(question.to_string()).ok()?;
+    let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
+    let answer: Value = serde_json::from_slice(&body.ok()?).ok()?;
+    Some(items(&answer["matches"]).next().is_some())
 }
 
 fn question(host: &str) -> Vec<u8> {
@@ -253,6 +290,14 @@ fn ask_server(server: Ipv4Addr, question: &[u8]) -> Option<Vec<u8>> {
             && answer.get(DNS_HEADER..question.len())? == &question[DNS_HEADER..];
         is_ours.then(|| answer.to_vec())
     })
+}
+
+fn ask_over_https(agent: &Agent, server: &str, question: &[u8]) -> Option<Vec<u8>> {
+    let request = agent.post(server).header("Accept", "application/dns-message");
+    let request = request.header("Content-Type", "application/dns-message");
+    let mut answer = request.send(question).ok()?;
+    let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
+    body.ok().filter(|answer| answer.len() > DNS_HEADER)
 }
 
 fn is_blocked(answer: &[u8]) -> Option<bool> {
