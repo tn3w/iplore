@@ -6,6 +6,7 @@
   <a href="https://github.com/tn3w/iplore/releases/latest"><img src="https://img.shields.io/github/v/release/tn3w/iplore?filter=db-*&label=database" alt="database"></a>
   <a href="https://github.com/tn3w/iplore/actions/workflows/ci.yml"><img src="https://github.com/tn3w/iplore/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/tn3w/iplore" alt="license"></a>
+  <a href="https://mcptry.com/servers/dev.tn3w/ip"><img src="https://mcptry.com/badge/dev.tn3w/ip" alt="mcptry"></a>
 </p>
 
 ```sh
