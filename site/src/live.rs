@@ -24,6 +24,16 @@ const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
 const REGISTRIES: &str = "https://data.iana.org/rdap/dns.json";
+const UNLISTED_REGISTRIES: [(&str, &str); 8] = [
+    ("ac", "https://rdap.identitydigital.services/rdap/"),
+    ("ch", "https://rdap.nic.ch/"),
+    ("de", "https://rdap.denic.de/"),
+    ("io", "https://rdap.identitydigital.services/rdap/"),
+    ("li", "https://rdap.nic.li/"),
+    ("me", "https://rdap.identitydigital.services/rdap/"),
+    ("sh", "https://rdap.identitydigital.services/rdap/"),
+    ("us", "https://rdap.nic.us/"),
+];
 const RESOLVER: &str = "https://cloudflare-dns.com/dns-query";
 const A: u16 = 1;
 const NS: u16 = 2;
@@ -266,12 +276,14 @@ fn get(agent: &Agent, address: &str, accept: &str) -> Option<Value> {
 
 fn registry_servers(list: &Value) -> Value {
     let services = items(&list["services"]);
-    let servers = services.flat_map(|service| {
+    let listed = services.flat_map(|service| {
         let server = service[1][0].as_str().unwrap_or_default();
         let endings = items(&service[0]).filter_map(Value::as_str);
         endings.map(move |ending| (ending.to_string(), json!(server)))
     });
-    Value::Object(servers.collect())
+    let unlisted =
+        UNLISTED_REGISTRIES.map(|(ending, server)| (ending.to_string(), json!(server)));
+    Value::Object(unlisted.into_iter().chain(listed).collect())
 }
 
 fn registration(object: &Value) -> Value {
@@ -480,12 +492,14 @@ mod tests {
     #[test]
     fn every_ending_leads_to_its_registry() {
         let list = json!({ "services": [
-            [["com"], ["https://a.example/"]], [["app", "dev"], ["https://b.example/"]],
+            [["com", "io"], ["https://a.example/"]], [["app", "dev"], ["https://b.example/"]],
         ] });
         let servers = registry_servers(&list);
         assert_eq!(servers["com"], "https://a.example/");
         assert_eq!(servers["dev"], "https://b.example/");
-        assert_eq!(servers["de"], Value::Null);
+        assert_eq!(servers["io"], "https://a.example/");
+        assert_eq!(servers["de"], "https://rdap.denic.de/");
+        assert_eq!(servers["it"], Value::Null);
     }
 
     #[test]
