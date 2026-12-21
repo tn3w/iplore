@@ -348,7 +348,7 @@ impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
         let tools = ServerCapabilities::builder().enable_tools().build();
         ServerConfig::new(tools)
-            .with_server_info(Implementation::new("ip.tn3w.dev", "2.0.0"))
+            .with_server_info(Implementation::new("ip.tn3w.dev", "2.1.0"))
             .with_instructions(INSTRUCTIONS)
     }
 }

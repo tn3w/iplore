@@ -3,8 +3,24 @@
   "name": "dev.tn3w/ip",
   "title": "Internet research",
   "description": "IP addresses, networks, companies, domains, DNS and places, and how they are connected",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "websiteUrl": "https://ip.tn3w.dev/",
+  "icons": [
+    {
+      "src": "https://ip.tn3w.dev/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    },
+    {
+      "src": "https://ip.tn3w.dev/apple-touch-icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "180x180"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/tn3w/iplore",
     "source": "github",
