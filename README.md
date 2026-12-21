@@ -34,6 +34,15 @@ below are also at `https://ip.tn3w.dev/downloads/<file>`.
 
 Every request of the API, also as [postman.json](postman.json) to import.
 
+Agents can use the free MCP server `https://ip.tn3w.dev/mcp`, no login:
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=ip&config=eyJ1cmwiOiJodHRwczovL2lwLnRuM3cuZGV2L21jcCJ9)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF)](https://vscode.dev/redirect/mcp/install?name=ip&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fip.tn3w.dev%2Fmcp%22%7D)
+
+```sh
+claude mcp add --transport http ip https://ip.tn3w.dev/mcp
+```
+
 Missing values are `null`. Reserved addresses (private, loopback, …) answer nothing.
 IPv4, IPv6, v4-mapped, `[addr]:port` and `%zone` are accepted (no surrounding whitespace);
 anything else is an invalid address (CLI exit 2).

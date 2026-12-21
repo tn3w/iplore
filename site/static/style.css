@@ -300,9 +300,25 @@ h2 small, h3 small {
 }
 .actions-list li > :first-child { display: block; font-size: 19px; font-weight: 600; }
 .actions-list li > :last-child { color: var(--muted); font-size: 15.5px; }
-.actions-list button {
-  padding: 0; background: none; font-weight: 400; text-decoration: underline;
-  text-decoration-color: var(--line); text-underline-offset: 3px;
+.api {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 36px 48px;
+}
+.api > div { min-width: 0; }
+.api p { margin: 10px 0; color: var(--muted); }
+.api .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.api .links a { color: var(--ink); font-weight: 600; }
+.api details { border-top: 1px solid var(--line); }
+.api summary { padding: 9px 0; font-weight: 600; cursor: pointer; }
+.code { position: relative; margin-bottom: 14px; }
+.code pre {
+  max-height: 340px; margin: 0; padding: 14px 76px 14px 16px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--raised);
+  font-size: 13px; line-height: 1.6; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.code button {
+  position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 13px;
 }
 .browse { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 48px; }
 .browse nav { display: grid; gap: 20px; align-content: start; }

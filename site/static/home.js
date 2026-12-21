@@ -1,4 +1,5 @@
-import { ask, copy, element, entity, full, path, source } from "./dom.js";
+import { apiSection } from "./api.js";
+import { ask, element, entity, full, path, source } from "./dom.js";
 import { hinted } from "./hints.js";
 import { drawMap } from "./map.js";
 import { describe, fieldText, labelOf, overviewList } from "./pages.js";
@@ -34,10 +35,6 @@ async function ownDossier() {
 const anchor = (textContent, href) => element("a", { textContent, href });
 const listAddress = (name) => `/?list=${name}`;
 
-const POSTMAN = "https://www.postman.com/tn3w-dev/tn3w/collection/"
-  + "60993900-3bff541e-f669-4221-a410-90ee3b35fee1";
-const POSTMAN_FILE = "https://github.com/tn3w/iplore/blob/master/postman.json";
-
 function action(title, href, example) {
   return element("li", {}, anchor(title, href), example);
 }
@@ -45,9 +42,6 @@ function action(title, href, example) {
 function actions({ lists }) {
   const [newest] = lists.newest_networks.items;
   const [transfer] = lists.latest_transfers.items;
-  const mcp = `${location.origin}/mcp`;
-  const copyButton = element("button", { type: "button", textContent: "Copy address" });
-  copyButton.onclick = () => copy(mcp, "Address");
   const shared = `/shared?q=${encodeURIComponent("github.com,gitlab.com")}`;
   const batch = `/batch?q=${encodeURIComponent("1.1.1.1,github.com,AS3320")}`;
 
@@ -66,13 +60,7 @@ function actions({ lists }) {
     action("Websites by service", listAddress("services"),
       entity({ kind: "service", id: "openai", name: "OpenAI" })),
     action("Download the data", "/downloads/",
-      anchor("abuse.json", "/downloads/abuse.json")),
-    action("Use the API", "/docs", anchor("/api/asn/13335", "/api/asn/13335")),
-    action("Run in Postman", POSTMAN, anchor("postman.json", POSTMAN_FILE)),
-    element("li", {}, element("b", { textContent: "Connect an agent by MCP" }),
-      copyButton),
-    action("Prompt for agents", "/llms.txt",
-      anchor("SKILL.md", "/.well-known/agent-skills/internet-research/SKILL.md")));
+      anchor("abuse.json", "/downloads/abuse.json")));
 }
 
 function browser({ lists }, chosen) {
@@ -139,6 +127,7 @@ export async function homePage(chosen) {
     nodes: [
       hero,
       overview && actions(overview),
+      apiSection(),
       overview && browser(overview, chosen),
       overview && counts(overview),
     ],
