@@ -34,6 +34,10 @@ async function ownDossier() {
 const anchor = (textContent, href) => element("a", { textContent, href });
 const listAddress = (name) => `/?list=${name}`;
 
+const POSTMAN = "https://www.postman.com/tn3w-dev/tn3w/collection/"
+  + "60993900-3bff541e-f669-4221-a410-90ee3b35fee1";
+const POSTMAN_FILE = "https://github.com/tn3w/iplore/blob/master/postman.json";
+
 function action(title, href, example) {
   return element("li", {}, anchor(title, href), example);
 }
@@ -64,6 +68,7 @@ function actions({ lists }) {
     action("Download the data", "/downloads/",
       anchor("abuse.json", "/downloads/abuse.json")),
     action("Use the API", "/docs", anchor("/api/asn/13335", "/api/asn/13335")),
+    action("Run in Postman", POSTMAN, anchor("postman.json", POSTMAN_FILE)),
     element("li", {}, element("b", { textContent: "Connect an agent by MCP" }),
       copyButton),
     action("Prompt for agents", "/llms.txt",

@@ -13,6 +13,8 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 
 - [OpenAPI](https://ip.tn3w.dev/openapi.json): every request and the full schema of the answers
 - [Documentation](https://ip.tn3w.dev/docs): the same for people
+- [Postman collection](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1):
+  every request, ready to run
 - [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
   `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip` and
   `reverse_dns`
