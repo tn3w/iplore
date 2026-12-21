@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.tn3w/ip",
+  "title": "Internet research",
+  "description": "IP addresses, networks, companies, domains, DNS and places, and how they are connected",
+  "version": "2.0.0",
+  "websiteUrl": "https://ip.tn3w.dev/",
+  "repository": {
+    "url": "https://github.com/tn3w/iplore",
+    "source": "github",
+    "subfolder": "site"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ip.tn3w.dev/mcp"
+    }
+  ]
+}
