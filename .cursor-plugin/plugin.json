@@ -1,0 +1,25 @@
+{
+  "name": "internet-research",
+  "version": "1.0.0",
+  "description": "Who is behind an IP address, network, company or domain: owner, location, abuse contact, VPN and Tor, threats, DNS and registration",
+  "author": {
+    "name": "TN3W"
+  },
+  "homepage": "https://ip.tn3w.dev/",
+  "repository": "https://github.com/tn3w/iplore",
+  "license": "MIT",
+  "keywords": [
+    "ip",
+    "dns",
+    "whois",
+    "asn",
+    "security"
+  ],
+  "logo": "site/static/favicon.svg",
+  "skills": "site/static/.well-known/agent-skills",
+  "mcpServers": {
+    "ip": {
+      "url": "https://ip.tn3w.dev/mcp"
+    }
+  }
+}
