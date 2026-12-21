@@ -13,19 +13,13 @@ use ureq::Agent;
 
 use crate::{UNKNOWN, answer::Failure};
 
-const CONCURRENT: usize = 8;
+const CONCURRENT: usize = 32;
 const REMEMBERED: usize = 50_000;
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
 const DAY: Duration = Duration::from_secs(86400);
-const REGISTRATION_LASTS: Duration = DAY;
-const DNS_LASTS: Duration = Duration::from_secs(6 * 3600);
-const GOOGLE_LASTS: Duration = Duration::from_secs(300);
 const FAILURE_LASTS: Duration = Duration::from_secs(600);
-const EVERYONE: IpAddr = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
-const PER_MINUTE: usize = 120;
-const PER_DAY: usize = 20_000;
-const PER_VISITOR_AND_HOUR: usize = 150;
+const PER_VISITOR_AND_HOUR: usize = 1_000;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
@@ -37,6 +31,24 @@ const CNAME: u16 = 5;
 const PTR: u16 = 12;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
+
+struct Source {
+    name: &'static str,
+    lasts: Duration,
+    most: usize,
+    window: Duration,
+}
+
+const REGISTRIES: Source =
+    Source { name: "registries", lasts: DAY, most: 10, window: Duration::from_secs(10) };
+const DNS: Source = Source {
+    name: "dns",
+    lasts: Duration::from_secs(6 * 3600),
+    most: 1_200,
+    window: MINUTE,
+};
+const GOOGLE: Source =
+    Source { name: "google", lasts: Duration::from_secs(300), most: 60, window: MINUTE };
 
 const SAFE_BROWSING: &str =
     "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=";
@@ -62,13 +74,13 @@ const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 pub const BUSY: Failure = Failure::new(
     StatusCode::TOO_MANY_REQUESTS,
     "too_many_live_questions",
-    "too many live questions, at most 150 per visitor and hour",
+    "too many live questions, try again in a minute, at most 1,000 per visitor and hour",
 );
 const NO_ANSWER: Failure =
     Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
 
 type Remembered = (Instant, Option<Value>);
-type Counted = HashMap<(IpAddr, Duration), (Instant, usize)>;
+type Counted = HashMap<(&'static str, Option<IpAddr>), (Instant, usize)>;
 
 tokio::task_local! {
     pub static VISITOR: Option<IpAddr>;
@@ -100,7 +112,7 @@ impl Default for Live {
 impl Live {
     pub async fn registration(&self, domain: &str) -> Result<Value, Failure> {
         let address = format!("{REGISTRY}/{domain}");
-        let found = self.ask(address, REGISTRATION_LASTS, |agent, address| {
+        let found = self.ask(address, &REGISTRIES, |agent, address| {
             let object = get(agent, address, "application/rdap+json")?;
             Some(registration(&object))
         });
@@ -108,12 +120,12 @@ impl Live {
     }
 
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
-        let found = self.ask(host.to_string(), DNS_LASTS, records);
+        let found = self.ask(host.to_string(), &DNS, records);
         found.await?.ok_or(UNKNOWN)
     }
 
     pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
-        let found = self.ask(reverse_name(address), DNS_LASTS, |agent, name| {
+        let found = self.ask(reverse_name(address), &DNS, |agent, name| {
             let question = format!("{RESOLVER}?name={name}&type=PTR");
             let answer = get(agent, &question, "application/dns-json")?;
             let is_answered = [0, 3].map(Some).contains(&answer["Status"].as_u64());
@@ -125,11 +137,11 @@ impl Live {
 
     pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
         let address = address.split(['?', '#']).next().unwrap_or_default();
-        let filters = self.ask(format!("{CHECK}{host}"), DNS_LASTS, |agent, subject| {
+        let filters = self.ask(format!("{CHECK}{host}"), &DNS, |agent, subject| {
             ask_filters(agent, subject.strip_prefix(CHECK)?)
         });
         let google = format!("{ADVISORY}{address}");
-        let google = self.ask(google, GOOGLE_LASTS, |agent, subject| {
+        let google = self.ask(google, &GOOGLE, |agent, subject| {
             ask_google(agent, subject.strip_prefix(ADVISORY)?)
         });
         let (filters, google) = tokio::join!(filters, google);
@@ -148,13 +160,13 @@ impl Live {
     async fn ask(
         &self,
         subject: String,
-        lasts: Duration,
+        source: &Source,
         question: fn(&Agent, &str) -> Option<Value>,
     ) -> Result<Option<Value>, Failure> {
         if let Some(answer) = self.remembered(&subject) {
             return Ok(answer);
         }
-        if !self.may_ask(VISITOR.try_get().ok().flatten()) {
+        if !self.may_ask(source, VISITOR.try_get().ok().flatten()) {
             return Err(BUSY);
         }
 
@@ -162,6 +174,7 @@ impl Live {
         let (agent, asked) = (self.agent.clone(), subject.clone());
         let answer = spawn_blocking(move || question(&agent, &asked)).await;
         let answer = answer.map_err(|_| BUSY)?;
+        let lasts = source.lasts;
         let lasts = if answer.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
         self.remember(subject, Instant::now() + lasts, answer.clone());
         Ok(answer)
@@ -184,25 +197,22 @@ impl Live {
         answers.insert(subject, (until, answer));
     }
 
-    fn may_ask(&self, visitor: Option<IpAddr>) -> bool {
-        let limits = [
-            (Some(EVERYONE), MINUTE, PER_MINUTE),
-            (Some(EVERYONE), DAY, PER_DAY),
-            (visitor.map(household), HOUR, PER_VISITOR_AND_HOUR),
-        ];
-        let limits = limits.into_iter();
-        let limits =
-            limits.filter_map(|(who, window, most)| Some(((who?, window), most)));
-        let limits: Vec<_> = limits.collect();
+    fn may_ask(&self, source: &Source, visitor: Option<IpAddr>) -> bool {
+        let everyone = ((source.name, None), source.window, source.most);
+        let visitor = visitor.map(|visitor| {
+            (("visitor", Some(household(visitor))), HOUR, PER_VISITOR_AND_HOUR)
+        });
+        let limits: Vec<_> = [everyone].into_iter().chain(visitor).collect();
 
+        let now = Instant::now();
         let mut asked = self.asked.lock().unwrap();
-        asked.retain(|(_, window), (start, _)| start.elapsed() < *window);
+        asked.retain(|_, (until, _)| now < *until);
         let is_free = limits
             .iter()
-            .all(|(key, most)| asked.get(key).is_none_or(|(_, count)| count < most));
+            .all(|(key, _, most)| asked.get(key).is_none_or(|(_, count)| count < most));
         if is_free {
-            for (key, _) in limits {
-                asked.entry(key).or_insert((Instant::now(), 0)).1 += 1;
+            for (key, window, _) in limits {
+                asked.entry(key).or_insert((now + window, 0)).1 += 1;
             }
         }
         is_free
@@ -423,17 +433,16 @@ mod tests {
     }
 
     #[test]
-    fn questions_are_limited_by_visitor_and_altogether() {
+    fn questions_are_limited_by_visitor_and_source() {
         let live = Live::default();
         let visitor = |last: u8| Some(IpAddr::from([192, 0, 2, last]));
-        let asked = (0..PER_MINUTE).filter(|_| live.may_ask(visitor(1))).count();
-        assert_eq!(asked, PER_MINUTE);
-        assert!(!live.may_ask(visitor(2)));
+        let ask = |source, who| live.may_ask(source, visitor(who));
+        assert_eq!((0..100).filter(|_| ask(&REGISTRIES, 1)).count(), REGISTRIES.most);
+        assert!(!ask(&REGISTRIES, 2));
 
-        live.asked.lock().unwrap().remove(&(EVERYONE, MINUTE));
-        let asked = (0..PER_MINUTE).filter(|_| live.may_ask(visitor(1))).count();
-        assert_eq!(asked, PER_VISITOR_AND_HOUR - PER_MINUTE);
-        assert!(live.may_ask(visitor(2)));
+        let left = PER_VISITOR_AND_HOUR - REGISTRIES.most;
+        assert_eq!((0..DNS.most).filter(|_| ask(&DNS, 1)).count(), left);
+        assert!(ask(&DNS, 2));
         let [left, right] =
             ["2001:db8::1", "2001:db8::ffff:1"].map(|it| it.parse().unwrap());
         assert_eq!(household(left), household(right));
