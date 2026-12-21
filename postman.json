@@ -1,0 +1,1263 @@
+{
+  "item": [
+    {
+      "name": "Connect the dots",
+      "description": "Everything known about addresses, networks, companies, domains and places, and how they belong together. Every answer links to the next with kind and id.",
+      "item": [
+        {
+          "id": "46b9deaa-8001-4bf8-8893-31492d12d725",
+          "name": "Recognize anything",
+          "request": {
+            "name": "Recognize anything",
+            "description": {
+              "content": "Address, network, AS number, domain, URL, email address, kind:id or name: says what it is and where to find it. `matches` has everything a name can mean.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "resolve"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What to recognize",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "https://github.com/tn3w"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "f258ce31-fc3f-479a-8aae-8d3e4e8009ab",
+          "name": "Search by name",
+          "request": {
+            "name": "Search by name",
+            "description": {
+              "content": "Networks, companies, places, exchanges, data centres, providers, services, categories and websites by the start of their name, the largest first.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "search"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) At least 2 letters, 16 count",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "deutsche tel"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "9ca7c1d0-7fc2-47fe-9a5f-55c5b85f03f0",
+          "name": "Many things at once",
+          "request": {
+            "name": "Many things at once",
+            "description": {
+              "content": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "batch"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) The things",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "1.1.1.1,AS3320,github.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "72d5e814-99c8-4da2-ad3f-46571b8372f2",
+          "name": "Up to 500 things at once",
+          "request": {
+            "name": "Up to 500 things at once",
+            "description": {
+              "content": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "batch"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"string\"\n]",
+              "options": {
+                "raw": {
+                  "headerFamily": "json",
+                  "language": "json"
+                }
+              }
+            },
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "795bc3c5-5bf7-45d1-a76b-0adc7c7df60f",
+          "name": "What things have in common",
+          "request": {
+            "name": "What things have in common",
+            "description": {
+              "content": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "shared"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) 2 to 10 things. More are refused with 400",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "github.com,npmjs.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c6067699-1057-4cdb-8ad6-0df67002f181",
+          "name": "Where to report a website",
+          "request": {
+            "name": "Where to report a website",
+            "description": {
+              "content": "Finds the providers responsible for a phishing, scam or malware website (platform, host, registrar, registry, DNS, mail) and where to report it: first their pages, then email addresses. Also lists blocklists such as Google Safe Browsing, and authorities. The website itself is never opened.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "report"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "https://example.pages.dev/login"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "68243a13-50f9-46e2-8028-d3301df15478",
+          "name": "Counts, rankings and categories",
+          "request": {
+            "name": "Counts, rankings and categories",
+            "description": {
+              "content": "Where to start browsing. More of a list: /api/overview/all/{list}.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "overview"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c1c0f7bd-c551-4b0c-8c3d-8d90f2b0aac8",
+          "name": "Sources and accuracy",
+          "request": {
+            "name": "Sources and accuracy",
+            "description": {
+              "content": "When the database was built, how accurate its locations are, and the date of every source.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "sources"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "6bfb9885-7dec-4ec8-9927-62f2f08a9e52",
+          "name": "An address with all its connections",
+          "request": {
+            "name": "An address with all its connections",
+            "description": {
+              "content": "The answer of /lookup plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "ip",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0319d560-1d74-4009-8c45-2c6dc8c15e66",
+          "name": "A block of addresses",
+          "request": {
+            "name": "A block of addresses",
+            "description": {
+              "content": "IPv4 from /8, IPv6 from /16. The address is rounded down to the start of the block.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "network",
+                ":address",
+                ":length"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "24",
+                  "key": "length",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Prefix length",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "889f29a4-878a-4886-a6ea-1c570755422f",
+          "name": "A domain",
+          "request": {
+            "name": "A domain",
+            "description": {
+              "content": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the weekly data are looked up in DNS.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "65fb247f-f806-459b-8e5c-39e609d1781d",
+          "name": "All addresses named after a domain",
+          "request": {
+            "name": "All addresses named after a domain",
+            "description": {
+              "content": "Every IPv4 address or range whose reverse DNS name ends in the domain, one per line.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "addresses.txt"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "488929d1-6343-4abc-9f13-0cd723d3f0fd",
+          "name": "Who registered a domain",
+          "request": {
+            "name": "Who registered a domain",
+            "description": {
+              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. Some country endings have no such service, then 404.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "registration"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "ca6b2015-f0f8-4005-a2d8-a091ee8d2d11",
+          "name": "How many security filters block a domain",
+          "request": {
+            "name": "How many security filters block a domain",
+            "description": {
+              "content": "Asks Google Safe Browsing and five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers of Google are remembered for 5 minutes, the others for 6 hours. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "detection"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "36b71348-1500-4fe5-ada3-420c0dbe4d2b",
+          "name": "A network, company, place or anything else",
+          "request": {
+            "name": "A network, company, place or anything else",
+            "description": {
+              "content": "Facts and the first 50 entries of every list.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                ":kind",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What it is (This can only be one of asn,company,country,city,exchange,facility,provider,tld,service,category)",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "13335",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Its id from any link. For countries the two-letter code, for networks the AS number",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "3b3ae023-ef97-4057-b1b0-24e3d667d793",
+          "name": "More entries of a list",
+          "request": {
+            "name": "More entries of a list",
+            "description": {
+              "content": "Every list in an answer can be read page by page.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                ":kind",
+                ":id",
+                ":list"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Page of 50 entries, the first is 0",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,exchange,facility,provider,tld,service,category)",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "13335",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Its id",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "websites",
+                  "key": "list",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Name of the list",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Any address",
+      "description": "Facts about an address in the path",
+      "item": [
+        {
+          "id": "0b5f17bf-511a-4536-8b75-6c1d548f8bc8",
+          "name": "Everything about an address",
+          "request": {
+            "name": "Everything about an address",
+            "description": {
+              "content": "Place, network, operator, abuse and reverse DNS names in one answer.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "lookup",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "18d2918a-e847-4c30-929d-64761a9a114d",
+          "name": "Country of an address",
+          "request": {
+            "name": "Country of an address",
+            "description": {
+              "content": "Two-letter country code, empty if the country is unknown or the address is private.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "country",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "936bc5f8-714d-4a4f-a90e-dce39e22a6ee",
+          "name": "Reverse DNS names of an address",
+          "request": {
+            "name": "Reverse DNS names of an address",
+            "description": {
+              "content": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. IPv4 names come from our own scan, IPv6 names are asked right now.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "ptr",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Your address",
+      "description": "Facts about the address the request comes from, never cached",
+      "item": [
+        {
+          "id": "d07e5672-3917-4fe8-883a-b0463011861e",
+          "name": "Your address",
+          "request": {
+            "name": "Your address",
+            "description": {
+              "content": "IPv4 or IPv6, whichever you are connected with.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "ip"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "f319dcb4-f746-48ae-9024-fad98e9dd441",
+          "name": "Your IPv4 address",
+          "request": {
+            "name": "Your IPv4 address",
+            "description": {
+              "content": "Connect with IPv4, for example `curl -4`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "ipv4"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c461e281-a5ef-474c-94c0-ded9afec7fc1",
+          "name": "Your IPv6 address",
+          "request": {
+            "name": "Your IPv6 address",
+            "description": {
+              "content": "Connect with IPv6, for example `curl -6`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "ipv6"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "a8a0e2c4-6107-448d-a4fe-42749a351a49",
+          "name": "Your country",
+          "request": {
+            "name": "Your country",
+            "description": {
+              "content": "Two-letter country code of your address, empty if it is unknown.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "country"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://ip.tn3w.dev"
+    }
+  ],
+  "info": {
+    "_postman_id": "af339c64-88f3-470c-9098-8896d4527293",
+    "name": "IP and Domain Lookup",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": {
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
+      "type": "text/plain"
+    }
+  }
+}

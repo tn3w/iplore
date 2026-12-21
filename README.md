@@ -30,6 +30,12 @@ iplore iplore-full.ipl 1.1.1.1
 Quick check and free API without installing anything: [ip.tn3w.dev](https://ip.tn3w.dev/). The files
 below are also at `https://ip.tn3w.dev/downloads/<file>`.
 
+To try every request of the API in [Postman](https://www.postman.com/), choose Import and paste:
+
+```
+https://raw.githubusercontent.com/tn3w/iplore/master/postman.json
+```
+
 Missing values are `null`. Reserved addresses (private, loopback, …) answer nothing.
 IPv4, IPv6, v4-mapped, `[addr]:port` and `%zone` are accepted (no surrounding whitespace);
 anything else is an invalid address (CLI exit 2).
