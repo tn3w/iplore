@@ -23,7 +23,7 @@ const PER_VISITOR_AND_HOUR: usize = 1_000;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const UNKNOWN_DATE: &str = "1970-01-01";
-const REGISTRY: &str = "https://rdap.org/domain";
+const REGISTRIES: &str = "https://data.iana.org/rdap/dns.json";
 const RESOLVER: &str = "https://cloudflare-dns.com/dns-query";
 const A: u16 = 1;
 const NS: u16 = 2;
@@ -32,15 +32,16 @@ const PTR: u16 = 12;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
 
-struct Source {
-    name: &'static str,
+struct Source<'a> {
+    name: &'a str,
     lasts: Duration,
     most: usize,
     window: Duration,
 }
 
-const REGISTRIES: Source =
-    Source { name: "registries", lasts: DAY, most: 10, window: Duration::from_secs(10) };
+const IANA: Source = Source { name: "iana", lasts: DAY, most: 60, window: MINUTE };
+const REGISTRY: Source =
+    Source { name: "registry", lasts: DAY, most: 20, window: Duration::from_secs(10) };
 const DNS: Source = Source {
     name: "dns",
     lasts: Duration::from_secs(6 * 3600),
@@ -79,8 +80,14 @@ pub const BUSY: Failure = Failure::new(
 const NO_ANSWER: Failure =
     Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
 
+const NO_REGISTRIES: Failure = Failure::new(
+    StatusCode::SERVICE_UNAVAILABLE,
+    "no_answer",
+    "the list of registries is missing",
+);
+
 type Remembered = (Instant, Option<Value>);
-type Counted = HashMap<(&'static str, Option<IpAddr>), (Instant, usize)>;
+type Counted = HashMap<(String, Option<IpAddr>), (Instant, usize)>;
 
 tokio::task_local! {
     pub static VISITOR: Option<IpAddr>;
@@ -111,11 +118,18 @@ impl Default for Live {
 
 impl Live {
     pub async fn registration(&self, domain: &str) -> Result<Value, Failure> {
-        let address = format!("{REGISTRY}/{domain}");
-        let found = self.ask(address, &REGISTRIES, |agent, address| {
-            let object = get(agent, address, "application/rdap+json")?;
-            Some(registration(&object))
+        let servers = self.ask(REGISTRIES.to_string(), &IANA, |agent, address| {
+            Some(registry_servers(&get(agent, address, "application/json")?))
         });
+        let servers = servers.await?.ok_or(NO_REGISTRIES)?;
+        let ending = domain.rsplit('.').next().unwrap_or_default();
+        let server = servers[ending].as_str().ok_or(UNKNOWN)?;
+        let registry = Source { name: server, ..REGISTRY };
+        let found =
+            self.ask(format!("{server}domain/{domain}"), &registry, |agent, address| {
+                let object = get(agent, address, "application/rdap+json")?;
+                Some(registration(&object))
+            });
         found.await?.ok_or(UNKNOWN)
     }
 
@@ -160,7 +174,7 @@ impl Live {
     async fn ask(
         &self,
         subject: String,
-        source: &Source,
+        source: &Source<'_>,
         question: fn(&Agent, &str) -> Option<Value>,
     ) -> Result<Option<Value>, Failure> {
         if let Some(answer) = self.remembered(&subject) {
@@ -197,10 +211,14 @@ impl Live {
         answers.insert(subject, (until, answer));
     }
 
-    fn may_ask(&self, source: &Source, visitor: Option<IpAddr>) -> bool {
-        let everyone = ((source.name, None), source.window, source.most);
+    fn may_ask(&self, source: &Source<'_>, visitor: Option<IpAddr>) -> bool {
+        let everyone = ((source.name.to_string(), None), source.window, source.most);
         let visitor = visitor.map(|visitor| {
-            (("visitor", Some(household(visitor))), HOUR, PER_VISITOR_AND_HOUR)
+            (
+                ("visitor".to_string(), Some(household(visitor))),
+                HOUR,
+                PER_VISITOR_AND_HOUR,
+            )
         });
         let limits: Vec<_> = [everyone].into_iter().chain(visitor).collect();
 
@@ -244,6 +262,16 @@ fn get(agent: &Agent, address: &str, accept: &str) -> Option<Value> {
     let mut answer = agent.get(address).header("Accept", accept).call().ok()?;
     let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
     serde_json::from_slice(&body.ok()?).ok()
+}
+
+fn registry_servers(list: &Value) -> Value {
+    let services = items(&list["services"]);
+    let servers = services.flat_map(|service| {
+        let server = service[1][0].as_str().unwrap_or_default();
+        let endings = items(&service[0]).filter_map(Value::as_str);
+        endings.map(move |ending| (ending.to_string(), json!(server)))
+    });
+    Value::Object(servers.collect())
 }
 
 fn registration(object: &Value) -> Value {
@@ -437,15 +465,27 @@ mod tests {
         let live = Live::default();
         let visitor = |last: u8| Some(IpAddr::from([192, 0, 2, last]));
         let ask = |source, who| live.may_ask(source, visitor(who));
-        assert_eq!((0..100).filter(|_| ask(&REGISTRIES, 1)).count(), REGISTRIES.most);
-        assert!(!ask(&REGISTRIES, 2));
+        assert_eq!((0..100).filter(|_| ask(&REGISTRY, 1)).count(), REGISTRY.most);
+        assert!(!ask(&REGISTRY, 2));
+        assert!(ask(&Source { name: "other registry", ..REGISTRY }, 2));
 
-        let left = PER_VISITOR_AND_HOUR - REGISTRIES.most;
+        let left = PER_VISITOR_AND_HOUR - REGISTRY.most;
         assert_eq!((0..DNS.most).filter(|_| ask(&DNS, 1)).count(), left);
         assert!(ask(&DNS, 2));
         let [left, right] =
             ["2001:db8::1", "2001:db8::ffff:1"].map(|it| it.parse().unwrap());
         assert_eq!(household(left), household(right));
+    }
+
+    #[test]
+    fn every_ending_leads_to_its_registry() {
+        let list = json!({ "services": [
+            [["com"], ["https://a.example/"]], [["app", "dev"], ["https://b.example/"]],
+        ] });
+        let servers = registry_servers(&list);
+        assert_eq!(servers["com"], "https://a.example/");
+        assert_eq!(servers["dev"], "https://b.example/");
+        assert_eq!(servers["de"], Value::Null);
     }
 
     #[test]
