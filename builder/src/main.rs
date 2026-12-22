@@ -4,6 +4,7 @@ mod curate;
 mod feeds;
 mod fetch;
 mod geo;
+mod interner;
 mod mmdb;
 mod network;
 mod rdns;
@@ -114,8 +115,8 @@ fn benchmark_places() -> io::Result<()> {
         .enumerate()
         .partition(|(index, _)| index % every == 0);
     let kept: Vec<geo::GeofeedRow> = kept.into_iter().map(|(_, row)| row).collect();
-    let anywhere = [Vec::new(), Vec::new()];
-    let places = geo::resolve(&inputs.geography, &inputs.text, &kept, &anywhere);
+    let places =
+        geo::resolve(&inputs.geography, &inputs.text, &kept, &Default::default());
     let mut tallies: [PlaceTally; 2] = Default::default();
     for (_, row) in held {
         let expected = geo::place_geofeed_row(&inputs.geography, &inputs.text, &row);
@@ -250,12 +251,8 @@ fn main() {
     }
 }
 
-fn flatten(
-    prefix: &str,
-    value: &serde_json::Value,
-    output: &mut HashMap<String, String>,
-) {
-    let serde_json::Value::Object(map) = value else {
+fn flatten(prefix: &str, value: &Value, output: &mut HashMap<String, String>) {
+    let Value::Object(map) = value else {
         output.insert(prefix.to_string(), value.to_string());
         return;
     };

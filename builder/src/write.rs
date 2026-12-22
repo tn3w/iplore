@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write};
 
-use chrono::Utc;
+use chrono::{SecondsFormat, Utc};
 use liblzma::stream::{Action, Filters, LzmaOptions, Stream};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -294,13 +294,6 @@ pub struct Output {
     pub strings: Vec<String>,
 }
 
-fn source_name(table: &str, family: Option<usize>) -> String {
-    match family {
-        Some(family) => format!("{table}{family}"),
-        None => table.to_string(),
-    }
-}
-
 fn column_key(table: &str, column: &str) -> String {
     format!("{table}.{column}")
 }
@@ -325,14 +318,15 @@ fn rebuild(dataset: &Dataset, spec: &Spec, plan: &Plan) -> Output {
         }
         rebuilt.insert(table.clone(), Rebuilt { columns, canonical, old_to_canonical });
     }
+    let kept_columns = |table: &str| -> Vec<String> {
+        plan.columns.get(table).into_iter().flatten().cloned().collect()
+    };
     let mut spines: KeyedRows = BTreeMap::new();
     let mut hosts: KeyedRows = BTreeMap::new();
-    let spine_columns: Vec<String> =
-        plan.columns.get("spine").into_iter().flatten().cloned().collect();
-    let host_columns: Vec<String> =
-        plan.columns.get("hosts").into_iter().flatten().cloned().collect();
+    let spine_columns = kept_columns("spine");
+    let host_columns = kept_columns("hosts");
     for family in [4, 6] {
-        let name = source_name("spine", Some(family));
+        let name = format!("spine{family}");
         let source = &dataset.tables[&name];
         let mut keys = Vec::new();
         let mut rows: Vec<Vec<u64>> = Vec::new();
@@ -358,7 +352,7 @@ fn rebuild(dataset: &Dataset, spec: &Spec, plan: &Plan) -> Output {
         if host_columns.is_empty() {
             continue;
         }
-        let host_name = source_name("hosts", Some(family));
+        let host_name = format!("hosts{family}");
         let source = &dataset.tables[&host_name];
         let (spine_keys, spine_rows) = &spines[&name];
         let abuse_position = spine_columns.iter().position(|column| column == "abuse");
@@ -449,14 +443,10 @@ fn finalize(
                 }
             }
         };
-    for (_, rows) in spines.values() {
-        for row in rows {
-            add_references("spine", &spine_columns, row, 1, &mut counts);
-        }
-    }
-    for (_, rows) in hosts.values() {
-        for row in rows {
-            add_references("hosts", &host_columns, row, 1, &mut counts);
+    let keyed = [("spine", spine_columns, spines), ("hosts", host_columns, hosts)];
+    for (table, columns, families) in &keyed {
+        for row in families.values().flat_map(|(_, rows)| rows) {
+            add_references(table, columns, row, 1, &mut counts);
         }
     }
     let mut order = table_order(spec);
@@ -521,24 +511,21 @@ fn finalize(
         tables.insert(table.clone(), (entry.columns.clone(), rows));
     }
     let mut keys = BTreeMap::new();
-    for (name, (spine_keys, rows)) in spines {
-        let rows = rows.iter().map(|row| relink("spine", &spine_columns, row)).collect();
-        keys.insert(name.clone(), spine_keys);
-        tables.insert(name, (spine_columns.clone(), rows));
-    }
-    for (name, (host_keys, rows)) in hosts {
-        let rows = rows.iter().map(|row| relink("hosts", &host_columns, row)).collect();
-        keys.insert(name.clone(), host_keys);
-        tables.insert(name, (host_columns.clone(), rows));
+    for (table, columns, families) in keyed {
+        for (name, (table_keys, rows)) in families {
+            let rows = rows.iter().map(|row| relink(table, &columns, row)).collect();
+            keys.insert(name.clone(), table_keys);
+            tables.insert(name, (columns.clone(), rows));
+        }
     }
     let logical = |name: &str| name.trim_end_matches(['4', '6']).to_string();
     for (name, (columns, rows)) in &tables {
         for (index, column) in columns.iter().enumerate() {
             if is_string(&logical(name), column) {
                 string_ids.extend(
-                    rows.iter().filter(|row| row[index] > 0).map(|row| {
-                        dataset.strings.list[row[index] as usize - 1].as_str()
-                    }),
+                    rows.iter()
+                        .filter(|row| row[index] > 0)
+                        .map(|row| dataset.strings[row[index] as usize - 1].as_str()),
                 );
             }
         }
@@ -555,8 +542,7 @@ fn finalize(
                 continue;
             }
             for row in rows.iter_mut().filter(|row| row[index] > 0) {
-                row[index] =
-                    positions[dataset.strings.list[row[index] as usize - 1].as_str()];
+                row[index] = positions[dataset.strings[row[index] as usize - 1].as_str()];
             }
         }
     }
@@ -663,6 +649,7 @@ fn encode_strings(strings: &[String]) -> Vec<u8> {
     output
 }
 
+#[derive(Default)]
 struct Section {
     name: String,
     encoding: &'static str,
@@ -672,7 +659,6 @@ struct Section {
     family: Option<usize>,
     firsts: Vec<String>,
     blocks: Vec<Vec<u8>>,
-    raw: usize,
 }
 
 fn best_settings(blocks: &[Vec<u8>], format: &Format) -> ([u32; 3], usize) {
@@ -702,17 +688,14 @@ fn int_section(name: String, values: &[u64], format: &Format) -> Section {
     } else {
         (plain, plain_settings)
     };
-    let raw = blocks.iter().map(Vec::len).sum();
     Section {
         name,
         encoding: "ints",
         count: values.len(),
         block,
         settings,
-        family: None,
-        firsts: Vec::new(),
         blocks,
-        raw,
+        ..Section::default()
     }
 }
 
@@ -727,7 +710,6 @@ fn key_section(
         keys.chunks(block).map(|chunk| encode_keys(chunk, family)).collect();
     let firsts = keys.chunks(block).map(|chunk| chunk[0].to_string()).collect();
     let (settings, _) = best_settings(&blocks, format);
-    let raw = blocks.iter().map(Vec::len).sum();
     Section {
         name,
         encoding: "keys",
@@ -737,7 +719,6 @@ fn key_section(
         family: Some(family),
         firsts,
         blocks,
-        raw,
     }
 }
 
@@ -745,18 +726,14 @@ fn string_section(strings: &[String], format: &Format) -> Section {
     let block = format.blocks["strings"];
     let blocks: Vec<Vec<u8>> = strings.chunks(block).map(encode_strings).collect();
     let (settings, _) = best_settings(&blocks, format);
-    let raw = blocks.iter().map(Vec::len).sum();
-    let name = "strings".to_string();
     Section {
-        name,
+        name: "strings".to_string(),
         encoding: "strings",
         count: strings.len(),
         block,
         settings,
-        family: None,
-        firsts: Vec::new(),
         blocks,
-        raw,
+        ..Section::default()
     }
 }
 
@@ -765,14 +742,12 @@ pub fn write(
     schema: &Schema,
     selection: &str,
     path: &str,
-) -> std::io::Result<()> {
+) -> io::Result<()> {
     let spec = schema.spec();
     let format = &schema.format;
     let plan = plan(selection, &spec, dataset);
     if plan.fields.is_empty() || selection.contains('/') {
-        return Err(std::io::Error::other(format!(
-            "selection {selection} matches no field"
-        )));
+        return Err(io::Error::other(format!("selection {selection} matches no field")));
     }
     let output = rebuild(dataset, &spec, &plan);
     let mmdb = path.replace(".ipl", ".mmdb");
@@ -830,10 +805,11 @@ pub fn write(
         offsets.push(data.len());
         let stored = data.len() - start;
         stored_total += stored;
+        let raw: usize = section.blocks.iter().map(Vec::len).sum();
         let per_entry = stored as f64 / section.count.max(1) as f64;
         log(&format!(
             "  {:<28} {:>9} {:>11} {:>11} {:>8.3}",
-            section.name, section.count, section.raw, stored, per_entry
+            section.name, section.count, raw, stored, per_entry
         ));
         let mut header = json!({
             "name": section.name,
@@ -857,7 +833,7 @@ pub fn write(
     let header = json!({
         "format": format.version,
         "selection": selection,
-        "built": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+        "built": now(),
         "dictionary": format.dictionary,
         "fields": plan.fields,
         "vocabularies": dataset.vocabularies,
@@ -878,7 +854,11 @@ pub fn write(
     Ok(())
 }
 
-pub fn write_blocklist(dataset: &Dataset, path: &str) -> std::io::Result<()> {
+fn now() -> String {
+    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+}
+
+pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {
     let mut lines = Vec::new();
     let mut addresses = [0u128; 2];
     for (family_slot, family) in [4usize, 6].into_iter().enumerate() {
@@ -889,13 +869,13 @@ pub fn write_blocklist(dataset: &Dataset, path: &str) -> std::io::Result<()> {
             }
         }
     }
-    let date = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let header = format!(
         "#\n# iplore blocklist\n#\n\
          # Addresses reported at risk >= 0.40 by their own claims and\n\
          # anonymising services named by current published or measured lists.\n#\n\
-         # Generated: {date}\n# Entries: {}\n\
+         # Generated: {}\n# Entries: {}\n\
          # IPv4 addresses: {}\n# IPv6 addresses: {}\n#\n",
+        now(),
         lines.len(),
         addresses[0],
         addresses[1]

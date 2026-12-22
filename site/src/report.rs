@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 use store::{platform, registrable};
 
 use crate::{
-    Data, Failure, UNKNOWN, address_in, describe_address, describe_domain,
-    find_registration, live::BUSY,
+    Data, Failure, UNKNOWN, address_in, describe_address, describe_domain, encoded,
+    ending, find_registration, items, live::BUSY, texts,
 };
 
 const ADDRESSES: usize = 6;
@@ -68,7 +68,7 @@ impl Target {
     }
 
     fn fill(&self, url: &str) -> String {
-        url.replace("{address}", &encode(&self.address))
+        url.replace("{address}", &encoded(&self.address))
     }
 }
 
@@ -163,7 +163,7 @@ pub async fn find(data: &Data, query: &str) -> Result<Value, Failure> {
         add_domain(&mut providers, &domain, &target);
     }
 
-    let ending = target.host.rsplit('.').next().unwrap_or_default().to_uppercase();
+    let ending = ending(&target.host).to_uppercase();
     let ending = if ending == "UK" { "GB".into() } else { ending };
     let mut countries: Vec<&str> = addresses
         .iter()
@@ -207,11 +207,10 @@ async fn locate(data: &Data, target: &Target) -> Result<Location, Failure> {
     if let Ok(domain) = &domain
         && is_main
     {
-        let addresses = domain["lists"]["addresses"]["items"].as_array();
-        let addresses = addresses.into_iter().flatten();
+        let addresses = items(&domain["lists"]["addresses"]["items"]);
         let addresses = addresses.filter_map(|address| address["id"].as_str());
         let addresses: Vec<String> = addresses.map(String::from).collect();
-        return Ok((addresses, strings(&domain["facts"]["aliases"]), domain.clone()));
+        return Ok((addresses, texts(&domain["facts"]["aliases"]), domain.clone()));
     }
 
     let records = data.live.records(&target.host).await;
@@ -220,7 +219,7 @@ async fn locate(data: &Data, target: &Target) -> Result<Location, Failure> {
         found => found.unwrap_or_else(|_| json!({ "id": name })),
     };
     let records = records.unwrap_or_default();
-    Ok((strings(&records["addresses"]), strings(&records["aliases"]), domain))
+    Ok((texts(&records["addresses"]), texts(&records["aliases"]), domain))
 }
 
 fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
@@ -230,9 +229,9 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     let asn = asn.or_else(|| origin["id"].as_str().map(String::from)).unwrap_or_default();
     let number = format!("AS{asn}");
     let listed = of_kind("provider").find(|it| it.matches.contains(&&number[..]));
-    let registered = address["registered"].as_array().into_iter().flatten();
-    let mut registered = registered.filter(|range| range["abuse_email"].is_string());
-    let range = registered.next().unwrap_or(&Value::Null);
+    let mut registered = items(&address["registered"]);
+    let range = registered.find(|range| range["abuse_email"].is_string());
+    let range = range.unwrap_or(&Value::Null);
     let email = range["abuse_email"].as_str();
 
     if let Some(contact) = listed {
@@ -267,7 +266,7 @@ fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {
     };
     let registration = registration.unwrap_or_default();
     let Some(name) = registration["registrar"].as_str() else {
-        let ending = target.host.rsplit('.').next().unwrap_or_default();
+        let ending = ending(&target.host);
         return json!({
             "name": "Unknown registrar",
             "roles": ["registrar"],
@@ -290,12 +289,12 @@ fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {
 
 fn add_domain(providers: &mut Providers, domain: &Value, target: &Target) {
     for (role, field) in [("dns", "name_servers"), ("mail", "mail_servers")] {
-        let servers = domain["facts"][field].as_array().into_iter().flatten();
+        let servers = items(&domain["facts"][field]);
         for host in servers.filter_map(|server| server["host"].as_str()) {
             providers.add_operator(role, host, target);
         }
     }
-    let ending = target.host.rsplit('.').next().unwrap_or_default();
+    let ending = ending(&target.host);
     let registry = of_kind("registry").find(|it| it.matches.contains(&ending));
     if let Some(registry) = registry {
         providers.add("registry", registry.describe(target));
@@ -347,23 +346,8 @@ fn network_of(address: &Value) -> Value {
     })
 }
 
-fn strings(list: &Value) -> Vec<String> {
-    let items = list.as_array().into_iter().flatten().filter_map(Value::as_str);
-    items.map(String::from).collect()
-}
-
 fn some(text: &str) -> Option<&str> {
     Some(text).filter(|text| !text.is_empty())
-}
-
-fn encode(text: &str) -> String {
-    let encoded = text.bytes().map(|byte| match byte {
-        b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-            char::from(byte).to_string()
-        }
-        _ => format!("%{byte:02X}"),
-    });
-    encoded.collect()
 }
 
 #[cfg(test)]

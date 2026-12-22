@@ -3,6 +3,7 @@ use std::{
     collections::HashMap,
     fs::File,
     io::{self, BufWriter, ErrorKind, Write},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
     ops::Range,
     path::Path,
 };
@@ -12,6 +13,7 @@ use memmap2::Mmap;
 const MAGIC: &[u8; 8] = b"ATLAS\0\0\x01";
 const WORD: usize = 8;
 const KEY_LENGTH: usize = 2;
+pub const MAPPED: u128 = 0xffff << 32;
 
 pub struct Writer {
     file: BufWriter<File>,
@@ -200,6 +202,24 @@ pub fn platform(host: &str) -> Option<&str> {
 fn is_private(name: &str) -> bool {
     let suffix = psl::suffix(name.as_bytes());
     suffix.and_then(|suffix| suffix.typ()) == Some(psl::Type::Private)
+}
+
+pub fn is_v4(number: u128) -> bool {
+    number >> 32 == MAPPED >> 32
+}
+
+pub fn number(address: IpAddr) -> u128 {
+    match address {
+        IpAddr::V4(address) => MAPPED | u128::from(u32::from(address)),
+        IpAddr::V6(address) => address.into(),
+    }
+}
+
+pub fn address(number: u128) -> IpAddr {
+    if is_v4(number) {
+        return Ipv4Addr::from(number as u32).into();
+    }
+    Ipv6Addr::from(number).into()
 }
 
 pub fn push_varint(output: &mut Vec<u8>, mut value: u64) {

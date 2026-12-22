@@ -7,13 +7,15 @@ use maxminddb::{Reader, WithinOptions};
 use serde::Deserialize;
 
 use crate::fetch::input_path;
+use crate::interner::Interner;
 use crate::spans::{
-    Address, Families, Span, from_ip, narrowest, push_merged, slot, sweep,
+    Address, Families, Span, add_vote, from_ip, heaviest, merged_intervals, minus,
+    narrowest, prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
 use crate::{load_json, log};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct PlaceRules {
     snap_radii_km: Vec<f64>,
     snap_fallback_km: f64,
@@ -30,7 +32,7 @@ pub struct PlaceRules {
     pub metros: HashMap<String, String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct ConfidenceRules {
     same_city: u32,
     distance_km: Vec<(f64, u32)>,
@@ -74,6 +76,7 @@ pub struct Country {
 type PostalEntry = (String, f64, f64);
 type AllowedRanges<'a> = (Vec<(usize, Address, Address)>, HashSet<&'a str>);
 
+#[derive(Default)]
 pub struct Geography {
     pub rules: PlaceRules,
     pub cities: Vec<City>,
@@ -114,44 +117,15 @@ pub struct Places {
 }
 
 #[derive(Default)]
-struct Interner {
-    points: Vec<Point>,
-    ids: HashMap<Point, u32>,
-    region_keys: Vec<String>,
-    region_ids: HashMap<String, u32>,
-    country_codes: Vec<String>,
-    country_ids: HashMap<String, u16>,
+struct Known {
+    points: Interner<Point>,
+    regions: Interner<String>,
+    countries: Interner<String>,
 }
 
-impl Interner {
-    fn point(&mut self, point: Point) -> u32 {
-        if let Some(&id) = self.ids.get(&point) {
-            return id;
-        }
-        self.points.push(point);
-        let id = self.points.len() as u32 - 1;
-        self.ids.insert(point, id);
-        id
-    }
-
-    fn region(&mut self, key: &str) -> u32 {
-        if let Some(&id) = self.region_ids.get(key) {
-            return id;
-        }
-        self.region_keys.push(key.to_string());
-        let id = self.region_keys.len() as u32 - 1;
-        self.region_ids.insert(key.to_string(), id);
-        id
-    }
-
+impl Known {
     fn country(&mut self, code: &str) -> u16 {
-        if let Some(&id) = self.country_ids.get(code) {
-            return id;
-        }
-        self.country_codes.push(code.to_string());
-        let id = self.country_codes.len() as u16 - 1;
-        self.country_ids.insert(code.to_string(), id);
-        id
+        self.countries.id(code) as u16
     }
 }
 
@@ -168,35 +142,24 @@ fn cell(lat: f64, lon: f64) -> (i32, i32) {
     (lat.floor() as i32, lon.floor() as i32)
 }
 
-fn tab_columns(path: &Path, mut visit: impl FnMut(&[&str])) {
-    let bytes = fs::read(path).unwrap_or_default();
+fn tab_columns(name: &str, minimum: usize, mut visit: impl FnMut(&[&str])) {
+    let bytes = fs::read(input_path(name)).unwrap_or_default();
     for line in bytes.split(|&byte| byte == b'\n') {
         let line = decode_line(line);
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
         let columns: Vec<&str> = line.split('\t').collect();
-        visit(&columns);
+        if columns.len() >= minimum {
+            visit(&columns);
+        }
     }
 }
 
 impl Geography {
     pub fn load(text: &Text) -> Geography {
-        let rules: PlaceRules = load_json("place.json");
-        let mut geography = Geography {
-            rules,
-            cities: Vec::new(),
-            city_by_id: HashMap::new(),
-            names: HashMap::new(),
-            grid: HashMap::new(),
-            regions: HashMap::new(),
-            region_by_iso: HashMap::new(),
-            region_by_name: HashMap::new(),
-            districts: HashMap::new(),
-            countries: BTreeMap::new(),
-            largest_city: HashMap::new(),
-            postal: HashMap::new(),
-        };
+        let rules = load_json("place.json");
+        let mut geography = Geography { rules, ..Geography::default() };
         geography.load_countries();
         geography.load_regions(text);
         geography.load_cities(text);
@@ -212,10 +175,7 @@ impl Geography {
     }
 
     fn load_countries(&mut self) {
-        tab_columns(&input_path("geonames_countries"), |columns| {
-            if columns.len() < 16 {
-                return;
-            }
+        tab_columns("geonames_countries", 16, |columns| {
             let country = Country {
                 code: columns[0].to_string(),
                 name: columns[4].to_string(),
@@ -255,10 +215,7 @@ impl Geography {
         let fixes = &self.rules.region_fixes;
         let natural_earth = natural_earth_codes();
         let wikidata = wikidata_codes();
-        tab_columns(&input_path("geonames_admin1"), |columns| {
-            if columns.len() < 4 {
-                return;
-            }
+        tab_columns("geonames_admin1", 4, |columns| {
             let key = columns[0].to_string();
             let country = key.split('.').next().unwrap_or(&key);
             let folded = text.fold(columns[1]);
@@ -292,19 +249,13 @@ impl Geography {
                 .or_insert(key.clone());
             self.regions.insert(key, region);
         });
-        tab_columns(&input_path("geonames_admin2"), |columns| {
-            if columns.len() < 2 {
-                return;
-            }
+        tab_columns("geonames_admin2", 2, |columns| {
             self.districts.insert(columns[0].to_string(), columns[1].to_string());
         });
     }
 
     fn load_cities(&mut self, text: &Text) {
-        tab_columns(&input_path("geonames_cities"), |columns| {
-            if columns.len() < 19 {
-                return;
-            }
+        tab_columns("geonames_cities", 19, |columns| {
             let country = columns[8].to_string();
             let region_key = format!("{country}.{}", columns[10]);
             let district_key = format!("{region_key}.{}", columns[11]);
@@ -394,10 +345,7 @@ impl Geography {
 
     fn load_postal(&mut self) {
         let mut grid: HashMap<(i32, i32), Vec<PostalEntry>> = HashMap::new();
-        tab_columns(&input_path("geonames_postal"), |columns| {
-            if columns.len() < 11 {
-                return;
-            }
+        tab_columns("geonames_postal", 11, |columns| {
             let (Ok(lat), Ok(lon)) =
                 (columns[9].parse::<f64>(), columns[10].parse::<f64>())
             else {
@@ -674,21 +622,18 @@ pub fn walk_mmdb(
             (6, _) if ipv4_in_ipv6 => (4, length.saturating_sub(96)),
             _ => (family, length),
         };
-        let (first, last) = crate::spans::prefix_range(family, address, length);
+        let (first, last) = prefix_range(family, address, length);
         visit(family, first, last, &result);
     }
 }
 
+#[derive(Default)]
 struct VoteSource {
     spans: Families<u32>,
     votes: Vec<Vote>,
 }
 
 impl VoteSource {
-    fn new() -> VoteSource {
-        VoteSource { spans: [Vec::new(), Vec::new()], votes: Vec::new() }
-    }
-
     fn push(&mut self, family: usize, first: Address, last: Address, vote: Vote) {
         let reuse = self.votes.last().is_some_and(|previous| *previous == vote);
         if !reuse {
@@ -705,37 +650,26 @@ pub fn resolve(
     geofeeds: &[GeofeedRow],
     anycast: &[Vec<(Address, Address)>; 2],
 ) -> Places {
-    let mut interner = Interner::default();
+    let mut known = Known::default();
     let mut metro_mass: HashMap<(usize, u16), u128> = HashMap::new();
-    let maxmind = maxmind_votes(geography, text, &mut interner, &mut metro_mass);
-    let dbip = dbip_votes(geography, text, &mut interner);
+    let maxmind = maxmind_votes(geography, text, &mut known, &mut metro_mass);
+    let dbip = dbip_votes(geography, text, &mut known);
     let count = |source: &VoteSource| source.spans[0].len() + source.spans[1].len();
     log(&format!("place votes: maxmind {} dbip {}", count(&maxmind), count(&dbip)));
-    let arbiter = ipinfo_countries(&mut interner);
+    let arbiter = ipinfo_countries(&mut known);
     let sources = [&maxmind, &dbip];
     let mut exact: Families<u32> = [0, 1].map(|family_slot| {
         let arbiter = &arbiter[family_slot];
-        vote_family(geography, &mut interner, sources, arbiter, family_slot)
+        vote_family(geography, &mut known, sources, arbiter, family_slot)
     });
-    let geofeed_spans = geofeed_points(geography, text, geofeeds, &mut interner);
+    let geofeed_spans = geofeed_points(geography, text, geofeeds, &mut known);
     for family_slot in 0..2 {
-        let mut combined: Vec<Span<(u8, u32)>> = Vec::new();
-        for span in &exact[family_slot] {
-            combined.push(Span {
-                first: span.first,
-                last: span.last,
-                value: (1, span.value),
-            });
-        }
-        for span in &geofeed_spans[family_slot] {
-            combined.push(Span {
-                first: span.first,
-                last: span.last,
-                value: (0, span.value),
-            });
-        }
+        let voted = exact[family_slot].iter().map(|span| span.with((1, span.value)));
+        let published =
+            geofeed_spans[family_slot].iter().map(|span| span.with((0, span.value)));
+        let combined: Vec<Span<(u8, u32)>> = voted.chain(published).collect();
         let mut ranges: Vec<(Address, Address)> =
-            combined.iter().map(|span| (span.first, span.last)).collect();
+            combined.iter().map(Span::range).collect();
         ranges.extend(&anycast[family_slot]);
         let mut output = Vec::new();
         sweep(&ranges, |first, last, active| {
@@ -746,12 +680,12 @@ pub fn resolve(
             else {
                 return;
             };
-            let point = |id: u32| &interner.points[id as usize];
+            let point = |id: u32| &known.points.list[id as usize];
             let is_anycast = placed.len() < active.len();
             let is_published = winner.0 == 0 && point(winner.1).city.is_some();
             if is_anycast && !is_published {
                 let country = country_only(geography, point(winner.1));
-                return push_merged(&mut output, first, last, interner.point(country));
+                return push_merged(&mut output, first, last, known.points.id(&country));
             }
             let refined =
                 placed.iter().map(|span| span.value).find(|&(priority, vote)| {
@@ -762,40 +696,35 @@ pub fn resolve(
         exact[family_slot] = output;
     }
     let floors = accuracy_floors(
-        &interner.points,
+        &known.points.list,
         &exact,
         geography.rules.accuracy_floor_percentile,
     );
-    let mut floored = Interner {
-        region_keys: interner.region_keys.clone(),
-        country_codes: interner.country_codes.clone(),
-        ..Interner::default()
-    };
+    let mut floored: Interner<Point> = Interner::default();
     for family in exact.iter_mut() {
         let mut output = Vec::new();
         for span in family.iter() {
-            let mut point = interner.points[span.value as usize];
+            let mut point = known.points.list[span.value as usize];
             let floor = floors[granularity(&point)];
             if let Some(position) = &mut point.position {
                 position.accuracy = position.accuracy.max(floor);
             }
-            push_merged(&mut output, span.first, span.last, floored.point(point));
+            push_merged(&mut output, span.first, span.last, floored.id(&point));
         }
         *family = output;
     }
-    let metros = majority_metros(metro_mass);
     Places {
-        points: floored.points,
+        points: floored.list,
         exact,
-        region_keys: floored.region_keys,
-        country_codes: floored.country_codes,
-        metros,
+        region_keys: known.regions.list,
+        country_codes: known.countries.list,
+        metros: majority_metros(metro_mass),
     }
 }
 
 fn vote_family(
     geography: &Geography,
-    interner: &mut Interner,
+    known: &mut Known,
     sources: [&VoteSource; 2],
     arbiter: &[Span<u32>],
     family_slot: usize,
@@ -813,7 +742,7 @@ fn vote_family(
             majority(layers[follower], &mut cursors[follower], span.first, span.last);
         let winner = sources[leader].votes[span.value as usize];
         let other = second.map(|vote| sources[follower].votes[vote as usize]);
-        let point = interner.point(combine(geography, &winner, other.as_ref()));
+        let point = known.points.id(&combine(geography, &winner, other.as_ref()));
         let overlapping = layers[follower][cursors[follower]..]
             .iter()
             .take_while(|piece| piece.first <= span.last);
@@ -829,7 +758,7 @@ fn vote_family(
                 push_merged(&mut voted, start, first - 1, point);
             }
             let swapped = combine(geography, &challenger, Some(&winner));
-            push_merged(&mut voted, first, last, interner.point(swapped));
+            push_merged(&mut voted, first, last, known.points.id(&swapped));
             next = last.checked_add(1);
         }
         if let Some(start) = next.filter(|&start| start <= span.last) {
@@ -857,19 +786,19 @@ fn overruled(winner: &Vote, other: &Vote, arbiter_country: Option<u32>) -> bool 
     winner.country != other.country && arbiter_country == Some(u32::from(other.country))
 }
 
-fn ipinfo_countries(interner: &mut Interner) -> Families<u32> {
+fn ipinfo_countries(known: &mut Known) -> Families<u32> {
     #[derive(Deserialize)]
     struct Ipinfo<'a> {
         #[serde(borrow, default)]
         country_code: Option<&'a str>,
     }
-    let mut spans: Families<u32> = [Vec::new(), Vec::new()];
+    let mut spans = Families::default();
     walk_mmdb(&input_path("ipinfo_lite"), |family, first, last, result| {
         let Ok(Some(Ipinfo { country_code: Some(code) })) = result.decode::<Ipinfo>()
         else {
             return;
         };
-        let country = u32::from(interner.country(code));
+        let country = u32::from(known.country(code));
         push_merged(&mut spans[slot(family)], first, last, country);
     });
     spans
@@ -887,53 +816,9 @@ fn majority(
     let mut votes: Vec<(u32, Address)> = Vec::new();
     for span in spans[*cursor..].iter().take_while(|span| span.first <= last) {
         let mass = span.last.min(last) - span.first.max(first);
-        match votes.iter_mut().find(|(value, _)| *value == span.value) {
-            Some((_, total)) => *total += mass,
-            None => votes.push((span.value, mass)),
-        }
+        add_vote(&mut votes, span.value, mass);
     }
-    votes
-        .into_iter()
-        .max_by_key(|&(value, mass)| (mass, std::cmp::Reverse(value)))
-        .map(|(value, _)| value)
-}
-
-fn minus<T: Clone, U>(spans: &[Span<T>], cover: &[Span<U>]) -> Vec<Span<T>> {
-    let mut output = Vec::new();
-    let mut cursor = 0;
-    for span in spans {
-        let mut start = span.first;
-        while cursor < cover.len() && cover[cursor].last < start {
-            cursor += 1;
-        }
-        let mut index = cursor;
-        let mut finished = false;
-        while let Some(hole) = cover.get(index).filter(|hole| hole.first <= span.last) {
-            if hole.first > start {
-                output.push(Span {
-                    first: start,
-                    last: hole.first - 1,
-                    value: span.value.clone(),
-                });
-            }
-            match hole.last.checked_add(1) {
-                Some(next) if next <= span.last => start = next.max(start),
-                _ => {
-                    finished = true;
-                    break;
-                }
-            }
-            index += 1;
-        }
-        if !finished && start <= span.last {
-            output.push(Span {
-                first: start,
-                last: span.last,
-                value: span.value.clone(),
-            });
-        }
-    }
-    output
+    heaviest(&votes)
 }
 
 fn country_only(geography: &Geography, point: &Point) -> Point {
@@ -1026,12 +911,9 @@ fn lends_city(winner: &Vote, other: &Vote) -> bool {
 }
 
 fn borrow_city(geography: &Geography, winner: &Vote, lender: &Vote) -> Point {
+    let radius = winner.radius.max(lender.radius);
     Point {
-        position: Some(position(
-            lender.lat,
-            lender.lon,
-            winner.radius.max(lender.radius),
-        )),
+        position: Some(position(lender.lat, lender.lon, radius)),
         country: winner.country,
         region: lender.region,
         city: lender.city,
@@ -1063,7 +945,7 @@ fn confidence(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> u32
 
 fn make_vote(
     geography: &Geography,
-    interner: &mut Interner,
+    known: &mut Known,
     country: &str,
     region: Option<&str>,
     city: Option<usize>,
@@ -1082,12 +964,12 @@ fn make_vote(
     let region = city_index
         .and_then(|index| geography.cities[index].region.as_deref())
         .or(region)
-        .map(|key| interner.region(key));
+        .map(|key| known.regions.id(key));
     Vote {
         lat,
         lon,
         radius,
-        country: interner.country(country),
+        country: known.country(country),
         region,
         city: city_index.map(|index| index as u32),
     }
@@ -1102,14 +984,11 @@ fn locate(
     coordinates: (f64, f64),
     snap_cache: &mut HashMap<(i64, i64, String), Option<usize>>,
 ) -> Option<usize> {
-    if let Some(name) = name.filter(|name| !name.is_empty()) {
-        let found =
-            geography.city_by_name(text, country, region, name, Some(coordinates));
-        if found.is_some() {
-            return found;
-        }
+    let name = name.filter(|name| !name.is_empty())?;
+    let found = geography.city_by_name(text, country, region, name, Some(coordinates));
+    if found.is_some() {
+        return found;
     }
-    name.filter(|name| !name.is_empty())?;
     let key =
         ((coordinates.0 * 1e4) as i64, (coordinates.1 * 1e4) as i64, country.to_string());
     *snap_cache.entry(key).or_insert_with(|| {
@@ -1121,10 +1000,10 @@ fn locate(
 fn maxmind_votes(
     geography: &Geography,
     text: &Text,
-    interner: &mut Interner,
+    known: &mut Known,
     metro_mass: &mut HashMap<(usize, u16), u128>,
 ) -> VoteSource {
-    let mut source = VoteSource::new();
+    let mut source = VoteSource::default();
     let mut cache = HashMap::new();
     walk_mmdb(&input_path("geolite2_city"), |family, first, last, result| {
         let Ok(Some(place)) = result.decode::<MmdbPlace>() else {
@@ -1151,26 +1030,15 @@ fn maxmind_votes(
             .and_then(|area| area.iso_code)
             .and_then(|code| geography.region_by_iso(&format!("{country}-{code}")));
         let country_only = place.country.iso_code.is_none();
-        let city =
-            place.city.geoname_id.and_then(|id| geography.city_by_geonames(id)).or_else(
-                || {
-                    let name = place.city.names.en?;
-                    locate(
-                        geography,
-                        text,
-                        country,
-                        region,
-                        Some(name),
-                        (lat, lon),
-                        &mut cache,
-                    )
-                },
-            );
+        let name = place.city.names.en;
+        let city = place.city.geoname_id.and_then(|id| geography.city_by_geonames(id));
+        let city = city.or_else(|| {
+            locate(geography, text, country, region, name, (lat, lon), &mut cache)
+        });
         let city = city.filter(|_| !country_only);
         let region = region.filter(|_| !country_only);
         let radius = f64::from(place.location.accuracy_radius.unwrap_or(0));
-        let vote =
-            make_vote(geography, interner, country, region, city, (lat, lon), radius);
+        let vote = make_vote(geography, known, country, region, city, (lat, lon), radius);
         if let (Some(city), Some(metro)) = (city, place.location.metro_code) {
             *metro_mass.entry((city, metro)).or_default() += last - first + 1;
         }
@@ -1179,8 +1047,8 @@ fn maxmind_votes(
     source
 }
 
-fn dbip_votes(geography: &Geography, text: &Text, interner: &mut Interner) -> VoteSource {
-    let mut source = VoteSource::new();
+fn dbip_votes(geography: &Geography, text: &Text, known: &mut Known) -> VoteSource {
+    let mut source = VoteSource::default();
     let mut cache = HashMap::new();
     walk_mmdb(&input_path("dbip_city"), |family, first, last, result| {
         let Ok(Some(place)) = result.decode::<MmdbPlace>() else {
@@ -1196,7 +1064,7 @@ fn dbip_votes(geography: &Geography, text: &Text, interner: &mut Interner) -> Vo
             region_name.and_then(|name| geography.region_by_name(text, country, name));
         let name = place.city.names.en;
         let city = locate(geography, text, country, region, name, (lat, lon), &mut cache);
-        let vote = make_vote(geography, interner, country, region, city, (lat, lon), 0.0);
+        let vote = make_vote(geography, known, country, region, city, (lat, lon), 0.0);
         source.push(family, first, last, vote);
     });
     source
@@ -1216,31 +1084,26 @@ fn geofeed_points(
     geography: &Geography,
     text: &Text,
     rows: &[GeofeedRow],
-    interner: &mut Interner,
+    known: &mut Known,
 ) -> Families<u32> {
-    let mut spans: [Vec<Span<u32>>; 2] = [Vec::new(), Vec::new()];
+    let mut spans = Families::default();
     for row in rows {
-        let Some(city_or_region) = place_geofeed_row(geography, text, row) else {
+        let Some((city, region)) = place_geofeed_row(geography, text, row) else {
             continue;
         };
-        let (city, region) = city_or_region;
         let anchor = city.or_else(|| geography.largest_city(region?));
         let anchor = anchor.map(|index| &geography.cities[index]);
         let point = Point {
             position: anchor.map(|anchor| position(anchor.lat, anchor.lon, 0.0)),
-            country: interner.country(&row.country),
-            region: region.map(|key| interner.region(key)),
+            country: known.country(&row.country),
+            region: region.map(|key| known.regions.id(key)),
             city: city.map(|index| index as u32),
             confidence: geography.rules.geofeed_confidence,
         };
-        let id = interner.point(point);
-        spans[slot(row.family)].push(Span {
-            first: row.first,
-            last: row.last,
-            value: id,
-        });
+        let value = known.points.id(&point);
+        spans[slot(row.family)].push(Span { first: row.first, last: row.last, value });
     }
-    spans.map(|mut family| {
+    spans.map(|mut family: Vec<Span<u32>>| {
         family.sort_by_key(|span| (span.first, std::cmp::Reverse(span.last)));
         narrowest(&family)
     })
@@ -1259,24 +1122,6 @@ pub fn place_geofeed_row<'a>(
     let region =
         city.and_then(|index| geography.cities[index].region.as_deref()).or(region);
     Some((city, region))
-}
-
-fn merged_intervals(
-    mut ranges: Vec<(usize, Address, Address)>,
-) -> Vec<(usize, Address, Address)> {
-    ranges.sort_unstable();
-    let mut merged: Vec<(usize, Address, Address)> = Vec::new();
-    for (family, first, last) in ranges {
-        match merged.last_mut() {
-            Some(previous)
-                if previous.0 == family && first <= previous.2.saturating_add(1) =>
-            {
-                previous.2 = previous.2.max(last);
-            }
-            _ => merged.push((family, first, last)),
-        }
-    }
-    merged
 }
 
 fn vouched(allowed: &[(usize, Address, Address)], row: &GeofeedRow) -> bool {

@@ -5,6 +5,9 @@ const currencies = new Intl.DisplayNames("en", { type: "currency" });
 const languages = new Intl.DisplayNames("en", { type: "language" });
 const dates = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
+export const filterNames = (filters, isBlocked) =>
+  filters.filter((filter) => filter.is_blocked === isBlocked).map(({ name }) => name);
+
 const CONTINENTS = {
   AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America",
   OC: "Oceania", SA: "South America",

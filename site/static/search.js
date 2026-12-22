@@ -1,4 +1,4 @@
-import { ask, dot, element, nameOf, path } from "./dom.js";
+import { ask, dot, element, nameOf, path, withQuery } from "./dom.js";
 import { splitThings } from "./tools.js";
 
 const DELAY_MS = 120;
@@ -7,8 +7,7 @@ const EXAMPLES = "Address, network, ASN, domain, link, name";
 const SHORT_EXAMPLES = "IP, domain, name";
 const phone = matchMedia("(max-width: 700px)");
 
-export const batchAddress = (things) =>
-  `/batch?q=${encodeURIComponent(things.join())}`;
+export const batchAddress = (things) => withQuery("/batch", ...things);
 
 export function listedWords(text) {
   const words = text.split(/[\s,]+/).filter(Boolean);

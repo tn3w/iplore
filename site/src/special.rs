@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 
 use serde::Serialize;
+use store::number;
 
 const SPECIAL: [(&str, &str, &str); 27] = [
     ("255.255.255.255/32", "broadcast", "RFC 919"),
@@ -46,16 +47,10 @@ pub fn find(address: IpAddr) -> Option<Special> {
 
 fn contains(network: &str, address: IpAddr) -> bool {
     let (start, length) = network.split_once('/').expect("a network");
+    let start: IpAddr = start.parse().expect("an address");
     let length: u32 = length.parse().expect("a length");
-    match (start.parse().expect("an address"), address) {
-        (IpAddr::V4(start), IpAddr::V4(address)) => {
-            (start.to_bits() ^ address.to_bits()).leading_zeros() >= length
-        }
-        (IpAddr::V6(start), IpAddr::V6(address)) => {
-            (start.to_bits() ^ address.to_bits()).leading_zeros() >= length
-        }
-        _ => false,
-    }
+    let length = if start.is_ipv4() { length + 96 } else { length };
+    (number(start) ^ number(address)).leading_zeros() >= length
 }
 
 #[cfg(test)]

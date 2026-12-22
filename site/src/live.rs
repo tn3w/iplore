@@ -9,9 +9,9 @@ use std::{
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio::{sync::Semaphore, task::spawn_blocking};
-use ureq::Agent;
+use ureq::{Agent, Body, http::Response};
 
-use crate::{UNKNOWN, answer::Failure};
+use crate::{UNKNOWN, answer::Failure, ending, items, texts};
 
 const CONCURRENT: usize = 32;
 const REMEMBERED: usize = 50_000;
@@ -132,8 +132,7 @@ impl Live {
             Some(registry_servers(&get(agent, address, "application/json")?))
         });
         let servers = servers.await?.ok_or(NO_REGISTRIES)?;
-        let ending = domain.rsplit('.').next().unwrap_or_default();
-        let server = servers[ending].as_str().ok_or(UNKNOWN)?;
+        let server = servers[ending(domain)].as_str().ok_or(UNKNOWN)?;
         let registry = Source { name: server, ..REGISTRY };
         let found =
             self.ask(format!("{server}domain/{domain}"), &registry, |agent, address| {
@@ -155,8 +154,7 @@ impl Live {
             let is_answered = [0, 3].map(Some).contains(&answer["Status"].as_u64());
             is_answered.then(|| json!(values(&answer, PTR)))
         });
-        let names = found.await?.ok_or(NO_ANSWER)?;
-        Ok(items(&names).filter_map(Value::as_str).map(String::from).collect())
+        Ok(texts(&found.await?.ok_or(NO_ANSWER)?))
     }
 
     pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
@@ -269,9 +267,12 @@ fn reverse_name(address: IpAddr) -> String {
 }
 
 fn get(agent: &Agent, address: &str, accept: &str) -> Option<Value> {
-    let mut answer = agent.get(address).header("Accept", accept).call().ok()?;
-    let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
-    serde_json::from_slice(&body.ok()?).ok()
+    let answer = agent.get(address).header("Accept", accept).call().ok()?;
+    serde_json::from_slice(&read(answer)?).ok()
+}
+
+fn read(mut answer: Response<Body>) -> Option<Vec<u8>> {
+    answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec().ok()
 }
 
 fn registry_servers(list: &Value) -> Value {
@@ -375,9 +376,8 @@ fn ask_google(agent: &Agent, address: &str) -> Option<Value> {
     });
     let request = agent.post(format!("{SAFE_BROWSING}{key}"));
     let request = request.header("Content-Type", "application/json");
-    let mut answer = request.send(question.to_string()).ok()?;
-    let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
-    let answer: Value = serde_json::from_slice(&body.ok()?).ok()?;
+    let answer = read(request.send(question.to_string()).ok()?)?;
+    let answer: Value = serde_json::from_slice(&answer).ok()?;
     let is_blocked = items(&answer["matches"]).next().is_some();
     Some(json!({ "name": "Google Safe Browsing", "is_blocked": is_blocked }))
 }
@@ -412,9 +412,7 @@ fn ask_server(server: Ipv4Addr, question: &[u8]) -> Option<Vec<u8>> {
 fn ask_over_https(agent: &Agent, server: &str, question: &[u8]) -> Option<Vec<u8>> {
     let request = agent.post(server).header("Accept", "application/dns-message");
     let request = request.header("Content-Type", "application/dns-message");
-    let mut answer = request.send(question).ok()?;
-    let body = answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec();
-    body.ok().filter(|answer| answer.len() > DNS_HEADER)
+    read(request.send(question).ok()?).filter(|answer| answer.len() > DNS_HEADER)
 }
 
 fn is_blocked(answer: &[u8]) -> Option<bool> {
@@ -435,10 +433,6 @@ fn values(answer: &Value, kind: u16) -> Vec<String> {
     let values = values.filter_map(|value| value.split(' ').next_back());
     let values = values.map(|value| value.trim_end_matches('.').to_lowercase());
     values.filter(|value| !value.is_empty()).collect()
-}
-
-fn items(value: &Value) -> impl Iterator<Item = &Value> {
-    value.as_array().into_iter().flatten()
 }
 
 #[cfg(test)]
@@ -492,7 +486,8 @@ mod tests {
     #[test]
     fn every_ending_leads_to_its_registry() {
         let list = json!({ "services": [
-            [["com", "io"], ["https://a.example/"]], [["app", "dev"], ["https://b.example/"]],
+            [["com", "io"], ["https://a.example/"]],
+            [["app", "dev"], ["https://b.example/"]],
         ] });
         let servers = registry_servers(&list);
         assert_eq!(servers["com"], "https://a.example/");

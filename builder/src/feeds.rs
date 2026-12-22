@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use crate::fetch::input_path;
 use crate::geo::GeofeedRow;
+use crate::interner::Interner;
 use crate::spans::{Address, Families, Span, parse_range, prefix_range, slot};
 use crate::text::{Patterns, Text, decode_line};
 use crate::{load_json, log};
@@ -53,8 +54,7 @@ pub struct Meaning {
 
 #[derive(Default)]
 pub struct Claims {
-    pub meanings: Vec<Meaning>,
-    meaning_ids: HashMap<Meaning, u32>,
+    pub meanings: Interner<Meaning>,
     pub ranges: Families<u32>,
     pub asns: Vec<(u32, u32)>,
     pub matches: Vec<(String, usize)>,
@@ -136,26 +136,15 @@ impl Feed {
 
 #[derive(Default)]
 struct Parsed {
-    meanings: Vec<Meaning>,
-    meaning_ids: HashMap<Meaning, u32>,
+    meanings: Interner<Meaning>,
     ranges: Vec<(usize, Address, Address, u32)>,
     asns: Vec<(u32, u32)>,
     geofeed_rows: Vec<GeofeedRow>,
 }
 
 impl Parsed {
-    fn local(&mut self, meaning: &Meaning) -> u32 {
-        if let Some(&id) = self.meaning_ids.get(meaning) {
-            return id;
-        }
-        self.meanings.push(meaning.clone());
-        let id = self.meanings.len() as u32 - 1;
-        self.meaning_ids.insert(meaning.clone(), id);
-        id
-    }
-
     fn range(&mut self, family: usize, first: Address, last: Address, meaning: &Meaning) {
-        let id = self.local(meaning);
+        let id = self.meanings.id(meaning);
         self.ranges.push((family, first, last, id));
     }
 
@@ -165,20 +154,14 @@ impl Parsed {
 }
 
 impl Claims {
-    fn meaning_id(&mut self, meaning: Meaning) -> u32 {
-        if let Some(&id) = self.meaning_ids.get(&meaning) {
-            return id;
-        }
-        self.meanings.push(meaning.clone());
-        let id = self.meanings.len() as u32 - 1;
-        self.meaning_ids.insert(meaning, id);
-        id
-    }
-
     fn absorb(&mut self, name: &str, parsed: Parsed) {
         self.matches.push((name.to_string(), parsed.count()));
-        let global: Vec<u32> =
-            parsed.meanings.into_iter().map(|meaning| self.meaning_id(meaning)).collect();
+        let global: Vec<u32> = parsed
+            .meanings
+            .list
+            .iter()
+            .map(|meaning| self.meanings.id(meaning))
+            .collect();
         for (family, first, last, local) in parsed.ranges {
             let value = global[local as usize];
             self.ranges[slot(family)].push(Span { first, last, value });
@@ -192,10 +175,14 @@ impl Claims {
     pub fn flagged(&self, flag: &str) -> [Vec<(Address, Address)>; 2] {
         self.ranges.each_ref().map(|spans| {
             let has_flag = |span: &&Span<u32>| {
-                self.meanings[span.value as usize].flags.iter().any(|it| it == flag)
+                self.meaning(span.value).flags.iter().any(|it| it == flag)
             };
-            spans.iter().filter(has_flag).map(|span| (span.first, span.last)).collect()
+            spans.iter().filter(has_flag).map(Span::range).collect()
         })
+    }
+
+    pub fn meaning(&self, id: u32) -> &Meaning {
+        &self.meanings.list[id as usize]
     }
 
     pub fn silent(&self) -> Vec<&str> {
@@ -234,6 +221,10 @@ fn read_feed(name: &str) -> String {
     bytes.split(|&byte| byte == b'\n').map(decode_line).collect::<Vec<_>>().join("\n")
 }
 
+fn multiline(pattern: &str) -> Regex {
+    Regex::new(&format!("(?m){pattern}")).expect("feed regex")
+}
+
 fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parsed {
     let text = if feed.ranges.is_empty() {
         read_feed(&feed.name)
@@ -242,11 +233,10 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
     };
     let mut parsed = Parsed::default();
     let meaning = feed.meaning(&scoring.ratings);
+    let custom = feed.regex.as_deref().map(multiline);
     if feed.scope.as_deref() == Some("asn") {
-        let pattern = feed.regex.as_ref().map(|pattern| format!("(?m){pattern}"));
-        let pattern =
-            Regex::new(pattern.as_deref().unwrap_or(&patterns.asn)).expect("asn regex");
-        let id = parsed.local(&meaning);
+        let pattern = custom.unwrap_or_else(|| Regex::new(&patterns.asn).expect("regex"));
+        let id = parsed.meanings.id(&meaning);
         for captures in pattern.captures_iter(&text) {
             if let Some(asn) = captures.get(1).and_then(|asn| asn.as_str().parse().ok()) {
                 parsed.asns.push((asn, id));
@@ -260,9 +250,6 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
     if feed.geofeed {
         parsed.geofeed_rows = parse_geofeed(&text);
     }
-    let custom =
-        feed.regex.as_deref().map(|pattern| Regex::new(&format!("(?m){pattern}")));
-    let custom = custom.transpose().expect("feed regex");
     let default = Regex::new(&patterns.address).expect("address regex");
     let tokens: Vec<&str> = match &custom {
         Some(pattern) => pattern
@@ -334,11 +321,9 @@ fn parse_ipsum(
             continue;
         };
         let count: u32 = count.parse().unwrap_or(0);
-        let table = rules.quality_by_count.iter().rev();
-        let quality = table
-            .clone()
-            .find(|(minimum, _)| count >= *minimum)
-            .map_or(0.0, |entry| entry.1);
+        let mut table = rules.quality_by_count.iter().rev();
+        let quality =
+            table.find(|(minimum, _)| count >= *minimum).map_or(0.0, |entry| entry.1);
         let mut meaning = meaning.clone();
         let risk = scoring.ratings.risk(feed.threat.as_deref(), feed.window, quality);
         meaning.risk = per_mille(risk);

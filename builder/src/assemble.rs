@@ -1,12 +1,14 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 
-use crate::abuse::{Abuse, Record, subtract};
+use crate::abuse::{Abuse, Record};
 use crate::fetch::input_path;
 use crate::geo::{Geography, Places};
+use crate::interner::Interner;
 use crate::network::{NetworkRules, NetworkSpan, Networks, Operator, Registration};
 use crate::spans::{
-    Address, Families, Span, bits, lookup, parse_range, push_merged, slot,
+    Address, Families, Span, add_vote, bits, heaviest, lookup, merged_intervals, minus,
+    parse_range, push_merged, slot,
 };
 use crate::write::Schema;
 
@@ -58,31 +60,10 @@ impl Table {
     }
 }
 
-#[derive(Default)]
-pub struct Strings {
-    pub list: Vec<String>,
-    ids: HashMap<String, u64>,
-}
-
-impl Strings {
-    pub fn id(&mut self, text: Option<&str>) -> u64 {
-        let Some(text) = text.filter(|text| !text.is_empty()) else {
-            return 0;
-        };
-        if let Some(&id) = self.ids.get(text) {
-            return id;
-        }
-        self.list.push(text.to_string());
-        let id = self.list.len() as u64;
-        self.ids.insert(text.to_string(), id);
-        id
-    }
-}
-
 pub struct Dataset {
     pub tables: BTreeMap<String, Table>,
     pub keys: BTreeMap<String, Vec<Address>>,
-    pub strings: Strings,
+    pub strings: Vec<String>,
     pub vocabularies: BTreeMap<String, Vec<String>>,
     pub blocklist: Families<()>,
 }
@@ -106,16 +87,21 @@ enum Cell<'a> {
 
 struct Builder {
     tables: BTreeMap<String, Table>,
-    strings: Strings,
+    strings: Interner<String>,
     vocabularies: BTreeMap<String, Vec<String>>,
 }
 
 impl Builder {
+    fn text(&mut self, text: Option<&str>) -> u64 {
+        let text = text.filter(|text| !text.is_empty());
+        int(text.map(|text| u64::from(self.strings.id(text))))
+    }
+
     fn encode(&mut self, cell: Cell) -> u64 {
         match cell {
             Cell::Int(value) => int(value),
             Cell::Signed(value) => signed(value),
-            Cell::Text(value) => self.strings.id(value),
+            Cell::Text(value) => self.text(value),
             Cell::Vocab(name, value) => {
                 let members = &self.vocabularies[name];
                 let position = value.map(|value| {
@@ -161,29 +147,15 @@ pub fn reserved_spans(rules: &NetworkRules) -> Families<()> {
             );
         }
     }
-    let mut spans: Families<()> = [Vec::new(), Vec::new()];
-    for cidr in cidrs {
+    let ranges = cidrs.iter().filter_map(|cidr| {
         let mapped_v4 = cidr.contains(':') && !cidr.contains('.');
-        let Some((family, first, last)) = parse_range(&cidr) else {
-            continue;
-        };
-        if !(mapped_v4 && family == 4) {
-            spans[slot(family)].push(Span { first, last, value: () });
-        }
+        parse_range(cidr).filter(|(family, ..)| !(mapped_v4 && *family == 4))
+    });
+    let mut spans = Families::default();
+    for (family, first, last) in merged_intervals(ranges.collect()) {
+        spans[slot(family)].push(Span { first, last, value: () });
     }
-    spans.map(|mut family| {
-        family.sort_by_key(|span| span.first);
-        let mut merged: Vec<Span<()>> = Vec::new();
-        for span in family {
-            match merged.last_mut() {
-                Some(previous) if span.first <= previous.last.saturating_add(1) => {
-                    previous.last = previous.last.max(span.last);
-                }
-                _ => merged.push(span),
-            }
-        }
-        merged
-    })
+    spans
 }
 
 fn split_csv(line: &str) -> Vec<String> {
@@ -222,7 +194,7 @@ pub fn assemble(
         tables.insert(name.clone(), Table::new(&names));
     }
     let vocabularies = schema.vocabularies.clone();
-    let mut builder = Builder { tables, strings: Strings::default(), vocabularies };
+    let mut builder = Builder { tables, strings: Interner::default(), vocabularies };
     let country_links: HashMap<String, u64> = geography
         .countries
         .keys()
@@ -263,14 +235,12 @@ pub fn assemble(
     }
     builder.tables.remove("spine");
     builder.tables.remove("hosts");
-    let mut blocklist = abuse.blocklist.clone();
-    for (family_slot, family) in blocklist.iter_mut().enumerate() {
-        subtract(family, &reserved[family_slot]);
-    }
+    let blocklist =
+        [0, 1].map(|family| minus(&abuse.blocklist[family], &reserved[family]));
     Dataset {
         tables: builder.tables,
         keys,
-        strings: builder.strings,
+        strings: builder.strings.list,
         vocabularies: builder.vocabularies,
         blocklist,
     }
@@ -282,31 +252,23 @@ fn network_layer(spans: &[Span<NetworkSpan>], links: &[u64]) -> Vec<Span<[u64; 3
         let rpki = int(value.rpki.map(u64::from));
         [links[value.network as usize], prefix, rpki]
     };
-    let span = |span: &Span<NetworkSpan>| Span {
-        first: span.first,
-        last: span.last,
-        value: row(&span.value),
-    };
-    spans.iter().map(span).collect()
+    spans.iter().map(|span| span.with(row(&span.value))).collect()
 }
 
 fn registry_layer(
     builder: &mut Builder,
     spans: &[Span<Registration>],
 ) -> Vec<Span<[u64; 3]>> {
-    let mut output = Vec::new();
-    for span in spans {
-        let registration = &span.value;
-        let code = String::from_utf8_lossy(&registration.country).to_string();
-        let code = (code.len() == 2 && code != "ZZ").then_some(code.as_str());
-        let value = [
+    let mut row = |registration: &Registration| {
+        let code = String::from_utf8_lossy(&registration.country);
+        let is_known = code.len() == 2 && code != "ZZ";
+        [
             int(Some(u64::from(registration.rir))),
-            builder.strings.id(code),
+            builder.text(is_known.then_some(&code)),
             int(registration.year.map(u64::from)),
-        ];
-        output.push(Span { first: span.first, last: span.last, value });
-    }
-    output
+        ]
+    };
+    spans.iter().map(|span| span.with(row(&span.value))).collect()
 }
 
 fn relink(spans: &[Span<u32>], links: &[u64]) -> Vec<Span<u64>> {
@@ -322,19 +284,16 @@ fn country_row(builder: &mut Builder, geography: &Geography, code: &str) -> u64 
     let rules = &geography.rules;
     let calling_code = country.calling_code.trim_start_matches('+');
     let calling_code = (!calling_code.is_empty()).then(|| format!("+{calling_code}"));
-    let present = |value: &String| (!value.is_empty()).then(|| value.clone());
-    let (name, continent) = (present(&country.name), present(&country.continent));
-    let currency = present(&country.currency);
-    let languages = present(&country.languages);
+
     builder.row(
         "country",
         vec![
             ("code", Cell::Text(Some(code))),
-            ("name", Cell::Text(name.as_deref())),
-            ("continent", Cell::Text(continent.as_deref())),
-            ("currency", Cell::Text(currency.as_deref())),
+            ("name", Cell::Text(Some(&country.name))),
+            ("continent", Cell::Text(Some(&country.continent))),
+            ("currency", Cell::Text(Some(&country.currency))),
             ("calling_code", Cell::Text(calling_code.as_deref())),
-            ("languages", Cell::Text(languages.as_deref())),
+            ("languages", Cell::Text(Some(&country.languages))),
             ("eu", Cell::Bool(rules.eu.iter().any(|member| member == code))),
         ],
     )
@@ -586,22 +545,13 @@ pub fn snap(spans: &[Span<u64>], family: usize, prefix: u32) -> Vec<Span<u64>> {
     output
 }
 
-fn add_vote(votes: &mut Vec<(u64, Address)>, value: u64, mass: Address) {
-    match votes.iter_mut().find(|(candidate, _)| *candidate == value) {
-        Some((_, total)) => *total += mass,
-        None => votes.push((value, mass)),
-    }
-}
-
 fn flush_votes(
     output: &mut Vec<Span<u64>>,
     votes: &mut Vec<(u64, Address)>,
     block: Option<Address>,
     host_bits: u32,
 ) {
-    let winner =
-        votes.iter().max_by_key(|(value, mass)| (*mass, std::cmp::Reverse(*value)));
-    if let (Some(block), Some(&(value, _))) = (block, winner) {
+    if let (Some(block), Some(value)) = (block, heaviest(votes)) {
         let first = block << host_bits;
         push_merged(output, first, first | ((1 << host_bits) - 1), value);
     }

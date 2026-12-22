@@ -3,8 +3,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::Deserialize;
 
 use crate::feeds::{Claims, Meaning, per_mille};
+use crate::interner::Interner;
 use crate::network::Networks;
-use crate::spans::{Address, Families, Span, bits, push_merged, sweep};
+use crate::spans::{Address, Families, Span, bits, push_merged, slot, sweep};
 use crate::text::Text;
 use crate::{load_json, log};
 
@@ -58,6 +59,16 @@ struct Scoring {
     hosting: Hosting,
 }
 
+impl Scoring {
+    fn unit(&self, family_slot: usize) -> u32 {
+        if family_slot == slot(4) { 0 } else { self.network.v6_unit_bits }
+    }
+
+    fn size(&self, family_slot: usize, first: Address, last: Address) -> f64 {
+        ((last - first) as f64 + 1.0) / 2f64.powi(self.unit(family_slot) as i32)
+    }
+}
+
 const NEIGHBORHOOD: &str = "neighborhood";
 
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
@@ -79,26 +90,6 @@ pub struct Abuse {
     pub hosts: [Vec<(Address, u32)>; 2],
     pub network_risk: HashMap<u32, u32>,
     pub blocklist: Families<()>,
-}
-
-#[derive(Default)]
-struct Interner {
-    records: Vec<Record>,
-    ids: HashMap<Record, u32>,
-}
-
-impl Interner {
-    fn id(&mut self, record: Record) -> Option<u32> {
-        if record == Record::default() {
-            return None;
-        }
-        if let Some(&id) = self.ids.get(&record) {
-            return Some(id);
-        }
-        self.records.push(record.clone());
-        self.ids.insert(record, self.records.len() as u32 - 1);
-        Some(self.records.len() as u32 - 1)
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -240,7 +231,7 @@ fn baselines(
     scoring: &Scoring,
 ) -> Baselines {
     let inference = &scoring.inference;
-    let mut meanings: Vec<Meaning> = claims.meanings.clone();
+    let mut meanings: Vec<Meaning> = claims.meanings.list.clone();
     let mut by_row: HashMap<u32, Vec<u32>> = HashMap::new();
     for &(asn, meaning) in &claims.asns {
         if let Some(&row) = networks.asn_rows.get(&asn) {
@@ -306,7 +297,7 @@ fn netname_claims(networks: &Networks, meanings: &mut Vec<Meaning>) -> Families<
                     });
                     meanings.len() as u32 - 1
                 });
-                Span { first: span.first, last: span.last, value: id }
+                span.with(id)
             })
             .collect()
     })
@@ -331,10 +322,10 @@ fn neighborhoods(
     }
     std::array::from_fn(|family_slot| {
         let family = [4, 6][family_slot];
-        let unit = if family_slot == 0 { 0 } else { scoring.network.v6_unit_bits };
+        let unit = scoring.unit(family_slot);
         let shift = bits(family) - rules.prefix[&family.to_string()];
         let listed = claims.ranges[family_slot].iter().filter(|span| {
-            let meaning = &claims.meanings[span.value as usize];
+            let meaning = claims.meaning(span.value);
             meaning.risk > 0
                 && !meaning.trusted
                 && span.first >> unit == span.last >> unit
@@ -359,7 +350,7 @@ fn neighborhoods(
 struct Collector<'a> {
     networks: &'a Networks,
     hosting: &'a String,
-    interner: Interner,
+    records: Interner<Record>,
     spans: Families<u32>,
     hosts: [Vec<(Address, u32)>; 2],
     blocklist: Families<()>,
@@ -380,24 +371,18 @@ pub fn build(
     let mut collector = Collector {
         networks,
         hosting: &scoring.hosting.category,
-        interner: Interner::default(),
-        spans: [Vec::new(), Vec::new()],
-        hosts: [Vec::new(), Vec::new()],
-        blocklist: [Vec::new(), Vec::new()],
-        reported: [HashMap::new(), HashMap::new()],
+        records: Interner::default(),
+        spans: Default::default(),
+        hosts: Default::default(),
+        blocklist: Default::default(),
+        reported: Default::default(),
     };
     for (family_slot, (named, nearby)) in netnamed.into_iter().zip(nearby).enumerate() {
-        let claim_spans: Vec<Span<u32>> = claims.ranges[family_slot]
-            .iter()
-            .cloned()
-            .chain(named)
-            .chain(nearby)
-            .collect();
+        let claim_spans = [claims.ranges[family_slot].clone(), named, nearby].concat();
         let network_spans = &networks.spans[family_slot];
-        let mut ranges: Vec<(Address, Address)> =
-            claim_spans.iter().map(|span| (span.first, span.last)).collect();
-        ranges.extend(network_spans.iter().map(|span| (span.first, span.last)));
-        let unit = if family_slot == 0 { 0 } else { scoring.network.v6_unit_bits };
+        let ranges = claim_spans.iter().map(Span::range);
+        let ranges: Vec<(Address, Address)> =
+            ranges.chain(network_spans.iter().map(Span::range)).collect();
         sweep(&ranges, |first, last, active| {
             let mut own: Vec<Active> = Vec::new();
             let mut network = None;
@@ -422,7 +407,7 @@ pub fn build(
                     baseline: true,
                 })
                 .collect();
-            let segment = Segment { family_slot, first, last, network, unit };
+            let segment = Segment { family_slot, first, last, network };
             collector.record(&rater, &segment, &own, &base);
         });
     }
@@ -430,14 +415,14 @@ pub fn build(
         network_risks(claims, networks, &scoring, &collector.reported, &meanings);
     log(&format!(
         "abuse: {} records, spans v4 {} v6 {}, hosts v4 {} v6 {}",
-        collector.interner.records.len(),
+        collector.records.list.len(),
         collector.spans[0].len(),
         collector.spans[1].len(),
         collector.hosts[0].len(),
         collector.hosts[1].len()
     ));
     Abuse {
-        records: collector.interner.records,
+        records: collector.records.list,
         spans: collector.spans,
         hosts: collector.hosts,
         network_risk,
@@ -450,10 +435,13 @@ struct Segment {
     first: Address,
     last: Address,
     network: Option<u32>,
-    unit: u32,
 }
 
 impl Collector<'_> {
+    fn id(&mut self, record: &Record) -> Option<u32> {
+        (*record != Record::default()).then(|| self.records.id(record))
+    }
+
     fn record(
         &mut self,
         rater: &Rater,
@@ -461,7 +449,7 @@ impl Collector<'_> {
         own: &[Active],
         base: &[Active],
     ) {
-        let Segment { family_slot, first, last, network, unit } = *segment;
+        let Segment { family_slot, first, last, network } = *segment;
         let nearby = |claim: &Active| claim.meaning.feed == NEIGHBORHOOD;
         let listed = own.iter().any(|claim| {
             !nearby(claim) && (claim.meaning.risk > 0 || claim.meaning.service.is_some())
@@ -477,7 +465,7 @@ impl Collector<'_> {
         let ranged = own.iter().filter(|claim| claim.size > 0 || !host);
         let range_claims: Vec<Active> = ranged.chain(base).copied().collect();
         let (range_record, mut risk) = rater.rate(&range_claims, category);
-        if let Some(id) = self.interner.id(range_record.clone()) {
+        if let Some(id) = self.id(&range_record) {
             push_merged(&mut self.spans[family_slot], first, last, id);
         }
         if host {
@@ -485,7 +473,7 @@ impl Collector<'_> {
             let (host_record, host_risk) = rater.rate(&all, category);
             risk = host_risk;
             if host_record != range_record
-                && let Some(id) = self.interner.id(host_record)
+                && let Some(id) = self.id(&host_record)
             {
                 self.hosts[family_slot].push((first, id));
             }
@@ -494,7 +482,7 @@ impl Collector<'_> {
             push_merged(&mut self.blocklist[family_slot], first, last, ());
         }
         if let Some(network) = network.filter(|_| risk > 0.0 && !filled) {
-            let size = ((last - first) as f64 + 1.0) / 2f64.powi(unit as i32);
+            let size = rater.scoring.size(family_slot, first, last);
             *self.reported[family_slot].entry(network).or_default() += risk * size;
         }
     }
@@ -507,11 +495,10 @@ fn network_risks(
     reported: &[HashMap<u32, f64>; 2],
     meanings: &[Meaning],
 ) -> HashMap<u32, u32> {
-    let mut announced: [HashMap<u32, f64>; 2] = [HashMap::new(), HashMap::new()];
+    let mut announced: [HashMap<u32, f64>; 2] = Default::default();
     for (family_slot, family) in networks.spans.iter().enumerate() {
-        let unit = if family_slot == 0 { 0 } else { scoring.network.v6_unit_bits };
         for span in family.iter().filter(|span| span.value.rpki.is_some()) {
-            let size = ((span.last - span.first) as f64 + 1.0) / 2f64.powi(unit as i32);
+            let size = scoring.size(family_slot, span.first, span.last);
             *announced[family_slot].entry(span.value.network).or_default() += size;
         }
     }
@@ -543,31 +530,4 @@ fn network_risks(
         }
     }
     risks
-}
-
-pub fn subtract(spans: &mut Vec<Span<()>>, reserved: &[Span<()>]) {
-    let mut output = Vec::new();
-    for span in spans.iter() {
-        let mut start = Some(span.first);
-        let holes = reserved
-            .iter()
-            .filter(|hole| hole.last >= span.first && hole.first <= span.last);
-        for hole in holes {
-            let Some(current) = start else {
-                break;
-            };
-            if hole.first > current {
-                output.push(Span { first: current, last: hole.first - 1, value: () });
-            }
-            start = hole
-                .last
-                .checked_add(1)
-                .filter(|&next| next <= span.last)
-                .map(|next| next.max(current));
-        }
-        if let Some(current) = start {
-            output.push(Span { first: current, last: span.last, value: () });
-        }
-    }
-    *spans = output;
 }

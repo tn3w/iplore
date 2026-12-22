@@ -4,6 +4,8 @@ use std::{
     net::IpAddr,
     path::Path,
 };
+
+use store::number;
 use zstd::zstd_safe::find_frame_compressed_size;
 
 const NETWORKS_PER_PART: u8 = 8;
@@ -26,11 +28,7 @@ pub fn of_network(directory: &Path, start: IpAddr, length: u8) -> Vec<[String; 2
     if length < largest {
         return Vec::new();
     }
-    let outside = u32::from(bits - length);
-    let network = |address| match address {
-        IpAddr::V4(address) => u128::from(u32::from(address)).checked_shr(outside),
-        IpAddr::V6(address) => u128::from(address).checked_shr(outside),
-    };
+    let network = |address| number(address) >> (bits - length);
     let records = read(directory, start).unwrap_or_default();
 
     let names = records.lines().filter_map(|record| {
@@ -45,7 +43,8 @@ fn read(directory: &Path, address: IpAddr) -> io::Result<String> {
     match address {
         IpAddr::V4(address) => {
             let [first, second, third, _] = address.octets();
-            read_part(directory, [first, second, third])
+            let network = directory.join(format!("v4/{first}/{second}.tsv.zst"));
+            unpacked(part_with(&fs::read(network)?, third)?)
         }
         IpAddr::V6(address) => {
             let [first, second, ..] = address.segments();
@@ -53,11 +52,6 @@ fn read(directory: &Path, address: IpAddr) -> io::Result<String> {
             unpacked(&fs::read(block)?)
         }
     }
-}
-
-fn read_part(directory: &Path, [first, second, third]: [u8; 3]) -> io::Result<String> {
-    let network = directory.join(format!("v4/{first}/{second}.tsv.zst"));
-    unpacked(part_with(&fs::read(network)?, third)?)
 }
 
 fn unpacked(records: &[u8]) -> io::Result<String> {
@@ -78,7 +72,6 @@ fn first_part_size(file: &[u8]) -> io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     fn file_of_parts(text: impl Fn(u8) -> String) -> Vec<u8> {
         let parts = (0..32).map(|part| zstd::encode_all(text(part).as_bytes(), 3));

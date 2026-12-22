@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::spans::{Address, parse_range};
 use crate::text::decode_line;
@@ -74,7 +74,7 @@ fn value<'a>(attributes: &'a [(String, String)], key: &str) -> Option<&'a str> {
     found.map(|(_, value)| value.as_str()).filter(|value| !value.is_empty())
 }
 
-pub fn organisations(paths: &[&Path]) -> HashMap<String, String> {
+pub fn organisations(paths: &[PathBuf]) -> HashMap<String, String> {
     let mut names = HashMap::new();
     for path in paths {
         blocks(path, |attributes| {
@@ -88,7 +88,10 @@ pub fn organisations(paths: &[&Path]) -> HashMap<String, String> {
     names
 }
 
-pub fn abuse_mailboxes(roles: &Path, organisations: &[&Path]) -> HashMap<String, String> {
+pub fn abuse_mailboxes(
+    roles: &Path,
+    organisations: &[PathBuf],
+) -> HashMap<String, String> {
     let mut handles: HashMap<String, String> = HashMap::new();
     blocks(roles, |attributes| {
         if let (Some(handle), Some(mailbox)) =

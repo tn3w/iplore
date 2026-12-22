@@ -239,10 +239,7 @@ func isProxy(address netip.Addr, proxies []netip.Prefix) bool {
 }
 
 func contains(list []string, value string) bool {
-	for _, item := range list {
-		if value != "" && strings.EqualFold(item, value) {
-			return true
-		}
-	}
-	return false
+	return value != "" && slices.ContainsFunc(list, func(item string) bool {
+		return strings.EqualFold(item, value)
+	})
 }

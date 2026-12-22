@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 use store::Store;
 
 use crate::{
-    Data, Failure, Keep, Kept, UNKNOWN, address_in, atlas, current, find_everything,
-    names, network_in,
+    Data, Failure, Keep, Kept, UNKNOWN, address_in, atlas, current, encoded,
+    find_everything, names, network_in,
 };
 
 const PAGE: &str = include_str!("../static/index.html");
@@ -199,16 +199,6 @@ fn richest(store: &Store, kind: &str) -> Vec<String> {
     pages.truncate(LISTED_PER_KIND);
     let folder = if kind == "country" { "place" } else { kind };
     pages.into_iter().map(|(_, id)| format!("{folder}/{}", encoded(id))).collect()
-}
-
-fn encoded(id: &str) -> String {
-    let encoded = id.bytes().map(|byte| match byte {
-        b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-            char::from(byte).to_string()
-        }
-        _ => format!("%{byte:02X}"),
-    });
-    encoded.collect()
 }
 
 #[cfg(test)]

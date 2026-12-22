@@ -1,6 +1,6 @@
 import { full, nameOf, words } from "./dom.js";
 import { explain } from "./hints.js";
-import { bits, day } from "./values.js";
+import { bits, day, filterNames } from "./values.js";
 
 const SECTIONS = [
   {
@@ -402,7 +402,7 @@ const IN_BLOCK = ["anycast_addresses", "block_websites", "cities", "named_addres
 
 function blockTitles(prefix) {
   return Object.fromEntries(IN_BLOCK.map((key) =>
-    [key, `${LABELS[key] ?? words(key)} in ${prefix}`]));
+    [key, `${labelOf(key)} in ${prefix}`]));
 }
 
 const holderOf = (registered) => registered?.find((entry) => entry.company)?.company;
@@ -492,12 +492,10 @@ function aboutEntity(kind, id, facts) {
 
 function detected(detection, host) {
   const { blocked, checked, filters = [] } = detection ?? {};
-  const named = (isBlocked) => filters.filter((filter) =>
-    filter.is_blocked === isBlocked).map(({ name }) => name);
   return {
     security_filters: checked && { blocked, checked },
-    blocked_by: named(true),
-    not_blocked_by: named(false),
+    blocked_by: filterNames(filters, true),
+    not_blocked_by: filterNames(filters, false),
     look_up_at: host,
   };
 }
@@ -556,7 +554,7 @@ function textOf(key, isList) {
 
 function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved = {} }) {
   const origin = kind === "network" ? null : `/api/${kind}/${encodeURIComponent(id)}`;
-  const labelOf = (key) => titles[key] ?? LABELS[key] ?? words(key);
+  const titleOf = (key) => titles[key] ?? labelOf(key);
   const isListed = (key) => key === "websites" &&
     (!facts.websites || lists.websites?.items?.length > 0);
   const isShown = (key) => isGiven(facts[key]) && !isShare(key) && !isListed(key);
@@ -579,16 +577,16 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
       ...section,
       title: sectionTitles[section.id] ?? section.title,
       facts: fields.filter(isShown).map((key) => (
-        { key, label: labelOf(key), text: textOf(key), value: facts[key] })),
+        { key, label: titleOf(key), text: textOf(key), value: facts[key] })),
       shares: (section.shares ?? []).filter(isShare).map((key) => (
-        { title: labelOf(key), text: textOf(key), counts: facts[key] })),
+        { title: titleOf(key), text: textOf(key), counts: facts[key] })),
       lists: names.map((key) => {
         const isPaged = origin && (kind !== "ip" || key === "websites") &&
           !Array.isArray(lists[key]);
         const found = listOf(kind, key, lists[key], isPaged && origin);
         return found?.items.length && {
           ...found,
-          title: labelOf(key),
+          title: titleOf(key),
           text: textOf(key, true),
           whole: key === "website_endings" && facts.websites,
         };
@@ -636,7 +634,7 @@ export function describe({ kind, id }, data) {
 export function overviewList(key, value) {
   return {
     ...listOf("overview", key, value, "/api/overview/all"),
-    title: LABELS[key] ?? words(key),
+    title: labelOf(key),
     text: textOf(key, true),
   };
 }

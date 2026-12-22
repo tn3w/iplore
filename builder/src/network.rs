@@ -1,6 +1,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use regex::Regex;
 use serde::Deserialize;
@@ -10,11 +10,11 @@ use crate::feeds::Claims;
 use crate::fetch::{geofeed_file, input_path};
 use crate::geo::walk_mmdb;
 use crate::spans::{
-    Address, Families, Span, bits, lookup, parse_range, pick, prefix_length, push_merged,
-    slot, sweep,
+    Address, Families, Span, aligned_blocks, bits, lookup, parse_range, pick,
+    prefix_length, prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
-use crate::whois::{abuse_mailboxes, organisations, range_objects};
+use crate::whois::{WhoisObject, abuse_mailboxes, blocks, organisations, range_objects};
 use crate::{load_json, log};
 
 const HOSTING: &str = "hosting";
@@ -140,7 +140,7 @@ pub struct WhoisGeofeed {
 }
 
 fn rir_list() -> Vec<String> {
-    let schema: serde_json::Value = load_json("schema.json");
+    let schema: Value = load_json("schema.json");
     serde_json::from_value(schema["vocabularies"]["rir"].clone()).expect("rir vocabulary")
 }
 
@@ -163,7 +163,6 @@ struct Registry {
 }
 
 fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registry {
-    let mut spans: Vec<(usize, Span<Registration>)> = Vec::new();
     let mut registry = Registry::default();
     for line in lines("nro_delegated") {
         let columns: Vec<&str> = line.split('|').collect();
@@ -210,9 +209,13 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
                 let last = if family == 4 {
                     first + value - 1
                 } else {
-                    crate::spans::prefix_range(family, first, value as u32).1
+                    prefix_range(family, first, value as u32).1
                 };
-                spans.push((family, Span { first, last, value: registration }));
+                registry.spans[slot(family)].push(Span {
+                    first,
+                    last,
+                    value: registration,
+                });
                 if let Some(holder) = holder {
                     registry
                         .holder_blocks
@@ -222,7 +225,6 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
             _ => {}
         }
     }
-    registry.spans = crate::spans::split_families(spans);
     for family in registry.spans.iter_mut() {
         family.sort_by_key(|span| span.first);
         let merged = std::mem::take(family);
@@ -275,7 +277,7 @@ fn holder_spans(
         *route_counts.entry(span.value.asn).or_default() += 1;
     }
     let mut holder_rows: HashMap<&str, Option<u32>> = HashMap::new();
-    let mut spans: Families<u32> = [Vec::new(), Vec::new()];
+    let mut spans = Families::default();
     for (family, block) in &registry.holder_blocks {
         let row = *holder_rows.entry(&block.value).or_insert_with(|| {
             let asns = registry.holder_asns.get(&block.value)?;
@@ -285,13 +287,7 @@ fn holder_spans(
             rows.push(NetworkRow { operator, ..NetworkRow::default() });
             Some(rows.len() as u32 - 1)
         });
-        if let Some(row) = row {
-            spans[slot(*family)].push(Span {
-                first: block.first,
-                last: block.last,
-                value: row,
-            });
-        }
+        spans[slot(*family)].extend(row.map(|row| block.with(row)));
     }
     spans
 }
@@ -330,8 +326,7 @@ fn load_vrps() -> Vrps {
 fn validate(vrps: &Vrps, family: usize, network: Address, length: u32, asn: u32) -> u8 {
     let mut covered = false;
     for covering_length in 0..=length {
-        let (covering_network, _) =
-            crate::spans::prefix_range(family, network, covering_length);
+        let (covering_network, _) = prefix_range(family, network, covering_length);
         for &(roa_asn, max_length) in
             vrps.get(&(family, covering_network, covering_length)).into_iter().flatten()
         {
@@ -344,6 +339,7 @@ fn validate(vrps: &Vrps, family: usize, network: Address, length: u32, asn: u32)
     if covered { 2 } else { 0 }
 }
 
+#[derive(Clone, Copy)]
 struct Route {
     asn: u32,
     prefix: u8,
@@ -352,7 +348,7 @@ struct Route {
 
 fn routes(rules: &NetworkRules) -> Families<Route> {
     let vrps = load_vrps();
-    let mut candidates: [Vec<Span<(u8, Route)>>; 2] = [Vec::new(), Vec::new()];
+    let mut candidates: Families<(u8, Route)> = Default::default();
     for (name, family) in [("pfx2as_v4", 4), ("pfx2as_v6", 6)] {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
         for line in lines(name) {
@@ -394,33 +390,22 @@ fn routes(rules: &NetworkRules) -> Families<Route> {
         if asn == 0 {
             continue;
         }
-        for (start, length) in crate::spans::aligned_blocks(family, first, last) {
-            let (_, end) = crate::spans::prefix_range(family, start, length);
-            let rpki = validate(&vrps, family, start, length, asn);
+        for (first, length) in aligned_blocks(family, first, last) {
+            let (_, last) = prefix_range(family, first, length);
+            let rpki = validate(&vrps, family, first, length, asn);
             let route = Route { asn, prefix: length as u8, rpki };
-            candidates[slot(family)].push(Span {
-                first: start,
-                last: end,
-                value: (1, route),
-            });
+            candidates[slot(family)].push(Span { first, last, value: (1, route) });
         }
     }
     candidates.map(|family| {
         let picked = pick(&family, |span| (span.value.0, span.last - span.first));
-        picked
-            .into_iter()
-            .map(|span| {
-                let route = &family[span.value].value.1;
-                let copy =
-                    Route { asn: route.asn, prefix: route.prefix, rpki: route.rpki };
-                Span { first: span.first, last: span.last, value: copy }
-            })
-            .collect()
+        picked.iter().map(|span| span.with(family[span.value].value.1)).collect()
     })
 }
 
 type As2Org = (String, Option<String>, Option<String>, Option<String>);
 
+#[derive(Default)]
 struct Sources {
     asn_names: HashMap<u32, (String, String, Option<String>)>,
     as2org: HashMap<u32, As2Org>,
@@ -436,19 +421,7 @@ struct Sources {
 }
 
 fn load_sources(rules: &NetworkRules) -> Sources {
-    let mut sources = Sources {
-        asn_names: HashMap::new(),
-        as2org: HashMap::new(),
-        tiers: load_tiers(),
-        asrank: HashMap::new(),
-        peeringdb: HashMap::new(),
-        peeringdb_orgs: HashMap::new(),
-        lacnic_cities: HashMap::new(),
-        abuse: HashMap::new(),
-        bgptools: HashMap::new(),
-        users: HashMap::new(),
-        ipinfo: HashMap::new(),
-    };
+    let mut sources = Sources { tiers: load_tiers(), ..Sources::default() };
     for line in lines("ripe_asnames") {
         let Some((asn, rest)) = line.split_once(' ') else {
             continue;
@@ -495,7 +468,7 @@ fn load_sources(rules: &NetworkRules) -> Sources {
 fn load_tiers() -> HashMap<u32, u64> {
     let mut sells: HashSet<u32> = HashSet::new();
     let mut buys: HashSet<u32> = HashSet::new();
-    let mut peers: HashSet<u32> = HashSet::new();
+
     for line in lines("caida_asrel") {
         if line.starts_with('#') {
             continue;
@@ -512,8 +485,6 @@ fn load_tiers() -> HashMap<u32, u64> {
         if columns[2] == "-1" {
             sells.insert(left);
             buys.insert(right);
-        } else {
-            peers.extend([left, right]);
         }
     }
     let all: BTreeSet<u32> = sells.iter().chain(&buys).copied().collect();
@@ -526,7 +497,7 @@ fn load_tiers() -> HashMap<u32, u64> {
 }
 
 fn load_as2org(sources: &mut Sources, rules: &NetworkRules) {
-    let mut organisations: HashMap<String, (String, String, String)> = HashMap::new();
+    let mut organisations: HashMap<String, (String, String)> = HashMap::new();
     let mut autonomous: Vec<(u32, String, String, String)> = Vec::new();
     let mut section = "";
     for line in lines("caida_as2org") {
@@ -541,11 +512,7 @@ fn load_as2org(sources: &mut Sources, rules: &NetworkRules) {
         let columns: Vec<&str> = line.split('|').collect();
         match (section, columns.len()) {
             ("org", 5) => {
-                let value = (
-                    columns[2].to_string(),
-                    columns[3].to_string(),
-                    columns[4].to_string(),
-                );
+                let value = (columns[2].to_string(), columns[3].to_string());
                 organisations.insert(columns[0].to_string(), value);
             }
             ("aut", 6) => {
@@ -563,7 +530,7 @@ fn load_as2org(sources: &mut Sources, rules: &NetworkRules) {
         }
     }
     for (asn, handle, org, source) in autonomous {
-        let (company, country, _) = organisations.get(&org).cloned().unwrap_or_default();
+        let (company, country) = organisations.get(&org).cloned().unwrap_or_default();
         let rir = rules.rir_names.get(&source.to_lowercase()).cloned();
         let present = |text: String| (!text.is_empty()).then_some(text);
         sources.as2org.insert(asn, (handle, present(company), present(country), rir));
@@ -607,7 +574,7 @@ fn load_peeringdb(sources: &mut Sources) {
 }
 
 fn load_lacnic(sources: &mut Sources, rules: &NetworkRules) {
-    crate::whois::blocks(&input_path(&rules.lacnic), |attributes| {
+    blocks(&input_path(&rules.lacnic), |attributes| {
         let get = |key: &str| {
             attributes.iter().find(|(name, _)| name == key).map(|(_, value)| value)
         };
@@ -762,7 +729,7 @@ type Typed<'a> = [Vec<(Address, Address, &'a str)>; 2];
 fn provider_users(claims: &Claims) -> Typed<'_> {
     claims.ranges.each_ref().map(|spans| {
         let typed = spans.iter().filter_map(|span| {
-            let meaning = &claims.meanings[span.value as usize];
+            let meaning = claims.meaning(span.value);
             meaning.provider.as_ref()?;
             Some((span.first, span.last, meaning.user.as_deref()?))
         });
@@ -787,7 +754,7 @@ fn covered_categories(
     for (family_slot, family_routes) in routes.iter().enumerate() {
         let users = &typed[family_slot];
         let mut ranges: Vec<(Address, Address)> =
-            family_routes.iter().map(|span| (span.first, span.last)).collect();
+            family_routes.iter().map(Span::range).collect();
         ranges.extend(users.iter().map(|(first, last, _)| (*first, *last)));
         sweep(&ranges, |first, last, active| {
             let Some(&route) = active.iter().find(|&&index| index < family_routes.len())
@@ -1024,7 +991,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let mut asn_users: HashMap<u32, Vec<String>> = HashMap::new();
     let mut guessed_users: HashMap<u32, String> = HashMap::new();
     for &(asn, meaning) in &claims.asns {
-        let meaning = &claims.meanings[meaning as usize];
+        let meaning = claims.meaning(meaning);
         let Some(user) = &meaning.user else {
             continue;
         };
@@ -1063,7 +1030,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let share = rules.holder_company_share;
     let holder_spans = holder_spans(&registry, &mut rows, &asn_rows, &routes, share);
     let holders = whois.holders;
-    let mut spans: Families<NetworkSpan> = [Vec::new(), Vec::new()];
+    let mut spans: Families<NetworkSpan> = Default::default();
     for family_slot in 0..2 {
         let mut candidates: Vec<Span<(u8, NetworkSpan)>> = Vec::new();
         for span in &routes[family_slot] {
@@ -1073,22 +1040,14 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
                 prefix: Some(route.prefix),
                 rpki: Some(route.rpki),
             };
-            candidates.push(Span {
-                first: span.first,
-                last: span.last,
-                value: (0, value),
-            });
+            candidates.push(span.with((0, value)));
         }
         let family = [4, 6][family_slot];
         for span in &holder_spans[family_slot] {
             let prefix =
                 prefix_length(family, span.first, span.last).map(|length| length as u8);
             let value = NetworkSpan { network: span.value, prefix, rpki: None };
-            candidates.push(Span {
-                first: span.first,
-                last: span.last,
-                value: (1, value),
-            });
+            candidates.push(span.with((1, value)));
         }
         for (holder, family, first, last) in &holders {
             if slot(*family) != family_slot {
@@ -1107,12 +1066,8 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         });
         let mut output = Vec::new();
         for span in picked {
-            push_merged(
-                &mut output,
-                span.first,
-                span.last,
-                candidates[span.value].value.1,
-            );
+            let (_, value) = candidates[span.value].value;
+            push_merged(&mut output, span.first, span.last, value);
         }
         spans[family_slot] = output;
     }
@@ -1136,10 +1091,8 @@ fn organisation_paths(rules: &NetworkRules) -> Vec<PathBuf> {
 }
 
 fn load_mailboxes(rules: &NetworkRules) -> HashMap<String, String> {
-    let organisation_paths = organisation_paths(rules);
-    let organisation_refs: Vec<&Path> =
-        organisation_paths.iter().map(PathBuf::as_path).collect();
-    let mailboxes = abuse_mailboxes(&input_path(&rules.abuse_roles), &organisation_refs);
+    let roles = input_path(&rules.abuse_roles);
+    let mailboxes = abuse_mailboxes(&roles, &organisation_paths(rules));
     log(&format!("whois abuse: {} organisations", mailboxes.len()));
     mailboxes
 }
@@ -1163,10 +1116,7 @@ fn netname_user(netname: &str, words: &HashMap<String, Vec<String>>) -> Option<S
     found.next().is_none().then(|| user.clone())
 }
 
-fn descr_user(
-    object: &crate::whois::WhoisObject,
-    rules: &NetworkRules,
-) -> Option<String> {
+fn descr_user(object: &WhoisObject, rules: &NetworkRules) -> Option<String> {
     let lines = object.attributes.iter().filter(|(key, _)| key == "descr");
     let descr: Vec<&str> = lines.map(|(_, value)| value.as_str()).collect();
     let user = netname_user(&descr.join(" "), &rules.netnames)?;
@@ -1181,10 +1131,7 @@ fn load_whois(
     organisation_abuse: &HashMap<String, String>,
     text: &Text,
 ) -> Whois {
-    let organisation_paths = organisation_paths(rules);
-    let organisation_refs: Vec<&Path> =
-        organisation_paths.iter().map(PathBuf::as_path).collect();
-    let org_names = organisations(&organisation_refs);
+    let org_names = organisations(&organisation_paths(rules));
     let url_pattern = Regex::new(&text.patterns().whois_geofeed_url).expect("regex");
     let mut whois = Whois::default();
     let mut whois_names: Vec<(&String, &String)> = rules.whois.iter().collect();
@@ -1253,11 +1200,11 @@ fn load_whois(
     whois
 }
 
-fn geofeed_url(object: &crate::whois::WhoisObject, pattern: &Regex) -> Option<String> {
+fn geofeed_url(object: &WhoisObject, pattern: &Regex) -> Option<String> {
     object.attributes.iter().find_map(|(key, value)| {
         let value = match key.as_str() {
             "geofeed" => value.as_str(),
-            "remarks" => value.strip_prefix_ci("geofeed")?,
+            "remarks" => strip_prefix_ignoring_case(value, "geofeed")?,
             _ => return None,
         };
         pattern.captures(value.trim()).map(|captures| captures[1].to_string())
@@ -1265,7 +1212,7 @@ fn geofeed_url(object: &crate::whois::WhoisObject, pattern: &Regex) -> Option<St
 }
 
 fn holder_row(
-    object: &crate::whois::WhoisObject,
+    object: &WhoisObject,
     org: Option<&str>,
     org_names: &HashMap<String, String>,
     text: &Text,
@@ -1300,13 +1247,7 @@ fn prefix_width(family: usize, first: Address, last: Address) -> u32 {
     bits(family) - (128 - size.leading_zeros())
 }
 
-trait StripPrefixIgnoringCase {
-    fn strip_prefix_ci(&self, prefix: &str) -> Option<&str>;
-}
-
-impl StripPrefixIgnoringCase for String {
-    fn strip_prefix_ci(&self, prefix: &str) -> Option<&str> {
-        let head = self.get(..prefix.len())?;
-        head.eq_ignore_ascii_case(prefix).then(|| &self[prefix.len()..])
-    }
+fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+    let (head, rest) = text.split_at_checked(prefix.len())?;
+    head.eq_ignore_ascii_case(prefix).then_some(rest)
 }

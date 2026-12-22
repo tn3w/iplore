@@ -1,5 +1,7 @@
 import { apiSection } from "./api.js";
-import { ask, element, entity, full, path, source } from "./dom.js";
+import {
+  ask, element, entity, full, link, path, source, withQuery,
+} from "./dom.js";
 import { hinted } from "./hints.js";
 import { drawMap } from "./map.js";
 import { describe, fieldText, labelOf, overviewList } from "./pages.js";
@@ -32,35 +34,35 @@ async function ownDossier() {
   return { own, page: describe(own, await ask(source(own))) };
 }
 
-const anchor = (textContent, href) => element("a", { textContent, href });
+
 const listAddress = (name) => `/?list=${name}`;
 
 function action(title, href, example) {
-  return element("li", {}, anchor(title, href), example);
+  return element("li", {}, link(title, href), example);
 }
 
 function actions({ lists }) {
   const [newest] = lists.newest_networks.items;
   const [transfer] = lists.latest_transfers.items;
-  const shared = `/shared?q=${encodeURIComponent("github.com,gitlab.com")}`;
-  const batch = `/batch?q=${encodeURIComponent("1.1.1.1,github.com,AS3320")}`;
+  const shared = withQuery("/shared", "github.com", "gitlab.com");
+  const batch = withQuery("/batch", "1.1.1.1", "github.com", "AS3320");
 
   return element("ul", { className: "actions-list" },
-    action("Look up a list", "/batch", anchor("1.1.1.1, github.com, AS3320", batch)),
+    action("Look up a list", "/batch", link("1.1.1.1, github.com, AS3320", batch)),
     action("Find what things share", "/shared",
-      anchor("github.com and gitlab.com", shared)),
-    action("Report a website", "/report", anchor("Who can take it down", "/report")),
+      link("github.com and gitlab.com", shared)),
+    action("Report a website", "/report", link("Who can take it down", "/report")),
     action("Browse categories", listAddress("categories"),
       entity({ kind: "category", id: "government" })),
     action("Rank networks", listAddress("networks_by_users"),
-      anchor("Most websites", listAddress("networks_by_websites"))),
+      link("Most websites", listAddress("networks_by_websites"))),
     action("Newest networks", listAddress("newest_networks"), newest && entity(newest)),
     action("Latest transfers", listAddress("latest_transfers"),
       transfer && entity(transfer)),
     action("Websites by service", listAddress("services"),
       entity({ kind: "service", id: "openai", name: "OpenAI" })),
     action("Download the data", "/downloads/",
-      anchor("abuse.json", "/downloads/abuse.json")));
+      link("abuse.json", "/downloads/abuse.json")));
 }
 
 function browser({ lists }, chosen) {
@@ -68,26 +70,25 @@ function browser({ lists }, chosen) {
   const links = new Map();
 
   function choose(name) {
-    const list = { ...overviewList(name, lists[name]) };
-    panel.replaceChildren(listBlock(list, ROWS));
-    for (const [other, link] of links) {
-      if (other === name) link.setAttribute("aria-current", "true");
-      else link.removeAttribute("aria-current");
+    panel.replaceChildren(listBlock(overviewList(name, lists[name]), ROWS));
+    for (const [other, choice] of links) {
+      if (other === name) choice.setAttribute("aria-current", "true");
+      else choice.removeAttribute("aria-current");
     }
   }
 
   const groups = Object.entries(CHOICES).map(([title, names]) => element("div", {},
     element("h3", { textContent: title }),
     element("ul", {}, names.filter((name) => lists[name]).map((name) => {
-      const link = anchor(NAMES[name] ?? labelOf(name), listAddress(name));
-      link.onclick = (event) => {
+      const choice = link(NAMES[name] ?? labelOf(name), listAddress(name));
+      choice.onclick = (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
-        history.replaceState(null, "", link.href);
+        history.replaceState(null, "", choice.href);
         choose(name);
       };
-      links.set(name, link);
-      return element("li", {}, link);
+      links.set(name, choice);
+      return element("li", {}, choice);
     }))));
   choose(lists[chosen] ? chosen : FIRST_LIST);
   return element("section", { id: "browse", label: "Browse", className: "browse" },
@@ -116,7 +117,7 @@ export async function homePage(chosen) {
     lead: own ? "Your address" : "iplore",
     line: page?.line,
     isAddress: Boolean(own),
-    labels: own && element("p", { className: "open" }, anchor("Everything about it",
+    labels: own && element("p", { className: "open" }, link("Everything about it",
       path(own))),
   }));
   const drawing = page?.map.length > 0 && drawMap([own], page.map.slice(0, MAP_ENTRIES));

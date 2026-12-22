@@ -1,4 +1,4 @@
-import { ask, copy, element } from "./dom.js";
+import { ask, copy, element, link } from "./dom.js";
 
 const ADDRESS = "https://ip.tn3w.dev/lookup/1.1.1.1";
 const MCP = "https://ip.tn3w.dev/mcp";
@@ -46,7 +46,6 @@ func main() {
 }`,
 };
 
-const link = (textContent, href) => element("a", { textContent, href });
 
 function code(text) {
   const button = element("button", { type: "button", textContent: "Copy" });

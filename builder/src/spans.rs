@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::net::{IpAddr, Ipv6Addr};
 
 pub type Address = u128;
@@ -7,6 +8,16 @@ pub struct Span<T> {
     pub first: Address,
     pub last: Address,
     pub value: T,
+}
+
+impl<T> Span<T> {
+    pub fn range(&self) -> (Address, Address) {
+        (self.first, self.last)
+    }
+
+    pub fn with<U>(&self, value: U) -> Span<U> {
+        Span { first: self.first, last: self.last, value }
+    }
 }
 
 pub type Families<T> = [Vec<Span<T>>; 2];
@@ -145,8 +156,7 @@ pub fn pick<T, K: Ord>(
     spans: &[Span<T>],
     key: impl Fn(&Span<T>) -> K,
 ) -> Vec<Span<usize>> {
-    let ranges: Vec<(Address, Address)> =
-        spans.iter().map(|span| (span.first, span.last)).collect();
+    let ranges: Vec<(Address, Address)> = spans.iter().map(Span::range).collect();
     let mut output: Vec<Span<usize>> = Vec::new();
     sweep(&ranges, |first, last, active| {
         let winner = active.iter().min_by_key(|&&index| (key(&spans[index]), index));
@@ -185,12 +195,57 @@ pub fn lookup<T>(spans: &[Span<T>], address: Address) -> Option<&T> {
     (span.last >= address).then_some(&span.value)
 }
 
-pub fn split_families<T>(rows: Vec<(usize, Span<T>)>) -> Families<T> {
-    let mut families: Families<T> = [Vec::new(), Vec::new()];
-    for (family, span) in rows {
-        families[slot(family)].push(span);
+pub fn merged_intervals(
+    mut ranges: Vec<(usize, Address, Address)>,
+) -> Vec<(usize, Address, Address)> {
+    ranges.sort_unstable();
+    let mut merged: Vec<(usize, Address, Address)> = Vec::new();
+    for (family, first, last) in ranges {
+        match merged.last_mut() {
+            Some(previous)
+                if previous.0 == family && first <= previous.2.saturating_add(1) =>
+            {
+                previous.2 = previous.2.max(last);
+            }
+            _ => merged.push((family, first, last)),
+        }
     }
-    families
+    merged
+}
+
+pub fn minus<T: Clone, U>(spans: &[Span<T>], cover: &[Span<U>]) -> Vec<Span<T>> {
+    let mut output = Vec::new();
+    let mut cursor = 0;
+    for span in spans {
+        while cursor < cover.len() && cover[cursor].last < span.first {
+            cursor += 1;
+        }
+        let holes = cover[cursor..].iter().take_while(|hole| hole.first <= span.last);
+        let mut next = Some(span.first);
+        for hole in holes {
+            if let Some(first) = next.filter(|&first| first < hole.first) {
+                let last = hole.first - 1;
+                output.push(Span { first, last, value: span.value.clone() });
+            }
+            next = hole.last.checked_add(1);
+        }
+        if let Some(first) = next.filter(|&first| first <= span.last) {
+            output.push(Span { first, last: span.last, value: span.value.clone() });
+        }
+    }
+    output
+}
+
+pub fn add_vote<T: PartialEq>(votes: &mut Vec<(T, Address)>, value: T, mass: Address) {
+    match votes.iter_mut().find(|(candidate, _)| *candidate == value) {
+        Some((_, total)) => *total += mass,
+        None => votes.push((value, mass)),
+    }
+}
+
+pub fn heaviest<T: Copy + Ord>(votes: &[(T, Address)]) -> Option<T> {
+    let winner = votes.iter().max_by_key(|(value, mass)| (*mass, Reverse(*value)));
+    winner.map(|(value, _)| *value)
 }
 
 #[cfg(test)]
@@ -235,6 +290,15 @@ mod tests {
             .map(|span| (span.first, span.last, span.value))
             .collect();
         assert_eq!(picked, vec![(0, 15, 'a'), (16, 31, 'b'), (32, 255, 'a')]);
+    }
+
+    #[test]
+    fn minus_cuts_holes_up_to_the_last_address() {
+        let span = |first, last| Span { first, last, value: () };
+        let cover = [span(0, 4), span(10, 19), span(30, Address::MAX)];
+        let left = minus(&[span(2, 12), span(15, Address::MAX)], &cover);
+        let ranges: Vec<(Address, Address)> = left.iter().map(Span::range).collect();
+        assert_eq!(ranges, vec![(5, 9), (20, 29)]);
     }
 
     #[test]

@@ -40,6 +40,9 @@ export function source({ kind, id }) {
   return `/api/${kind}/${id.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+export const withQuery = (address, ...things) =>
+  `${address}?q=${encodeURIComponent(things.join())}`;
+
 export function words(text) {
   const spaced = String(text ?? "").replaceAll("_", " ");
   const spelled = spaced.replace(SPELLED, (word) => SPELLINGS[word]);
@@ -55,6 +58,8 @@ export function nameOf({ kind, id, name }) {
 }
 
 export const isNumeric = ({ kind }) => kind === "ip" || kind === "network";
+
+export const link = (textContent, href) => element("a", { textContent, href });
 
 export function entity(link) {
   const name = element("span", {

@@ -1,10 +1,9 @@
-use std::sync::LazyLock;
+use std::{future::Future, sync::LazyLock};
 
 use axum::http::request::Parts;
 
 use crate::{
     Data, Failure, MOST_COMPARED, MOST_THINGS, UNKNOWN, address_in, atlas, current,
-    describe_domain,
     explore::{Thing, batch, shared, things},
     find_everything, find_names, find_registration,
     live::VISITOR,
@@ -132,13 +131,12 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Address>,
     ) -> CallToolResult {
-        let address = match address_in(&query.address) {
-            Ok(address) => address,
-            Err(failure) => return answer(Err::<Value, _>(failure)),
+        let found = async {
+            let address = address_in(&query.address)?;
+            let names = find_names(&self.data, address).await;
+            find_everything(&self.data, address, names.ok())
         };
-        let names = find_names(&self.data, address);
-        let names = VISITOR.scope(visitor_of(&parts.extensions), names).await;
-        answer(find_everything(&self.data, address, names.ok()))
+        answer_visitor(&parts, found).await
     }
 
     #[tool(
@@ -156,9 +154,11 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Address>,
     ) -> CallToolResult {
-        let names = async { find_names(&self.data, address_in(&query.address)?).await };
-        let names = VISITOR.scope(visitor_of(&parts.extensions), names).await;
-        answer(names.map(|names| json!({ "ptr": names })))
+        let found = async {
+            let names = find_names(&self.data, address_in(&query.address)?).await?;
+            Ok(json!({ "ptr": names }))
+        };
+        answer_visitor(&parts, found).await
     }
 
     #[tool(
@@ -180,17 +180,11 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Subject>,
     ) -> CallToolResult {
-        let thing = match self.find(&query.thing) {
-            Ok(thing) => thing,
-            Err(failure) => return answer(Err::<Value, _>(failure)),
+        let found = async {
+            let thing = self.find(&query.thing)?;
+            thing.describe_now(&self.data).await.map(shorten)
         };
-        if thing.kind == "domain" {
-            let found = describe_domain(&self.data, &thing.id);
-            let found = VISITOR.scope(visitor_of(&parts.extensions), found).await;
-            return answer(found.map(shorten));
-        }
-        let found = self.data.in_background(move |data| thing.describe(data));
-        answer(found.await.map(shorten))
+        answer_visitor(&parts, found).await
     }
 
     #[tool(
@@ -245,12 +239,12 @@ impl Tools {
         )
     )]
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
-        let things = match things(&query.things.join("\n"), MOST_THINGS) {
-            Ok(things) => things,
-            Err(failure) => return answer(Err::<Value, _>(failure)),
+        let found = async {
+            let things = things(&query.things.join("\n"), MOST_THINGS)?;
+            let items = self.data.in_background(move |data| batch(data, &things));
+            Ok(json!({ "items": items.await? }))
         };
-        let found = self.data.in_background(move |data| batch(data, &things));
-        answer(found.await.map(|items| json!({ "items": items })))
+        answer(found.await)
     }
 
     #[tool(
@@ -273,7 +267,7 @@ impl Tools {
         let found = async {
             shared(&self.data, &things(&query.things.join("\n"), MOST_COMPARED)?).await
         };
-        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
+        answer_visitor(&parts, found).await
     }
 
     #[tool(
@@ -292,8 +286,7 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Name>,
     ) -> CallToolResult {
-        let found = find_registration(&self.data, &query.domain);
-        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
+        answer_visitor(&parts, find_registration(&self.data, &query.domain)).await
     }
 
     #[tool(
@@ -315,8 +308,7 @@ impl Tools {
         Extension(parts): Extension<Parts>,
         Parameters(query): Parameters<Suspect>,
     ) -> CallToolResult {
-        let found = report::find(&self.data, &query.address);
-        answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
+        answer_visitor(&parts, report::find(&self.data, &query.address)).await
     }
 
     #[tool(
@@ -365,6 +357,13 @@ fn shorten(value: Value) -> Value {
         }
         value => value,
     }
+}
+
+async fn answer_visitor(
+    parts: &Parts,
+    found: impl Future<Output = Result<impl Serialize, Failure>>,
+) -> CallToolResult {
+    answer(VISITOR.scope(visitor_of(&parts.extensions), found).await)
 }
 
 fn answer(found: Result<impl Serialize, Failure>) -> CallToolResult {

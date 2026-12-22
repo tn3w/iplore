@@ -61,6 +61,12 @@ impl From<Vec<Link>> for List {
     }
 }
 
+impl FromIterator<Link> for List {
+    fn from_iter<Links: IntoIterator<Item = Link>>(links: Links) -> Self {
+        Vec::from_iter(links).into()
+    }
+}
+
 pub type Records = BTreeMap<Vec<u8>, Vec<u8>>;
 
 #[derive(Default)]

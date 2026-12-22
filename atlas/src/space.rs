@@ -1,6 +1,6 @@
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
-pub const MAPPED: u128 = 0xffff << 32;
+pub use store::{MAPPED, address, is_v4, number};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Prefix {
@@ -47,24 +47,6 @@ impl std::fmt::Display for Prefix {
         let length = if self.is_v4() { self.length - 96 } else { self.length };
         write!(formatter, "{}/{length}", address(self.start))
     }
-}
-
-pub fn is_v4(number: u128) -> bool {
-    number >> 32 == MAPPED >> 32
-}
-
-pub fn number(address: IpAddr) -> u128 {
-    match address {
-        IpAddr::V4(address) => MAPPED | u128::from(u32::from(address)),
-        IpAddr::V6(address) => address.into(),
-    }
-}
-
-pub fn address(number: u128) -> IpAddr {
-    if is_v4(number) {
-        return Ipv4Addr::from(number as u32).into();
-    }
-    Ipv6Addr::from(number).into()
 }
 
 pub fn is_public(number: u128) -> bool {

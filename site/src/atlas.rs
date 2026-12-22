@@ -2,7 +2,12 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use store::{Store, Table, read_varint, registrable, unpack_ranges};
+use store::{
+    Store, Table, address as address_of, is_v4, number, read_varint, registrable,
+    unpack_ranges,
+};
+
+use crate::{ending, items, link};
 
 const PAGE: usize = 50;
 const LONGEST_SEARCH: usize = 16;
@@ -11,7 +16,6 @@ const SCANNED_ADDRESSES: usize = 2000;
 const LISTED_FACTS: usize = 50;
 const DOMAIN_USERS: [&str; 5] =
     ["dns_users", "mail_users", "sender_users", "report_users", "issuer_users"];
-const V4: u128 = 0xffff << 32;
 
 #[derive(Deserialize)]
 pub struct Page {
@@ -103,10 +107,9 @@ pub fn servers(store: &Store) -> impl Iterator<Item = (u64, IpAddr)> + use<'_> {
 
 pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
     let number = number(address);
-    let length = if address.is_ipv4() { 32 } else { 128 };
     let exact = |table: &str| store.table(table).get(number.to_be_bytes()).map(raw);
     let around = |table: &str| ranges_around(store, table, number, number);
-    let routes = covering_routes(store, number, length);
+    let routes = covering_routes(store, number, bits(address));
     let neighbours = match address {
         IpAddr::V4(_) => websites_between(store, number & !0xff, number | 0xff),
         IpAddr::V6(_) => Value::Null,
@@ -128,13 +131,16 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
 }
 
 pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
-    let bits = if address.is_ipv4() { 32 } else { 128 };
+    let bits = bits(address);
     let size = u128::MAX.checked_shr(u32::from(128 - bits + length)).unwrap_or(0);
     let first = number(address) & !size;
-    let start = self::address_of(first);
+    let last = first | size;
+    let start = address_of(first);
+    let around = |table: &str| ranges_around(store, table, first, last);
+    let within = |table: &str| ranges_inside(store, table, first, last);
     let inside = store.table("routes").starting_at(&first.to_be_bytes());
     let mut inside = inside
-        .take_while(|(key, _)| key[..16] <= (first | size).to_be_bytes()[..])
+        .take_while(|(key, _)| key[..16] <= last.to_be_bytes()[..])
         .filter(|(key, _)| key[16] > 128 - bits + length)
         .map(|(_, route)| raw(route));
     let specific: Vec<Value> = inside.by_ref().take(MORE_SPECIFIC_ROUTES).collect();
@@ -142,19 +148,19 @@ pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
 
     let description = json!({
         "prefix": format!("{start}/{length}"),
-        "last": self::address_of(first | size),
+        "last": address_of(last),
         "addresses": address.is_ipv4().then(|| size as u64 + 1),
         "routes": covering_routes(store, first, length),
         "more_specific": { "total": specific.len() + more, "items": specific },
-        "registered": ranges_around(store, "registered", first, first | size),
-        "registered_inside": ranges_inside(store, "registered", first, first | size),
-        "transfers": ranges_around(store, "transfers", first, first | size),
-        "transfers_inside": ranges_inside(store, "transfers", first, first | size),
-        "clouds": ranges_around(store, "clouds", first, first | size),
-        "clouds_inside": ranges_inside(store, "clouds", first, first | size),
-        "relays": ranges_inside(store, "relays", first, first | size),
-        "observed": ranges_inside(store, "observed", first, first | size),
-        "websites": websites_between(store, first, first | size),
+        "registered": around("registered"),
+        "registered_inside": within("registered"),
+        "transfers": around("transfers"),
+        "transfers_inside": within("transfers"),
+        "clouds": around("clouds"),
+        "clouds_inside": within("clouds"),
+        "relays": within("relays"),
+        "observed": within("observed"),
+        "websites": websites_between(store, first, last),
     });
     (start, description)
 }
@@ -179,20 +185,15 @@ pub fn describe_domain(
     mut facts: Map<String, Value>,
 ) -> Value {
     let located = |addresses: &Value| -> Vec<Value> {
-        let addresses = addresses.as_array().into_iter().flatten();
+        let addresses = items(addresses);
         let addresses = addresses.filter_map(|address| address.as_str()?.parse().ok());
-        addresses
-            .map(|address: IpAddr| {
-                json!({
-                    "kind": "ip",
-                    "id": address,
-                    "network": origin(store, address),
-                })
-            })
-            .collect()
+        let located = addresses.map(|address: IpAddr| {
+            json!({ "kind": "ip", "id": address, "network": origin(store, address) })
+        });
+        located.collect()
     };
     let servers = |role: &str| -> Vec<Value> {
-        let hosts = facts.get(role).and_then(Value::as_array).into_iter().flatten();
+        let hosts = facts.get(role).into_iter().flat_map(items);
         let hosts = hosts.filter_map(Value::as_str).map(|host| {
             let addresses = store.table("hosts").get(host).map(raw).unwrap_or_default();
             json!({
@@ -216,34 +217,30 @@ pub fn describe_domain(
         }
     }
 
-    let ending = name.rsplit('.').next().unwrap_or_default();
-    facts.insert("ending".into(), json!({ "kind": "tld", "id": ending }));
+    facts.insert("ending".into(), link("tld", ending(name)));
+    let websites = |table: &str, key: &str| {
+        let ranks = store.table(table).get(key);
+        json!(ranks.map(|ranks| website_page(store, ranks, 0)))
+    };
     let mut lists = json!({
         "addresses": { "total": addresses.len(), "items": addresses },
         "ranges": range_page(store, name, 0),
     });
     for table in DOMAIN_USERS {
-        let ranks = store.table(table).get(name);
-        lists[table] = json!(ranks.map(|ranks| website_page(store, ranks, 0)));
+        lists[table] = websites(table, name);
     }
-    let label = name.split('.').next().unwrap_or_default();
-    let same_name = store.table("same_name").get(label);
-    lists["same_name"] = json!(same_name.map(|ranks| website_page(store, ranks, 0)));
+    lists["same_name"] =
+        websites("same_name", name.split('.').next().unwrap_or_default());
     json!({ "kind": "domain", "id": name, "facts": facts, "lists": lists })
 }
 
 pub fn reverse_ranges(store: &Store, name: &str) -> Option<String> {
     let ranges = unpack_ranges(store.table("reverse").get(name.to_lowercase())?);
-    let mut output = String::new();
-    for (first, last) in ranges {
-        output.push_str(&range(first, last));
-        output.push('\n');
-    }
-    Some(output)
+    Some(ranges.map(|(first, last)| range(first, last) + "\n").collect())
 }
 
 fn domain_link(name: &str) -> Value {
-    json!({ "kind": "domain", "id": name })
+    link("domain", name)
 }
 
 fn users_table(kind: &str) -> Option<&'static str> {
@@ -335,8 +332,8 @@ fn websites_between(store: &Store, first: u128, last: u128) -> Value {
 }
 
 fn origin(store: &Store, address: IpAddr) -> Option<Value> {
-    let length = if address.is_ipv4() { 32 } else { 128 };
-    let route = covering_routes(store, number(address), length).into_iter().next()?;
+    let routes = covering_routes(store, number(address), bits(address));
+    let route = routes.into_iter().next()?;
     route["origins"][0].get("network").cloned()
 }
 
@@ -387,22 +384,8 @@ fn ranges_inside(store: &Store, table: &str, first: u128, last: u128) -> Value {
     json!({ "total": items.len() + more, "items": items })
 }
 
-fn is_v4(number: u128) -> bool {
-    number >> 32 == V4 >> 32
-}
-
-fn number(address: IpAddr) -> u128 {
-    match address {
-        IpAddr::V4(address) => V4 | u128::from(u32::from(address)),
-        IpAddr::V6(address) => address.into(),
-    }
-}
-
-fn address_of(number: u128) -> IpAddr {
-    if is_v4(number) {
-        return Ipv4Addr::from(number as u32).into();
-    }
-    std::net::Ipv6Addr::from(number).into()
+fn bits(address: IpAddr) -> u8 {
+    if address.is_ipv4() { 32 } else { 128 }
 }
 
 fn text(bytes: &[u8]) -> String {

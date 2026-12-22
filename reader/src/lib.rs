@@ -234,15 +234,22 @@ pub struct Reader {
     plans: [Plan; 2],
 }
 
+fn ensure_settings(
+    [literal_context, literal_position, position]: [u32; 3],
+) -> Result<()> {
+    let valid = literal_context <= 8 && literal_position <= 4 && position <= 4;
+    ensure(valid, "bad lzma settings")
+}
+
 fn decompress(
     data: &[u8],
     settings: [u32; 3],
     dictionary: u32,
     limit: usize,
 ) -> Result<Vec<u8>> {
+    ensure_settings(settings)?;
+    ensure(dictionary <= MAX_DICTIONARY, "bad lzma settings")?;
     let [literal_context, literal_position, position] = settings;
-    ensure(literal_context <= 8 && literal_position <= 4, "bad lzma settings")?;
-    ensure(position <= 4 && dictionary <= MAX_DICTIONARY, "bad lzma settings")?;
     let decoder = LzmaReader::new(
         data,
         u64::MAX,
@@ -362,9 +369,7 @@ impl Section {
 
     fn validate(&self, data_length: usize) -> Result<()> {
         ensure((1..=MAX_BLOCK_ROWS).contains(&self.block), "bad block size")?;
-        let [literal_context, literal_position, position] = self.lzma;
-        ensure(literal_context <= 8 && literal_position <= 4, "bad lzma settings")?;
-        ensure(position <= 4, "bad lzma settings")?;
+        ensure_settings(self.lzma)?;
         ensure(
             self.offsets.last().is_some_and(|&end| end <= data_length),
             "bad offsets",

@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::hint::black_box;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::Path;
 use std::time::Instant;
 
@@ -21,10 +21,10 @@ fn random_addresses(count: usize, seed: u64) -> Vec<String> {
         state ^= state >> 7;
         state ^= state << 17;
         if index % 4 < 3 {
-            return std::net::Ipv4Addr::from(state as u32).to_string();
+            return Ipv4Addr::from(state as u32).to_string();
         }
         let high = 0x2000_0000_0000_0000u128 | ((state as u128) << 64 >> 4);
-        std::net::Ipv6Addr::from(high | state as u128).to_string()
+        Ipv6Addr::from(high | state as u128).to_string()
     };
     (0..count).map(&mut address).collect()
 }

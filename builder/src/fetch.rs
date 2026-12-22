@@ -488,9 +488,9 @@ fn filter_lines(input: &Path, output: &Path, pattern: &str) -> io::Result<()> {
 fn resolve_hosts(target: &Path, pattern: &str) -> io::Result<()> {
     let pattern = Regex::new(&format!("(?m){pattern}")).map_err(io::Error::other)?;
     let text = String::from_utf8_lossy(&fs::read(target)?).into_owned();
-    let hosts: Vec<&str> = pattern.find_iter(&text).map(|found| found.as_str()).collect();
-    let hosts: Vec<&str> =
-        hosts.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
+    let hosts: BTreeSet<&str> =
+        pattern.find_iter(&text).map(|found| found.as_str()).collect();
+    let hosts = Vec::from_iter(hosts);
     let addresses = std::sync::Mutex::new(BTreeSet::new());
     parallel(&hosts, 64, |host| {
         let Ok(resolved) = (*host, 0).to_socket_addrs() else {

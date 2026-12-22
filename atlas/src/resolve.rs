@@ -275,9 +275,7 @@ impl Resolver {
         }
         reply
     }
-}
 
-impl Resolver {
     async fn ask_over_tcp(&self, packet: &[u8]) -> Option<Message> {
         let mut stream = TcpStream::connect(self.socket.peer_addr().ok()?).await.ok()?;
         let length = (packet.len() as u16).to_be_bytes();
@@ -313,9 +311,11 @@ fn values(reply: &Message, kind: RecordType) -> Vec<String> {
 fn host(name: &Name) -> String {
     let name = name.to_ascii().to_lowercase();
     let name = name.trim_end_matches('.');
-    let is_plain =
-        name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte));
-    if is_plain { name.to_string() } else { String::new() }
+    if is_plain(name, b"-_.") { name.to_string() } else { String::new() }
+}
+
+fn is_plain(text: &str, marks: &[u8]) -> bool {
+    text.bytes().all(|byte| byte.is_ascii_alphanumeric() || marks.contains(&byte))
 }
 
 fn plain_text(parts: &[Box<[u8]>]) -> String {
@@ -327,10 +327,7 @@ fn plain_text(parts: &[Box<[u8]>]) -> String {
 fn issuer(value: &[u8]) -> String {
     let value = String::from_utf8_lossy(value).to_lowercase();
     let issuer = value.split(';').next().unwrap_or_default().trim();
-    let is_host = issuer.contains('.')
-        && issuer
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-.".contains(&byte));
+    let is_host = issuer.contains('.') && is_plain(issuer, b"-.");
     if is_host { issuer.to_string() } else { String::new() }
 }
 
@@ -338,9 +335,7 @@ fn service(text: &str) -> Option<String> {
     let (name, _) = text.split_once(['=', ':'])?;
     let name = name.trim().to_lowercase();
     let is_name = (2..=50).contains(&name.len())
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+        && is_plain(&name, b"-_.")
         && name.bytes().any(|byte| byte.is_ascii_lowercase());
     (is_name && name != "v").then_some(name)
 }

@@ -1,7 +1,9 @@
-import { ask, copy, element, entity, full, nameOf, outside, words } from "./dom.js";
+import {
+  ask, copy, element, entity, full, nameOf, outside, withQuery, words,
+} from "./dom.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
-import { checksOf, country, countryName, day, mail } from "./values.js";
+import { checksOf, country, countryName, day, filterNames, mail } from "./values.js";
 import { heading, inColumns, listBlock } from "./sections.js";
 
 const MAP_ENTRIES = 12;
@@ -30,13 +32,13 @@ function listForm(address, text, action, open) {
   const form = element("form", { className: "paste", action: `/${address}` }, input,
     element("button", { textContent: action }),
     element("a", {
-      href: `/${address}?q=${encodeURIComponent(splitThings(EXAMPLES[address]).join())}`,
+      href: withQuery(`/${address}`, ...splitThings(EXAMPLES[address])),
       textContent: "Example",
     }));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const things = splitThings(input.value);
-    if (things.length) open(`/${address}?q=${encodeURIComponent(things.join())}`);
+    if (things.length) open(withQuery(`/${address}`, ...things));
   });
   return form;
 }
@@ -95,6 +97,11 @@ function asCsv(results) {
   return table.map((line) => line.map(csvCell).join()).join("\n");
 }
 
+function tableOf(label, heads, body) {
+  return element("div", { className: "table", tabIndex: 0, role: "region", label },
+    element("table", {}, element("thead", {}, element("tr", {}, heads)), body));
+}
+
 const sortable = (value) =>
   (typeof value === "number" ? value : plain(value).toLowerCase());
 
@@ -131,16 +138,14 @@ function table(results) {
   }
 
   fill(found);
-  const node = element("table", {}, element("thead", {}, element("tr", {}, heads)), body);
-  return element("div", { className: "table", tabIndex: 0, role: "region",
-    label: "Results" }, node);
+  return tableOf("Results", heads, body);
 }
 
 function askForAll(things) {
   if (things.length > MOST_IN_LINK) {
     return ask("/api/batch", { method: "POST", body: things.join("\n") });
   }
-  return ask(`/api/batch?q=${encodeURIComponent(things.join())}`);
+  return ask(withQuery("/api/batch", ...things));
 }
 
 export async function batchPage(query, open) {
@@ -194,8 +199,7 @@ function relationText({ shared_by: sharedBy }) {
 
 export async function sharedPage(query, open) {
   const asked = splitThings(query).slice(0, MOST_COMPARED);
-  const given = asked.length
-    ? await ask(`/api/shared?q=${encodeURIComponent(asked.join())}`) : null;
+  const given = asked.length ? await ask(withQuery("/api/shared", ...asked)) : null;
   const things = given?.things ?? [];
   const items = given?.items ?? [];
   const title = things.length > 1
@@ -307,7 +311,7 @@ function reportForm(text, open) {
 }
 
 async function contactsFor(query) {
-  const found = await ask(`/api/report?q=${encodeURIComponent(query)}`);
+  const found = await ask(withQuery("/api/report", query));
   const blocklists = Object.groupBy(found.blocklists, (blocklist) =>
     (blocklist.is_important ? "main" : "other"));
   const authorities = Object.groupBy(found.authorities, (authority) =>
@@ -324,15 +328,15 @@ async function contactsFor(query) {
 
 function filterContact(detection) {
   const { blocked, checked, filters = [] } = detection ?? {};
-  const named = (isBlocked) => filters.filter((filter) =>
-    filter.is_blocked === isBlocked).map(({ name }) => name).join(", ");
-  const notes = [named(true) && `Blocked by ${named(true)}`,
-    named(false) && `Not blocked by ${named(false)}`];
+  const blockers = filterNames(filters, true);
+  const others = filterNames(filters, false);
+  const notes = [blockers.length > 0 && `Blocked by ${blockers.join(", ")}`,
+    others.length > 0 && `Not blocked by ${others.join(", ")}`];
   return {
     roles: ["filters"],
     name: checked ? `${blocked} of ${checked} block it` : "No answer",
     note: notes.filter(Boolean).join(". "), isResult: true,
-    ...(named(true).includes("Google") && {
+    ...(blockers.join().includes("Google") && {
       url: "https://developers.google.com/safe-browsing/v4/advisory",
       action: "Advisory provided by Google",
     }),
@@ -388,11 +392,9 @@ const ACCURACY = {
 };
 
 function plainTable(label, heads, lines) {
-  const row = (tag, cells) => element("tr", {}, cells.map((cell) =>
-    element(tag, {}, cell ?? "")));
-  const node = element("table", {}, element("thead", {}, row("th", heads)),
-    element("tbody", {}, lines.map((line) => row("td", line))));
-  return element("div", { className: "table", tabIndex: 0, role: "region", label }, node);
+  const cells = (tag, values) => values.map((value) => element(tag, {}, value ?? ""));
+  const rows = lines.map((line) => element("tr", {}, cells("td", line)));
+  return tableOf(label, cells("th", heads), element("tbody", {}, rows));
 }
 
 const dayOf = (date) =>
@@ -427,7 +429,6 @@ export async function sourcesPage() {
   };
 }
 
-export const reportAddress = (text) => `/report?q=${encodeURIComponent(text)}`;
+export const reportAddress = (text) => withQuery("/report", text);
 
-export const compareAddress = (target) =>
-  `/shared?q=${encodeURIComponent(identify(target))}`;
+export const compareAddress = (target) => withQuery("/shared", identify(target));

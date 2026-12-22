@@ -280,13 +280,19 @@ async fn no_such_path() -> Failure {
     NO_SUCH_PATH
 }
 
+async fn names_to_keep(data: &Data, address: IpAddr) -> (Option<Vec<String>>, Keep) {
+    match find_names(data, address).await {
+        Ok(names) => (Some(names), Keep::UntilNewData),
+        Err(_) => (None, Keep::Minutes),
+    }
+}
+
 async fn lookup(
     State(data): State<Data>,
     Path(address): Path<String>,
 ) -> Result<Kept<Json<Lookup>>, Failure> {
     let address = address_in(&address)?;
-    let names = find_names(&data, address).await.ok();
-    let keep = if names.is_some() { Keep::UntilNewData } else { Keep::Minutes };
+    let (names, keep) = names_to_keep(&data, address).await;
     Ok((keep.header(), Json(find_everything(&data, address, names)?)))
 }
 
@@ -331,9 +337,7 @@ async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text
 }
 
 async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    let things = explore::things(&search.q, MOST_THINGS)?;
-    let found = data.in_background(move |data| explore::batch(data, &things));
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    describe_batch(data, &search.q, MOST_THINGS, Keep::UntilNewData).await
 }
 
 async fn batch_posted(State(data): State<Data>, body: String) -> Text {
@@ -341,9 +345,13 @@ async fn batch_posted(State(data): State<Data>, body: String) -> Text {
         Ok(things) => things.join("\n"),
         Err(_) => body,
     };
-    let things = explore::things(&things, MOST_POSTED)?;
+    describe_batch(data, &things, MOST_POSTED, Keep::Never).await
+}
+
+async fn describe_batch(data: Data, things: &str, most: usize, keep: Keep) -> Text {
+    let things = explore::things(things, most)?;
     let found = data.in_background(move |data| explore::batch(data, &things));
-    as_json(found.await?.to_string(), Keep::Never)
+    as_json(found.await?.to_string(), keep)
 }
 
 async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Text {
@@ -361,8 +369,7 @@ async fn overview(State(data): State<Data>) -> Text {
 
 async fn explore_address(State(data): State<Data>, Path(address): Path<String>) -> Text {
     let address = address_in(&address)?;
-    let names = find_names(&data, address).await.ok();
-    let keep = if names.is_some() { Keep::UntilNewData } else { Keep::Minutes };
+    let (names, keep) = names_to_keep(&data, address).await;
     let found = data.in_background(move |data| describe_address(data, address, names));
     as_json(found.await?.to_string(), keep)
 }
@@ -514,6 +521,32 @@ fn find_country(database: &Database, address: IpAddr) -> Result<String, Failure>
     let country = find(database, address)?.place.and_then(|place| place.country);
     let code = country.and_then(|country| country.code);
     Ok(code.map(|code| format!("{code}\n")).unwrap_or_default())
+}
+
+fn items(list: &Value) -> impl Iterator<Item = &Value> {
+    list.as_array().into_iter().flatten()
+}
+
+fn texts(list: &Value) -> Vec<String> {
+    items(list).filter_map(Value::as_str).map(String::from).collect()
+}
+
+fn link(kind: &str, id: impl Serialize) -> Value {
+    json!({ "kind": kind, "id": id })
+}
+
+fn ending(host: &str) -> &str {
+    host.rsplit('.').next().unwrap_or_default()
+}
+
+fn encoded(text: &str) -> String {
+    let encoded = text.bytes().map(|byte| match byte {
+        b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+            char::from(byte).to_string()
+        }
+        _ => format!("%{byte:02X}"),
+    });
+    encoded.collect()
 }
 
 fn current<T>(loaded: &Loaded<T>) -> Result<Arc<T>, Failure> {

@@ -391,28 +391,25 @@ impl Policies<'_> {
             let term = term.trim_start_matches(['+', '?', '~']);
             term.strip_prefix("include:").or(term.strip_prefix("redirect="))
         });
-        operators(
-            hosts.map(str::to_lowercase).collect::<Vec<_>>().iter().map(String::as_str),
-        )
+        operators(hosts)
     }
 
     pub fn report_action(&self) -> &str {
-        let mut tags =
-            self.report_policy.split(';').filter_map(|tag| tag.split_once('='));
-        tags.find(|(name, _)| name.trim() == "p").map_or("", |(_, action)| action.trim())
+        self.report_tag("p").trim()
     }
 
     pub fn report_readers(&self) -> BTreeSet<String> {
+        let readers = self.report_tag("rua").split(',');
+        let hosts = readers.filter_map(|reader| reader.rsplit_once('@'));
+        operators(
+            hosts.map(|(_, host)| host.split('!').next().unwrap_or_default().trim()),
+        )
+    }
+
+    fn report_tag(&self, name: &str) -> &str {
         let mut tags =
             self.report_policy.split(';').filter_map(|tag| tag.split_once('='));
-        let readers =
-            tags.find(|(name, _)| name.trim() == "rua").map_or("", |(_, to)| to);
-        let hosts = readers.split(',').filter_map(|reader| reader.rsplit_once('@'));
-        let hosts =
-            hosts.map(|(_, host)| host.split('!').next().unwrap_or_default().trim());
-        operators(
-            hosts.map(str::to_lowercase).collect::<Vec<_>>().iter().map(String::as_str),
-        )
+        tags.find(|(known, _)| known.trim() == name).map_or("", |(_, value)| value)
     }
 }
 
@@ -429,7 +426,7 @@ impl Labels {
 }
 
 pub fn operators<'a>(hosts: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
-    hosts.filter_map(registrable).map(String::from).collect()
+    hosts.filter_map(|host| registrable(&host.to_lowercase()).map(String::from)).collect()
 }
 
 pub fn ending(name: &str) -> &str {
@@ -769,14 +766,11 @@ impl World {
                 .filter_map(|&ip| self.routes.route(ip))
                 .collect();
             let networks: BTreeSet<u32> = routes.iter().map(|(_, asn)| *asn).collect();
-            let name_servers: Vec<u32> = operators(website.name_servers())
-                .iter()
-                .map(|operator| self.labels.number(operator))
-                .collect();
-            let mail_servers: Vec<u32> = operators(website.mail_servers())
-                .iter()
-                .map(|operator| self.labels.number(operator))
-                .collect();
+            let mut numbers = |operators: BTreeSet<String>| -> Vec<u32> {
+                operators.iter().map(|operator| self.labels.number(operator)).collect()
+            };
+            let name_servers = numbers(operators(website.name_servers()));
+            let mail_servers = numbers(operators(website.mail_servers()));
             let end = ending(&website.name);
             let end_number = self.labels.number(end);
 
@@ -862,15 +856,18 @@ fn popularity(
     count: usize,
 ) -> io::Result<Vec<Popularity>> {
     let mut found = vec![Popularity::default(); count];
-    for (position, name) in sources.ranking("tranco.zip")?.iter().enumerate() {
-        if let Some(&rank) = ranks.get(name.as_str()) {
-            found[rank as usize].tranco = position as u32 + 1;
-        }
+    let positions = |file: &str| -> io::Result<Vec<(usize, u32)>> {
+        let names = sources.ranking(file)?;
+        let known = names.iter().zip(1..).filter_map(|(name, position)| {
+            Some((*ranks.get(name.as_str())? as usize, position))
+        });
+        Ok(known.collect())
+    };
+    for (rank, position) in positions("tranco.zip")? {
+        found[rank].tranco = position;
     }
-    for (position, name) in sources.ranking("umbrella.zip")?.iter().enumerate() {
-        if let Some(&rank) = ranks.get(name.as_str()) {
-            found[rank as usize].umbrella = position as u32 + 1;
-        }
+    for (rank, position) in positions("umbrella.zip")? {
+        found[rank].umbrella = position;
     }
     for line in sources.lines("majestic.csv")?.skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
@@ -955,7 +952,8 @@ mod tests {
             name_servers: "ns1.a.com,ns2.a.com".into(),
             mail_servers: "".into(),
             policies: Some(
-                "v=spf1 include:_spf.google.com ?include:mail.zendesk.com -all\tms,docusign\t\
+                "v=spf1 include:_spf.google.com ?include:mail.zendesk.com \
+                 -all\tms,docusign\t\
                  v=DMARC1; p=reject; rua=mailto:a@rua.agari.com!10m\tpki.goog\tsigned"
                     .into(),
             ),

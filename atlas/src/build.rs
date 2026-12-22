@@ -1,7 +1,9 @@
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
-    fs, io,
+    fs,
+    hash::Hash,
+    io,
     time::Instant,
 };
 
@@ -80,9 +82,9 @@ impl World {
                 search.add(Link::new("domain", &website.name, "", ""), weight);
             }
         }
-        report(writer.table("entities", entities.records)?, "entities");
-        report(writer.table("pages", entities.pages)?, "further pages");
-        report(writer.table("search", search.records())?, "search prefixes");
+        write_table(&mut writer, "entities", "entities", entities.records)?;
+        write_table(&mut writer, "pages", "further pages", entities.pages)?;
+        write_table(&mut writer, "search", "search prefixes", search.records())?;
 
         self.write_routes(&mut writer)?;
         self.write_registered(&mut writer)?;
@@ -106,23 +108,19 @@ impl World {
             return "";
         };
         let listed = network.operator["company"].as_str();
-        let peering = || self.peering.get(&asn).map(|network| network.name.as_str());
-        let company = || {
-            let company = self.organisations.names.get(&network.company_id);
-            company.map(|(name, _)| name.as_str())
-        };
-        listed.or_else(peering).or_else(company).unwrap_or(&network.handle)
+        let peering = self.peering.get(&asn).map(|network| network.name.as_str());
+        let company = self.organisations.names.get(&network.company_id);
+        let company = company.map(|(name, _)| name.as_str());
+        listed.or(peering).or(company).unwrap_or(&network.handle)
     }
 
     fn country_of(&self, asn: u32) -> &str {
         let Some(network) = self.networks.get(&asn) else {
             return "";
         };
-        let company = || {
-            let company = self.organisations.names.get(&network.company_id);
-            company.map_or("", |(_, country)| country.as_str())
-        };
-        network.operator["country"].as_str().unwrap_or_else(company)
+        let company = self.organisations.names.get(&network.company_id);
+        let company = company.map_or("", |(_, country)| country.as_str());
+        network.operator["country"].as_str().unwrap_or(company)
     }
 
     fn network_link(&self, asn: u32) -> Link {
@@ -137,6 +135,14 @@ impl World {
     fn country_links(&self, counts: &HashMap<String, u64>) -> List {
         let counts = counts.iter().filter(|(code, _)| !code.is_empty());
         ranked(counts, |code, count| Some(self.country_link(code).count(count)))
+    }
+
+    fn countries_of<'a>(&self, networks: impl IntoIterator<Item = &'a u32>) -> List {
+        let mut countries: HashMap<String, u64> = HashMap::new();
+        for asn in networks {
+            *countries.entry(self.country_of(*asn).to_string()).or_default() += 1;
+        }
+        self.country_links(&countries)
     }
 
     fn city_links<'a>(
@@ -154,8 +160,7 @@ impl World {
 
     fn ending_links(&self, counts: &HashMap<u32, u64>) -> List {
         ranked(counts, |label, count| {
-            let name = &self.labels.names[*label as usize];
-            Some(Link::new("tld", name, &format!(".{name}"), "").count(count))
+            Some(ending_link(&self.labels.names[*label as usize]).count(count))
         })
     }
 
@@ -209,7 +214,7 @@ impl World {
             0 => self.network_link(asn),
             cone => self.network_link(asn).note(format!("cone {cone}")),
         });
-        links.collect::<Vec<_>>().into()
+        links.collect()
     }
 
     fn prefix_links(&self, asn: u32, prefixes: impl Iterator<Item = Prefix>) -> List {
@@ -220,7 +225,7 @@ impl World {
             let link = Link::new("network", prefix, "", "").count(prefix.addresses());
             link.note(format!("rpki {status}"))
         });
-        links.collect::<Vec<_>>().into()
+        links.collect()
     }
 
     fn relay_links(&self, relays: &[&Fact]) -> List {
@@ -233,7 +238,7 @@ impl World {
             let speed = format!("{role}, {} Mbit/s", speed(relay) * 8 / 1_000_000);
             Link::new("ip", address(relay.first), name, "").note(speed)
         });
-        links.collect::<Vec<_>>().into()
+        links.collect()
     }
 
     fn add_networks(
@@ -246,12 +251,9 @@ impl World {
         let facilities = by_id(&self.facilities, |facility| facility.id);
         let ports = self.ports_by_network();
         let presences = self.presences_by_network();
-        let mut relays: HashMap<u32, Vec<&Fact>> = HashMap::new();
-        for relay in &self.relays {
-            if let Some(asn) = self.routes.origin(relay.first) {
-                relays.entry(asn).or_default().push(relay);
-            }
-        }
+        let relays = self.relays.iter();
+        let relays: HashMap<u32, Vec<&Fact>> =
+            grouped(relays.filter_map(|it| Some((self.routes.origin(it.first)?, it))));
 
         for (&asn, network) in &self.networks {
             let is_known = !network.operator.is_null() || !network.handle.is_empty();
@@ -347,7 +349,7 @@ impl World {
                 ("peers", self.neighbours(&network.peers)),
                 ("siblings", siblings.unwrap_or_default()),
                 ("exchanges", ports),
-                ("facilities", housed.collect::<Vec<_>>().into()),
+                ("facilities", housed.collect()),
                 ("countries", self.country_links(&network.countries)),
                 ("cities", self.city_links(&network.cities)),
                 ("websites", self.website_links(&network.websites)),
@@ -395,11 +397,11 @@ impl World {
     }
 
     fn presences_by_network(&self) -> HashMap<u32, BTreeSet<u32>> {
-        let mut presences: HashMap<u32, BTreeSet<u32>> = HashMap::new();
-        for presence in &self.presences {
-            presences.entry(presence.local_asn).or_default().insert(presence.fac_id);
-        }
-        presences
+        grouped(self.presences.iter().map(|it| (it.local_asn, it.fac_id)))
+    }
+
+    fn tenants_by_facility(&self) -> HashMap<u32, BTreeSet<u32>> {
+        grouped(self.presences.iter().map(|it| (it.fac_id, it.local_asn)))
     }
 
     fn add_companies(
@@ -412,10 +414,8 @@ impl World {
         let facilities = by_id(&self.facilities, |facility| facility.id);
         let ports = self.ports_by_network();
         let presences = self.presences_by_network();
-        let mut ranges: HashMap<&str, Vec<&Registered>> = HashMap::new();
-        for network in &self.registered {
-            ranges.entry(&*network.company).or_default().push(network);
-        }
+        let mut ranges: HashMap<&str, Vec<&Registered>> =
+            grouped(self.registered.iter().map(|it| (&*it.company, it)));
         let mut transfers: HashMap<String, Vec<&Fact>> = HashMap::new();
         for transfer in &self.transfers.ranges {
             for side in ["from", "to"] {
@@ -479,31 +479,20 @@ impl World {
             ranges.sort_by_key(|range| {
                 (!is_v4(range.first), Reverse(range.last - range.first))
             });
-            let registered = List {
-                total: ranges.len(),
-                links: ranges
-                    .iter()
-                    .take(LISTED)
-                    .map(|range| {
-                        let link = range_link(range.first, range.last);
-                        link.note(&range.name).count(size(range.first, range.last))
-                    })
-                    .collect(),
-            };
+            let registered = ranges
+                .iter()
+                .map(|range| range_link(range.first, range.last).note(&range.name));
             let transfers = transfers.get(&name.to_lowercase()).map_or(&[][..], |it| it);
             let housed = housed.iter().filter_map(|id| facilities.get(id));
 
             let lists = vec![
                 ("asns", self.network_links(&addresses)),
-                ("registered", registered),
+                ("registered", listed(registered)),
                 ("transfers", transfer_links(transfers, name)),
                 ("countries", self.country_links(&countries)),
                 ("websites", self.website_links(&websites)),
                 ("exchanges", exchange_links(Some(&connected), &exchanges)),
-                (
-                    "facilities",
-                    housed.map(|it| facility_link(it)).collect::<Vec<_>>().into(),
-                ),
+                ("facilities", housed.map(|it| facility_link(it)).collect()),
             ];
             let total = summary.addresses;
             entities.add("company", id, facts, lists);
@@ -540,22 +529,14 @@ impl World {
     }
 
     fn add_countries(&self, entities: &mut Entities, search: &mut Search) {
-        let mut exchanges: HashMap<&str, Vec<Link>> = HashMap::new();
-        for exchange in &self.exchanges {
-            let link = exchange_link(exchange).note(&exchange.city);
-            exchanges.entry(&exchange.country).or_default().push(link);
-        }
-        let mut facilities: HashMap<&str, Vec<Link>> = HashMap::new();
-        for facility in &self.facilities {
-            facilities
-                .entry(&facility.country)
-                .or_default()
-                .push(facility_link(facility));
-        }
-        let mut registered: HashMap<&str, Vec<u32>> = HashMap::new();
-        for asn in self.networks.keys() {
-            registered.entry(self.country_of(*asn)).or_default().push(*asn);
-        }
+        let mut exchanges: HashMap<&str, Vec<Link>> =
+            grouped(self.exchanges.iter().map(|exchange| {
+                (&*exchange.country, exchange_link(exchange).note(&exchange.city))
+            }));
+        let mut facilities: HashMap<&str, Vec<Link>> =
+            grouped(self.facilities.iter().map(|it| (&*it.country, facility_link(it))));
+        let registered: HashMap<&str, Vec<u32>> =
+            grouped(self.networks.keys().map(|asn| (self.country_of(*asn), *asn)));
 
         for (code, area) in &self.countries {
             let known = self.country_facts.get(code).cloned().unwrap_or_default();
@@ -603,7 +584,7 @@ impl World {
                     "facilities",
                     facilities.remove(code.as_str()).unwrap_or_default().into(),
                 ),
-                ("neighbours", neighbours.collect::<Vec<_>>().into()),
+                ("neighbours", neighbours.collect()),
             ];
             entities.add("country", code, facts, lists);
             search.add(self.country_link(code), 30.0);
@@ -611,16 +592,13 @@ impl World {
     }
 
     fn add_cities(&self, entities: &mut Entities, search: &mut Search) {
-        let mut facilities: HashMap<&str, Vec<&Facility>> = HashMap::new();
-        for facility in &self.facilities {
-            facilities.entry(&facility.country).or_default().push(facility);
-        }
-        let mut places: HashMap<&str, Vec<(f64, u32)>> = HashMap::new();
-        for id in self.cities.keys() {
-            if let Some(city) = self.city_names.get(id) {
-                places.entry(&city.country).or_default().push((city.latitude, *id));
-            }
-        }
+        let facilities: HashMap<&str, Vec<&Facility>> =
+            grouped(self.facilities.iter().map(|it| (&*it.country, it)));
+        let mut places: HashMap<&str, Vec<(f64, u32)>> =
+            grouped(self.cities.keys().filter_map(|id| {
+                let city = self.city_names.get(id)?;
+                Some((&*city.country, (city.latitude, *id)))
+            }));
         places
             .values_mut()
             .for_each(|it| it.sort_by(|left, right| left.0.total_cmp(&right.0)));
@@ -667,8 +645,8 @@ impl World {
             });
             let lists = vec![
                 ("networks", self.network_links(&area.networks)),
-                ("facilities", facilities.collect::<Vec<_>>().into()),
-                ("exchanges", exchanges.map(exchange_link).collect::<Vec<_>>().into()),
+                ("facilities", facilities.collect()),
+                ("exchanges", exchanges.map(exchange_link).collect()),
                 ("nearby", self.nearby(*id, position, nearby)),
             ];
             entities.add("city", &id.to_string(), facts, lists);
@@ -703,34 +681,32 @@ impl World {
                         .note(format!("{distance:.0} km")),
                 )
             });
-        links.collect::<Vec<_>>().into()
+        links.collect()
     }
 
     fn add_exchanges(&self, entities: &mut Entities, search: &mut Search) {
         let facilities = by_id(&self.facilities, |facility| facility.id);
         let mut ports: HashMap<u32, BTreeMap<u32, u64>> = HashMap::new();
-        let mut with_v6: HashMap<u32, BTreeSet<u32>> = HashMap::new();
         for port in &self.ports {
             *ports.entry(port.ix_id).or_default().entry(port.asn).or_default() +=
                 port.speed;
-            if port.ipaddr6.is_some() {
-                with_v6.entry(port.ix_id).or_default().insert(port.asn);
-            }
         }
-        let mut prefixes: HashMap<u32, Vec<Link>> = HashMap::new();
-        for prefix in &self.exchange_prefixes {
-            let link = Link::new("network", &prefix.prefix, "", "");
-            prefixes.entry(prefix.ixlan_id).or_default().push(link);
-        }
+        let with_v6 = self.ports.iter().filter(|port| port.ipaddr6.is_some());
+        let with_v6: HashMap<u32, BTreeSet<u32>> =
+            grouped(with_v6.map(|port| (port.ix_id, port.asn)));
+        let mut prefixes: HashMap<u32, Vec<Link>> = grouped(
+            self.exchange_prefixes
+                .iter()
+                .map(|it| (it.ixlan_id, Link::new("network", &it.prefix, "", ""))),
+        );
 
         for exchange in &self.exchanges {
             let members = ports.remove(&exchange.id).unwrap_or_default();
             let capacity: u64 = members.values().sum();
             let count = members.len() as u64;
-            let mut countries: HashMap<String, u64> = HashMap::new();
+            let countries = self.countries_of(members.keys());
             let mut categories: BTreeMap<String, u64> = BTreeMap::new();
             for asn in members.keys() {
-                *countries.entry(self.country_of(*asn).to_string()).or_default() += 1;
                 let category = self.networks.get(asn).map(|network| &network.operator);
                 let category =
                     category.and_then(|operator| operator["category"].as_str());
@@ -760,9 +736,9 @@ impl World {
             });
             let lists = vec![
                 ("members", members),
-                ("member_countries", self.country_links(&countries)),
+                ("member_countries", countries),
                 ("prefixes", prefixes.remove(&exchange.id).unwrap_or_default().into()),
-                ("facilities", present.collect::<Vec<_>>().into()),
+                ("facilities", present.collect()),
             ];
             entities.add("exchange", &exchange.id.to_string(), facts, lists);
             search.add(
@@ -774,22 +750,14 @@ impl World {
 
     fn add_facilities(&self, entities: &mut Entities, search: &mut Search) {
         let exchanges = by_id(&self.exchanges, |exchange| exchange.id);
-        let mut tenants: HashMap<u32, BTreeSet<u32>> = HashMap::new();
-        for presence in &self.presences {
-            tenants.entry(presence.fac_id).or_default().insert(presence.local_asn);
-        }
-        let mut owned: HashMap<&str, Vec<&Facility>> = HashMap::new();
-        for facility in &self.facilities {
-            owned.entry(&facility.org_name).or_default().push(facility);
-        }
+        let mut tenants = self.tenants_by_facility();
+        let owned: HashMap<&str, Vec<&Facility>> =
+            grouped(self.facilities.iter().map(|it| (&*it.org_name, it)));
 
         for facility in &self.facilities {
             let tenants = tenants.remove(&facility.id).unwrap_or_default();
             let count = tenants.len() as u64;
-            let mut countries: HashMap<String, u64> = HashMap::new();
-            for asn in &tenants {
-                *countries.entry(self.country_of(*asn).to_string()).or_default() += 1;
-            }
+            let countries = self.countries_of(&tenants);
             let tenants: HashMap<u32, u64> = tenants
                 .into_iter()
                 .map(|asn| {
@@ -832,13 +800,10 @@ impl World {
             let present = present.map(|exchange| exchange_link(exchange));
             let lists = vec![
                 ("networks", self.network_links(&tenants)),
-                ("exchanges", present.collect::<Vec<_>>().into()),
-                ("countries", self.country_links(&countries)),
-                (
-                    "same_operator",
-                    same_owner.map(|it| facility_link(it)).collect::<Vec<_>>().into(),
-                ),
-                ("nearby", nearby.collect::<Vec<_>>().into()),
+                ("exchanges", present.collect()),
+                ("countries", countries),
+                ("same_operator", same_owner.map(|it| facility_link(it)).collect()),
+                ("nearby", nearby.collect()),
             ];
             entities.add("facility", &facility.id.to_string(), facts, lists);
             search.add(facility_link(facility), weight(count * 16 + 1));
@@ -852,7 +817,7 @@ impl World {
             let mut ranges = provider.ranges.clone();
             ranges.sort_by_key(|prefix| (!prefix.is_v4(), *prefix));
             let total = ranges.len();
-            let ranges = ranges.into_iter().take(LISTED).map(|prefix| {
+            let ranges = ranges.into_iter().map(|prefix| {
                 if prefix.length == 128 {
                     return Link::new("ip", address(prefix.start), "", "");
                 }
@@ -863,7 +828,7 @@ impl World {
             let mut facts = provider.summary.facts();
             extend(&mut facts, json!({ "name": name, "service": main, "ranges": total }));
             let lists = vec![
-                ("ranges", List { links: ranges.collect(), total }),
+                ("ranges", listed(ranges)),
                 ("networks", self.network_links(&provider.networks)),
                 ("countries", self.country_links(&provider.countries)),
                 ("cities", self.city_links(&provider.cities)),
@@ -900,8 +865,7 @@ impl World {
                 ("website_mail", self.operator_links(&found.mail_servers)),
             ];
             entities.add("tld", name, facts, lists);
-            let link = Link::new("tld", name, &format!(".{name}"), "");
-            search.add(link, weight(found.websites.total as u64 + 1));
+            search.add(ending_link(name), weight(found.websites.total as u64 + 1));
         }
     }
 
@@ -942,14 +906,9 @@ impl World {
             members.companies.sort_by_key(|(addresses, _)| Reverse(*addresses));
             let companies = members.companies.into_iter();
             let companies =
-                companies.map(|(addresses, company)| company.count(addresses));
-            let companies: Vec<Link> = companies.collect();
-            let mut countries: HashMap<String, u64> = HashMap::new();
-            for asn in members.networks.keys() {
-                *countries.entry(self.country_of(*asn).to_string()).or_default() += 1;
-            }
+                listed(companies.map(|(addresses, company)| company.count(addresses)));
 
-            let total = members.networks.len().max(websites).max(companies.len());
+            let total = members.networks.len().max(websites).max(companies.total);
             let link = Link::new("category", &id, &name, "").count(total as u64);
             search.add(link.clone(), weight(total as u64 + 1));
             links.push(link);
@@ -957,20 +916,14 @@ impl World {
             let facts = json!({
                 "name": name,
                 "networks": some(members.networks.len() as u64),
-                "companies": some(companies.len() as u64),
+                "companies": some(companies.total as u64),
                 "websites": some(websites as u64),
                 "addresses": some(members.networks.values().sum()),
             });
             let lists = vec![
                 ("networks", self.network_links(&members.networks)),
-                (
-                    "companies",
-                    List {
-                        total: companies.len(),
-                        links: companies.into_iter().take(LISTED).collect(),
-                    },
-                ),
-                ("countries", self.country_links(&countries)),
+                ("companies", companies),
+                ("countries", self.countries_of(members.networks.keys())),
             ];
             entities.add("category", &id, facts, lists);
         }
@@ -998,9 +951,8 @@ impl World {
                     *together.entry(&other.id).or_default() += 1;
                 }
             }
-            let endings = ranked(&endings, |name, count| {
-                Some(Link::new("tld", name, &format!(".{name}"), "").count(count))
-            });
+            let endings =
+                ranked(&endings, |name, count| Some(ending_link(name).count(count)));
             let same_purpose = services.iter().filter(|(other, _)| {
                 other.purpose == service.purpose && other.id != service.id
             });
@@ -1015,7 +967,7 @@ impl World {
                 ranked(&together, |other, count| Some(links[other].clone().count(count)));
             let lists = vec![
                 ("used_together", together),
-                ("same_purpose", same_purpose.collect::<Vec<_>>().into()),
+                ("same_purpose", same_purpose.collect()),
                 ("website_endings", endings),
             ];
             entities.add("service", &service.id, facts, lists);
@@ -1035,14 +987,9 @@ impl World {
             let counts: HashMap<u32, u64> = counts.filter(|(_, it)| *it > 0).collect();
             self.network_links(&counts)
         };
-        let mut members: HashMap<u32, BTreeSet<u32>> = HashMap::new();
-        for port in &self.ports {
-            members.entry(port.ix_id).or_default().insert(port.asn);
-        }
-        let mut tenants: HashMap<u32, BTreeSet<u32>> = HashMap::new();
-        for presence in &self.presences {
-            tenants.entry(presence.fac_id).or_default().insert(presence.local_asn);
-        }
+        let members: HashMap<u32, BTreeSet<u32>> =
+            grouped(self.ports.iter().map(|port| (port.ix_id, port.asn)));
+        let tenants = self.tenants_by_facility();
         let exchanges = by_id(&self.exchanges, |exchange| exchange.id);
         let facilities = by_id(&self.facilities, |facility| facility.id);
         let size_of = |members: Option<&BTreeSet<u32>>| members.map_or(0, BTreeSet::len);
@@ -1051,10 +998,10 @@ impl World {
         let facility_sizes: HashMap<u32, u64> =
             facilities.keys().map(|id| (*id, size_of(tenants.get(id)) as u64)).collect();
 
-        let mut countries: HashMap<String, u64> = HashMap::new();
-        for (code, area) in &self.countries {
-            countries.insert(code.clone(), area.summary.addresses);
-        }
+        let countries = self.countries.iter();
+        let countries: HashMap<String, u64> = countries
+            .map(|(code, area)| (code.clone(), area.summary.addresses))
+            .collect();
         let cities = self.cities.iter().map(|(id, area)| (*id, area.summary.addresses));
         let cities: HashMap<u32, u64> = cities.collect();
         let mut dns: HashMap<u32, u64> = HashMap::new();
@@ -1099,7 +1046,6 @@ impl World {
             let [from, to] = [from, to].map(|side| side.unwrap_or("unknown"));
             let link = range_link(fact.first, fact.last);
             link.note(format!("{} {from} to {to}", date(fact)))
-                .count(size(fact.first, fact.last))
         });
 
         let built = std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_secs();
@@ -1142,8 +1088,8 @@ impl World {
                 by(|world, asn| world.networks[&asn].websites.total as u64),
             ),
             ("networks_by_risk", by(|world, asn| world.networks[&asn].summary.risky)),
-            ("newest_networks", newest.collect::<Vec<_>>().into()),
-            ("latest_transfers", moved.collect::<Vec<_>>().into()),
+            ("newest_networks", newest.collect()),
+            ("latest_transfers", moved.collect()),
             ("countries", self.country_links(&countries)),
             ("cities", self.city_links(&cities)),
             (
@@ -1162,9 +1108,7 @@ impl World {
             ("services", services.into()),
             (
                 "website_endings",
-                ranked(&endings, |name, count| {
-                    Some(Link::new("tld", name, &format!(".{name}"), "").count(count))
-                }),
+                ranked(&endings, |name, count| Some(ending_link(name).count(count))),
             ),
             ("dns_operators", self.operator_links(&dns)),
             ("mail_operators", self.operator_links(&mail)),
@@ -1196,7 +1140,7 @@ impl World {
             );
             (prefix.key(), clean(route).to_string())
         });
-        report(writer.table("routes", records)?, "routes");
+        write_table(writer, "routes", "routes", records)?;
 
         let exchanges = by_id(&self.exchanges, |exchange| exchange.id);
         let mut ports: BTreeMap<[u8; 16], String> = BTreeMap::new();
@@ -1214,8 +1158,7 @@ impl World {
                 }
             }
         }
-        report(writer.table("ports", ports)?, "exchange ports");
-        Ok(())
+        write_table(writer, "ports", "exchange ports", ports)
     }
 
     fn write_registered(&self, writer: &mut Writer) -> io::Result<()> {
@@ -1238,8 +1181,7 @@ impl World {
             });
             range_record((network.first, network.last), *parent, facts)
         });
-        report(writer.table("registered", records)?, "registered networks");
-        Ok(())
+        write_table(writer, "registered", "registered networks", records)
     }
 
     fn ranked(&self) -> impl Iterator<Item = (u32, &Website)> {
@@ -1250,7 +1192,7 @@ impl World {
     fn write_websites(&self, writer: &mut Writer) -> io::Result<()> {
         let names =
             self.ranked().map(|(rank, website)| (rank.to_be_bytes(), &website.name));
-        report(writer.table("ranks", names)?, "websites");
+        write_table(writer, "ranks", "websites", names)?;
 
         let mut hosted: Vec<([u8; 16], u32)> = Vec::new();
         for (rank, website) in self.ranked() {
@@ -1262,8 +1204,7 @@ impl World {
         let groups = hosted.chunk_by(|left, right| left.0 == right.0);
         let hosted =
             groups.map(|group| (group[0].0, pack_ranks(group.iter().map(|it| it.1))));
-        report(writer.table("hosted", hosted)?, "addresses with websites");
-        Ok(())
+        write_table(writer, "hosted", "addresses with websites", hosted)
     }
 
     fn write_users(&self, writer: &mut Writer) -> io::Result<()> {
@@ -1334,15 +1275,14 @@ impl World {
             });
             (address, clean(facts).to_string())
         });
-        report(writer.table("servers", records)?, "name and mail server addresses");
+        write_table(writer, "servers", "name and mail server addresses", records)?;
 
         let hosts = self.servers.iter().map(|(host, addresses)| {
             let addresses: Vec<String> =
                 addresses.iter().map(|number| address(*number).to_string()).collect();
             (host, json!(addresses).to_string())
         });
-        report(writer.table("hosts", hosts)?, "name and mail servers");
-        Ok(())
+        write_table(writer, "hosts", "name and mail servers", hosts)
     }
 
     fn write_domains(&self, writer: &mut Writer) -> io::Result<()> {
@@ -1365,7 +1305,7 @@ impl World {
             let reverse = reverse.map(|position| self.describe_reverse(ranges[position]));
             (group[0].0, self.describe_domain(rank, reverse).to_string())
         });
-        report(writer.table("domains", records)?, "domains");
+        write_table(writer, "domains", "domains", records)?;
 
         let records = groups.iter().filter_map(|group| {
             let position = group.iter().find_map(|(_, _, reverse)| *reverse)?;
@@ -1373,8 +1313,7 @@ impl World {
                 ranges[position].iter().map(|&(_, first, last)| (first, last)).collect();
             Some((group[0].0, pack_ranges(&ranges)))
         });
-        report(writer.table("reverse", records)?, "domains with reverse names");
-        Ok(())
+        write_table(writer, "reverse", "domains with reverse names", records)
     }
 
     fn describe_domain(&self, rank: Option<u32>, reverse: Option<Value>) -> Value {
@@ -1447,6 +1386,31 @@ fn ranked<'a, Key: Ord + Clone + 'a>(
     List { links: links.collect(), total }
 }
 
+fn grouped<Key: Eq + Hash, Item, Group: Default + Extend<Item>>(
+    pairs: impl IntoIterator<Item = (Key, Item)>,
+) -> HashMap<Key, Group> {
+    let mut groups: HashMap<Key, Group> = HashMap::new();
+    for (key, item) in pairs {
+        groups.entry(key).or_default().extend([item]);
+    }
+    groups
+}
+
+fn listed(links: impl ExactSizeIterator<Item = Link>) -> List {
+    List { total: links.len(), links: links.take(LISTED).collect() }
+}
+
+fn write_table<Key: AsRef<[u8]>, Value: AsRef<[u8]>>(
+    writer: &mut Writer,
+    name: &str,
+    content: &str,
+    records: impl IntoIterator<Item = (Key, Value)>,
+) -> io::Result<()> {
+    let count = writer.table(name, records)?;
+    eprintln!("       {count} {content}");
+    Ok(())
+}
+
 fn write_facts(writer: &mut Writer, name: &str, facts: &[Fact]) -> io::Result<()> {
     let mut ranges: BTreeMap<(u128, Reverse<u128>), Vec<&Value>> = BTreeMap::new();
     for fact in facts {
@@ -1459,8 +1423,7 @@ fn write_facts(writer: &mut Writer, name: &str, facts: &[Fact]) -> io::Result<()
             let facts = json!({ "range": range_text(first, last.0), "facts": facts });
             range_record((first, last.0), parent, facts)
         });
-    report(writer.table(name, records)?, name);
-    Ok(())
+    write_table(writer, name, name, records)
 }
 
 fn write_ranks(
@@ -1469,8 +1432,7 @@ fn write_ranks(
     users: BTreeMap<String, Vec<u32>>,
 ) -> io::Result<()> {
     let records = users.into_iter().map(|(key, ranks)| (key, pack_ranks(ranks)));
-    report(writer.table(name, records)?, name);
-    Ok(())
+    write_table(writer, name, name, records)
 }
 
 fn range_record(
@@ -1517,14 +1479,12 @@ fn transfer_links(transfers: &[&Fact], company: &str) -> List {
         transfer.value[field].as_str().unwrap_or_default().to_string()
     };
     transfers.sort_by_key(|transfer| (Reverse(text(transfer, "date")), transfer.first));
-    let links = transfers.iter().take(LISTED).map(|transfer| {
+    listed(transfers.iter().map(|transfer| {
         let is_sale = text(transfer, "from").eq_ignore_ascii_case(company);
-        let (word, side) = if is_sale { ("to", "to") } else { ("from", "from") };
-        let note = format!("{} {word} {}", text(transfer, "date"), text(transfer, side));
-        let link = range_link(transfer.first, transfer.last).note(note);
-        link.count(size(transfer.first, transfer.last))
-    });
-    List { links: links.collect(), total: transfers.len() }
+        let side = if is_sale { "to" } else { "from" };
+        let note = format!("{} {side} {}", text(transfer, "date"), text(transfer, side));
+        range_link(transfer.first, transfer.last).note(note)
+    }))
 }
 
 fn exchange_links(
@@ -1538,14 +1498,11 @@ fn exchange_links(
 
 fn range_link(first: u128, last: u128) -> Link {
     let text = range_text(first, last);
+    let size = if is_v4(first) { (last - first) as u64 + 1 } else { 0 };
     if text.contains('/') {
-        return Link::new("network", text, "", "");
+        return Link::new("network", text, "", "").count(size);
     }
-    Link::new("ip", address(first), &text, "")
-}
-
-fn size(first: u128, last: u128) -> u64 {
-    if is_v4(first) { (last - first) as u64 + 1 } else { 0 }
+    Link::new("ip", address(first), &text, "").count(size)
 }
 
 fn some(count: u64) -> Option<u64> {
@@ -1569,6 +1526,10 @@ fn by_id<T>(items: &[T], id: impl Fn(&T) -> u32) -> HashMap<u32, &T> {
 
 fn domain_link(name: &str) -> Link {
     Link::new("domain", name, "", "")
+}
+
+fn ending_link(name: &str) -> Link {
+    Link::new("tld", name, &format!(".{name}"), "")
 }
 
 fn exchange_link(exchange: &Exchange) -> Link {
@@ -1610,10 +1571,6 @@ fn memory_in_use() -> usize {
     let pages = fs::read_to_string("/proc/self/statm").unwrap_or_default();
     let resident = pages.split(' ').nth(1).and_then(|pages| pages.parse::<usize>().ok());
     resident.unwrap_or(0) / PAGES_PER_MEGABYTE
-}
-
-fn report(count: usize, name: &str) {
-    eprintln!("       {count} {name}");
 }
 
 #[cfg(test)]

@@ -1,10 +1,8 @@
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::Ipv4Addr;
 use std::path::Path;
 
-use lzma_rust2::LzmaReader;
-
-use crate::{Result, corrupt, ensure};
+use crate::{Result, corrupt, decompress, ensure};
 
 pub const MAGIC: &[u8; 4] = b"RDN1";
 pub const LZMA_SETTINGS: [u32; 3] = [4, 0, 0];
@@ -179,19 +177,7 @@ impl Database {
 
     pub fn block(&self, index: usize) -> Result<Vec<Run>> {
         let data = &self.bytes[self.offsets[index]..self.offsets[index + 1]];
-        let [literal_context, literal_position, position] = LZMA_SETTINGS;
-        let decoder = LzmaReader::new(
-            data,
-            u64::MAX,
-            literal_context,
-            literal_position,
-            position,
-            WINDOW,
-            None,
-        )
-        .map_err(corrupt)?;
-        let mut raw = Vec::with_capacity(data.len() * 8);
-        decoder.take(WINDOW.into()).read_to_end(&mut raw).map_err(corrupt)?;
+        let raw = decompress(data, LZMA_SETTINGS, WINDOW, WINDOW as usize)?;
         decode_block(&raw, self.firsts[index])
     }
 

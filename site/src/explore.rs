@@ -10,7 +10,7 @@ use store::{Store, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, TOO_MANY, UNKNOWN, UNKNOWN_KIND, address_in, atlas, current,
-    describe_address, describe_domain, describe_network, names, network_in,
+    describe_address, describe_domain, describe_network, items, link, names, network_in,
 };
 
 const KINDS: [&str; 12] = [
@@ -73,6 +73,13 @@ impl Thing {
         is_known.then(|| Self::new(kind, atlas::known_id(kind, text)))
     }
 
+    pub async fn describe_now(self, data: &Data) -> Result<Value, Failure> {
+        if self.kind == "domain" {
+            return describe_domain(data, &self.id).await;
+        }
+        data.in_background(move |data| self.describe(data)).await
+    }
+
     pub fn describe(&self, data: &Data) -> Result<Value, Failure> {
         let store = current(&data.atlas)?;
         match &self.kind[..] {
@@ -97,7 +104,7 @@ impl Thing {
 
 pub fn matches(store: &Store, text: &str) -> Vec<Value> {
     if let Some(Thing { kind, id }) = Thing::recognize(text) {
-        return vec![json!({ "kind": kind, "id": id })];
+        return vec![link(&kind, id)];
     }
     let found: Vec<Value> =
         serde_json::from_str(&atlas::search(store, text)).unwrap_or_default();
@@ -106,7 +113,7 @@ pub fn matches(store: &Store, text: &str) -> Vec<Value> {
     };
     let is_other = |other: &Value| other["kind"] != kind || other["id"] != id;
     let others = found.into_iter().filter(is_other);
-    [json!({ "kind": kind, "id": id })].into_iter().chain(others).collect()
+    [link(&kind, &id)].into_iter().chain(others).collect()
 }
 
 pub fn check(kind: &str, id: &str) -> Result<(), Failure> {
@@ -194,13 +201,7 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     let mut links: BTreeMap<(String, String), (Value, Places)> = BTreeMap::new();
 
     for (position, thing) in found.iter().enumerate() {
-        let description = match &thing.kind[..] {
-            "domain" => describe_domain(data, &thing.id).await,
-            _ => {
-                let thing = thing.clone();
-                data.in_background(move |data| thing.describe(data)).await
-            }
-        };
+        let description = thing.clone().describe_now(data).await;
         collect(&description.unwrap_or_default(), "", &mut |place, link| {
             let key = (text(&link["kind"]), text(&link["id"]));
             let entry = links.entry(key).or_insert((json!({}), Places::new()));
@@ -231,13 +232,12 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
         link
     });
     let items: Value = items.collect();
-    let things = found.iter().map(|it| json!({ "kind": it.kind, "id": it.id }));
+    let things = found.iter().map(|thing| link(&thing.kind, &thing.id));
     Ok(json!({ "things": things.collect::<Value>(), "total": total, "items": items }))
 }
 
 fn collect(value: &Value, place: &str, add: &mut impl FnMut(&str, &Value)) {
-    let list = value.as_array().into_iter().flatten();
-    list.for_each(|item| collect(item, place, add));
+    items(value).for_each(|item| collect(item, place, add));
     let Some(fields) = value.as_object() else {
         return;
     };
@@ -261,17 +261,15 @@ pub fn address_categories(address: IpAddr, facts: &Map<String, Value>) -> Vec<St
     let has = |name: &str| !field(name).is_null();
     let has_any = |name: &str| field(name).as_array().is_some_and(|it| !it.is_empty());
     let (abuse, server) = (field("abuse"), field("server"));
-    let origins = field("routes")[0]["origins"].as_array();
-    let is_invalid = origins.into_iter().flatten().any(|it| it["rpki"] == "invalid");
-    let mut observed = field("observed").as_array().into_iter().flatten();
-    let is_crawler = observed.any(|it| {
-        it["facts"].as_array().into_iter().flatten().any(|it| it["role"] == "crawler")
-    });
-    let mut flags = abuse["flags"].as_array().into_iter().flatten();
+    let is_invalid =
+        items(&field("routes")[0]["origins"]).any(|origin| origin["rpki"] == "invalid");
+    let is_crawler = items(field("observed"))
+        .flat_map(|range| items(&range["facts"]))
+        .any(|fact| fact["role"] == "crawler");
 
     let found = [
         ("ipv6", address.is_ipv6()),
-        ("anycast", flags.any(|flag| flag == "anycast")),
+        ("anycast", items(&abuse["flags"]).any(|flag| flag == "anycast")),
         ("cloud", has_any("clouds")),
         ("tor_relay", has_any("relays")),
         ("crawler", is_crawler),
