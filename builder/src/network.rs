@@ -49,6 +49,8 @@ pub struct Categories {
     bgptools: HashMap<String, String>,
     strength: Vec<String>,
     covered_share: f64,
+    weakest_tag: String,
+    trusted: Vec<String>,
     known: HashMap<String, Vec<u32>>,
     handles: HashMap<String, Vec<String>>,
     carrier: Carrier,
@@ -900,25 +902,28 @@ fn categorize(
     let rents_servers = tagged(HOSTING);
     let tags: Vec<_> =
         tags.into_iter().filter(|tag| tag.as_ref().is_some_and(kept)).collect();
+    let is_unlisted = primary.iter().all(Option::is_none);
     let lists = primary.into_iter().chain(tags);
     let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
     let lists: Vec<Option<String>> = lists.collect();
-    let lists = lists.as_slice();
-    let listed = strongest_category(lists, categories);
+    let [reverse, guess, described] = guesses;
+    let is_told_by_a_tag_alone =
+        is_unlisted && lists.iter().flatten().all(|list| *list == categories.weakest_tag);
     let named = domain_category(
         operator.website.as_deref(),
         operator.abuse_email.as_deref(),
         categories,
     )
     .or_else(|| keyword_category(&row.names, categories, text));
-    row.operator.category = match listed {
-        Some(_) => strongest_category(&[lists, &[eyeball]].concat(), categories),
-        None => {
-            let [reverse, guess, described] = guesses;
-            strongest_category(&[named, eyeball, reverse, guess, described], categories)
-        }
-    };
-    listed
+    let mut votes = lists.clone();
+    votes.push(eyeball);
+    if is_told_by_a_tag_alone {
+        votes.extend([named, reverse, guess, described]);
+    } else if described.as_ref().is_some_and(|own| categories.trusted.contains(own)) {
+        votes.push(described);
+    }
+    row.operator.category = strongest_category(&votes, categories);
+    strongest_category(&lists, categories)
 }
 
 struct MobileCode {
@@ -979,7 +984,9 @@ fn assign_carrier(
         return;
     }
     let country = row.operator.country.clone().unwrap_or_default();
-    let haystack = text.fold(&row.names.join(" | "));
+    let website = row.operator.website.as_deref().unwrap_or_default();
+    let brand = website.split('.').next().unwrap_or_default();
+    let haystack = text.fold(&format!("{} | {brand}", row.names.join(" | ")));
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for code in codes.get(&country).into_iter().flatten() {
         if text.contains_word(&haystack, &code.needle) {
@@ -1033,6 +1040,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     for (mut row, Subject { asn, .. }) in operators.into_iter().zip(subjects) {
         let company = &companies[&asn];
         complete(&mut row.operator, company, text);
+        row.names.extend(company.wikidata.as_ref().map(|item| item.name.clone()));
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
         let mut described: Vec<_> =
             company.categories.iter().cloned().map(Some).collect();

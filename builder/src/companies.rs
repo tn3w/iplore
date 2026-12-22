@@ -200,7 +200,7 @@ fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> 
 
 fn item_at_host(items: &[Item], subject: &Subject, names: &Names) -> Option<Item> {
     let is_named = |item: &&Item| {
-        item.country == subject.country
+        (subject.country.is_empty() || item.country == subject.country)
             && subject.names.iter().any(|name| names.agree(name, &item.name))
     };
     if let Some(item) = only(items.iter().filter(is_named)) {
