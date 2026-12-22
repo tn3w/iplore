@@ -1,48 +1,72 @@
-import random
+import lzma
 import sys
 import zlib
 from collections import Counter
+from multiprocessing import Pool
 from pathlib import Path
 
 import iplore
 
-SERVERS = {"hosting", "cdn", "content"}
 DATA = Path(__file__).with_name("data")
-SAMPLES = 1_000_000
-FEWEST_SAMPLES = 5
+KINDS = {
+    "residential": "home",
+    "cellular": "mobile",
+    "hosting": "hosting",
+    "cdn": "hosting",
+    "content": "hosting",
+    "business": "business",
+    "education": "public",
+    "government": "public",
+    "military": "public",
+}
+SERVICES = {"anonymous_vpn": "vpn", "public_proxy": "proxy", "tor_exit_node": "tor"}
+FEWEST_BLOCKS = 64
 
 
-def lookup(database, address):
-    answer = database.lookup(address)
+def describe(answer):
     network, abuse = answer.get("network") or {}, answer.get("abuse") or {}
-    return network.get("asn"), abuse.get("user_type") in SERVERS
+    country = ((answer.get("place") or {}).get("country") or {}).get("code")
+    kind = SERVICES.get(abuse.get("service")) or KINDS.get(abuse.get("user_type"))
+    is_hosting = KINDS.get(abuse.get("user_type")) == "hosting"
+    return network.get("asn"), is_hosting, kind or "", country or ""
 
 
-def hosting_asns(database):
-    seen, servers = Counter(), Counter()
-    for _ in range(SAMPLES):
-        address = ".".join(str(random.randint(1, 223)) for _ in range(4))
-        asn, is_server = lookup(database, address)
-        seen[asn] += 1
-        servers[asn] += is_server
-
-    common = [asn for asn in servers if asn and servers[asn] >= FEWEST_SAMPLES]
-    return sorted(asn for asn in common if servers[asn] / seen[asn] > 0.8)
+def open_database(path):
+    global database
+    database = iplore.open(path)
 
 
-def hosting_bitmap(database):
+def slash_24s(first):
+    blocks = (divmod(block, 256) for block in range(65536))
+    names = (f"{first}.{second}.{third}.77" for second, third in blocks)
+    return [describe(database.lookup(name)) for name in names]
+
+
+def write_table(name, values):
+    labels = sorted(set(values))
+    codes = {label: code for code, label in enumerate(labels)}
+    table = ",".join(labels).encode() + b"\n" + bytes(codes[value] for value in values)
+    (DATA / name).write_bytes(lzma.compress(table, preset=9))
+
+
+def write_hosting(asns, hosting):
+    seen = Counter(asns)
+    servers = Counter(asn for asn, is_server in zip(asns, hosting) if is_server)
+    common = [asn for asn in servers if asn and servers[asn] >= FEWEST_BLOCKS]
+    listed = sorted(asn for asn in common if servers[asn] / seen[asn] > 0.8)
+    (DATA / "hosting_asns.txt").write_text("\n".join(map(str, listed)) + "\n")
+
     bitmap = bytearray(65536 // 8)
-    for block in range(1 << 8, 224 << 8):
-        first, second = divmod(block, 256)
-        addresses = [f"{first}.{second}.{third}.77" for third in range(5, 256, 16)]
-        votes = sum(lookup(database, address)[1] for address in addresses)
-        if votes > len(addresses) / 2:
+    for block in range(len(hosting) // 256):
+        if sum(hosting[block * 256 : block * 256 + 256]) > 128:
             bitmap[block >> 3] |= 1 << (block & 7)
-    return bytes(bitmap)
+    (DATA / "hosting_16.zlib").write_bytes(zlib.compress(bitmap, 9))
 
 
 if __name__ == "__main__":
-    database = iplore.open(sys.argv[1])
-    asns = "\n".join(map(str, hosting_asns(database)))
-    (DATA / "hosting_asns.txt").write_text(asns + "\n")
-    (DATA / "hosting_16.zlib").write_bytes(zlib.compress(hosting_bitmap(database), 9))
+    with Pool(initializer=open_database, initargs=sys.argv[1:]) as pool:
+        rows = [row for part in pool.imap(slash_24s, range(224)) for row in part]
+    asns, hosting, kinds, countries = zip(*rows)
+    write_hosting(asns, hosting)
+    write_table("kinds_24.xz", kinds)
+    write_table("countries_24.xz", countries)

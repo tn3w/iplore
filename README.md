@@ -107,7 +107,7 @@ Need another cut? `builder abuse.service=tor_exit_node` builds an 11 KB Tor-only
 see [CONTRIBUTING](.github/CONTRIBUTING.md).
 
 Only need a quick yes or no, without a database? [Snippets](snippets/README.md) decide
-hosting, Tor or block with one DNS question or a 2 KB file.
+hosting, mobile, country, crawler or block offline, from your own logs or a small list.
 
 ## Fields
 

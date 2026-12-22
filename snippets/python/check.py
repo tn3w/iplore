@@ -4,36 +4,51 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import urlopen
 
+import asn_drop
 import block_dns
 import block_list
+import claimed_crawler
 import country
+import decide
 import hosting_asn
 import hosting_bitmap
 import hosting_bulk
 import hosting_ranges
 import iplore
+import named_ranges
+import offline
+import real_crawler
 import reverse_name
+import signup
 import tor_exit
 
 ROOT = Path(__file__).parents[2]
 DATABASE = ROOT / "bindings" / "data" / "iplore-full.ipl"
-HOME = {"residential", "cellular"}
-SERVERS = {"hosting", "cdn", "content"}
-PER_GROUP = 150
+GROUPS = {
+    "residential": "home",
+    "cellular": "mobile",
+    "hosting": "hosting",
+    "cdn": "hosting",
+    "content": "hosting",
+}
+PER_GROUP = 120
 BLOCKLIST = "https://ip.tn3w.dev/downloads/blocklist.netset"
 
 
+def group_of(abuse):
+    if abuse.get("service") == "anonymous_vpn":
+        return "vpn"
+    if abuse.get("risk"):
+        return None
+    return GROUPS.get(abuse.get("user_type"))
+
+
 def sample(database):
-    groups = {"home": [], "hosting": [], "risky": [], "tor": []}
-    while len(groups["home"]) < PER_GROUP or len(groups["hosting"]) < PER_GROUP:
+    groups = {"home": [], "mobile": [], "hosting": [], "vpn": [], "risky": [], "tor": []}
+    while any(len(groups[it]) < PER_GROUP for it in ("home", "mobile", "hosting", "vpn")):
         address = ".".join(str(random.randint(1, 223)) for _ in range(4))
-        abuse = database.lookup(address).get("abuse") or {}
-        if abuse.get("risk"):
-            continue
-        if abuse.get("user_type") in HOME:
-            groups["home"].append(address)
-        if abuse.get("user_type") in SERVERS:
-            groups["hosting"].append(address)
+        if group := group_of(database.lookup(address).get("abuse") or {}):
+            groups[group].append(address)
 
     with urlopen(BLOCKLIST, timeout=60) as response:
         listed = response.read().decode().split()
@@ -69,8 +84,20 @@ def main():
         place = database.lookup(address)["place"] or {}
         return found and found["country"] == (place.get("country") or {}).get("code")
 
+    def asn(address):
+        return (database.lookup(address)["network"] or {}).get("asn")
+
     print(f"{'share answering yes':26}", *(f"{name:>8}" for name in groups))
     checks = {
+        "offline hosting": lambda it: offline.kind(it) == "hosting",
+        "offline mobile": lambda it: offline.kind(it) == "mobile",
+        "offline vpn": lambda it: offline.kind(it) == "vpn",
+        "named_ranges": named_ranges.owners,
+        "named_ranges vpn": lambda it: "vpn" in named_ranges.owners(it),
+        "asn_drop": lambda it: asn_drop.is_criminal(asn(it)),
+        "signup": signup.is_spammer,
+        "decide offline": lambda it: decide.decide(it, False) != "allow",
+        "decide": lambda it: decide.decide(it) != "allow",
         "hosting_bitmap": hosting_bitmap.is_hosting,
         "hosting_asn": hosting_asn.is_hosting,
         "hosting_bulk": in_bulk.__contains__,
@@ -90,6 +117,12 @@ def main():
         }
         for name, cells in rows.items():
             print(f"{name:26}", *(cell.result() for cell in cells), flush=True)
+
+    crawlers = {name: claimed_crawler.networks(name) for name in ("Googlebot", "bingbot")}
+    for name, networks in crawlers.items():
+        addresses = [str(it[1]) for it in networks if it.version == 4]
+        addresses = random.sample(addresses, min(len(addresses), 60))
+        print(f"{name} by reverse name", share(real_crawler.crawler, addresses))
 
 
 if __name__ == "__main__":
