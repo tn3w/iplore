@@ -77,7 +77,7 @@ pub struct NetworkRules {
     minimum_year: i64,
     pub categories: Categories,
     netnames: HashMap<String, Vec<String>>,
-    descr_classes: Vec<String>,
+    descr_classes: HashMap<String, u32>,
     leases: Leases,
 }
 
@@ -1120,7 +1120,9 @@ fn descr_user(object: &WhoisObject, rules: &NetworkRules) -> Option<String> {
     let lines = object.attributes.iter().filter(|(key, _)| key == "descr");
     let descr: Vec<&str> = lines.map(|(_, value)| value.as_str()).collect();
     let user = netname_user(&descr.join(" "), &rules.netnames)?;
-    rules.descr_classes.contains(&user).then_some(user)
+    let minimum = *rules.descr_classes.get(&user)?;
+    let length = prefix_width(object.family, object.first, object.last);
+    (length >= minimum).then_some(user)
 }
 
 fn load_whois(
@@ -1250,4 +1252,27 @@ fn prefix_width(family: usize, first: Address, last: Address) -> u32 {
 fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let (head, rest) = text.split_at_checked(prefix.len())?;
     head.eq_ignore_ascii_case(prefix).then_some(rest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spans::parse_range;
+
+    #[test]
+    fn names_of_holders_do_not_type_wide_blocks() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let user = |range: &str, descr: &str| {
+            let (family, first, last) = parse_range(range).unwrap();
+            let attributes = vec![("descr".to_string(), descr.to_string())];
+            descr_user(&WhoisObject { family, first, last, attributes }, &rules)
+        };
+        let softbank = "Japan Nation-wide Network of SoftBank Corp.";
+        assert_eq!(user("218.176.0.0 - 218.183.255.255", softbank), None);
+        let business = Some("business".to_string());
+        assert_eq!(user("192.0.2.0 - 192.0.2.255", "Business Customers"), business);
+        let residential = Some("residential".to_string());
+        assert_eq!(user("81.128.0.0 - 81.135.255.255", "BT-ADSL"), residential);
+    }
 }

@@ -52,7 +52,7 @@
     "hosting": ["hosting", "vps", "vds", "dedicated", "datacenter", "dc", "colo", "colocation",
       "cloud", "servers", "server"]
   },
-  "descr_classes": ["residential", "business", "hosting"],
+  "descr_classes": {"residential": 0, "business": 17, "hosting": 0},
   "leases": {
     "class": "hosting",
     "geofeeds": ["geofeed.ipxo.com", "interlir.com", "prefixbroker.com"]

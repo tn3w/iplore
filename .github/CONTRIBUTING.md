@@ -399,8 +399,10 @@ address-lease broker (IPXO, InterLIR, PrefixBroker: 14.5k RIPE ranges, 5.3M addr
 types the range hosting, because lessees are hosters, VPNs and proxy networks even when an
 eyeball ISP announces the block (IPXO space routed by Deutsche Telekom answered cellular).
 A range without either falls back to the joined `descr` lines, same rule, limited to
-`descr_classes` (residential, business, hosting): `BT-ADSL`, `A1 Telekom Austria AG -
-Business Customer`, `Hetzner Online GmbH Datacenter fsn1-dc5`. Cellular stays netname-only,
+`descr_classes` and the widest prefix each may type: `BT-ADSL`, `A1 Telekom Austria AG -
+Business Customer`, `Hetzner Online GmbH Datacenter fsn1-dc5`. Business counts from /17:
+wider blocks name their holder, and `SoftBank Corp.`, `NTT DOCOMO BUSINESS,Inc.` and `Data
+Communication Business Group` (HiNet) turned 82M home addresses into business. Cellular stays netname-only,
 descr names companies (`Cellular Solutions Ltd`, `connected by T-Mobile Polska`). Typed
 ranges 516k → 973k; netname words were scored by the listed category of the announcing ASN
 and kept only when they beat the existing residential words (`fixed`, `hfc`, `subscriber`,
