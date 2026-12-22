@@ -116,7 +116,12 @@
       "military": ["army", "navy", "air force", "military", "defense", "defence", "armed forces",
         "bundeswehr", "marines"],
       "residential": ["broadband", "cable", "catv", "television", "tv", "cooperativa", "wifi",
-        "fibra", "banda larga", "provedor de", "telephone company"]
+        "fibra", "banda larga", "provedor de", "telephone company", "telecom", "telekom",
+        "telecoms", "telecommunication", "telecommunications", "telecomunicacoes",
+        "telecomunicaciones", "telekomunikasi", "telekomunikacije", "communication",
+        "communications", "comunicacao", "comunicacoes", "comunicaciones", "comunicazioni",
+        "internet", "isp", "provedor", "fiber", "fibre", "fibernet", "wireless", "redes",
+        "rede", "jaringan", "multimidia", "multimedia", "iletisim"]
     },
     "eyeball": {
       "users": 1000,

@@ -31,7 +31,6 @@ pub struct Subject {
 pub struct Company {
     pub wikidata: Option<Item>,
     pub legal: Option<LegalEntity>,
-    #[serde(skip)]
     pub categories: Vec<String>,
 }
 
@@ -48,10 +47,9 @@ pub enum Match {
 pub struct Item {
     pub id: String,
     pub name: String,
-    #[serde(skip)]
     pub website: Option<String>,
-    #[serde(skip)]
     pub country: String,
+    pub address: Option<String>,
     pub matched_by: Match,
 }
 
@@ -63,8 +61,6 @@ pub struct LegalEntity {
     pub jurisdiction: String,
     pub address: String,
     pub headquarters: String,
-    #[serde(skip)]
-    pub headquarters_country: String,
     pub created: String,
     pub parent: Option<Parent>,
     pub ultimate_parent: Option<Parent>,
@@ -101,10 +97,15 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
         HashMap::new()
     });
     let categories = categories(&items).unwrap_or_default();
+    let addresses = addresses(&items).unwrap_or_default();
     log(&format!("companies: {} wikidata, {} legal entities", items.len(), legal.len()));
 
     let companies = subjects.iter().map(|subject| {
-        let wikidata = items.get(&subject.asn).cloned();
+        let mut wikidata = items.get(&subject.asn).cloned();
+        if let Some(item) = &mut wikidata {
+            let place = (item.id.clone(), item.country.clone());
+            item.address = addresses.get(&place).cloned();
+        }
         let categories = wikidata.as_ref().and_then(|item| categories.get(&item.id));
         let company = Company {
             categories: categories.cloned().unwrap_or_default(),
@@ -250,6 +251,40 @@ fn categories(items: &HashMap<u32, Item>) -> io::Result<HashMap<String, Vec<Stri
     Ok(categories)
 }
 
+type Place = (String, String);
+
+fn addresses(items: &HashMap<u32, Item>) -> io::Result<HashMap<Place, String>> {
+    #[derive(Deserialize)]
+    struct Seat {
+        item: String,
+        street: String,
+        postal: String,
+        city: String,
+        country: String,
+    }
+    let wanted: HashSet<&str> = items.values().map(|item| item.id.as_str()).collect();
+    let mut addresses: HashMap<Place, String> = HashMap::new();
+    for seat in rows::<Seat>("wikidata_addresses")? {
+        let seat = seat?;
+        let id = id(&seat.item);
+        if !wanted.contains(id) {
+            continue;
+        }
+        let place = format!("{} {}", seat.postal, seat.city);
+        let address = joined(&[&seat.street, &place]);
+        let known = addresses.entry((id.to_string(), seat.country)).or_default();
+        if address.len() > known.len() {
+            *known = address;
+        }
+    }
+    Ok(addresses)
+}
+
+fn joined(parts: &[&str]) -> String {
+    let parts = parts.iter().map(|part| part.trim()).filter(|part| !part.is_empty());
+    parts.collect::<Vec<_>>().join(", ")
+}
+
 impl Entry {
     fn item(&self, matched_by: Match, text: &Text) -> Item {
         Item {
@@ -257,6 +292,7 @@ impl Entry {
             name: self.name.clone(),
             website: text.website(&self.site),
             country: self.country.clone(),
+            address: None,
             matched_by,
         }
     }
@@ -284,6 +320,15 @@ impl Columns<'_> {
         position.ok_or_else(|| io::Error::other(format!("no column {name}")))
     }
 
+    fn aliases(&self) -> Vec<usize> {
+        let is_alias = |name: &str| {
+            name.contains("OtherEntityName.")
+                && name.ends_with(|last: char| last.is_ascii_digit())
+        };
+        let columns = self.0.iter().enumerate();
+        columns.filter(|(_, name)| is_alias(name)).map(|(index, _)| index).collect()
+    }
+
     fn address(&self, kind: &str) -> io::Result<[usize; 5]> {
         let position = |part| self.position(&format!("Entity.{kind}Address.{part}"));
         Ok([
@@ -304,7 +349,7 @@ struct Wanted {
 }
 
 #[derive(Default)]
-struct Found([Vec<LegalEntity>; 3]);
+struct Found([Vec<LegalEntity>; 4]);
 
 impl Found {
     fn best(self) -> Option<LegalEntity> {
@@ -335,6 +380,7 @@ fn legal_entities(
             .position("Entity.RegistrationAuthority.RegistrationAuthorityEntityID")?;
         let jurisdiction = columns.position("Entity.LegalJurisdiction")?;
         let created = columns.position("Entity.EntityCreationDate")?;
+        let aliases = columns.aliases();
         let legal_address = columns.address("Legal")?;
         let headquarters = columns.address("Headquarters")?;
 
@@ -360,7 +406,12 @@ fn legal_entities(
                     named.map(|subject| subject.asn).collect()
                 });
             let same_name = wanted.names.get(&(country.into(), names.full(&row[name])));
-            let matches = [same_entity, same_number.as_ref(), same_name];
+            let same_alias = aliases.iter().map(|&alias| &row[alias]).find_map(|alias| {
+                let is_known = !alias.is_empty();
+                is_known
+                    .then(|| wanted.names.get(&(country.into(), names.full(alias))))?
+            });
+            let matches = [same_entity, same_number.as_ref(), same_name, same_alias];
             if matches.iter().all(Option::is_none) {
                 continue;
             }
@@ -371,7 +422,6 @@ fn legal_entities(
                 jurisdiction: row[jurisdiction].into(),
                 address: address(&row, legal_address),
                 headquarters: address(&row, headquarters),
-                headquarters_country: row[headquarters[4]].into(),
                 created: row[created].chars().take(10).collect(),
                 ..LegalEntity::default()
             };
@@ -468,9 +518,7 @@ fn address(
     [street, more, postal, city, country]: [usize; 5],
 ) -> String {
     let place = format!("{} {}", &row[postal], &row[city]);
-    let parts = [&row[street], &row[more], &place, &row[country]];
-    let parts = parts.into_iter().map(str::trim).filter(|part| !part.is_empty());
-    parts.collect::<Vec<_>>().join(", ")
+    joined(&[&row[street], &row[more], &place, &row[country]])
 }
 
 #[cfg(test)]
@@ -491,6 +539,7 @@ mod tests {
             name: name.into(),
             website: None,
             country: country.into(),
+            address: None,
             matched_by: Match::Website,
         }
     }
@@ -545,9 +594,12 @@ mod tests {
         let entity =
             |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
         let (a, b) = (entity("A"), entity("B"));
-        assert_eq!(Found([vec![], vec![a.clone(), b.clone()], vec![]]).best(), None);
         assert_eq!(
-            Found([vec![], vec![a], vec![b.clone(), b]]).best(),
+            Found([vec![], vec![a.clone(), b.clone()], vec![], vec![]]).best(),
+            None
+        );
+        assert_eq!(
+            Found([vec![], vec![a], vec![b.clone(), b], vec![]]).best(),
             Some(entity("A"))
         );
     }

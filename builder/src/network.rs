@@ -817,12 +817,17 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
     let country = certain.map(|item| item.country.clone());
     let country = country.filter(|country| !country.is_empty());
     operator.country = operator.country.take().or(country);
-    if operator.address.is_none()
-        && let Some(legal) = legal
-        && operator.country.as_ref() == Some(&legal.headquarters_country)
-    {
-        operator.address = text.clean(&legal.headquarters);
-    }
+    let Some(country) = operator.country.as_ref() else {
+        return;
+    };
+    let headquarters = legal.and_then(|legal| {
+        let country = format!(", {country}");
+        legal.headquarters.strip_suffix(&country).map(str::to_string)
+    });
+    let seat = certain.filter(|item| item.country == *country);
+    let seat = seat.and_then(|item| item.address.clone());
+    let address = operator.address.take().or(headquarters).or(seat);
+    operator.address = address.and_then(|address| text.clean(&address));
 }
 
 fn strongest_category(
@@ -1074,6 +1079,17 @@ fn mobile_codes(text: &Text) -> HashMap<String, Vec<MobileCode>> {
     codes
 }
 
+fn runs_a_mobile_network(
+    row: &NetworkRow,
+    codes: &HashMap<String, Vec<MobileCode>>,
+    text: &Text,
+) -> bool {
+    let country = row.operator.country.as_ref();
+    let company = text.fold(row.operator.company.as_deref().unwrap_or_default());
+    let codes = country.and_then(|country| codes.get(country)).into_iter().flatten();
+    codes.into_iter().any(|code| text.contains_word(&company, &code.needle))
+}
+
 fn assign_carrier(
     row: &mut NetworkRow,
     codes: &HashMap<String, Vec<MobileCode>>,
@@ -1143,7 +1159,11 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         let company = &companies[&asn];
         complete(&mut row.operator, company, text);
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
-        let described: Vec<_> = company.categories.iter().cloned().map(Some).collect();
+        let mut described: Vec<_> =
+            company.categories.iter().cloned().map(Some).collect();
+        if runs_a_mobile_network(&row, &codes, text) {
+            described.push(Some(categories.eyeball.category.clone()));
+        }
         let guesses = [
             netname_coverage.get(&asn).cloned(),
             guessed_users.get(&asn).cloned(),
