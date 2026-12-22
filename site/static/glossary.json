@@ -201,7 +201,7 @@
     "code": "Two-letter code of the country.",
     "iso": "Code of the region by ISO 3166-2.",
     "geonames_id": "Number of the place in GeoNames.",
-    "summary": "What the addresses of the block are used for.",
+    "summary": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses.",
     "abuse": "What is known about harm and hiding behind the address. Empty means nothing is known.",
     "last_seen": "Day of the last request our sensors saw.",
     "requests": "Requests our sensors counted.",

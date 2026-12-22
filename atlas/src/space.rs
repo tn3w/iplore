@@ -2,6 +2,8 @@ use std::net::IpAddr;
 
 pub use store::{MAPPED, address, is_v4, number};
 
+const V6_UNIT: u8 = 64;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Prefix {
     pub start: u128,
@@ -28,6 +30,36 @@ impl Prefix {
 
     pub fn addresses(&self) -> u64 {
         if self.is_v4() { 1 << (128 - self.length) } else { 0 }
+    }
+
+    pub fn units(&self) -> u64 {
+        if self.is_v4() {
+            self.addresses()
+        } else {
+            1 << V6_UNIT.saturating_sub(self.length)
+        }
+    }
+
+    pub fn whole_unit(self) -> Self {
+        let longest = if self.is_v4() { 128 } else { V6_UNIT };
+        Self::around(self.start, self.length.min(longest))
+    }
+
+    pub fn contains(&self, address: u128) -> bool {
+        Self::around(address, self.length).start == self.start
+    }
+
+    pub fn split_around(self, routes: &[Self], parts: &mut Vec<Self>) {
+        let next = routes.partition_point(|route| route.key() <= self.key());
+        if !routes.get(next).is_some_and(|route| self.contains(route.start)) {
+            parts.push(self);
+            return;
+        }
+        let length = self.length + 1;
+        let middle = self.start | 1 << (128 - length);
+        for start in [self.start, middle] {
+            Self { start, length }.split_around(&routes[next..], parts);
+        }
     }
 
     pub fn key(&self) -> [u8; 17] {
@@ -95,6 +127,34 @@ mod tests {
         assert_eq!(Prefix::parse("1.1.1.9/24").unwrap().to_string(), "1.1.1.0/24");
         assert!(Prefix::parse("1.1.1.0/33").is_none());
         assert_eq!(Prefix::parse("1.0.0.0/8").unwrap().addresses(), 1 << 24);
+    }
+
+    #[test]
+    fn blocks_are_split_where_a_smaller_route_begins() {
+        let prefix = |text: &str| Prefix::parse(text).unwrap();
+        let split = |block, routes: &[&str]| {
+            let routes: Vec<Prefix> = routes.iter().map(|route| prefix(route)).collect();
+            let mut parts = Vec::new();
+            prefix(block).split_around(&routes, &mut parts);
+            parts.iter().map(Prefix::to_string).collect::<Vec<_>>()
+        };
+        let routes = ["1.0.0.0/8", "1.1.0.0/16", "1.1.1.0/24"];
+        assert_eq!(
+            split("1.1.0.0/22", &routes),
+            ["1.1.0.0/24", "1.1.1.0/24", "1.1.2.0/23"]
+        );
+        assert_eq!(split("1.1.0.0/23", &["1.1.0.0/23", "1.1.0.0/24"]).len(), 2);
+        assert_eq!(split("1.2.0.0/16", &routes), ["1.2.0.0/16"]);
+        assert_eq!(split("2a00::/31", &["2a01::/32"]), ["2a00::/31"]);
+        assert_eq!(split("2a00::/31", &["2a00::/32"]).len(), 2);
+    }
+
+    #[test]
+    fn networks_of_64_bits_are_the_unit_of_ipv6() {
+        let units = |text| Prefix::parse(text).unwrap().whole_unit().units();
+        assert_eq!(units("1.1.1.0/24"), 256);
+        assert_eq!(units("2a00::/48"), 1 << 16);
+        assert_eq!(units("2a00::1/128"), 1);
     }
 
     #[test]

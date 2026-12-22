@@ -168,6 +168,9 @@ Blocklists asked live (`BLOCKLIST_ZONES`) must allow it in their terms and answe
 resolver. Only `127.0.0.x` is a listing, an unclear answer is left out. Not usable: fmb.la forbids
 showing its data in public, justspam.org does not want scoring, Spamhaus refuses public resolvers.
 
+A block of the database can lie in several routes, so `routes_of` splits it where a smaller route
+begins. IPv6 is counted in networks of 64 bits: an address count would exceed every number.
+
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6

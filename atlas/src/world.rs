@@ -550,18 +550,20 @@ impl World {
     }
 
     fn routes_of(&self, prefixes: &[Prefix]) -> Vec<(u32, u64)> {
-        let mut routes: Vec<(u32, u64)> = Vec::new();
-        for prefix in prefixes.iter().filter(|prefix| prefix.is_v4()) {
-            let Some((route, _)) = self.routes.route(prefix.start) else {
-                continue;
-            };
-            let number = self.route_numbers[&route];
-            match routes.last_mut() {
-                Some(last) if last.0 == number => last.1 += prefix.addresses(),
-                _ => routes.push((number, prefix.addresses())),
+        let mut blocks: Vec<Prefix> = prefixes.iter().map(|it| it.whole_unit()).collect();
+        blocks.dedup();
+        let mut parts = Vec::new();
+        for block in blocks {
+            block.split_around(&self.route_order, &mut parts);
+        }
+
+        let mut routes: BTreeMap<u32, u64> = BTreeMap::new();
+        for part in parts {
+            if let Some((route, _)) = self.routes.route(part.start) {
+                *routes.entry(self.route_numbers[&route]).or_default() += part.units();
             }
         }
-        routes
+        routes.into_iter().collect()
     }
 
     fn count(&mut self, answer: Answer, prefixes: &[Prefix], routes: &[(u32, u64)]) {

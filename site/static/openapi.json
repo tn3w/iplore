@@ -4160,7 +4160,7 @@
                     }
                   },
                   "additionalProperties": false,
-                  "description": "What the addresses of the block are used for."
+                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                 },
                 "websites": {
                   "$ref": "#/components/schemas/List",
@@ -4429,7 +4429,7 @@
                         }
                       },
                       "additionalProperties": false,
-                      "description": "What the addresses of the block are used for."
+                      "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                     },
                     "websites": {
                       "$ref": "#/components/schemas/List",
@@ -4618,7 +4618,7 @@
                     }
                   },
                   "additionalProperties": false,
-                  "description": "What the addresses of the block are used for."
+                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                 },
                 "websites": {
                   "$ref": "#/components/schemas/List",
