@@ -9,6 +9,10 @@ use crate::fetch::input_path;
 use crate::text::Text;
 use crate::{load_json, log};
 
+const LATIN_END: char = '\u{250}';
+const ADDRESSES: usize = 5;
+const TRANSLITERATED: &str = "TransliteratedOtherAddresses.TransliteratedOtherAddress";
+
 #[derive(Deserialize)]
 pub struct Rules {
     same_words: HashMap<String, String>,
@@ -261,14 +265,23 @@ fn addresses(items: &HashMap<u32, Item>) -> io::Result<HashMap<Place, String>> {
         if !wanted.contains(id) {
             continue;
         }
-        let place = format!("{} {}", seat.postal, seat.city);
-        let address = joined(&[&seat.street, &place]);
+        let address = with_place(&seat.street, &seat.postal, &seat.city);
         let known = addresses.entry((id.to_string(), seat.country)).or_default();
         if address.len() > known.len() {
             *known = address;
         }
     }
     Ok(addresses)
+}
+
+fn with_place(street: &str, postal: &str, city: &str) -> String {
+    let letters = |text: &str| -> String {
+        text.to_lowercase().chars().filter(|letter| letter.is_alphanumeric()).collect()
+    };
+    let is_known =
+        |part: &&str| !part.is_empty() && !letters(street).contains(&letters(part));
+    let place: Vec<&str> = [postal, city].into_iter().filter(is_known).collect();
+    joined(&[street, &place.join(" ")])
 }
 
 fn joined(parts: &[&str]) -> String {
@@ -311,6 +324,17 @@ impl Columns<'_> {
         position.ok_or_else(|| io::Error::other(format!("no column {name}")))
     }
 
+    fn translated_headquarters(&self) -> io::Result<Vec<(usize, [usize; 5])>> {
+        let kinds = ["OtherAddresses.OtherAddress", TRANSLITERATED];
+        let kinds = kinds.iter().flat_map(|kind| {
+            (1..=ADDRESSES).map(move |number| format!("{kind}.{number}"))
+        });
+        let columns = kinds.map(|kind| {
+            Ok((self.position(&format!("Entity.{kind}.type"))?, self.address(&kind)?))
+        });
+        columns.collect()
+    }
+
     fn aliases(&self) -> Vec<usize> {
         let is_alias = |name: &str| {
             name.contains("OtherEntityName.")
@@ -321,7 +345,7 @@ impl Columns<'_> {
     }
 
     fn address(&self, kind: &str) -> io::Result<[usize; 5]> {
-        let position = |part| self.position(&format!("Entity.{kind}Address.{part}"));
+        let position = |part| self.position(&format!("Entity.{kind}.{part}"));
         Ok([
             position("FirstAddressLine")?,
             position("AdditionalAddressLine.1")?,
@@ -371,8 +395,9 @@ fn legal_entities(
         let jurisdiction = columns.position("Entity.LegalJurisdiction")?;
         let created = columns.position("Entity.EntityCreationDate")?;
         let aliases = columns.aliases();
-        let legal_address = columns.address("Legal")?;
-        let headquarters = columns.address("Headquarters")?;
+        let legal_address = columns.address("LegalAddress")?;
+        let headquarters = columns.address("HeadquartersAddress")?;
+        let translated = columns.translated_headquarters()?;
 
         for record in records {
             let row = record?;
@@ -401,7 +426,7 @@ fn legal_entities(
                 registration_number: row[number].into(),
                 jurisdiction: row[jurisdiction].into(),
                 address: address(&row, legal_address),
-                headquarters: address(&row, headquarters),
+                headquarters: latin_address(&row, headquarters, &translated),
                 created: row[created].chars().take(10).collect(),
                 ..LegalEntity::default()
             };
@@ -488,12 +513,31 @@ fn register(
     read(&Columns(&columns), &mut reader.records())
 }
 
+fn latin_address(
+    row: &StringRecord,
+    own: [usize; 5],
+    translated: &[(usize, [usize; 5])],
+) -> String {
+    let own = address(row, own);
+    let is_latin = |text: &str| {
+        text.chars().all(|letter| !letter.is_alphabetic() || letter < LATIN_END)
+    };
+    if is_latin(&own) {
+        return own;
+    }
+    let mut translated = translated
+        .iter()
+        .filter(|(kind, _)| row[*kind].ends_with("HEADQUARTERS_ADDRESS"))
+        .map(|(_, columns)| address(row, *columns));
+    translated.find(|address| is_latin(address)).unwrap_or(own)
+}
+
 fn address(
     row: &StringRecord,
     [street, more, postal, city, country]: [usize; 5],
 ) -> String {
-    let place = format!("{} {}", &row[postal], &row[city]);
-    joined(&[&row[street], &row[more], &place, &row[country]])
+    let street = joined(&[&row[street], &row[more]]);
+    joined(&[&with_place(&street, &row[postal], &row[city]), &row[country]])
 }
 
 #[cfg(test)]
@@ -553,6 +597,16 @@ mod tests {
         );
         assert_eq!(found(&[other, item("Q3", "Else", "DE")]), None);
         assert_eq!(found(&[item("Q1", "Example", "AT")]), None);
+    }
+
+    #[test]
+    fn a_street_that_names_its_city_is_not_given_it_twice() {
+        assert_eq!(with_place("Main St 1", "10115", "Berlin"), "Main St 1, 10115 Berlin");
+        assert_eq!(
+            with_place("E St, Washington DC", "", "Washington, D.C."),
+            "E St, Washington DC"
+        );
+        assert_eq!(with_place("", "", "Berlin"), "Berlin");
     }
 
     #[test]
