@@ -2133,7 +2133,7 @@
               "scanner",
               null
             ],
-            "description": "Most serious observed threat"
+            "description": "Most serious observed threat. Known scanners such as Shodan stay `scanner`"
           },
           "reports": {
             "type": [

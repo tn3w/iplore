@@ -295,7 +295,8 @@ weakness, evidence, service order; an address is named after a published service
 Private Relay) before the network it leaves from (Akamai). `yields_to` in `feeds.json` drops a
 feed where the named provider has its own claim: Akamai's list contains all of Linode; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
-brands, satellite operators) reach every address but carry no address risk. Blocklist: own
+brands, satellite operators) reach every address but carry no address risk. The threat is the one
+with the highest risk, but a scanner known by name (Shodan, Censys) stays `scanner`. Blocklist: own
 risk ≥ 0.40 outside trusted ranges (service floors make published VPN lists of normal
 quality, proxies and Tor exits qualify; private relays at 0.15 do not).
 
@@ -304,7 +305,8 @@ Neighborhood (`scoring.json` → `hosting`): cloud addresses churn faster than l
 carried any risk). Inside ASNs of category hosting, a /24 (v4) or /48 (v6) with listed
 addresses (threat claims of one address or one /64) gives its unlisted, service-free
 addresses risk 0.1 from 3, 0.2 from 8, 0.3 from 16 listed units. It is no
-report, so `reports` stays empty. It stays below the blocklist threshold (a 0.45 tier at 24 split dense /24s into ~200k small gaps), never adds to
+report, so `reports` stays empty. It stays below the blocklist threshold (a 0.45 tier at 24
+split dense /24s into ~200k small gaps), never adds to
 network risk, and skips proxies and VPNs, which keep their own floor (a noisy-OR of floor and
 threat risk instead of `max` grew the blocklist 28%, mostly from one 365-day spam report).
 `firehol_proxies` stays low: its 3.4M addresses come mostly from IP2Proxy-derived data

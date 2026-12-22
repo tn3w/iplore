@@ -70,6 +70,7 @@ impl Scoring {
 }
 
 const NEIGHBORHOOD: &str = "neighborhood";
+const SCANNER: &str = "scanner";
 
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Record {
@@ -190,7 +191,7 @@ impl Rater<'_> {
             groups.filter(|group| *group != NEIGHBORHOOD).collect();
         let strongest = risky()
             .filter(|claim| claim.meaning.threat.is_some())
-            .max_by_key(|claim| claim.meaning.risk);
+            .max_by_key(|claim| (is_known_scanner(claim.meaning), claim.meaning.risk));
         let windows = own
             .iter()
             .filter(|claim| claim.meaning.risk > 0 || claim.meaning.service.is_some());
@@ -218,6 +219,10 @@ impl Rater<'_> {
         let trusted = without_yielding(own).iter().any(|claim| claim.meaning.trusted);
         !trusted && risk >= self.scoring.blocklist.minimum_risk
     }
+}
+
+fn is_known_scanner(meaning: &Meaning) -> bool {
+    meaning.provider.is_some() && meaning.threat.as_deref() == Some(SCANNER)
 }
 
 fn without_yielding<'a>(claims: &[Active<'a>]) -> Vec<Active<'a>> {
@@ -590,6 +595,25 @@ mod tests {
         let near = rated(&[nearby.clone()]);
         assert_eq!((near.risk, near.reports), (Some(30), None));
         assert_eq!(rated(&[nearby, spam]).reports, Some(1));
+    }
+
+    #[test]
+    fn known_scanners_stay_scanners_whatever_else_is_reported() {
+        let threat = |threat: &str, risk| Meaning {
+            threat: Some(threat.into()),
+            risk,
+            group: threat.into(),
+            ..Meaning::default()
+        };
+        let shodan =
+            Meaning { provider: Some("Shodan".into()), ..threat("scanner", 100) };
+        let spam = threat("spam", 500);
+
+        let known = rated(&[shodan, spam.clone()]);
+        assert_eq!(known.threat.as_deref(), Some("scanner"));
+        assert_eq!((known.reports, known.risk), (Some(2), Some(55)));
+        let unknown = rated(&[threat("scanner", 100), spam]);
+        assert_eq!(unknown.threat.as_deref(), Some("spam"));
     }
 
     #[test]

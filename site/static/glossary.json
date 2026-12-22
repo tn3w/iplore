@@ -20,7 +20,7 @@
     "anycast_addresses": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little.",
     "risky_addresses": "Addresses with a risk of 0.4 or more.",
     "risk": "From 0 (nothing known) to 1 (certainly harmful), from public abuse lists and the neighbourhood.",
-    "threat": "The main harmful activity reported for this address.",
+    "threat": "The main harmful activity reported for this address. Known scanners such as Shodan stay scanners.",
     "threats": "Addresses by the main harmful activity reported for them.",
     "reports": "How many lists or sensors reported the address itself. Empty if the risk comes only from its neighbourhood.",
     "last_seen_days": "Days since the last report.",
