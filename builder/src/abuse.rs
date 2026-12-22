@@ -303,15 +303,15 @@ fn baselines(
     (meanings, by_row)
 }
 
-fn netname_claims(networks: &Networks, meanings: &mut Vec<Meaning>) -> Families<u32> {
+fn reverse_claims(networks: &Networks, meanings: &mut Vec<Meaning>) -> Families<u32> {
     let mut ids: HashMap<&str, u32> = HashMap::new();
-    networks.netname_users.each_ref().map(|spans| {
+    networks.reverse_users.each_ref().map(|spans| {
         spans
             .iter()
             .map(|span| {
                 let id = *ids.entry(&span.value).or_insert_with(|| {
                     meanings.push(Meaning {
-                        feed: format!("netname:{}", span.value),
+                        feed: format!("reverse:{}", span.value),
                         user: Some(span.value.clone()),
                         quality: per_mille(1.0),
                         weak: true,
@@ -389,7 +389,7 @@ pub fn build(
     let rater = Rater { scoring: &scoring, flags };
     let (mut meanings, baseline) = baselines(claims, networks, text, &scoring);
     let nearby = neighborhoods(claims, &mut meanings, &scoring);
-    let netnamed = netname_claims(networks, &mut meanings);
+    let reversed = reverse_claims(networks, &mut meanings);
     let mut collector = Collector {
         networks,
         hosting: &scoring.hosting.category,
@@ -399,7 +399,7 @@ pub fn build(
         blocklist: Default::default(),
         reported: Default::default(),
     };
-    for (family_slot, (named, nearby)) in netnamed.into_iter().zip(nearby).enumerate() {
+    for (family_slot, (named, nearby)) in reversed.into_iter().zip(nearby).enumerate() {
         let claim_spans = [claims.ranges[family_slot].clone(), named, nearby].concat();
         let network_spans = &networks.spans[family_slot];
         let ranges = claim_spans.iter().map(Span::range);

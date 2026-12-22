@@ -2,21 +2,29 @@
   "routes": {
     "minimum_prefix": {"4": 8, "6": 16}
   },
-  "holders": {
-    "minimum_prefix": {"4": 8, "6": 16}
-  },
   "holder_company_share": 0.5,
-  "whois": {
-    "whois_ripe_inetnum": "ripencc",
-    "whois_ripe_inet6num": "ripencc",
-    "whois_apnic_inetnum": "apnic",
-    "whois_apnic_inet6num": "apnic",
-    "whois_afrinic": "afrinic",
-    "whois_lacnic": "lacnic"
+  "regions": ["AP", "EU", "ZZ"],
+  "websites": {
+    "shared": ["com.ru", "net.ru", "org.ru", "pm.me", "proton.me", "twnic.tw"],
+    "wrong": {"nokia.com": [37287]}
   },
-  "organisations": ["whois_ripe_organisation", "whois_apnic_organisation", "whois_afrinic"],
-  "abuse_roles": "whois_ripe_role",
   "lacnic": "whois_lacnic",
+  "reverse": {
+    "share": 0.5,
+    "minimum_names": 16,
+    "words": {
+      "cellular": ["gprs", "lte", "umts", "ggsn", "pgw", "mobile", "mobil", "cellular", "gsm", "epc",
+        "volte", "movil", "celular", "wwan"],
+      "residential": ["dsl", "adsl", "vdsl", "xdsl", "dyndsl", "ftth", "fttb", "fttx", "fttc", "gpon",
+        "pppoe", "ppp", "bras", "bng", "cable", "docsis", "cmts", "broadband", "residential",
+        "dynamic", "dyn", "dialup", "dial", "catv", "cgnat", "cgn", "subscribers", "subscriber",
+        "wimax", "wisp", "hfc", "hsd", "fios", "res", "home", "pool", "pools", "dhcp", "dip",
+        "fibra", "fiber", "kabel", "wifi", "client", "clients", "customers"],
+      "business": ["business", "corp", "corporate", "enterprise", "biz"],
+      "hosting": ["hosting", "vps", "vds", "dedicated", "colo", "colocation", "cloud", "servers",
+        "server", "srv", "dedi", "compute"]
+    }
+  },
   "rir_names": {
     "ripencc": "ripencc",
     "ripe": "ripencc",
@@ -40,60 +48,34 @@
     "unreachable": ["False", "N/A"],
     "extra": ["224.0.0.0/4", "ff00::/8", "fec0::/10"]
   },
+  "unassigned": ["APNIC ASN block", "UNSPECIFIED"],
   "minimum_year": 1980,
   "largest_carriers": [174, 701, 1239, 1299, 2914, 3257, 3320, 3356, 3491, 5511, 6453, 6461, 6762,
     6830, 6939, 7018, 12956],
-  "netnames": {
-    "cellular": ["gprs", "lte", "umts", "3g", "4g", "5g", "ggsn", "pgw", "apn", "mobile", "mobil",
-      "cellular", "gsm", "epc", "volte", "nbiot", "m2m", "iot", "detemobil"],
-    "residential": ["dsl", "adsl", "vdsl", "xdsl", "ftth", "fttb", "fttx", "fttc", "gpon", "pppoe",
-      "bras", "bng", "cable", "docsis", "cmts", "broadband", "residential", "dynamic", "dyn",
-      "dialup", "catv", "cgnat", "cgn", "subscribers", "fwa", "wimax", "wisp", "fixed", "hfc",
-      "subscriber", "user", "hsi", "wireless", "wifi", "dial", "llu"],
-    "business": ["business", "corp", "corporate", "enterprise", "b2b", "biz", "sme", "soho"],
-    "hosting": ["hosting", "vps", "vds", "dedicated", "datacenter", "dc", "colo", "colocation",
-      "cloud", "servers", "server"]
-  },
-  "descr_classes": {"residential": 0, "business": 17, "hosting": 0},
-  "leases": {
-    "class": "hosting",
-    "geofeeds": ["geofeed.ipxo.com", "interlir.com", "prefixbroker.com"]
-  },
   "categories": {
-    "peeringdb": {
-      "Cable/DSL/ISP": "residential",
-      "NSP": "transit",
-      "Content": "content",
-      "Enterprise": "business",
-      "Educational/Research": "education",
-      "Non-Profit": "non-profit",
-      "Route Server": "infrastructure",
-      "Network Services": "infrastructure",
-      "Route Collector": "infrastructure",
-      "Government": "government"
-    },
     "bgptools": {
       "Eyeball": "residential",
       "Content": "content",
       "Carrier": "transit",
       "T1": "transit"
     },
-    "asrank_ixp": "exchange",
     "strength": ["military", "government", "education", "exchange", "cdn", "hosting", "cellular",
       "residential", "content", "transit", "business", "infrastructure", "non-profit"],
+    "weakest_tag": "business",
+    "trusted": ["education"],
     "covered_share": 0.5,
-    "netname_categories": ["residential"],
+    "carrier": {"bgptools": "Carrier", "cone": 500},
     "known": {
       "content": [714, 2818, 6185, 10310, 13238, 13414, 14907, 15169, 22697, 23344, 32590, 32934,
         33353, 43500, 57976, 59930, 62014, 62041, 63293],
       "cdn": [13335, 20940, 54113, 60068, 199524],
+      "education": [224, 237, 559, 766, 786, 1101, 1955, 2611, 2614, 7660, 8517, 9885, 27750],
       "infrastructure": [42, 715, 3333, 19281, 36692],
-      "transit": [174, 1299, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762, 12956],
+      "transit": [174, 1239, 1299, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762, 12956],
       "government": [297, 6922],
       "non-profit": [57965]
     },
     "handles": {"military": ["DNIC-AS", "DNIC-RAS-"]},
-    "overruled_tags": {"education": "government"},
     "domains": {
       "military": "\\.mil(\\.[a-z]{2})?$",
       "government": "\\.(gov|gob|gouv|govt|go|gv)(\\.[a-z]{2})?$",
@@ -116,7 +98,12 @@
       "military": ["army", "navy", "air force", "military", "defense", "defence", "armed forces",
         "bundeswehr", "marines"],
       "residential": ["broadband", "cable", "catv", "television", "tv", "cooperativa", "wifi",
-        "fibra", "banda larga", "provedor de", "telephone company"]
+        "fibra", "banda larga", "provedor de", "telephone company", "telecom", "telekom",
+        "telecoms", "telecommunication", "telecommunications", "telecomunicacoes",
+        "telecomunicaciones", "telekomunikasi", "telekomunikacije", "communication",
+        "communications", "comunicacao", "comunicacoes", "comunicaciones", "comunicazioni",
+        "internet", "isp", "provedor", "fiber", "fibre", "fibernet", "wireless", "redes",
+        "rede", "jaringan", "multimidia", "multimedia", "iletisim"]
     },
     "eyeball": {
       "users": 1000,

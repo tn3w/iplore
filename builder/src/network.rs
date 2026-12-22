@@ -1,25 +1,27 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
 
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::companies::{self, Company, Match, Subject};
 use crate::feeds::Claims;
 use crate::fetch::{geofeed_file, input_path};
 use crate::geo::walk_mmdb;
 use crate::relations::{CONES, RELATIONS};
+use crate::reverse::{self, ReverseRules};
 use crate::spans::{
-    Address, Families, Span, aligned_blocks, bits, lookup, parse_range, pick,
-    prefix_length, prefix_range, push_merged, slot, sweep,
+    Address, Families, Span, aligned_blocks, parse_range, pick, prefix_length,
+    prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
-use crate::whois::{WhoisObject, abuse_mailboxes, blocks, organisations, range_objects};
+use crate::whois::{WhoisObject, blocks, range_objects};
 use crate::{load_json, log};
 
 const HOSTING: &str = "hosting";
 const CDN: &str = "cdn";
+const DASH: &str = " - ";
 
 #[derive(Deserialize)]
 struct Limits {
@@ -37,16 +39,21 @@ pub struct Eyeball {
 }
 
 #[derive(Deserialize)]
+struct Carrier {
+    bgptools: String,
+    cone: u64,
+}
+
+#[derive(Deserialize)]
 pub struct Categories {
-    peeringdb: HashMap<String, String>,
     bgptools: HashMap<String, String>,
-    asrank_ixp: String,
     strength: Vec<String>,
     covered_share: f64,
-    netname_categories: Vec<String>,
+    weakest_tag: String,
+    trusted: Vec<String>,
     known: HashMap<String, Vec<u32>>,
     handles: HashMap<String, Vec<String>>,
-    overruled_tags: HashMap<String, String>,
+    carrier: Carrier,
     domains: HashMap<String, String>,
     keywords: HashMap<String, Vec<String>>,
     eyeball: Eyeball,
@@ -61,27 +68,31 @@ pub struct Reserved {
 }
 
 #[derive(Deserialize)]
-struct Leases {
-    class: String,
-    geofeeds: Vec<String>,
+struct Websites {
+    shared: Vec<String>,
+    wrong: HashMap<String, Vec<u32>>,
+}
+
+impl Websites {
+    fn is_wrong(&self, website: &str, asn: u32) -> bool {
+        self.shared.iter().any(|shared| shared == website)
+            || self.wrong.get(website).is_some_and(|asns| asns.contains(&asn))
+    }
 }
 
 #[derive(Deserialize)]
 pub struct NetworkRules {
     routes: Limits,
-    holders: Limits,
     holder_company_share: f64,
-    whois: HashMap<String, String>,
-    organisations: Vec<String>,
-    abuse_roles: String,
+    regions: Vec<String>,
+    websites: Websites,
     lacnic: String,
+    reverse: ReverseRules,
     rir_names: HashMap<String, String>,
     pub reserved: Reserved,
     minimum_year: i64,
     pub categories: Categories,
-    netnames: HashMap<String, Vec<String>>,
-    descr_classes: HashMap<String, u32>,
-    leases: Leases,
+    unassigned: Vec<String>,
     pub largest_carriers: HashSet<u32>,
 }
 
@@ -133,11 +144,10 @@ pub struct Networks {
     pub spans: Families<NetworkSpan>,
     pub registry: Families<Registration>,
     pub asn_rows: HashMap<u32, u32>,
+    pub companies: HashMap<u32, Company>,
     pub whois_geofeeds: Vec<WhoisGeofeed>,
-    pub org_ranges: HashMap<String, Vec<(usize, Address, Address)>>,
-    pub netname_users: Families<String>,
+    pub reverse_users: Families<String>,
     pub list_categories: HashMap<u32, String>,
-    pub netname_coverage: HashMap<u32, String>,
     pub rules: NetworkRules,
 }
 
@@ -146,7 +156,6 @@ pub struct WhoisGeofeed {
     pub family: usize,
     pub first: Address,
     pub last: Address,
-    pub org: Option<String>,
 }
 
 fn rir_list() -> Vec<String> {
@@ -157,6 +166,12 @@ fn rir_list() -> Vec<String> {
 fn lines(name: &str) -> Vec<String> {
     let bytes = fs::read(input_path(name)).unwrap_or_default();
     bytes.split(|&byte| byte == b'\n').map(decode_line).collect()
+}
+
+fn own_table(name: &str) -> Vec<String> {
+    let lines = lines(name);
+    assert!(lines.len() > 1, "inputs/{name} is missing, run `builder relations`");
+    lines
 }
 
 fn year_of(date: &str, minimum: i64) -> Option<u16> {
@@ -302,10 +317,6 @@ fn holder_spans(
     spans
 }
 
-fn first_asn(text: &str) -> Option<u32> {
-    text.split(['_', ',', '{', '}']).find_map(|part| part.trim().parse().ok())
-}
-
 type Vrps = HashMap<(usize, Address, u32), Vec<(u32, u32)>>;
 
 fn load_vrps() -> Vrps {
@@ -359,27 +370,21 @@ struct Route {
 fn routes(rules: &NetworkRules) -> Families<Route> {
     let vrps = load_vrps();
     let mut candidates: Families<(u8, Route)> = Default::default();
-    for (name, own, family) in
-        [("pfx2as_v4", "routes_v4", 4), ("pfx2as_v6", "routes_v6", 6)]
-    {
+    for (name, family) in [("routes_v4", 4), ("routes_v6", 6)] {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
-        let name = if input_path(name).exists() { name } else { own };
-        for line in lines(name) {
+        for line in own_table(name) {
             let columns: Vec<&str> = line.split('\t').collect();
-            if columns.len() < 3 {
+            let [network, length, asn] = columns[..] else {
                 continue;
-            }
-            let (Ok(length), Some(asn)) =
-                (columns[1].parse::<u32>(), first_asn(columns[2]))
+            };
+            let (Ok(length), Ok(asn)) = (length.parse::<u32>(), asn.parse()) else {
+                continue;
+            };
+            let Some((_, first, last)) = parse_range(&format!("{network}/{length}"))
             else {
                 continue;
             };
-            let Some((parsed_family, first, last)) =
-                parse_range(&format!("{}/{length}", columns[0]))
-            else {
-                continue;
-            };
-            if parsed_family != family || length < minimum {
+            if length < minimum {
                 continue;
             }
             let rpki = validate(&vrps, family, first, length, asn);
@@ -416,56 +421,59 @@ fn routes(rules: &NetworkRules) -> Families<Route> {
     })
 }
 
-type As2Org = (String, Option<String>, Option<String>, Option<String>);
-
 #[derive(Default)]
 struct Sources {
-    asn_names: HashMap<u32, (String, String, Option<String>)>,
-    as2org: HashMap<u32, As2Org>,
+    routed: HashMap<u32, Described>,
     tiers: HashMap<u32, u64>,
-    asrank: HashMap<u32, (Option<u64>, bool)>,
-    peeringdb: HashMap<u32, Value>,
-    peeringdb_orgs: HashMap<u64, Value>,
+    cones: HashMap<u32, u64>,
     lacnic_cities: HashMap<u32, String>,
     abuse: HashMap<u32, String>,
-    bgptools: HashMap<u32, String>,
+    bgptools: HashMap<u32, Listed>,
     users: HashMap<u32, u64>,
     ipinfo: HashMap<u32, (Option<String>, Option<String>)>,
 }
 
+struct Described {
+    description: String,
+    country: String,
+}
+
+struct Listed {
+    name: String,
+    class: String,
+    country: String,
+}
+
+impl Sources {
+    fn is_carrier(&self, asn: u32, carrier: &Carrier) -> bool {
+        let class = self.bgptools.get(&asn).map(|listed| &listed.class);
+        let cone = self.cones.get(&asn);
+        class == Some(&carrier.bgptools) && cone >= Some(&carrier.cone)
+    }
+}
+
 fn load_sources(rules: &NetworkRules) -> Sources {
-    let mut sales = load_sales("caida_asrel");
-    if sales.is_empty() {
-        sales = load_sales(RELATIONS);
+    let cone = |line: String| {
+        let (asn, size) = line.split_once('|')?;
+        Some((asn.parse().ok()?, size.parse().ok()?))
+    };
+    let mut sources = Sources {
+        tiers: tiers(&load_sales()),
+        cones: own_table(CONES).into_iter().filter_map(cone).collect(),
+        ..Sources::default()
+    };
+    for line in lines("iptoasn") {
+        let columns: Vec<&str> = line.split('\t').collect();
+        if let [_, _, asn, country, description] = columns[..]
+            && let Ok(asn) = asn.parse()
+            && asn != 0
+        {
+            sources.routed.entry(asn).or_insert_with(|| Described {
+                description: description.to_string(),
+                country: country.to_string(),
+            });
+        }
     }
-    let mut sources = Sources { tiers: tiers(&sales), ..Sources::default() };
-    for line in lines("ripe_asnames") {
-        let Some((asn, rest)) = line.split_once(' ') else {
-            continue;
-        };
-        let Ok(asn) = asn.parse::<u32>() else {
-            continue;
-        };
-        let (handle, company) =
-            rest.split_once(" - ").or_else(|| rest.split_once(' ')).unwrap_or((rest, ""));
-        let (company, country) = match company.rsplit_once(", ") {
-            Some((company, country)) if country.len() == 2 => {
-                (company, Some(country.to_string()))
-            }
-            _ => (company, None),
-        };
-        sources.asn_names.insert(asn, (handle.to_string(), company.to_string(), country));
-    }
-    load_as2org(&mut sources, rules);
-    load_asrank(&mut sources);
-    if sources.asrank.is_empty() {
-        let cone = |line: String| {
-            let (asn, size) = line.split_once('|')?;
-            Some((asn.parse().ok()?, (size.parse().ok(), false)))
-        };
-        sources.asrank = lines(CONES).into_iter().filter_map(cone).collect();
-    }
-    load_peeringdb(&mut sources);
     load_lacnic(&mut sources, rules);
     for line in lines("abuse_contacts").iter().skip(1) {
         if let Some((asn, mail)) = line.split_once('\t')
@@ -474,29 +482,32 @@ fn load_sources(rules: &NetworkRules) -> Sources {
             sources.abuse.insert(asn, mail.trim().to_string());
         }
     }
-    for line in lines("bgptools_asns").iter().skip(1) {
-        let columns: Vec<&str> = line.split(',').collect();
-        let asn =
-            columns.first().and_then(|asn| asn.trim_start_matches("AS").parse().ok());
-        if let (Some(asn), Some(class)) =
-            (asn, columns.len().checked_sub(2).map(|index| columns[index]))
-        {
-            sources.bgptools.insert(asn, class.to_string());
-        }
-    }
+    load_bgptools(&mut sources);
     load_aspop(&mut sources);
     load_mmdb_asns(&mut sources);
     sources
 }
 
-fn load_sales(name: &str) -> Vec<(u32, u32)> {
+fn split_description(text: &str, known_names: &[&str]) -> (String, String) {
+    let half = text.len().saturating_sub(DASH.len()) / 2;
+    let is_repeated = half > 0 && text.get(..half) == text.get(half + DASH.len()..);
+    let (handle, company) = match text.split_once(DASH) {
+        Some(_) if is_repeated => ("", &text[..half]),
+        Some(parts) => parts,
+        None if known_names.contains(&text) => ("", text),
+        None => text.split_once(' ').unwrap_or((text, "")),
+    };
+    (handle.to_string(), company.to_string())
+}
+
+fn load_sales() -> Vec<(u32, u32)> {
     let sale = |line: String| {
         let mut columns = line.split('|');
         let (seller, buyer) = (columns.next()?, columns.next()?);
         let is_sale = columns.next() == Some("-1");
         is_sale.then_some((seller.parse().ok()?, buyer.parse().ok()?))
     };
-    lines(name).into_iter().filter_map(sale).collect()
+    own_table(RELATIONS).into_iter().filter_map(sale).collect()
 }
 
 fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
@@ -510,79 +521,20 @@ fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
     all.iter().map(|asn| (*asn, tier(asn))).collect()
 }
 
-fn load_as2org(sources: &mut Sources, rules: &NetworkRules) {
-    let mut organisations: HashMap<String, (String, String)> = HashMap::new();
-    let mut autonomous: Vec<(u32, String, String, String)> = Vec::new();
-    let mut section = "";
-    for line in lines("caida_as2org") {
-        if line.starts_with("# format:org_id") {
-            section = "org";
-        } else if line.starts_with("# format:aut") {
-            section = "aut";
-        }
-        if line.starts_with('#') {
-            continue;
-        }
-        let columns: Vec<&str> = line.split('|').collect();
-        match (section, columns.len()) {
-            ("org", 5) => {
-                let value = (columns[2].to_string(), columns[3].to_string());
-                organisations.insert(columns[0].to_string(), value);
-            }
-            ("aut", 6) => {
-                let Ok(asn) = columns[0].parse() else {
-                    continue;
-                };
-                autonomous.push((
-                    asn,
-                    columns[2].to_string(),
-                    columns[3].to_string(),
-                    columns[5].to_string(),
-                ));
-            }
-            _ => {}
-        }
+fn load_bgptools(sources: &mut Sources) {
+    #[derive(Deserialize)]
+    struct Row {
+        asn: String,
+        name: String,
+        class: String,
+        #[serde(rename = "cc")]
+        country: String,
     }
-    for (asn, handle, org, source) in autonomous {
-        let (company, country) = organisations.get(&org).cloned().unwrap_or_default();
-        let rir = rules.rir_names.get(&source.to_lowercase()).cloned();
-        let present = |text: String| (!text.is_empty()).then_some(text);
-        sources.as2org.insert(asn, (handle, present(company), present(country), rir));
-    }
-}
-
-fn load_asrank(sources: &mut Sources) {
-    for line in lines("caida_asrank") {
-        let Ok(page) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        let edges = page["data"]["asns"]["edges"].as_array().cloned().unwrap_or_default();
-        for edge in edges {
-            let node = &edge["node"];
-            let Some(asn) = node["asn"].as_str().and_then(|asn| asn.parse().ok()) else {
-                continue;
-            };
-            let cone = node["cone"]["numberAsns"].as_u64();
-            let exchange = !node["ixp"].is_null() && node["ixp"] != Value::Bool(false);
-            sources.asrank.insert(asn, (cone, exchange));
-        }
-    }
-}
-
-fn load_peeringdb(sources: &mut Sources) {
-    let read = |name: &str| -> Vec<Value> {
-        let text = fs::read_to_string(input_path(name)).unwrap_or_default();
-        let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-        value["data"].as_array().cloned().unwrap_or_default()
-    };
-    for net in read("peeringdb_net") {
-        if let Some(asn) = net["asn"].as_u64() {
-            sources.peeringdb.insert(asn as u32, net);
-        }
-    }
-    for org in read("peeringdb_org") {
-        if let Some(id) = org["id"].as_u64() {
-            sources.peeringdb_orgs.insert(id, org);
+    let file = fs::read(input_path("bgptools_asns")).unwrap_or_default();
+    for row in csv::Reader::from_reader(&file[..]).into_deserialize::<Row>().flatten() {
+        if let Ok(asn) = row.asn.trim_start_matches("AS").parse() {
+            let Row { name, class, country, .. } = row;
+            sources.bgptools.insert(asn, Listed { name, class, country });
         }
     }
 }
@@ -646,81 +598,96 @@ fn operator_row(
     asn: u32,
     sources: &Sources,
     registration: Option<&Registration>,
+    rules: &NetworkRules,
     text: &Text,
-) -> NetworkRow {
-    let net = sources.peeringdb.get(&asn);
-    let org = net
-        .and_then(|net| net["org_id"].as_u64())
-        .and_then(|id| sources.peeringdb_orgs.get(&id));
-    let field = |value: Option<&Value>, key: &str| {
-        value.and_then(|value| text_of(&value[key])).map(str::to_string)
-    };
-    let names = sources.asn_names.get(&asn);
-    let as2org = sources.as2org.get(&asn);
-    let ipinfo = sources.ipinfo.get(&asn);
-    let handle =
-        names.map(|names| names.0.clone()).or_else(|| as2org.map(|org| org.0.clone()));
-    let handle = handle.and_then(|handle| text.clean(&handle));
-    let company_candidates = [
-        names.map(|names| names.1.clone()),
-        as2org.and_then(|org| org.1.clone()),
-        field(org, "name"),
-        ipinfo.and_then(|info| info.0.clone()),
-    ];
-    let company = company_candidates
+) -> (NetworkRow, Subject) {
+    let routed = sources.routed.get(&asn);
+    let listed = sources.bgptools.get(&asn);
+    let (ipinfo_name, ipinfo_domain) =
+        sources.ipinfo.get(&asn).cloned().unwrap_or_default();
+    let known_names: Vec<&str> = listed
+        .map(|listed| &*listed.name)
         .into_iter()
-        .flatten()
-        .find_map(|company| text.company(&company));
-    let website = [
-        field(net, "website"),
-        field(org, "website"),
-        ipinfo.and_then(|info| info.1.clone()),
-    ]
-    .into_iter()
-    .flatten()
-    .find_map(|website| text.website(&website));
-    let country = [
-        field(org, "country"),
-        as2org.and_then(|org| org.2.clone()),
-        names.and_then(|names| names.2.clone()),
+        .chain(ipinfo_name.as_deref())
+        .collect();
+    let (handle, company) = routed
+        .map(|routed| split_description(&routed.description, &known_names))
+        .unwrap_or_default();
+    let handle = text.clean(&handle);
+    let companies = [company.as_str()].into_iter().chain(known_names);
+    let companies: Vec<String> = companies
+        .filter(|company| !rules.unassigned.iter().any(|name| name == company))
+        .filter_map(|company| text.company(company))
+        .collect();
+    let is_telling = |company: &&String| Some(*company) != handle.as_ref();
+    let company = companies.iter().find(is_telling).or(companies.first()).cloned();
+    let website = ipinfo_domain
+        .filter(|website| !rules.websites.is_wrong(website, asn))
+        .and_then(|website| text.website(&website));
+    let countries = [
         registration.map(|registration| {
             String::from_utf8_lossy(&registration.country).to_string()
         }),
+        routed.map(|routed| routed.country.clone()),
+        listed.map(|listed| listed.country.clone()),
     ];
-    let country =
-        country.into_iter().flatten().find(|code| code.len() == 2 && code != "ZZ");
-    let city = field(org, "city").or_else(|| sources.lacnic_cities.get(&asn).cloned());
-    let state_postal = [field(org, "state"), field(org, "zipcode")];
-    let state_postal = state_postal.into_iter().flatten().collect::<Vec<_>>().join(" ");
-    let parts = [field(org, "address1"), city, Some(state_postal)];
-    let address = parts.into_iter().flatten().filter_map(|part| text.clean(&part));
-    let address = address.collect::<Vec<_>>().join(", ");
+    let country = countries
+        .into_iter()
+        .flatten()
+        .find(|code| code.len() == 2 && !rules.regions.contains(code));
+    let city = sources.lacnic_cities.get(&asn);
     let operator = Operator {
         company,
         category: None,
-        website,
-        address: (!address.is_empty()).then_some(address),
+        website: website.clone(),
+        address: city.and_then(|city| text.clean(city)),
         country,
         abuse_email: sources.abuse.get(&asn).and_then(|mail| text.mailbox(mail)),
         since: registration.and_then(|registration| registration.year).map(u64::from),
         tier: sources.tiers.get(&asn).copied(),
-        cone: sources.asrank.get(&asn).and_then(|rank| rank.0),
+        cone: sources.cones.get(&asn).copied(),
     };
-    let mut names_list: Vec<String> =
-        [field(net, "name"), field(net, "aka"), field(net, "name_long")]
-            .into_iter()
-            .flatten()
-            .collect();
-    names_list.extend(operator.company.clone());
-    names_list.extend(handle.clone());
-    NetworkRow {
+    let names = operator.company.iter().chain(&handle).cloned().collect();
+    let subject = Subject {
+        asn,
+        names: companies,
+        country: operator.country.clone().unwrap_or_default(),
+        website,
+    };
+    let row = NetworkRow {
         asn: Some(asn),
         handle,
         operator,
-        names: names_list,
+        names,
         users: sources.users.get(&asn).copied(),
         mobile_code: None,
-    }
+    };
+    (row, subject)
+}
+
+fn complete(operator: &mut Operator, known: &Company, text: &Text) {
+    let item = known.wikidata.as_ref();
+    let certain = item.filter(|item| item.matched_by != Match::Group);
+    let legal = known.legal.as_ref();
+    let names = [legal.map(|legal| &legal.name), certain.map(|item| &item.name)];
+    let name = names.into_iter().flatten().find_map(|name| text.company(name));
+    operator.company = operator.company.take().or(name);
+    let website = item.and_then(|item| item.website.clone());
+    operator.website = operator.website.take().or(website);
+    let country = certain.map(|item| item.country.clone());
+    let country = country.filter(|country| !country.is_empty());
+    operator.country = operator.country.take().or(country);
+    let Some(country) = operator.country.as_ref() else {
+        return;
+    };
+    let headquarters = legal.and_then(|legal| {
+        let country = format!(", {country}");
+        legal.headquarters.strip_suffix(&country).map(str::to_string)
+    });
+    let seat = certain.filter(|item| item.country == *country);
+    let seat = seat.and_then(|item| item.address.clone());
+    let address = operator.address.take().or(headquarters).or(seat);
+    operator.address = address.and_then(|address| text.clean(&address));
 }
 
 fn strongest_category(
@@ -748,13 +715,6 @@ fn provider_users(claims: &Claims) -> Typed<'_> {
             Some((span.first, span.last, meaning.user.as_deref()?))
         });
         typed.collect()
-    })
-}
-
-fn netname_users<'a>(users: &'a Families<String>, allowed: &[String]) -> Typed<'a> {
-    users.each_ref().map(|spans| {
-        let typed = spans.iter().filter(|span| allowed.contains(&span.value));
-        typed.map(|span| (span.first, span.last, span.value.as_str())).collect()
     })
 }
 
@@ -868,24 +828,13 @@ fn list_sources(
     covered: &HashMap<u32, String>,
     categories: &Categories,
 ) -> (Vec<Option<String>>, Vec<Option<String>>) {
-    let peeringdb = sources
-        .peeringdb
-        .get(&asn)
-        .and_then(|net| text_of(&net["info_type"]))
-        .and_then(|kind| categories.peeringdb.get(kind).cloned());
-    let bgptools = sources
-        .bgptools
-        .get(&asn)
-        .and_then(|class| categories.bgptools.get(class).cloned());
-    let exchange = sources
-        .asrank
-        .get(&asn)
-        .is_some_and(|rank| rank.1)
-        .then(|| categories.asrank_ixp.clone());
-    let overruled = peeringdb.as_ref().and_then(|own| categories.overruled_tags.get(own));
+    let class = sources.bgptools.get(&asn);
+    let class = class.and_then(|listed| categories.bgptools.get(&listed.class).cloned());
+    let is_carrier = sources.is_carrier(asn, &categories.carrier);
     let tags = asn_users.get(&asn).into_iter().flatten();
-    let tags = tags.filter(|tag| Some(*tag) != overruled).cloned().map(Some).collect();
-    let primary = vec![peeringdb, bgptools, exchange, covered.get(&asn).cloned()];
+    let tags = tags.filter(|tag| !(is_carrier && *tag == HOSTING));
+    let tags = tags.cloned().map(Some).collect();
+    let primary = vec![class, covered.get(&asn).cloned()];
     (primary, tags)
 }
 
@@ -904,7 +853,7 @@ fn known_category(row: &NetworkRow, categories: &Categories) -> Option<String> {
 fn categorize(
     row: &mut NetworkRow,
     (primary, tags): (Vec<Option<String>>, Vec<Option<String>>),
-    guesses: [Option<String>; 2],
+    guesses: [Option<String>; 3],
     categories: &Categories,
     text: &Text,
 ) -> Option<String> {
@@ -927,25 +876,28 @@ fn categorize(
     let rents_servers = tagged(HOSTING);
     let tags: Vec<_> =
         tags.into_iter().filter(|tag| tag.as_ref().is_some_and(kept)).collect();
+    let is_unlisted = primary.iter().all(Option::is_none);
     let lists = primary.into_iter().chain(tags);
     let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
     let lists: Vec<Option<String>> = lists.collect();
-    let lists = lists.as_slice();
-    let listed = strongest_category(lists, categories);
+    let [reverse, guess, described] = guesses;
+    let is_told_by_a_tag_alone =
+        is_unlisted && lists.iter().flatten().all(|list| *list == categories.weakest_tag);
     let named = domain_category(
         operator.website.as_deref(),
         operator.abuse_email.as_deref(),
         categories,
     )
     .or_else(|| keyword_category(&row.names, categories, text));
-    row.operator.category = match listed {
-        Some(_) => strongest_category(&[lists, &[eyeball]].concat(), categories),
-        None => {
-            let [netname, guess] = guesses;
-            strongest_category(&[named, eyeball, netname, guess], categories)
-        }
-    };
-    listed
+    let mut votes = lists.clone();
+    votes.push(eyeball);
+    if is_told_by_a_tag_alone {
+        votes.extend([named, reverse, guess, described]);
+    } else if described.as_ref().is_some_and(|own| categories.trusted.contains(own)) {
+        votes.push(described);
+    }
+    row.operator.category = strongest_category(&votes, categories);
+    strongest_category(&lists, categories)
 }
 
 struct MobileCode {
@@ -982,6 +934,17 @@ fn mobile_codes(text: &Text) -> HashMap<String, Vec<MobileCode>> {
     codes
 }
 
+fn runs_a_mobile_network(
+    row: &NetworkRow,
+    codes: &HashMap<String, Vec<MobileCode>>,
+    text: &Text,
+) -> bool {
+    let country = row.operator.country.as_ref();
+    let company = text.fold(row.operator.company.as_deref().unwrap_or_default());
+    let codes = country.and_then(|country| codes.get(country)).into_iter().flatten();
+    codes.into_iter().any(|code| text.contains_word(&company, &code.needle))
+}
+
 fn assign_carrier(
     row: &mut NetworkRow,
     codes: &HashMap<String, Vec<MobileCode>>,
@@ -995,7 +958,9 @@ fn assign_carrier(
         return;
     }
     let country = row.operator.country.clone().unwrap_or_default();
-    let haystack = text.fold(&row.names.join(" | "));
+    let website = row.operator.website.as_deref().unwrap_or_default();
+    let brand = website.split('.').next().unwrap_or_default();
+    let haystack = text.fold(&format!("{} | {brand}", row.names.join(" | ")));
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for code in codes.get(&country).into_iter().flatten() {
         if text.contains_word(&haystack, &code.needle) {
@@ -1013,7 +978,6 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let registry = registry(&rirs, &rules, rules.minimum_year);
     let routes = routes(&rules);
     log(&format!("routes: v4 {} v6 {}", routes[0].len(), routes[1].len()));
-    let organisation_abuse = load_mailboxes(&rules);
     let sources = load_sources(&rules);
     let mut asn_users: HashMap<u32, Vec<String>> = HashMap::new();
     let mut guessed_users: HashMap<u32, String> = HashMap::new();
@@ -1028,25 +992,40 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
             asn_users.entry(asn).or_default().push(user.clone());
         }
     }
-    let whois =
-        load_whois(&rules, &routes, &registry.spans, &rirs, &organisation_abuse, text);
     let categories = &rules.categories;
     let covered = covered_categories(&provider_users(claims), &routes, categories);
-    let netnames = netname_users(&whois.users, &categories.netname_categories);
-    let netname_coverage = covered_categories(&netnames, &routes, categories);
+    let reverse_users = reverse::users(&rules.reverse);
+    let typed = reverse_users.each_ref().map(|spans| {
+        spans.iter().map(|span| (span.first, span.last, &*span.value)).collect()
+    });
+    let named = covered_categories(&typed, &routes, categories);
     let mut asns: BTreeSet<u32> =
         routes.iter().flatten().map(|span| span.value.asn).collect();
-    asns.extend(sources.asn_names.keys());
+    asns.extend(registry.asns.keys());
+    let operators = asns
+        .into_iter()
+        .map(|asn| operator_row(asn, &sources, registry.asns.get(&asn), &rules, text));
+    let (operators, subjects): (Vec<_>, Vec<_>) = operators.unzip();
+    let companies = companies::load(&subjects, text);
     let codes = mobile_codes(text);
     let mut rows = Vec::new();
     let mut asn_rows = HashMap::new();
     let mut list_categories = HashMap::new();
-    for asn in asns {
-        let registration = registry.asns.get(&asn);
-        let mut row = operator_row(asn, &sources, registration, text);
+    for (mut row, Subject { asn, .. }) in operators.into_iter().zip(subjects) {
+        let company = &companies[&asn];
+        complete(&mut row.operator, company, text);
+        row.names.extend(company.wikidata.as_ref().map(|item| item.name.clone()));
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
-        let guesses =
-            [&netname_coverage, &guessed_users].map(|users| users.get(&asn).cloned());
+        let mut described: Vec<_> =
+            company.categories.iter().cloned().map(Some).collect();
+        if runs_a_mobile_network(&row, &codes, text) {
+            described.push(Some(categories.eyeball.category.clone()));
+        }
+        let guesses = [
+            named.get(&asn).cloned(),
+            guessed_users.get(&asn).cloned(),
+            strongest_category(&described, categories),
+        ];
         if let Some(listed) = categorize(&mut row, lists, guesses, categories, text) {
             list_categories.insert(asn, listed);
         }
@@ -1056,7 +1035,6 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     }
     let share = rules.holder_company_share;
     let holder_spans = holder_spans(&registry, &mut rows, &asn_rows, &routes, share);
-    let holders = whois.holders;
     let mut spans: Families<NetworkSpan> = Default::default();
     for family_slot in 0..2 {
         let mut candidates: Vec<Span<(u8, NetworkSpan)>> = Vec::new();
@@ -1076,21 +1054,8 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
             let value = NetworkSpan { network: span.value, prefix, rpki: None };
             candidates.push(span.with((1, value)));
         }
-        for (holder, family, first, last) in &holders {
-            if slot(*family) != family_slot {
-                continue;
-            }
-            let row_index = rows.len() as u32;
-            rows.push(holder.clone());
-            let prefix = prefix_length(*family, *first, *last).map(|length| length as u8);
-            let value = NetworkSpan { network: row_index, prefix, rpki: None };
-            candidates.push(Span { first: *first, last: *last, value: (2, value) });
-        }
         candidates.sort_by_key(|span| span.first);
-        let picked = pick(&candidates, |span| {
-            let size = span.last - span.first;
-            (span.value.0, if span.value.0 == 0 { size } else { Address::MAX - size })
-        });
+        let picked = pick(&candidates, |span| (span.value.0, span.last - span.first));
         let mut output = Vec::new();
         for span in picked {
             let (_, value) = candidates[span.value].value;
@@ -1098,135 +1063,27 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         }
         spans[family_slot] = output;
     }
-    log(&format!("networks: {} rows, {} holders", rows.len(), holders.len()));
+    log(&format!("networks: {} rows", rows.len()));
     Networks {
         rows,
         spans,
         registry: registry.spans,
         asn_rows,
-        whois_geofeeds: whois.geofeeds,
-        org_ranges: whois.org_ranges,
-        netname_users: whois.users,
+        companies,
+        whois_geofeeds: whois_geofeeds(&rules, text),
+        reverse_users,
         list_categories,
-        netname_coverage,
         rules,
     }
 }
 
-fn organisation_paths(rules: &NetworkRules) -> Vec<PathBuf> {
-    rules.organisations.iter().map(|name| input_path(name)).collect()
-}
-
-fn load_mailboxes(rules: &NetworkRules) -> HashMap<String, String> {
-    let roles = input_path(&rules.abuse_roles);
-    let mailboxes = abuse_mailboxes(&roles, &organisation_paths(rules));
-    log(&format!("whois abuse: {} organisations", mailboxes.len()));
-    mailboxes
-}
-
-#[derive(Default)]
-struct Whois {
-    holders: Vec<(NetworkRow, usize, Address, Address)>,
-    geofeeds: Vec<WhoisGeofeed>,
-    org_ranges: HashMap<String, Vec<(usize, Address, Address)>>,
-    users: Families<String>,
-}
-
-fn netname_user(netname: &str, words: &HashMap<String, Vec<String>>) -> Option<String> {
-    let tokens: HashSet<String> = netname
-        .split(|character: char| !character.is_alphanumeric())
-        .map(str::to_lowercase)
-        .collect();
-    let mut found =
-        words.iter().filter(|(_, list)| list.iter().any(|word| tokens.contains(word)));
-    let (user, _) = found.next()?;
-    found.next().is_none().then(|| user.clone())
-}
-
-fn descr_user(object: &WhoisObject, rules: &NetworkRules) -> Option<String> {
-    let lines = object.attributes.iter().filter(|(key, _)| key == "descr");
-    let descr: Vec<&str> = lines.map(|(_, value)| value.as_str()).collect();
-    let user = netname_user(&descr.join(" "), &rules.netnames)?;
-    let minimum = *rules.descr_classes.get(&user)?;
-    let length = prefix_width(object.family, object.first, object.last);
-    (length >= minimum).then_some(user)
-}
-
-fn load_whois(
-    rules: &NetworkRules,
-    routes: &Families<Route>,
-    registry: &Families<Registration>,
-    rirs: &[String],
-    organisation_abuse: &HashMap<String, String>,
-    text: &Text,
-) -> Whois {
-    let org_names = organisations(&organisation_paths(rules));
+fn whois_geofeeds(rules: &NetworkRules, text: &Text) -> Vec<WhoisGeofeed> {
     let url_pattern = Regex::new(&text.patterns().whois_geofeed_url).expect("regex");
-    let mut whois = Whois::default();
-    let mut whois_names: Vec<(&String, &String)> = rules.whois.iter().collect();
-    whois_names.sort();
-    for (name, rir_name) in whois_names {
-        let rir = rirs.iter().position(|known| known == rir_name).map(|rir| rir as u8);
-        range_objects(&input_path(name), |object| {
-            let org = object.get("org").map(str::to_string);
-            if let Some(org) = &org {
-                let range = (object.family, object.first, object.last);
-                whois.org_ranges.entry(org.clone()).or_default().push(range);
-            }
-            let geofeed = geofeed_url(&object, &url_pattern);
-            if let Some(url) = &geofeed
-                && geofeed_file(url).exists()
-            {
-                let (family, first, last) = (object.family, object.first, object.last);
-                whois.geofeeds.push(WhoisGeofeed {
-                    url: url.clone(),
-                    family,
-                    first,
-                    last,
-                    org: org.clone(),
-                });
-            }
-            let family_slot = slot(object.family);
-            let leases = &rules.leases;
-            let leased = geofeed.is_some_and(|url| {
-                leases.geofeeds.iter().any(|host| url.contains(host.as_str()))
-            });
-            let user = object
-                .get("netname")
-                .and_then(|name| netname_user(name, &rules.netnames))
-                .or_else(|| leased.then(|| leases.class.clone()))
-                .or_else(|| descr_user(&object, rules));
-            if let Some(user) = user {
-                let span = Span { first: object.first, last: object.last, value: user };
-                whois.users[family_slot].push(span);
-            }
-            let minimum = rules.holders.minimum_prefix[&object.family.to_string()];
-            let wide = prefix_width(object.family, object.first, object.last) < minimum;
-            let routed = lookup(&routes[family_slot], object.first).is_some();
-            let delegated =
-                lookup(&registry[family_slot], object.first).map(|entry| entry.rir);
-            if wide || routed || delegated != rir || rir.is_none() {
-                return None::<()>;
-            }
-            let mut row = holder_row(&object, org.as_deref(), &org_names, text);
-            if row.operator.company.is_none() && row.handle.is_none() {
-                return None;
-            }
-            row.operator.abuse_email = org
-                .and_then(|org| organisation_abuse.get(&org))
-                .and_then(|mail| text.mailbox(mail));
-            row.operator.category = holder_category(&row, &rules.categories, text);
-            whois.holders.push((row, object.family, object.first, object.last));
-            None
-        });
-    }
-    log(&format!(
-        "whois: {} holders, {} geofeed references, {} typed netnames",
-        whois.holders.len(),
-        whois.geofeeds.len(),
-        whois.users[0].len() + whois.users[1].len()
-    ));
-    whois
+    range_objects(&input_path(&rules.lacnic), |object| {
+        let url = geofeed_url(&object, &url_pattern)?;
+        let WhoisObject { family, first, last, .. } = object;
+        geofeed_file(&url).exists().then_some(WhoisGeofeed { url, family, first, last })
+    })
 }
 
 fn geofeed_url(object: &WhoisObject, pattern: &Regex) -> Option<String> {
@@ -1240,42 +1097,6 @@ fn geofeed_url(object: &WhoisObject, pattern: &Regex) -> Option<String> {
     })
 }
 
-fn holder_row(
-    object: &WhoisObject,
-    org: Option<&str>,
-    org_names: &HashMap<String, String>,
-    text: &Text,
-) -> NetworkRow {
-    let description = object.attributes.iter().find(|(key, _)| key == "descr");
-    let company = org
-        .and_then(|org| org_names.get(org))
-        .or(description.map(|(_, value)| value))
-        .and_then(|company| text.company(company));
-    let handle = object.get("netname").and_then(|name| text.clean(name));
-    let country = object.get("country").map(str::to_uppercase);
-    let country = country.filter(|code| code.len() == 2 && code != "EU" && code != "ZZ");
-    let operator = Operator { company, country, ..Operator::default() };
-    NetworkRow { handle, operator, ..NetworkRow::default() }
-}
-
-fn holder_category(
-    row: &NetworkRow,
-    categories: &Categories,
-    text: &Text,
-) -> Option<String> {
-    let names: Vec<String> = [row.operator.company.clone(), row.handle.clone()]
-        .into_iter()
-        .flatten()
-        .collect();
-    domain_category(None, row.operator.abuse_email.as_deref(), categories)
-        .or_else(|| keyword_category(&names, categories, text))
-}
-
-fn prefix_width(family: usize, first: Address, last: Address) -> u32 {
-    let size = last - first;
-    bits(family) - (128 - size.leading_zeros())
-}
-
 fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
     let (head, rest) = text.split_at_checked(prefix.len())?;
     head.eq_ignore_ascii_case(prefix).then_some(rest)
@@ -1284,27 +1105,36 @@ fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::spans::parse_range;
 
     #[test]
-    fn names_of_holders_do_not_type_wide_blocks() {
-        let rules = include_str!("../../data/network.json");
-        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let user = |range: &str, descr: &str| {
-            let (family, first, last) = parse_range(range).unwrap();
-            let attributes = vec![("descr".to_string(), descr.to_string())];
-            descr_user(&WhoisObject { family, first, last, attributes }, &rules)
+    fn descriptions_are_split_into_handle_and_company() {
+        let split = |text| {
+            let (handle, company) = split_description(text, &["Orange S.A."]);
+            [handle, company].join("|")
         };
-        let softbank = "Japan Nation-wide Network of SoftBank Corp.";
-        assert_eq!(user("218.176.0.0 - 218.183.255.255", softbank), None);
-        let business = Some("business".to_string());
-        assert_eq!(user("192.0.2.0 - 192.0.2.255", "Business Customers"), business);
-        let residential = Some("residential".to_string());
-        assert_eq!(user("81.128.0.0 - 81.135.255.255", "BT-ADSL"), residential);
+        assert_eq!(split("Orange S.A."), "|Orange S.A.");
+        assert_eq!(split("DTAG Deutsche Telekom AG"), "DTAG|Deutsche Telekom AG");
+        assert_eq!(split("LVLT-1 - Level 3 Parent, LLC"), "LVLT-1|Level 3 Parent, LLC");
+        assert_eq!(split("Maren - Net - Maren - Net"), "|Maren - Net");
+        assert_eq!(split("Gait Ltd - Gait Ltd"), "|Gait Ltd");
+        assert_eq!(split("SKYNET"), "SKYNET|");
     }
 
     #[test]
-    fn handles_and_own_words_beat_the_tags_of_others() {
+    fn large_carriers_are_told_from_hosters() {
+        let mut sources = Sources::default();
+        let carrier = Carrier { bgptools: "Carrier".into(), cone: 500 };
+        for (asn, class, cone) in [(6939, "Carrier", 22093), (20473, "Content", 738)] {
+            let [name, class, country] = ["", class, ""].map(String::from);
+            sources.bgptools.insert(asn, Listed { name, class, country });
+            sources.cones.insert(asn, cone);
+        }
+        assert!(sources.is_carrier(6939, &carrier));
+        assert!(!sources.is_carrier(20473, &carrier));
+    }
+
+    #[test]
+    fn handles_and_own_words_beat_other_lists() {
         let rules = include_str!("../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
         let known = |asn, handle: &str| {
@@ -1315,21 +1145,5 @@ mod tests {
         assert_eq!(known(749, "DNIC-AS-00749").as_deref(), Some("military"));
         assert_eq!(known(13335, "CLOUDFLARENET").as_deref(), Some("cdn"));
         assert_eq!(known(1, "DNIC-DISKOMINFO-NUNUKAN-AS-ID"), None);
-
-        let mut sources = Sources::default();
-        let declared = serde_json::json!({ "info_type": "Educational/Research" });
-        sources.peeringdb.insert(559, declared);
-        let tags = HashMap::from([
-            (559, vec!["government".to_string()]),
-            (24, vec!["government".to_string()]),
-        ]);
-        let listed = |asn| {
-            let nothing = HashMap::new();
-            let (primary, tags) =
-                list_sources(asn, &sources, &tags, &nothing, &rules.categories);
-            strongest_category(&[primary, tags].concat(), &rules.categories)
-        };
-        assert_eq!(listed(559).as_deref(), Some("education"));
-        assert_eq!(listed(24).as_deref(), Some("government"));
     }
 }

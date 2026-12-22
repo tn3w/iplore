@@ -208,7 +208,6 @@
   {"name": "clouvider_geofeed", "url": "https://clouvider.com/geoipfeed.csv", "license": "publisher terms https://clouvider.com/geoipfeed.csv", "geofeed": true, "provider": "Clouvider", "user": "hosting"},
   {"name": "civo_geofeed", "url": "https://raw.githubusercontent.com/civo/geofeed/master/civo-geofeed.csv", "license": "none declared https://github.com/civo/geofeed", "geofeed": true, "provider": "Civo", "user": "hosting"},
   {"name": "stackit_geofeed", "url": "https://raw.githubusercontent.com/SchwarzIT/geofeeds/main/geofeed.csv", "license": "custom https://github.com/SchwarzIT/geofeeds/blob/main/LICENSE.md", "geofeed": true, "provider": "STACKIT", "user": "hosting"},
-  {"name": "peeringdb_ixpfx", "url": "https://www.peeringdb.com/api/ixpfx", "license": "publisher terms https://www.peeringdb.com/api/ixpfx", "user": "exchange"},
   {"name": "spamhaus_drop", "url": "https://www.spamhaus.org/drop/drop.txt", "license": "Spamhaus DROP terms https://www.spamhaus.org/drop/", "threat": "abuse", "quality": "high"},
   {"name": "spamhaus_dropv6", "url": "https://www.spamhaus.org/drop/dropv6.txt", "license": "Spamhaus DROP terms https://www.spamhaus.org/drop/", "threat": "abuse", "quality": "high"},
   {"name": "anycatch_v4", "url": "https://raw.githubusercontent.com/bgptools/anycast-prefixes/refs/heads/master/anycatch-v4-prefixes.txt", "license": "none declared https://github.com/bgptools/anycast-prefixes", "flags": ["anycast"]},

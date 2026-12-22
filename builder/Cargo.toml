@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 bzip2 = "0.6.1"
 chrono = "0.4.45"
+csv = "1"
 flate2 = "1.1.11"
 liblzma = "0.4.9"
 maxminddb = "0.33.0"

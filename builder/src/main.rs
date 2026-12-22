@@ -1,5 +1,6 @@
 mod abuse;
 mod assemble;
+mod companies;
 mod crawlers;
 mod curate;
 mod feeds;
@@ -8,8 +9,10 @@ mod geo;
 mod interner;
 mod mmdb;
 mod network;
+mod operators;
 mod rdns;
 mod relations;
+mod reverse;
 mod spans;
 mod template;
 mod text;
@@ -26,6 +29,7 @@ use serde_json::{Value, json};
 use crate::spans::{lookup, slot};
 
 const ANYCAST: &str = "anycast";
+const OPERATORS: &str = "dist/operators.jsonl.zst";
 pub const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
@@ -75,6 +79,13 @@ fn load_inputs() -> Inputs {
     Inputs { text, geography, claims, networks, geofeeds }
 }
 
+fn build_operators() -> io::Result<()> {
+    let text = text::Text::load();
+    let networks = network::build(&text, &feeds::load(&text));
+    fs::create_dir_all("dist")?;
+    operators::write(&networks, OPERATORS)
+}
+
 fn build(selections: &[String]) -> io::Result<()> {
     let started = Instant::now();
     let inputs = load_inputs();
@@ -90,6 +101,10 @@ fn build(selections: &[String]) -> io::Result<()> {
         assemble::assemble(&inputs.geography, &places, &inputs.networks, &abuse, &schema);
     fs::create_dir_all("dist")?;
     for selection in selections {
+        if selection == "operators" {
+            operators::write(&inputs.networks, OPERATORS)?;
+            continue;
+        }
         if selection == "blocklist" {
             write::write_blocklist(&dataset, "dist/blocklist.netset")?;
             continue;
@@ -201,7 +216,6 @@ fn benchmark_categories() -> io::Result<()> {
             ),
             ("name", network::keyword_category(&row.names, categories, text)),
             ("users", network::users_category(row, categories, text)),
-            ("netnames", networks.netname_coverage.get(asn).cloned()),
         ];
         for (rule, said) in rules {
             let Some(said) = said else {
@@ -227,7 +241,7 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
     let usage = "usage: builder fetch | curate | crawlers | relations | rdns | licenses \
-                 | sources | bench-place | bench-category | check <a> <b> \
+                 | sources | bench-place | bench-category | operators | check <a> <b> \
                  | <selection>... (full, blocklist, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
@@ -242,6 +256,7 @@ fn main() {
         Some("check") if arguments.len() == 3 => {
             check_union(&arguments[1], &arguments[2])
         }
+        Some("operators") if arguments.len() == 1 => build_operators(),
         Some(_) => build(&arguments),
         None => Err(io::Error::other(usage)),
     };

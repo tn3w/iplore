@@ -10,11 +10,7 @@ Required attributions
   IP Geolocation by DB-IP (https://db-ip.com).
   GeoNames (https://www.geonames.org).
   Made with Natural Earth.
-  CAIDA RouteViews Prefix-to-AS mappings, University of Oregon RouteViews Project.
-  CAIDA AS Organizations Dataset.
   This product utilizes data provided by RouteViews (www.routeviews.org). Use of this data is subject to the CC BY 4.0 license.
-  CAIDA AS Relationships Dataset.
-  CAIDA AS Rank.
   Copyright 2001-2026 Admins WebSecurity GbR (http://www.admins.ws), UCEPROTECT level 1: Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED 'AS IS' AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   NetAPI Compromised IP Feed (https://netapi.com/compromised-ips/), CC BY 4.0
   OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0
@@ -35,36 +31,27 @@ Sources (data/sources.json)
   naturalearth_admin1                      public domain https://www.naturalearthdata.com/about/terms-of-use/
   iana_special_v4                          publisher terms https://www.iana.org/
   iana_special_v6                          publisher terms https://www.iana.org/
-  pfx2as_v4                                CAIDA AUA https://www.caida.org/about/legal/aua/
-  pfx2as_v6                                CAIDA AUA https://www.caida.org/about/legal/aua/
   iptoasn                                  PDDL-1.0 https://iptoasn.com/
   vrps                                     publisher terms https://console.rpki-client.org/
   nro_delegated                            publisher terms https://www.nro.net/
-  ripe_asnames                             RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  caida_as2org                             CAIDA AUA https://www.caida.org/about/legal/aua/
   routeviews_v4                            CC-BY-4.0 https://www.routeviews.org/routeviews/licenses/
   routeviews_v6                            CC-BY-4.0 https://www.routeviews.org/routeviews/licenses/
-  caida_asrel                              CAIDA AUA https://www.caida.org/about/legal/aua/
-  caida_asrank                             CAIDA AUA https://www.caida.org/about/legal/aua/
-  peeringdb_net                            PeeringDB AUP https://www.peeringdb.com/aup
-  peeringdb_org                            PeeringDB AUP https://www.peeringdb.com/aup
   tn3w_abuse                               CC0-1.0 https://ip.tn3w.dev/
   rdns_v4                                  own reverse DNS scan https://ip.tn3w.dev/downloads/rdns/v4/
   previous_iplore                          MIT https://github.com/tn3w/iplore/blob/master/LICENSE
   abuse_contacts                           MIT https://github.com/tn3w/asn-abuse/blob/master/LICENSE
   bgptools_asns                            publisher terms https://bgp.tools/
-  apnic_aspop                              publisher terms https://stats.labs.apnic.net/aspop
+  apnic_aspop                              re-use with attribution permitted https://stats.labs.apnic.net/aspop
   mcc_mnc                                  MIT https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
   mcc_mnc_table                            MIT https://github.com/WestComputing/mcc-mnc-table/blob/master/LICENSE
-  whois_ripe_inetnum                       RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_inet6num                      RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_organisation                  RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_role                          RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_apnic_inetnum                      publisher terms https://www.apnic.net/
-  whois_apnic_inet6num                     publisher terms https://www.apnic.net/
-  whois_apnic_organisation                 publisher terms https://www.apnic.net/
-  whois_afrinic                            publisher terms https://afrinic.net/
   whois_lacnic                             publisher terms https://www.lacnic.net/
+  wikidata_companies                       CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_networks                        CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_entities                        CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_categories                      CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_addresses                       CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  gleif_entities                           CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use
+  gleif_parents                            CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use
 
 Feeds (data/feeds.json)
   tag_mobile                               publisher terms https://bgp.tools/tags/mobile.txt
@@ -276,7 +263,6 @@ Feeds (data/feeds.json)
   clouvider_geofeed                        publisher terms https://clouvider.com/geoipfeed.csv
   civo_geofeed                             none declared https://github.com/civo/geofeed
   stackit_geofeed                          custom https://github.com/SchwarzIT/geofeeds/blob/main/LICENSE.md
-  peeringdb_ixpfx                          publisher terms https://www.peeringdb.com/api/ixpfx
   spamhaus_drop                            Spamhaus DROP terms https://www.spamhaus.org/drop/
   spamhaus_dropv6                          Spamhaus DROP terms https://www.spamhaus.org/drop/
   anycatch_v4                              none declared https://github.com/bgptools/anycast-prefixes

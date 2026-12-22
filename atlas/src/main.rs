@@ -2,6 +2,8 @@ mod build;
 mod bulk;
 mod categories;
 mod domains;
+mod encyclopedia;
+mod holders;
 mod names;
 mod output;
 mod resolve;

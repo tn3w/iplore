@@ -1,0 +1,34 @@
+{
+  "same_words": {
+    "aktiebolag": "ab",
+    "aktiengesellschaft": "ag",
+    "aktieselskab": "as",
+    "company": "co",
+    "corporation": "corp",
+    "incorporated": "inc",
+    "limited": "ltd",
+    "limitada": "ltda",
+    "private": "pvt",
+    "spolka z ograniczona odpowiedzialnoscia": "sp z o o"
+  },
+  "legal_forms": [
+    "a", "ab", "ad", "ag", "as", "asa", "bhd", "bv", "bvba", "co", "corp", "cv", "d", "dba",
+    "dd", "doo", "eireli", "epp", "eurl", "gmbh", "inc", "jsc", "kft", "kg", "llc", "llp",
+    "lp", "ltd", "ltda", "me", "mbh", "nv", "o", "ojsc", "ooo", "oy", "oyj", "pjsc", "plc",
+    "pt", "pte", "pty", "pvt", "s", "sa", "sac", "sae", "sarl", "sas", "sdn", "se", "sia",
+    "sl", "slu", "sp", "spa", "sro", "srl", "the", "uab", "v", "z", "zrt"
+  ],
+  "common_words": [
+    "and", "association", "bank", "broadband", "business", "cable", "center", "centre",
+    "city", "cloud", "college", "communication", "communications", "computer", "consulting",
+    "county", "data", "datacenter", "de", "del", "der", "des", "di", "digital", "do", "du",
+    "enterprise", "enterprises", "for", "foundation", "global", "group", "holding",
+    "holdings", "hosting", "institute", "international", "internet", "isp", "la", "media",
+    "mobile", "national", "net", "network", "networks", "of", "online", "provedor", "school",
+    "security", "server", "servers", "service", "services", "software", "solution",
+    "solutions", "state", "system", "systems", "tech", "technologies", "technology", "tecnologia",
+    "telecom", "telecommunication", "telecommunications", "telecomunicacoes",
+    "telecomunicaciones", "telekom", "united", "university", "web", "wireless"
+  ],
+  "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"]
+}

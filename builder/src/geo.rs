@@ -74,8 +74,6 @@ pub struct Country {
 }
 
 type PostalEntry = (String, f64, f64);
-type AllowedRanges<'a> = (Vec<(usize, Address, Address)>, HashSet<&'a str>);
-
 #[derive(Default)]
 pub struct Geography {
     pub rules: PlaceRules,
@@ -1139,17 +1137,13 @@ pub fn collect_geofeeds(
     networks: &crate::network::Networks,
 ) -> Vec<GeofeedRow> {
     let mut rows = claims.geofeed_rows.clone();
-    let mut by_url: BTreeMap<&str, AllowedRanges> = BTreeMap::new();
+    let mut by_url: BTreeMap<&str, Vec<(usize, Address, Address)>> = BTreeMap::new();
     for reference in &networks.whois_geofeeds {
-        let (ranges, orgs) = by_url.entry(reference.url.as_str()).or_default();
-        ranges.push((reference.family, reference.first, reference.last));
-        orgs.extend(reference.org.as_deref());
+        let range = (reference.family, reference.first, reference.last);
+        by_url.entry(reference.url.as_str()).or_default().push(range);
     }
     let (mut accepted, mut rejected) = (0usize, 0usize);
-    for (url, (mut allowed, orgs)) in by_url {
-        for org in orgs {
-            allowed.extend(networks.org_ranges.get(org).into_iter().flatten().copied());
-        }
+    for (url, allowed) in by_url {
         let allowed = merged_intervals(allowed);
         let bytes = fs::read(crate::fetch::geofeed_file(url)).unwrap_or_default();
         let text = String::from_utf8_lossy(&bytes);

@@ -22,6 +22,7 @@ pub struct Source {
     pub listing: Option<String>,
     pub member: Option<String>,
     pub keep: Option<String>,
+    pub packed: bool,
     pub pages: Option<[u64; 3]>,
     pub max_age_hours: Option<u64>,
     pub core: bool,
@@ -383,6 +384,9 @@ fn copy_capped(
 }
 
 fn unpack(download: &Path, target: &Path, source: &Source, limit: u64) -> io::Result<()> {
+    if source.packed {
+        return fs::rename(download, target);
+    }
     let mut current = download.to_path_buf();
     let mut step = 0;
     while let Some(packing) = sniff(&current)? {

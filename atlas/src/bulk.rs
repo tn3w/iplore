@@ -400,20 +400,6 @@ fn text(value: &Value) -> &str {
     value.as_str().unwrap_or_default()
 }
 
-#[derive(Deserialize)]
-pub struct Relation {
-    pub item: String,
-    pub relation: String,
-    #[serde(alias = "valueLabel")]
-    pub value: String,
-}
-
-#[derive(Deserialize)]
-pub struct Ticker {
-    pub item: String,
-    pub ticker: String,
-}
-
 pub struct TopLevelDomain {
     pub operator: String,
     pub operator_country: String,
