@@ -18,6 +18,8 @@ Required attributions
   Copyright 2001-2026 Admins WebSecurity GbR (http://www.admins.ws), UCEPROTECT level 1: Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED 'AS IS' AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   NetAPI Compromised IP Feed (https://netapi.com/compromised-ips/), CC BY 4.0
   OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0
+  KubeHive (https://kubehive.net), CC BY 4.0
+  CyberSPF (https://cyberspf.com), CC BY 4.0
 
 Sources (data/sources.json)
   geolite2_city                            GeoLite2 EULA https://www.maxmind.com/en/geolite2/eula
@@ -496,6 +498,9 @@ Feeds (data/feeds.json)
   zenmorro_honeypot                        MIT https://github.com/zenmorro/Scanner-List/blob/main/LICENSE
   hfish_honeypot                           MIT https://github.com/yuexuan521/honeypot-blocklist/blob/main/LICENSE
   hup_scanners                             MIT https://github.com/7r3y/hup-abusers-ip-blocklist/blob/main/LICENSE
+  kubehive_honeypot                        CC-BY-4.0 https://github.com/kubehive-net/blocklists
+  cyberspf_honeypot                        CC-BY-4.0 https://github.com/Trontech-Inc/cyberspf-blocklists/blob/HEAD/LICENSE
+  shucayb_honeypot                         MIT https://github.com/shucayb-sec/honeypot-threat-intel/blob/main/LICENSE
 
 Embedded
   US DMA labels (data/place.json metros)  none declared https://github.com/simzou/nielsen-dma
