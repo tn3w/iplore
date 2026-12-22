@@ -1,4 +1,4 @@
-use std::{cmp::Reverse, net::IpAddr};
+use std::{cmp::Reverse, collections::HashMap, io, net::IpAddr, path::Path as FilePath};
 
 use axum::{
     extract::{Path, State},
@@ -25,6 +25,7 @@ const BUSY_SERVER: u64 = 100;
 const RICHEST_LISTED: [&str; 6] =
     ["asn", "country", "provider", "exchange", "facility", "tld"];
 
+pub type Sitemaps = HashMap<String, String>;
 type Sitemap = ([(HeaderName, &'static str); 1], String);
 
 struct Summary {
@@ -156,20 +157,18 @@ fn shortened(name: &str, short: &str, long: &str) -> Summary {
     }
 }
 
+pub fn sitemaps(atlas: &FilePath) -> io::Result<Sitemaps> {
+    let store = Store::open(atlas)?;
+    let richest = RICHEST_LISTED.map(|kind| (kind, richest(&store, kind)));
+    let lists = richest.into_iter().chain([("ip", busy_servers(&store))]);
+    Ok(lists.map(|(kind, pages)| (format!("{kind}.xml"), list(&pages))).collect())
+}
+
 pub async fn sitemap(
     State(data): State<Data>,
     Path(file): Path<String>,
 ) -> Result<Kept<Sitemap>, Failure> {
-    let kind = file.strip_suffix(".xml").ok_or(UNKNOWN)?.to_string();
-    let addresses = data.in_background(move |data| {
-        let store = current(&data.atlas)?;
-        match &kind[..] {
-            "ip" => Ok(busy_servers(&store)),
-            kind if RICHEST_LISTED.contains(&kind) => Ok(richest(&store, kind)),
-            _ => Err(UNKNOWN),
-        }
-    });
-    let body = list(&addresses.await?);
+    let body = current(&data.sitemaps)?.get(&file).ok_or(UNKNOWN)?.clone();
     Ok((Keep::UntilNewData.header(), ([(CONTENT_TYPE, "application/xml")], body)))
 }
 

@@ -84,6 +84,7 @@ const LOADING: Failure = Failure::new(
 struct Data {
     database: Database,
     atlas: Loaded<Store>,
+    sitemaps: Loaded<pages::Sitemaps>,
     sources: Loaded<Value>,
     live: Live,
     names: PathBuf,
@@ -120,14 +121,17 @@ pub async fn router(
 ) -> Router {
     let database = database.into();
     let sources = database.with_file_name(SOURCES);
-    let (database, atlas, sources) = tokio::join!(
+    let atlas = atlas.into();
+    let (database, sitemaps, atlas, sources) = tokio::join!(
         keep_loaded(database, |path| Reader::open(path)),
-        keep_loaded(atlas.into(), |path| Store::open(path)),
+        keep_loaded(atlas.clone(), pages::sitemaps),
+        keep_loaded(atlas, |path| Store::open(path)),
         keep_loaded(sources, |path| Ok(serde_json::from_slice(&fs::read(path)?)?)),
     );
     routes(Data {
         database,
         atlas,
+        sitemaps,
         sources,
         live: Live::default(),
         names: names.into(),
@@ -550,6 +554,7 @@ mod tests {
         let router = routes(Data {
             database,
             atlas,
+            sitemaps: Loaded::default(),
             sources: Loaded::default(),
             live: Live::default(),
             names: "missing".into(),
