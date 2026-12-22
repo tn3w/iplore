@@ -15,7 +15,6 @@ pub fn write(networks: &Networks, path: &str) -> io::Result<()> {
         };
         let line = json!({
             "network": record(row),
-            "rank": networks.ranks.get(&asn),
             "company": networks.companies.get(&asn),
         });
         writeln!(output, "{line}")?;

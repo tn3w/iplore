@@ -1,6 +1,7 @@
 mod abuse;
 mod assemble;
 mod companies;
+mod crawlers;
 mod curate;
 mod feeds;
 mod fetch;
@@ -10,6 +11,8 @@ mod mmdb;
 mod network;
 mod operators;
 mod rdns;
+mod relations;
+mod reverse;
 mod spans;
 mod template;
 mod text;
@@ -27,6 +30,7 @@ use crate::spans::{lookup, slot};
 
 const ANYCAST: &str = "anycast";
 const OPERATORS: &str = "dist/operators.jsonl.zst";
+const COMMERCIAL: &str = "commercial";
 pub const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
@@ -106,12 +110,9 @@ fn build(selections: &[String]) -> io::Result<()> {
             write::write_blocklist(&dataset, "dist/blocklist.netset")?;
             continue;
         }
-        write::write(
-            &dataset,
-            &schema,
-            selection,
-            &format!("dist/iplore-{selection}.ipl"),
-        )?;
+        let fields = if selection == COMMERCIAL { "full" } else { selection };
+        let path = format!("dist/iplore-{selection}.ipl");
+        write::write(&dataset, &schema, fields, &path)?;
     }
     let silent = inputs.claims.silent();
     log(&format!("silent feeds ({}): {}", silent.len(), silent.join(", ")));
@@ -217,7 +218,6 @@ fn benchmark_categories() -> io::Result<()> {
             ),
             ("name", network::keyword_category(&row.names, categories, text)),
             ("users", network::users_category(row, categories, text)),
-            ("netnames", networks.netname_coverage.get(asn).cloned()),
         ];
         for (rule, said) in rules {
             let Some(said) = said else {
@@ -242,13 +242,15 @@ fn benchmark_categories() -> io::Result<()> {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
-    let usage = "usage: builder fetch | curate | rdns | licenses | sources | bench-place \
-                 | bench-category | operators | check <a> <b> \
-                 | <selection>... (full, blocklist, place+metro, ...)";
+    let usage = "usage: builder fetch | curate | crawlers | relations | rdns | licenses \
+                 | sources | bench-place | bench-category | operators | check <a> <b> \
+                 | <selection>... (full, commercial, blocklist, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),
+        Some("crawlers") => crawlers::run(),
         Some("rdns") => rdns::run(),
+        Some("relations") => relations::run(),
         Some("bench-place") => benchmark_places(),
         Some("bench-category") => benchmark_categories(),
         Some("licenses") => write::write_licenses("data/LICENSES"),
@@ -257,6 +259,10 @@ fn main() {
             check_union(&arguments[1], &arguments[2])
         }
         Some("operators") if arguments.len() == 1 => build_operators(),
+        Some(COMMERCIAL) => {
+            write::leave_out_non_commercial();
+            build(&arguments[..1])
+        }
         Some(_) => build(&arguments),
         None => Err(io::Error::other(usage)),
     };

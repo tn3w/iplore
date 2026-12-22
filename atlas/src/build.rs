@@ -9,7 +9,7 @@ use std::{
 
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use store::{Writer, pack_ranges, push_varint};
+use store::{Writer, operator_name, pack_ranges, push_varint};
 
 use crate::{
     bulk::Fact,
@@ -154,7 +154,7 @@ impl World {
 
     fn operator_links(&self, counts: &HashMap<u32, u64>) -> List {
         ranked(counts, |label, count| {
-            Some(domain_link(&self.labels.names[*label as usize]).count(count))
+            Some(operator_link(&self.labels.names[*label as usize]).count(count))
         })
     }
 
@@ -1558,6 +1558,10 @@ fn by_id<T>(items: &[T], id: impl Fn(&T) -> u32) -> HashMap<u32, &T> {
 
 fn domain_link(name: &str) -> Link {
     Link::new("domain", name, "", "")
+}
+
+fn operator_link(name: &str) -> Link {
+    Link::new("domain", name, operator_name(name), "")
 }
 
 fn ending_link(name: &str) -> Link {

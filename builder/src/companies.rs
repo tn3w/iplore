@@ -15,7 +15,6 @@ pub struct Rules {
     legal_forms: HashSet<String>,
     common_words: HashSet<String>,
     excluded_kinds: HashSet<String>,
-    minimum_digits: usize,
 }
 
 #[derive(Default)]
@@ -23,8 +22,7 @@ pub struct Subject {
     pub asn: u32,
     pub names: Vec<String>,
     pub country: String,
-    pub websites: Vec<String>,
-    pub registration_number: Option<String>,
+    pub website: Option<String>,
 }
 
 #[derive(Default, Clone, Serialize)]
@@ -145,13 +143,6 @@ impl Names<'_> {
         self.words(name).into_iter().filter(is_telling).collect()
     }
 
-    fn digits(&self, number: &str) -> Option<String> {
-        let number = number.split(" /").next()?;
-        let digits: String = number.chars().filter(char::is_ascii_digit).collect();
-        let digits = digits.trim_start_matches('0');
-        (digits.len() >= self.rules.minimum_digits).then(|| digits.to_string())
-    }
-
     fn agree(&self, left: &str, right: &str) -> bool {
         let right_words = self.telling(right);
         let shared = self.telling(left).iter().any(|word| right_words.contains(word));
@@ -164,7 +155,7 @@ fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> 
     let mut hosts: HashMap<String, Vec<Item>> = HashMap::new();
     let mut named: HashMap<(String, String), Vec<Item>> = HashMap::new();
     for subject in subjects {
-        for host in subject.websites.iter().filter_map(|website| host(website)) {
+        for host in subject.website.iter().filter_map(|website| host(website)) {
             hosts.entry(host.to_string()).or_default();
         }
         for name in subject.names.iter().filter(|name| !names.telling(name).is_empty()) {
@@ -189,7 +180,7 @@ fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> 
         if let Some(item) = networks.get(&subject.asn) {
             return Some(item.clone());
         }
-        let at_hosts = subject.websites.iter().filter_map(|website| {
+        let at_hosts = subject.website.iter().filter_map(|website| {
             item_at_host(hosts.get(host(website)?)?, subject, names)
         });
         let by_names = subject.names.iter().filter_map(|name| {
@@ -344,12 +335,11 @@ impl Columns<'_> {
 #[derive(Default)]
 struct Wanted {
     entities: HashMap<String, Vec<u32>>,
-    numbers: HashMap<(String, String), Vec<usize>>,
     names: HashMap<(String, String), Vec<u32>>,
 }
 
 #[derive(Default)]
-struct Found([Vec<LegalEntity>; 4]);
+struct Found([Vec<LegalEntity>; 3]);
 
 impl Found {
     fn best(self) -> Option<LegalEntity> {
@@ -395,23 +385,13 @@ fn legal_entities(
             }
             let country = &row[legal_address[4]];
             let same_entity = wanted.entities.get(&row[lei]);
-            let same_number = names
-                .digits(&row[number])
-                .and_then(|digits| wanted.numbers.get(&(country.into(), digits)))
-                .map(|found| {
-                    let subjects = found.iter().map(|&index| &subjects[index]);
-                    let named = subjects.filter(|subject| {
-                        subject.names.iter().any(|known| names.agree(known, &row[name]))
-                    });
-                    named.map(|subject| subject.asn).collect()
-                });
             let same_name = wanted.names.get(&(country.into(), names.full(&row[name])));
             let same_alias = aliases.iter().map(|&alias| &row[alias]).find_map(|alias| {
                 let is_known = !alias.is_empty();
                 is_known
                     .then(|| wanted.names.get(&(country.into(), names.full(alias))))?
             });
-            let matches = [same_entity, same_number.as_ref(), same_name, same_alias];
+            let matches = [same_entity, same_name, same_alias];
             if matches.iter().all(Option::is_none) {
                 continue;
             }
@@ -456,15 +436,10 @@ fn wanted(
         let (item, lei) = row?;
         entities.insert(id(&item).to_string(), lei);
     }
-    for (index, subject) in subjects.iter().enumerate() {
+    for subject in subjects {
         let item = items.get(&subject.asn).filter(|item| item.matched_by != Match::Group);
         if let Some(lei) = item.and_then(|item| entities.get(&item.id)) {
             wanted.entities.entry(lei.clone()).or_default().push(subject.asn);
-        }
-        let number = subject.registration_number.as_ref();
-        if let Some(digits) = number.and_then(|number| names.digits(number)) {
-            let key = (subject.country.clone(), digits);
-            wanted.numbers.entry(key).or_default().push(index);
         }
         let full: HashSet<String> =
             subject.names.iter().map(|name| names.full(name)).collect();
@@ -557,15 +532,6 @@ mod tests {
     }
 
     #[test]
-    fn numbers_are_compared_without_their_court() {
-        let (rules, text) = (rules(), text());
-        let names = Names { rules: &rules, text: &text };
-        assert_eq!(names.digits("Court Bonn HRB 6794"), Some("6794".into()));
-        assert_eq!(names.digits("6011141 (Delaware) / 39105"), names.digits("6011141"));
-        assert_eq!(names.digits("Not Applicable"), None);
-    }
-
-    #[test]
     fn an_item_needs_the_country_and_one_owner_of_the_website() {
         let (rules, text) = (rules(), text());
         let names = Names { rules: &rules, text: &text };
@@ -590,16 +556,13 @@ mod tests {
     }
 
     #[test]
-    fn a_shared_number_or_name_matches_nothing() {
+    fn a_shared_name_matches_nothing() {
         let entity =
             |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
         let (a, b) = (entity("A"), entity("B"));
+        assert_eq!(Found([vec![], vec![a.clone(), b.clone()], vec![]]).best(), None);
         assert_eq!(
-            Found([vec![], vec![a.clone(), b.clone()], vec![], vec![]]).best(),
-            None
-        );
-        assert_eq!(
-            Found([vec![], vec![a], vec![b.clone(), b], vec![]]).best(),
+            Found([vec![], vec![a], vec![b.clone(), b]]).best(),
             Some(entity("A"))
         );
     }

@@ -11,9 +11,10 @@ Required attributions
   GeoNames (https://www.geonames.org).
   Made with Natural Earth.
   CAIDA RouteViews Prefix-to-AS mappings, University of Oregon RouteViews Project.
-  CAIDA AS Organizations Dataset.
+  This product utilizes data provided by RouteViews (www.routeviews.org). Use of this data is subject to the CC BY 4.0 license.
   CAIDA AS Relationships Dataset.
   CAIDA AS Rank.
+  Copyright 2001-2026 Admins WebSecurity GbR (http://www.admins.ws), UCEPROTECT level 1: Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED 'AS IS' AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 Sources (data/sources.json)
   geolite2_city                            GeoLite2 EULA https://www.maxmind.com/en/geolite2/eula
@@ -29,32 +30,23 @@ Sources (data/sources.json)
   naturalearth_admin1                      public domain https://www.naturalearthdata.com/about/terms-of-use/
   iana_special_v4                          publisher terms https://www.iana.org/
   iana_special_v6                          publisher terms https://www.iana.org/
-  pfx2as_v4                                CAIDA AUA https://www.caida.org/about/legal/aua/
-  pfx2as_v6                                CAIDA AUA https://www.caida.org/about/legal/aua/
+  pfx2as_v4                                CAIDA AUA https://www.caida.org/about/legal/aua/ (not in the commercial file)
+  pfx2as_v6                                CAIDA AUA https://www.caida.org/about/legal/aua/ (not in the commercial file)
   iptoasn                                  PDDL-1.0 https://iptoasn.com/
   vrps                                     publisher terms https://console.rpki-client.org/
   nro_delegated                            publisher terms https://www.nro.net/
-  ripe_asnames                             RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  caida_as2org                             CAIDA AUA https://www.caida.org/about/legal/aua/
-  caida_asrel                              CAIDA AUA https://www.caida.org/about/legal/aua/
-  caida_asrank                             CAIDA AUA https://www.caida.org/about/legal/aua/
-  peeringdb_net                            PeeringDB AUP https://www.peeringdb.com/aup
-  peeringdb_org                            PeeringDB AUP https://www.peeringdb.com/aup
+  routeviews_v4                            CC-BY-4.0 https://www.routeviews.org/routeviews/licenses/
+  routeviews_v6                            CC-BY-4.0 https://www.routeviews.org/routeviews/licenses/
+  caida_asrel                              CAIDA AUA https://www.caida.org/about/legal/aua/ (not in the commercial file)
+  caida_asrank                             CAIDA AUA https://www.caida.org/about/legal/aua/ (not in the commercial file)
   tn3w_abuse                               CC0-1.0 https://ip.tn3w.dev/
+  rdns_v4                                  own reverse DNS scan https://ip.tn3w.dev/downloads/rdns/v4/
   previous_iplore                          MIT https://github.com/tn3w/iplore/blob/master/LICENSE
   abuse_contacts                           MIT https://github.com/tn3w/asn-abuse/blob/master/LICENSE
   bgptools_asns                            publisher terms https://bgp.tools/
   apnic_aspop                              publisher terms https://stats.labs.apnic.net/aspop
   mcc_mnc                                  MIT https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
   mcc_mnc_table                            MIT https://github.com/WestComputing/mcc-mnc-table/blob/master/LICENSE
-  whois_ripe_inetnum                       RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_inet6num                      RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_organisation                  RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_ripe_role                          RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms
-  whois_apnic_inetnum                      publisher terms https://www.apnic.net/
-  whois_apnic_inet6num                     publisher terms https://www.apnic.net/
-  whois_apnic_organisation                 publisher terms https://www.apnic.net/
-  whois_afrinic                            publisher terms https://afrinic.net/
   whois_lacnic                             publisher terms https://www.lacnic.net/
   wikidata_companies                       CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
   wikidata_networks                        CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
@@ -153,42 +145,45 @@ Feeds (data/feeds.json)
   az0_vpn                                  GPL-3.0 https://github.com/az0/vpn_ip/blob/main/LICENSE
   shadowwhisperer_vpn                      Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   riskdb_ip_vpn                            BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-  abuseipdb_3d                             none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_14d                            none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_90d                            none declared https://github.com/borestad/blocklist-abuseipdb
+  abuseipdb_3d                             none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_14d                            none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_90d                            none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
   feodotracker                             CC0-1.0 https://abuse.ch/terms-of-use/
-  threatfox                                CC0-1.0 https://abuse.ch/terms-of-use/
-  urlhaus                                  CC0-1.0 https://abuse.ch/terms-of-use/
-  drb_ra_c2                                custom https://github.com/drb-ra/C2IntelFeeds/blob/master/License.md
+  threatfox                                CC0-1.0 https://abuse.ch/terms-of-use/ (not in the commercial file)
+  urlhaus                                  CC0-1.0 https://abuse.ch/terms-of-use/ (not in the commercial file)
+  drb_ra_c2                                custom https://github.com/drb-ra/C2IntelFeeds/blob/master/License.md (not in the commercial file)
   phishing_active                          MIT https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE
   emerging_compromised                     publisher terms https://rules.emergingthreats.net/blockrules/compromised-ips.txt
   cinsscore                                publisher terms https://cinsscore.com/list/ci-badguys.txt
   alienvault                               publisher terms https://reputation.alienvault.com/reputation.generic
   blocklist_de_all                         publisher terms https://lists.blocklist.de/lists/all.txt
   blocklist_de_bots                        publisher terms https://lists.blocklist.de/lists/bots.txt
-  dshield                                  publisher terms https://www.dshield.org/block.txt
-  greensnow                                publisher terms https://blocklist.greensnow.co/greensnow.txt
-  binary_defense                           publisher terms https://www.binarydefense.com/banlist.txt
+  dshield                                  publisher terms https://www.dshield.org/block.txt (not in the commercial file)
+  greensnow                                publisher terms https://blocklist.greensnow.co/greensnow.txt (not in the commercial file)
+  binary_defense                           publisher terms https://www.binarydefense.com/banlist.txt (not in the commercial file)
   rutgers_attackers                        publisher terms https://report.cs.rutgers.edu/DROP/
   nubi                                     publisher terms https://www.nubi-network.com/
-  turris_greylist                          publisher terms https://view.sentinel.turris.cz/greylist-data/greylist-latest.csv
-  botvrij                                  publisher terms https://www.botvrij.eu/data/ioclist.ip-dst.raw
-  stopforumspam                            publisher terms https://www.stopforumspam.com/downloads/toxic_ip_cidr.txt
+  turris_greylist                          publisher terms https://view.sentinel.turris.cz/greylist-data/greylist-latest.csv (not in the commercial file)
+  botvrij                                  publisher terms https://www.botvrij.eu/data/ioclist.ip-dst.raw (not in the commercial file)
+  stopforumspam                            publisher terms https://www.stopforumspam.com/downloads/toxic_ip_cidr.txt (not in the commercial file)
+  uceprotect                               ISC http://www.uceprotect.net/
+  ipnoise_7d                               free for any use https://ipnoise.sekuripy.hr/
+  ipnoise_30d                              free for any use https://ipnoise.sekuripy.hr/
   sblam                                    per original list https://github.com/firehol/blocklist-ipsets
   threatview                               publisher terms https://threatview.io/Downloads/IP-High-Confidence-Feed.txt
   interserver                              publisher terms https://sigs.interserver.net/ipslim.txt
   datashield                               GPL-3.0 https://github.com/duggytuxy/Data-Shield_IPv4_Blocklist/blob/main/LICENSE
   ipthreat                                 publisher terms https://lists.ipthreat.net/file/ipthreat-lists/threat/threat-50.txt.gz
-  isc_top                                  publisher terms https://isc.sans.edu/api/sources/attacks/5000/?json
+  isc_top                                  publisher terms https://isc.sans.edu/api/sources/attacks/5000/?json (not in the commercial file)
   tweetfeed                                publisher terms https://api.tweetfeed.live/v1/month/ip
-  honeypot_harvesters                      per original list https://github.com/firehol/blocklist-ipsets
-  honeypot_spammers                        per original list https://github.com/firehol/blocklist-ipsets
-  honeypot_commenters                      per original list https://github.com/firehol/blocklist-ipsets
-  honeypot_dictionary                      per original list https://github.com/firehol/blocklist-ipsets
+  honeypot_harvesters                      per original list https://github.com/firehol/blocklist-ipsets (not in the commercial file)
+  honeypot_spammers                        per original list https://github.com/firehol/blocklist-ipsets (not in the commercial file)
+  honeypot_commenters                      per original list https://github.com/firehol/blocklist-ipsets (not in the commercial file)
+  honeypot_dictionary                      per original list https://github.com/firehol/blocklist-ipsets (not in the commercial file)
   botscout                                 per original list https://github.com/firehol/blocklist-ipsets
   gpf_comics                               per original list https://github.com/firehol/blocklist-ipsets
   myip_bots                                per original list https://github.com/firehol/blocklist-ipsets
-  stopforumspam_7d                         per original list https://github.com/firehol/blocklist-ipsets
+  stopforumspam_7d                         per original list https://github.com/firehol/blocklist-ipsets (not in the commercial file)
   voipbl                                   publisher terms https://www.voipbl.org/update/
   maltrail_scanner                         MIT https://github.com/stamparm/maltrail/blob/master/LICENSE
   maltrail_scanner_cidr                    MIT https://github.com/stamparm/maltrail/blob/master/LICENSE
@@ -196,35 +191,35 @@ Feeds (data/feeds.json)
   sonar_scanner                            none declared https://github.com/borestad/blocklist-abuseipdb
   palo_scanner                             none declared https://github.com/borestad/blocklist-abuseipdb
   modat_scanner                            publisher terms https://scanner.modat.io/ipv4.txt
-  abuseipdb_1d                             none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_7d                             none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_30d                            none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_60d                            none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_120d                           none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_180d                           none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_365d                           none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_subnets_50                     none declared https://github.com/borestad/blocklist-abuseipdb
-  abuseipdb_subnets_25                     none declared https://github.com/borestad/blocklist-abuseipdb
+  abuseipdb_1d                             none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_7d                             none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_30d                            none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_60d                            none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_120d                           none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_180d                           none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_365d                           none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_subnets_50                     none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
+  abuseipdb_subnets_25                     none declared https://github.com/borestad/blocklist-abuseipdb (not in the commercial file)
   blocklist_de_ssh                         publisher terms https://lists.blocklist.de/lists/ssh.txt
   blocklist_de_mail                        publisher terms https://lists.blocklist.de/lists/mail.txt
   blocklist_de_apache                      publisher terms https://lists.blocklist.de/lists/apache.txt
   blocklist_de_bruteforce                  publisher terms https://lists.blocklist.de/lists/bruteforcelogin.txt
   blocklist_de_strong                      publisher terms https://lists.blocklist.de/lists/strongips.txt
-  dataplane_sshclient                      publisher terms https://dataplane.org/sshclient.txt
-  dataplane_sshpwauth                      publisher terms https://dataplane.org/sshpwauth.txt
+  dataplane_sshclient                      publisher terms https://dataplane.org/sshclient.txt (not in the commercial file)
+  dataplane_sshpwauth                      publisher terms https://dataplane.org/sshpwauth.txt (not in the commercial file)
   jamesbrine_bruteforce                    none declared https://jamesbrine.com.au/csv
-  dataplane_telnetlogin                    publisher terms https://dataplane.org/telnetlogin.txt
-  dataplane_vncrfb                         publisher terms https://dataplane.org/vncrfb.txt
-  dataplane_sipquery                       publisher terms https://dataplane.org/sipquery.txt
-  dataplane_smtpgreet                      publisher terms https://dataplane.org/smtpgreet.txt
-  dataplane_dnsrd                          publisher terms https://dataplane.org/dnsrd.txt
+  dataplane_telnetlogin                    publisher terms https://dataplane.org/telnetlogin.txt (not in the commercial file)
+  dataplane_vncrfb                         publisher terms https://dataplane.org/vncrfb.txt (not in the commercial file)
+  dataplane_sipquery                       publisher terms https://dataplane.org/sipquery.txt (not in the commercial file)
+  dataplane_smtpgreet                      publisher terms https://dataplane.org/smtpgreet.txt (not in the commercial file)
+  dataplane_dnsrd                          publisher terms https://dataplane.org/dnsrd.txt (not in the commercial file)
   blocklist_net_ua                         per original list https://github.com/firehol/blocklist-ipsets
   feodotracker_aggressive                  CC0-1.0 https://abuse.ch/terms-of-use/
   cybercrime_tracker                       per original list https://github.com/firehol/blocklist-ipsets
-  stopforumspam_365                        publisher terms https://www.stopforumspam.com/downloads/listed_ip_365.zip
+  stopforumspam_365                        publisher terms https://www.stopforumspam.com/downloads/listed_ip_365.zip (not in the commercial file)
   etnetera_aggressive                      publisher terms https://security.etnetera.cz/feeds/etn_aggressive.txt
-  cleantalk_updated                        per original list https://iplists.firehol.org/
-  cleantalk_top20                          per original list https://iplists.firehol.org/
+  cleantalk_updated                        per original list https://iplists.firehol.org/ (not in the commercial file)
+  cleantalk_top20                          per original list https://iplists.firehol.org/ (not in the commercial file)
   nixspam                                  per original list https://iplists.firehol.org/
   et_botcc                                 per original list https://iplists.firehol.org/
   blocklist_de_ftp                         publisher terms https://lists.blocklist.de/lists/ftp.txt
@@ -233,11 +228,11 @@ Feeds (data/feeds.json)
   riskdb_ip_scanner                        BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_net_scanner                       BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_ip_hacked                         BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-  threatfox_ips                            BSD-3-Clause https://github.com/elliotwutingfeng/ThreatFox-IOC-IPs/blob/main/LICENSE
+  threatfox_ips                            BSD-3-Clause https://github.com/elliotwutingfeng/ThreatFox-IOC-IPs/blob/main/LICENSE (not in the commercial file)
   hagezi_tif                               GPL-3.0 https://github.com/hagezi/dns-blocklists/blob/main/LICENSE
   cps_cobaltstrike                         MIT https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds/blob/master/LICENSE
   sefinek                                  MIT https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
-  isc_research                             publisher terms https://isc.sans.edu/api/threatcategory/research?json
+  isc_research                             publisher terms https://isc.sans.edu/api/threatcategory/research?json (not in the commercial file)
   shadowwhisperer_scanners                 Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   shadowwhisperer_probes                   Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
   shadowwhisperer_botnet                   Unlicense https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
@@ -263,6 +258,7 @@ Feeds (data/feeds.json)
   jhassine_datacenters                     none declared https://github.com/jhassine/server-ip-addresses
   linode_v6                                CC0-1.0 https://github.com/lord-alfred/ipranges/blob/main/LICENSE
   vultr_v6                                 CC0-1.0 https://github.com/lord-alfred/ipranges/blob/main/LICENSE
+  verified_crawlers                        own reverse DNS scan https://ip.tn3w.dev/downloads/rdns/v4/
   googlebot                                publisher terms https://developers.google.com/static/crawling/ipranges/common-crawlers.json
   google_special_crawlers                  publisher terms https://developers.google.com/static/crawling/ipranges/special-crawlers.json
   bingbot                                  publisher terms https://www.bing.com/toolbox/bingbot.json
@@ -494,16 +490,16 @@ Feeds (data/feeds.json)
   riskdb_asn_isp                           BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_net_crawler                       BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
   riskdb_net_education                     BSD-3-Clause https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-  emerging_block                           publisher terms https://rules.emergingthreats.net/fwrules/emerging-Block-IPs.txt
+  emerging_block                           publisher terms https://rules.emergingthreats.net/fwrules/emerging-Block-IPs.txt (not in the commercial file)
   bruteforceblocker                        per original list https://iplists.firehol.org/
-  stopforumspam_30d_list                   per original list https://iplists.firehol.org/
+  stopforumspam_30d_list                   per original list https://iplists.firehol.org/ (not in the commercial file)
   interserver_iprbl                        publisher terms https://sigs.interserver.net/iprbl.txt
   myipms_blacklist                         publisher terms https://myip.ms/files/blacklist/general/latest_blacklist.txt
-  dataplane_sipinvitation                  publisher terms https://dataplane.org/sipinvitation.txt
-  dataplane_sipregistration                publisher terms https://dataplane.org/sipregistration.txt
-  dataplane_smtpdata                       publisher terms https://dataplane.org/smtpdata.txt
-  dataplane_dnsrdany                       publisher terms https://dataplane.org/dnsrdany.txt
-  dataplane_dnsversion                     publisher terms https://dataplane.org/dnsversion.txt
+  dataplane_sipinvitation                  publisher terms https://dataplane.org/sipinvitation.txt (not in the commercial file)
+  dataplane_sipregistration                publisher terms https://dataplane.org/sipregistration.txt (not in the commercial file)
+  dataplane_smtpdata                       publisher terms https://dataplane.org/smtpdata.txt (not in the commercial file)
+  dataplane_dnsrdany                       publisher terms https://dataplane.org/dnsrdany.txt (not in the commercial file)
+  dataplane_dnsversion                     publisher terms https://dataplane.org/dnsversion.txt (not in the commercial file)
   censys_misp_scanner                      per original list https://github.com/MISP/misp-warninglists
   adscore_scanner                          per original list https://github.com/MISP/misp-warninglists
   f6_scanner                               per original list https://github.com/MISP/misp-warninglists

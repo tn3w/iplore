@@ -1,6 +1,5 @@
-use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::spans::{Address, parse_range};
 use crate::text::decode_line;
@@ -10,12 +9,6 @@ pub struct WhoisObject {
     pub first: Address,
     pub last: Address,
     pub attributes: Vec<(String, String)>,
-}
-
-impl WhoisObject {
-    pub fn get(&self, key: &str) -> Option<&str> {
-        value(&self.attributes, key)
-    }
 }
 
 pub fn blocks(path: &Path, mut visit: impl FnMut(Vec<(String, String)>)) {
@@ -67,58 +60,4 @@ fn expand_short_v4(range: &str) -> String {
     }
     let missing = 3usize.saturating_sub(address.matches('.').count());
     format!("{address}{}/{length}", ".0".repeat(missing))
-}
-
-fn value<'a>(attributes: &'a [(String, String)], key: &str) -> Option<&'a str> {
-    let found = attributes.iter().find(|(name, _)| name == key);
-    found.map(|(_, value)| value.as_str()).filter(|value| !value.is_empty())
-}
-
-pub fn organisations(paths: &[PathBuf]) -> HashMap<String, String> {
-    attribute_of_organisations(paths, "org-name")
-}
-
-pub fn registration_numbers(paths: &[PathBuf]) -> HashMap<String, String> {
-    attribute_of_organisations(paths, "reg-nr")
-}
-
-fn attribute_of_organisations(paths: &[PathBuf], key: &str) -> HashMap<String, String> {
-    let mut values = HashMap::new();
-    for path in paths {
-        blocks(path, |attributes| {
-            if let (Some(id), Some(value)) =
-                (value(&attributes, "organisation"), value(&attributes, key))
-            {
-                values.insert(id.to_string(), value.to_string());
-            }
-        });
-    }
-    values
-}
-
-pub fn abuse_mailboxes(
-    roles: &Path,
-    organisations: &[PathBuf],
-) -> HashMap<String, String> {
-    let mut handles: HashMap<String, String> = HashMap::new();
-    blocks(roles, |attributes| {
-        if let (Some(handle), Some(mailbox)) =
-            (value(&attributes, "nic-hdl"), value(&attributes, "abuse-mailbox"))
-        {
-            handles.insert(handle.to_string(), mailbox.to_string());
-        }
-    });
-    let mut by_organisation = HashMap::new();
-    for path in organisations {
-        blocks(path, |attributes| {
-            let mailbox =
-                value(&attributes, "abuse-c").and_then(|handle| handles.get(handle));
-            if let (Some(id), Some(mailbox)) =
-                (value(&attributes, "organisation"), mailbox)
-            {
-                by_organisation.insert(id.to_string(), mailbox.clone());
-            }
-        });
-    }
-    by_organisation
 }

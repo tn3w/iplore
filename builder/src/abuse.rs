@@ -70,6 +70,7 @@ impl Scoring {
 }
 
 const NEIGHBORHOOD: &str = "neighborhood";
+const SCANNER: &str = "scanner";
 
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Record {
@@ -122,6 +123,12 @@ impl Rater<'_> {
         !trusted || claim.meaning.evidence.as_ref().is_none_or(|e| accepted.contains(e))
     }
 
+    fn is_published_service(&self, claim: &Active) -> bool {
+        let accepted = &self.scoring.trusted.accepted_evidence;
+        claim.meaning.service.is_some()
+            && claim.meaning.evidence.as_ref().is_some_and(|e| accepted.contains(e))
+    }
+
     fn service_floor(&self, claim: &Active) -> f64 {
         let meaning = claim.meaning;
         let worth =
@@ -139,15 +146,18 @@ impl Rater<'_> {
     }
 
     fn rate(&self, claims: &[Active], category: Option<&String>) -> (Record, f64) {
+        let claims = &without_yielding(claims);
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
         let usable = || claims.iter().filter(move |claim| self.accepted(claim, trusted));
         let service = usable()
             .filter(|claim| claim.meaning.service.is_some())
             .min_by_key(|claim| self.strength(claim));
-        let provider =
-            usable().filter(|claim| claim.meaning.provider.is_some()).min_by_key(
-                |claim| (!claim.meaning.trusted, self.strength(claim), claim.size),
-            );
+        let named = usable().filter(|claim| claim.meaning.provider.is_some());
+        let provider = named.min_by_key(|claim| {
+            let hides_visitors = self.is_published_service(claim);
+            let order = (!hides_visitors, !claim.meaning.trusted);
+            (order, self.strength(claim), claim.size)
+        });
         let user = claims
             .iter()
             .filter(|claim| !claim.baseline && claim.meaning.user.is_some())
@@ -163,8 +173,7 @@ impl Rater<'_> {
                 .or_else(|| category.cloned()),
             ..Record::default()
         };
-        let named = claims.iter().flat_map(|claim| &claim.meaning.flags);
-        for flag in named {
+        for flag in claims.iter().flat_map(|claim| &claim.meaning.flags) {
             let bit = self.flags.iter().position(|known| known == flag);
             record.flags |= bit.map_or(0, |bit| 1 << bit);
         }
@@ -177,18 +186,19 @@ impl Rater<'_> {
             return (record, 0.0);
         }
         let risky = || own.iter().filter(|claim| claim.meaning.risk > 0);
-        let groups: HashSet<&str> =
-            risky().map(|claim| claim.meaning.group.as_str()).collect();
+        let groups = risky().map(|claim| claim.meaning.group.as_str());
+        let reports: HashSet<&str> =
+            groups.filter(|group| *group != NEIGHBORHOOD).collect();
         let strongest = risky()
             .filter(|claim| claim.meaning.threat.is_some())
-            .max_by_key(|claim| claim.meaning.risk);
+            .max_by_key(|claim| (is_known_scanner(claim.meaning), claim.meaning.risk));
         let windows = own
             .iter()
             .filter(|claim| claim.meaning.risk > 0 || claim.meaning.service.is_some());
         let percent = (risk.min(self.scoring.risk_cap) * 100.0).round() as u32;
         record.risk = (percent > 0).then_some(percent);
         record.threat = strongest.and_then(|claim| claim.meaning.threat.clone());
-        record.reports = (!groups.is_empty()).then_some(groups.len() as u32);
+        record.reports = (!reports.is_empty()).then_some(reports.len() as u32);
         let window = windows.filter_map(|claim| claim.meaning.window).min();
         record.last_seen_days = window.map(|window| self.snap_days(window));
         (record, risk)
@@ -206,9 +216,21 @@ impl Rater<'_> {
     }
 
     fn blocklisted(&self, own: &[Active], risk: f64) -> bool {
-        let trusted = own.iter().any(|claim| claim.meaning.trusted);
+        let trusted = without_yielding(own).iter().any(|claim| claim.meaning.trusted);
         !trusted && risk >= self.scoring.blocklist.minimum_risk
     }
+}
+
+fn is_known_scanner(meaning: &Meaning) -> bool {
+    meaning.provider.is_some() && meaning.threat.as_deref() == Some(SCANNER)
+}
+
+fn without_yielding<'a>(claims: &[Active<'a>]) -> Vec<Active<'a>> {
+    let names = |provider: &String| {
+        claims.iter().any(|claim| claim.meaning.provider.as_ref() == Some(provider))
+    };
+    let yields = |claim: &Active| claim.meaning.yields_to.as_ref().is_some_and(names);
+    claims.iter().copied().filter(|claim| !yields(claim)).collect()
 }
 
 fn inferred_meaning(scoring: &Scoring, feed: String, service: Option<&str>) -> Meaning {
@@ -281,15 +303,15 @@ fn baselines(
     (meanings, by_row)
 }
 
-fn netname_claims(networks: &Networks, meanings: &mut Vec<Meaning>) -> Families<u32> {
+fn reverse_claims(networks: &Networks, meanings: &mut Vec<Meaning>) -> Families<u32> {
     let mut ids: HashMap<&str, u32> = HashMap::new();
-    networks.netname_users.each_ref().map(|spans| {
+    networks.reverse_users.each_ref().map(|spans| {
         spans
             .iter()
             .map(|span| {
                 let id = *ids.entry(&span.value).or_insert_with(|| {
                     meanings.push(Meaning {
-                        feed: format!("netname:{}", span.value),
+                        feed: format!("reverse:{}", span.value),
                         user: Some(span.value.clone()),
                         quality: per_mille(1.0),
                         weak: true,
@@ -367,7 +389,7 @@ pub fn build(
     let rater = Rater { scoring: &scoring, flags };
     let (mut meanings, baseline) = baselines(claims, networks, text, &scoring);
     let nearby = neighborhoods(claims, &mut meanings, &scoring);
-    let netnamed = netname_claims(networks, &mut meanings);
+    let reversed = reverse_claims(networks, &mut meanings);
     let mut collector = Collector {
         networks,
         hosting: &scoring.hosting.category,
@@ -377,7 +399,7 @@ pub fn build(
         blocklist: Default::default(),
         reported: Default::default(),
     };
-    for (family_slot, (named, nearby)) in netnamed.into_iter().zip(nearby).enumerate() {
+    for (family_slot, (named, nearby)) in reversed.into_iter().zip(nearby).enumerate() {
         let claim_spans = [claims.ranges[family_slot].clone(), named, nearby].concat();
         let network_spans = &networks.spans[family_slot];
         let ranges = claim_spans.iter().map(Span::range);
@@ -530,4 +552,87 @@ fn network_risks(
         }
     }
     risks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rated(meanings: &[Meaning]) -> Record {
+        let scoring = include_str!("../../data/scoring.json");
+        let scoring: Scoring = serde_json::from_str(scoring).unwrap();
+        let rater = Rater { scoring: &scoring, flags: Vec::new() };
+        let active = |meaning| Active { meaning, size: 0, baseline: false };
+        let claims: Vec<Active> = meanings.iter().map(active).collect();
+        rater.rate(&claims, None).0
+    }
+
+    fn named(provider: &str) -> Meaning {
+        Meaning { provider: Some(provider.into()), ..Meaning::default() }
+    }
+
+    #[test]
+    fn a_relay_is_named_before_the_network_it_leaves_from() {
+        let akamai = Meaning { trusted: true, ..named("Akamai") };
+        let relay = Meaning {
+            service: Some("private_relay".into()),
+            evidence: Some("published".into()),
+            ..named("Relay")
+        };
+        let provider = rated(&[akamai.clone(), relay]).provider;
+        assert_eq!(provider.as_deref(), Some("Relay"));
+
+        let guess = Meaning { evidence: Some("reported".into()), ..named("VPN") };
+        let provider = rated(&[akamai, guess]).provider;
+        assert_eq!(provider.as_deref(), Some("Akamai"));
+    }
+
+    #[test]
+    fn harm_in_the_neighbourhood_is_a_risk_but_no_report() {
+        let nearby =
+            Meaning { group: NEIGHBORHOOD.into(), risk: 300, ..Meaning::default() };
+        let spam = Meaning { group: "list".into(), risk: 500, ..Meaning::default() };
+        let near = rated(std::slice::from_ref(&nearby));
+        assert_eq!((near.risk, near.reports), (Some(30), None));
+        assert_eq!(rated(&[nearby, spam]).reports, Some(1));
+    }
+
+    #[test]
+    fn known_scanners_stay_scanners_whatever_else_is_reported() {
+        let threat = |threat: &str, risk| Meaning {
+            threat: Some(threat.into()),
+            risk,
+            group: threat.into(),
+            ..Meaning::default()
+        };
+        let shodan =
+            Meaning { provider: Some("Shodan".into()), ..threat("scanner", 100) };
+        let spam = threat("spam", 500);
+
+        let known = rated(&[shodan, spam.clone()]);
+        assert_eq!(known.threat.as_deref(), Some("scanner"));
+        assert_eq!((known.reports, known.risk), (Some(2), Some(55)));
+        let unknown = rated(&[threat("scanner", 100), spam]);
+        assert_eq!(unknown.threat.as_deref(), Some("spam"));
+    }
+
+    #[test]
+    fn a_claim_yields_to_the_provider_that_knows_better() {
+        let akamai = Meaning {
+            trusted: true,
+            user: Some("cdn".into()),
+            yields_to: Some("Linode".into()),
+            ..named("Akamai")
+        };
+        let linode = Meaning { user: Some("hosting".into()), ..named("Linode") };
+        let spam = Meaning { risk: 500, group: "list".into(), ..Meaning::default() };
+
+        let server = rated(&[akamai.clone(), linode, spam.clone()]);
+        assert_eq!(server.provider.as_deref(), Some("Linode"));
+        assert_eq!(server.user_type.as_deref(), Some("hosting"));
+        assert_eq!(server.risk, Some(50));
+
+        let edge = rated(&[akamai, spam]);
+        assert_eq!((edge.provider.as_deref(), edge.risk), (Some("Akamai"), None));
+    }
 }

@@ -10,8 +10,9 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 Style: self-documenting names, no comments, max 90 chars per line, early returns, nesting
 below 4. Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
-`data/sources.json` with its `license`. A feed without a machine-readable list carries its
-documented addresses inline in `ranges` (no `url`, nothing fetched). Senders that publish
+`data/sources.json` with its `license`, and `non_commercial` if that forbids commercial
+use or passing the data on. A feed without a machine-readable list carries its documented addresses inline in
+`ranges` (no `url`, nothing fetched). Senders that publish
 only an SPF record are fetched as DNS-over-HTTPS JSON (`dns.google/resolve?name=…&type=TXT`)
 with `regex` `ip[46]:(…)`; includes are not followed, so list each leaf record.
 
@@ -111,18 +112,19 @@ is capped (Workers 128 MB).
 DNS file only on Sundays: on other days it is taken from the previous release. The `build` job
 (read-only token; secrets only on the fetch step) checks canaries: 1.1.1.1, 8.8.8.8 and
 9.9.9.9 have abuse risk below 0.4 and are not in `blocklist.netset`, whose entry count is
-within 15% of the previous release, and the location benchmark finds the right country for
+within 15% of the previous release (or `accept_blocklist_change` is set by hand), and the location benchmark finds the right country for
 at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest three. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `ABUSECH_AUTH_KEY`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
 `max_bytes` (optional in `sources.json`, default 2 GiB) and 4x that unpacked; sources are
-fetched over https only; `Text::clean` drops control characters and caps strings at 128
+fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128
 characters.
 
 | release asset | selection |
 | --- | --- |
 | `iplore-full.ipl` | `full` |
+| `iplore-commercial.ipl` | `commercial` |
 | `iplore-place.ipl` | `place` |
 | `iplore-network.ipl` | `network` |
 | `iplore-country.ipl` | `place.country.code` |
@@ -155,10 +157,15 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/world.rs` | Counts everything in memory |
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
+| `atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
 | `atlas/src/build.rs` | Writes the tables |
 | `site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
 | `site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
 | `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+
+`operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
+document of the operator that names the servers, or the operator's own domain must use them.
 
 `report.tsv` has the columns kind, name, page, email, matches and note. Providers match host names and
 AS numbers, registries endings, authorities a country. `{address}` in a page becomes the reported
@@ -167,6 +174,9 @@ address: use it only where the page really fills it in. Open every page before a
 Blocklists asked live (`BLOCKLIST_ZONES`) must allow it in their terms and answer through a public
 resolver. Only `127.0.0.x` is a listing, an unclear answer is left out. Not usable: fmb.la forbids
 showing its data in public, justspam.org does not want scoring, Spamhaus refuses public resolvers.
+
+A block of the database can lie in several routes, so `routes_of` splits it where a smaller route
+begins. IPv6 is counted in networks of 64 bits: an address count would exceed every number.
 
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
 
@@ -191,6 +201,9 @@ cargo build --release
 | --- | --- |
 | `builder fetch` | download sources (`sources.json`), feeds (`feeds.json`), whois-referenced geofeeds |
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
+| `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`) and `cones` (networks seen below each one). They replace CAIDA's files where those are missing |
+| `builder commercial` | like `full`, but never opens a source or feed marked `non_commercial` |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
@@ -240,7 +253,7 @@ links followed from `spine`).
 | `operator.website` | PeeringDB website, else IPinfo AS domain |
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
-| `abuse.reports` | independent reporting groups |
+| `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
 | `abuse.last_seen_days` | tightest listing window that hit |
 | `abuse.user_type` | category of this range: named feed, else whois netname (`ADSL`, `GPRS`, `VPS`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
@@ -288,9 +301,12 @@ reported risk and accept only published/measured services. Public resolvers (Goo
 AdGuard, Mullvad, DNS.SB) are trusted because they show up in DNS-recursion and VoIP lists
 by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `voipbl`
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
-weakness, evidence, service order; `user_type` comes from the strongest range claim (not
+weakness, evidence, service order; an address is named after a published service on it (iCloud
+Private Relay) before the network it leaves from (Akamai). `yields_to` in `feeds.json` drops a
+feed where the named provider has its own claim: Akamai's list contains all of Linode; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
-brands, satellite operators) reach every address but carry no address risk. Blocklist: own
+brands, satellite operators) reach every address but carry no address risk. The threat is the one
+with the highest risk, but a scanner known by name (Shodan, Censys) stays `scanner`. Blocklist: own
 risk ≥ 0.40 outside trusted ranges (service floors make published VPN lists of normal
 quality, proxies and Tor exits qualify; private relays at 0.15 do not).
 
@@ -298,8 +314,9 @@ Neighborhood (`scoring.json` → `hosting`): cloud addresses churn faster than l
 (300 random addresses per provider: under 4% of Hetzner, AWS, GCP, Azure, Linode or OVH
 carried any risk). Inside ASNs of category hosting, a /24 (v4) or /48 (v6) with listed
 addresses (threat claims of one address or one /64) gives its unlisted, service-free
-addresses risk 0.1 from 3, 0.2 from 8, 0.3 from 16 listed units. It stays below the
-blocklist threshold (a 0.45 tier at 24 split dense /24s into ~200k small gaps), never adds to
+addresses risk 0.1 from 3, 0.2 from 8, 0.3 from 16 listed units. It is no
+report, so `reports` stays empty. It stays below the blocklist threshold (a 0.45 tier at 24
+split dense /24s into ~200k small gaps), never adds to
 network risk, and skips proxies and VPNs, which keep their own floor (a noisy-OR of floor and
 threat risk instead of `max` grew the blocklist 28%, mostly from one 365-day spam report).
 `firehol_proxies` stays low: its 3.4M addresses come mostly from IP2Proxy-derived data
@@ -362,8 +379,10 @@ address of a PeeringDB organisation in another country belongs to the parent and
 for a `carrier`: NSP in PeeringDB, Carrier at bgp.tools and a large customer cone.
 
 Category per ASN: first the few large networks every list disagrees on, named in
-`network.json` → `known`. For all others the strongest of `network.json` → `strength` wins,
-and `cdn` never beats a `hosting` tag:
+`network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
+Department of Defense in ARIN: military). `overruled_tags`: a network that calls itself research in
+PeeringDB is no government because a list says so (Jisc, SWITCH, RedIRIS, BELNET). For all
+others the strongest of `network.json` → `strength` wins, and `cdn` never beats a `hosting` tag:
 
 1. Primary: PeeringDB type, bgp.tools class, AS Rank IXP, and coverage — a category whose
    provider-named feed ranges (AWS, Cloudflare, T-Mobile geofeed, …) cover ≥ 50% of the
@@ -534,7 +553,8 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 441 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted` |
+| `feeds.json` | 463 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `non_commercial`, `yields_to` |
+| `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands, ipsum map |
 | `network.json` | route/holder limits, holder company share, whois per RIR, abuse dumps, reserved registries, category sources, strength, coverage share, netname categories, keywords, eyeball rule, netname classes, descr classes |
@@ -597,7 +617,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 480 sources and feeds (~5 KB).
+- Every header carries the license list of all 504 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -650,5 +670,5 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, CAIDA pfx2as/as2org/as-rel2/AS Rank, iptoasn, rpki-client VRPs,
 NRO + RIR dumps, PeeringDB, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 441 feeds. `data/LICENSES` lists each one with its own license and terms URL
+geofeeds and 463 feeds. `data/LICENSES` lists each one with its own license and terms URL
 (generated by `builder licenses`); every built file carries the same list in its header.

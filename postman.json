@@ -1061,6 +1061,64 @@
           }
         },
         {
+          "id": "0e8737f7-54da-4352-956b-cb7ddd028248",
+          "name": "Everything about an address, for commercial use",
+          "request": {
+            "name": "Everything about an address, for commercial use",
+            "description": {
+              "content": "The fields of /lookup, from a database built without the sources known to forbid commercial use or passing their data on. Open sources take their place, so values can differ: `risk` can be lower, `handle` is null and `operator.address` is often null.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "lookup",
+                ":address",
+                "commercial"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "18d2918a-e847-4c30-929d-64761a9a114d",
           "name": "Country of an address",
           "request": {

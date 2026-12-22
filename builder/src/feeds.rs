@@ -30,6 +30,7 @@ pub struct Feed {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    pub yields_to: Option<String>,
     pub suffix: Option<u32>,
     pub geofeed: bool,
     pub ranges: Vec<String>,
@@ -50,6 +51,7 @@ pub struct Meaning {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    pub yields_to: Option<String>,
 }
 
 #[derive(Default)]
@@ -130,6 +132,7 @@ impl Feed {
             flags: self.flags.clone(),
             weak: self.weak,
             trusted: self.trusted,
+            yields_to: self.yields_to.clone(),
         }
     }
 }
@@ -247,6 +250,9 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
     if feed.format.as_deref() == Some("ipsum") {
         return parse_ipsum(&text, feed, &meaning, scoring);
     }
+    if feed.format.as_deref() == Some("named") {
+        return parse_named(&text, &meaning);
+    }
     if feed.geofeed {
         parsed.geofeed_rows = parse_geofeed(&text);
     }
@@ -302,6 +308,17 @@ pub fn parse_geofeed(text: &str) -> Vec<GeofeedRow> {
         });
     }
     rows
+}
+
+fn parse_named(text: &str, meaning: &Meaning) -> Parsed {
+    let mut parsed = Parsed::default();
+    for (range, provider) in text.lines().filter_map(|line| line.split_once('\t')) {
+        if let Some((family, first, last)) = parse_range(range) {
+            let provider = Some(provider.to_string());
+            parsed.range(family, first, last, &Meaning { provider, ..meaning.clone() });
+        }
+    }
+    parsed
 }
 
 fn parse_ipsum(

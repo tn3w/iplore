@@ -90,6 +90,53 @@
         ]
       }
     },
+    "/lookup/{address}/commercial": {
+      "get": {
+        "operationId": "lookupCommercial",
+        "tags": [
+          "Any address"
+        ],
+        "summary": "Everything about an address, for commercial use",
+        "description": "The fields of /lookup, from a database built without the sources known to forbid commercial use or passing their data on. Open sources take their place, so values can differ: `risk` can be lower, `handle` is null and `operator.address` is often null.",
+        "responses": {
+          "200": {
+            "description": "Everything known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lookup"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotAnAddress"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ]
+      }
+    },
     "/country/{address}": {
       "get": {
         "operationId": "country",
@@ -2133,14 +2180,14 @@
               "scanner",
               null
             ],
-            "description": "Most serious observed threat"
+            "description": "Most serious observed threat. Known scanners such as Shodan stay `scanner`"
           },
           "reports": {
             "type": [
               "integer",
               "null"
             ],
-            "description": "Number of sources that report it",
+            "description": "Number of sources that report the address itself. Null if the risk comes only from its neighbourhood",
             "minimum": 0,
             "examples": [
               6
@@ -4160,7 +4207,7 @@
                     }
                   },
                   "additionalProperties": false,
-                  "description": "What the addresses of the block are used for."
+                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                 },
                 "websites": {
                   "$ref": "#/components/schemas/List",
@@ -4429,7 +4476,7 @@
                         }
                       },
                       "additionalProperties": false,
-                      "description": "What the addresses of the block are used for."
+                      "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                     },
                     "websites": {
                       "$ref": "#/components/schemas/List",
@@ -4618,7 +4665,7 @@
                     }
                   },
                   "additionalProperties": false,
-                  "description": "What the addresses of the block are used for."
+                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
                 },
                 "websites": {
                   "$ref": "#/components/schemas/List",

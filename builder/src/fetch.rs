@@ -1,8 +1,9 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
@@ -66,10 +67,13 @@ const DEFAULT_MAX_BYTES: u64 = 2 << 30;
 const UNPACK_FACTOR: u64 = 4;
 const PUBLISHED: &str = "published";
 
+static LEFT_OUT: OnceLock<HashSet<String>> = OnceLock::new();
+
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
 struct Client {
     agent: ureq::Agent,
+    plain_agent: ureq::Agent,
     host_headers: HostHeaders,
     retries: u32,
     max_bytes: u64,
@@ -91,6 +95,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     fs::create_dir_all("inputs/feeds")?;
     let client = Client {
         agent: agent(&settings.user_agent, settings.timeout_seconds, true),
+        plain_agent: agent(&settings.user_agent, settings.timeout_seconds, false),
         host_headers: settings.host_headers.clone(),
         retries: settings.retries,
         max_bytes: settings.max_bytes.unwrap_or(DEFAULT_MAX_BYTES),
@@ -115,8 +120,17 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     Ok(())
 }
 
+pub fn leave_out(names: HashSet<String>) {
+    LEFT_OUT.set(names).expect("only once");
+}
+
+pub fn is_leaving_out() -> bool {
+    LEFT_OUT.get().is_some()
+}
+
 pub fn input_path(name: &str) -> PathBuf {
-    Path::new("inputs").join(name)
+    let is_left_out = LEFT_OUT.get().is_some_and(|names| names.contains(name));
+    Path::new(if is_left_out { "inputs/left-out" } else { "inputs" }).join(name)
 }
 
 fn agent(user_agent: &str, timeout_seconds: u64, https_only: bool) -> ureq::Agent {
@@ -324,7 +338,9 @@ impl Client {
     }
 
     fn try_get(&self, url: &str, output: &mut Vec<u8>) -> io::Result<Option<String>> {
-        let mut request = self.agent.get(url);
+        let is_plain = url.starts_with("http://");
+        let agent = if is_plain { &self.plain_agent } else { &self.agent };
+        let mut request = agent.get(url);
         let host = url.split("://").nth(1).and_then(|rest| rest.split('/').next());
         let headers =
             host.and_then(|host| self.host_headers.get(host)).into_iter().flatten();
@@ -533,6 +549,7 @@ fn fetch_geofeeds(settings: &Settings, environment: &Environment) -> io::Result<
     let urls: Vec<String> = urls.into_iter().collect();
     let client = Client {
         agent: agent(&settings.user_agent, geofeed.timeout_seconds, false),
+        plain_agent: agent(&settings.user_agent, geofeed.timeout_seconds, false),
         host_headers: HostHeaders::new(),
         retries: geofeed.retries,
         max_bytes: geofeed.max_bytes,

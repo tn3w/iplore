@@ -30,6 +30,5 @@
     "telecom", "telecommunication", "telecommunications", "telecomunicacoes",
     "telecomunicaciones", "telekom", "united", "university", "web", "wireless"
   ],
-  "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"],
-  "minimum_digits": 4
+  "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"]
 }
