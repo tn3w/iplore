@@ -5,7 +5,7 @@
   "holder_company_share": 0.5,
   "regions": ["AP", "EU", "ZZ"],
   "websites": {
-    "shared": ["com.ru", "net.ru", "org.ru", "pm.me", "proton.me", "twnic.tw"],
+    "shared": ["com.ru", "eu.org", "net.ru", "org.ru", "pm.me", "proton.me", "twnic.tw"],
     "wrong": {"nokia.com": [37287]}
   },
   "lacnic": "whois_lacnic",
@@ -48,7 +48,7 @@
     "unreachable": ["False", "N/A"],
     "extra": ["224.0.0.0/4", "ff00::/8", "fec0::/10"]
   },
-  "unassigned": ["APNIC ASN block", "UNSPECIFIED"],
+  "unassigned": ["-Reserved AS-", "APNIC ASN block", "UNSPECIFIED"],
   "minimum_year": 1980,
   "largest_carriers": [174, 701, 1239, 1299, 2914, 3257, 3320, 3356, 3491, 5511, 6453, 6461, 6762,
     6830, 6939, 7018, 12956],
@@ -61,6 +61,8 @@
     },
     "strength": ["military", "government", "education", "exchange", "cdn", "hosting", "cellular",
       "residential", "content", "transit", "business", "infrastructure", "non-profit"],
+    "kind_strength": ["education", "exchange", "cdn", "hosting", "cellular", "residential",
+      "military", "government", "content", "infrastructure", "business", "non-profit"],
     "weakest_tag": "business",
     "trusted": ["education"],
     "covered_share": 0.5,
@@ -70,7 +72,7 @@
         33353, 43500, 57976, 59930, 62014, 62041, 63293],
       "cdn": [13335, 20940, 54113, 60068, 199524],
       "education": [224, 237, 559, 766, 786, 1101, 1955, 2611, 2614, 7660, 8517, 9885, 27750],
-      "infrastructure": [42, 715, 3333, 19281, 36692],
+      "infrastructure": [42, 715, 1140, 1280, 3333, 19281, 36692],
       "transit": [174, 1239, 1299, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762, 12956],
       "government": [297, 6922],
       "non-profit": [57965]
