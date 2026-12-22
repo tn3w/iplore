@@ -7,6 +7,7 @@ mod geo;
 mod interner;
 mod mmdb;
 mod network;
+mod operators;
 mod rdns;
 mod spans;
 mod template;
@@ -88,6 +89,10 @@ fn build(selections: &[String]) -> io::Result<()> {
         assemble::assemble(&inputs.geography, &places, &inputs.networks, &abuse, &schema);
     fs::create_dir_all("dist")?;
     for selection in selections {
+        if selection == "operators" {
+            operators::write(&inputs.networks.rows, "dist/operators.jsonl.zst")?;
+            continue;
+        }
         if selection == "blocklist" {
             write::write_blocklist(&dataset, "dist/blocklist.netset")?;
             continue;
