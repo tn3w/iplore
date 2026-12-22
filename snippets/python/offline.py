@@ -1,33 +1,40 @@
 import lzma
 import sys
-from ipaddress import IPv4Address
+from bisect import bisect_right
+from functools import cache
+from ipaddress import ip_address
 from pathlib import Path
 
 DATA = Path(__file__).parents[1] / "data"
 
 
-def load(name: str) -> tuple[list[str], bytes]:
-    labels, _, table = lzma.decompress((DATA / name).read_bytes()).partition(b"\n")
-    return labels.decode().split(","), table
+@cache
+def load(name: str) -> dict[int, tuple[list[int], list[str]]]:
+    versions = {4: ([], []), 6: ([], [])}
+    with lzma.open(DATA / f"{name}.tsv.xz", "rt") as lines:
+        for line in lines:
+            address, label = line.rstrip("\n").split("\t")
+            parsed = ip_address(address)
+            starts, labels = versions[parsed.version]
+            starts.append(int(parsed))
+            labels.append(label)
+    return versions
 
 
-KINDS = load("kinds_24.xz")
-COUNTRIES = load("countries_24.xz")
+def find(name: str, address: str) -> str | None:
+    parsed = ip_address(address)
+    starts, labels = load(name)[parsed.version]
+    return labels[bisect_right(starts, int(parsed)) - 1] or None
 
 
-def find(source: tuple[list[str], bytes], address: str) -> str | None:
-    labels, table = source
-    block = int(IPv4Address(address)) >> 8
-    return labels[table[block]] or None if block < len(table) else None
+def kind(address: str, made_from: str = "sources") -> str | None:
+    return find(f"{made_from}_kinds", address)
 
 
-def kind(address: str) -> str | None:
-    return find(KINDS, address)
-
-
-def country(address: str) -> str | None:
-    return find(COUNTRIES, address)
+def country(address: str, made_from: str = "sources") -> str | None:
+    return find(f"{made_from}_countries", address)
 
 
 if __name__ == "__main__":
-    print(kind(sys.argv[1]), country(sys.argv[1]))
+    for made_from in ("sources", "iplore"):
+        print(made_from, kind(sys.argv[1], made_from), country(sys.argv[1], made_from))

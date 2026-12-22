@@ -10,7 +10,7 @@ ZONES = [
     "bl.spamcop.net",
     "dnsbl-1.uceprotect.net",
     "dnsbl.dronebl.org",
-    "dnsbl.justspam.org",
+    "rbl.interserver.net",
 ]
 pool = ThreadPoolExecutor(64)
 

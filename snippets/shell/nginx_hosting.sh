@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-list=https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt
-networks=$(curl -fsSL "$list" | sed 's/$/ 1;/')
+lists=https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter
+networks=$(curl -fsSL --fail-early -w '\n' "$lists/ipv4.txt" "$lists/ipv6.txt" |
+    sed -n "/./s/\$/ 1;/p")
 
 printf 'geo $is_hosting {\n    default 0;\n%s\n}\n' "$networks" > "${1:-hosting.conf}"

@@ -1,21 +1,13 @@
 import sys
-from bisect import bisect_right
-from ipaddress import ip_address, ip_network
-from urllib.request import urlopen
 
-LIST = (
-    "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt"
-)
+from lists import Networks
 
-with urlopen(LIST, timeout=30) as response:
-    networks = sorted(map(ip_network, response.read().decode().split()))
-starts = [int(network[0]) for network in networks]
+LISTS = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter"
+hosting = Networks([f"{LISTS}/ipv4.txt", f"{LISTS}/ipv6.txt"])
 
 
 def is_hosting(address: str) -> bool:
-    parsed = ip_address(address)
-    position = bisect_right(starts, int(parsed)) - 1
-    return position >= 0 and parsed in networks[position]
+    return address in hosting
 
 
 if __name__ == "__main__":
