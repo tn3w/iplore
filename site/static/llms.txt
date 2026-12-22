@@ -30,8 +30,6 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
-- [For commercial use](https://ip.tn3w.dev/downloads/iplore-commercial.ipl): built without the
-  sources known to forbid it. The API answers from it at `GET https://ip.tn3w.dev/lookup/{address}/commercial`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
   locations. Threats, proxies and Tor are built daily, websites and reverse names weekly
 - [Report wrong data](https://github.com/tn3w/iplore/issues/new)

@@ -93,16 +93,10 @@ impl Ratings {
 }
 
 #[derive(Deserialize)]
-struct IpsumRules {
-    quality_by_count: Vec<(u32, f64)>,
-}
-
-#[derive(Deserialize)]
 struct ScoringFeeds {
     #[serde(flatten)]
     ratings: Ratings,
     widest_feed_prefix: HashMap<String, u32>,
-    ipsum: IpsumRules,
 }
 
 pub fn per_mille(value: f64) -> u32 {
@@ -247,9 +241,6 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
         }
         return parsed;
     }
-    if feed.format.as_deref() == Some("ipsum") {
-        return parse_ipsum(&text, feed, &meaning, scoring);
-    }
     if feed.format.as_deref() == Some("named") {
         return parse_named(&text, &meaning);
     }
@@ -317,35 +308,6 @@ fn parse_named(text: &str, meaning: &Meaning) -> Parsed {
             let provider = Some(provider.to_string());
             parsed.range(family, first, last, &Meaning { provider, ..meaning.clone() });
         }
-    }
-    parsed
-}
-
-fn parse_ipsum(
-    text: &str,
-    feed: &Feed,
-    meaning: &Meaning,
-    scoring: &ScoringFeeds,
-) -> Parsed {
-    let rules = &scoring.ipsum;
-    let mut parsed = Parsed::default();
-    for line in text.lines().filter(|line| !line.starts_with('#')) {
-        let mut columns = line.split_whitespace();
-        let (Some(address), Some(count)) = (columns.next(), columns.next()) else {
-            continue;
-        };
-        let Some((family, first, last)) = parse_range(address) else {
-            continue;
-        };
-        let count: u32 = count.parse().unwrap_or(0);
-        let mut table = rules.quality_by_count.iter().rev();
-        let quality =
-            table.find(|(minimum, _)| count >= *minimum).map_or(0.0, |entry| entry.1);
-        let mut meaning = meaning.clone();
-        let risk = scoring.ratings.risk(feed.threat.as_deref(), feed.window, quality);
-        meaning.risk = per_mille(risk);
-        meaning.quality = per_mille(quality);
-        parsed.range(family, first, last, &meaning);
     }
     parsed
 }

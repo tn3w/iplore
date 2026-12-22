@@ -35,7 +35,6 @@ jobs:
         env:
           MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
-          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           BGPTOOLS_USER_AGENT: ${{ secrets.BGPTOOLS_USER_AGENT }}
         run: |
           target/release/builder fetch
@@ -49,7 +48,6 @@ jobs:
       - name: Build databases
         run: |
           target/release/builder sources
-          target/release/builder commercial
           target/release/builder full place network place.country.code \
             abuse.service+abuse.provider+abuse.risk abuse.service \
             network.asn+network.operator.category+abuse.user_type blocklist
@@ -75,8 +73,8 @@ jobs:
           cd dist
           cp blocklist.netset rdns-v4.rdns sources.json ../release/
           for extension in ipl mmdb; do
-            cp iplore-full.$extension iplore-commercial.$extension \
-              iplore-place.$extension iplore-network.$extension ../release/
+            cp iplore-full.$extension iplore-place.$extension iplore-network.$extension \
+              ../release/
             cp iplore-place.country.code.$extension ../release/iplore-country.$extension
             cp iplore-abuse.service+abuse.provider+abuse.risk.$extension \
               ../release/iplore-abuse.$extension

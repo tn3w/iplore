@@ -42,7 +42,6 @@ const MOST_POSTED: usize = 500;
 const MOST_COMPARED: usize = 10;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const SOURCES: &str = "sources.json";
-const COMMERCIAL: &str = "iplore-commercial.ipl";
 type Loaded<T> = Arc<RwLock<Option<Arc<T>>>>;
 type Database = Loaded<Reader>;
 type Visitor = ConnectInfo<SocketAddr>;
@@ -84,7 +83,6 @@ const LOADING: Failure = Failure::new(
 #[derive(Clone)]
 struct Data {
     database: Database,
-    commercial: Database,
     atlas: Loaded<Store>,
     sitemaps: Loaded<pages::Sitemaps>,
     sources: Loaded<Value>,
@@ -123,18 +121,15 @@ pub async fn router(
 ) -> Router {
     let database = database.into();
     let sources = database.with_file_name(SOURCES);
-    let commercial = database.with_file_name(COMMERCIAL);
     let atlas = atlas.into();
-    let (database, commercial, sitemaps, atlas, sources) = tokio::join!(
+    let (database, sitemaps, atlas, sources) = tokio::join!(
         keep_loaded(database, |path| Reader::open(path)),
-        keep_loaded(commercial, |path| Reader::open(path)),
         keep_loaded(atlas.clone(), pages::sitemaps),
         keep_loaded(atlas, |path| Store::open(path)),
         keep_loaded(sources, |path| Ok(serde_json::from_slice(&fs::read(path)?)?)),
     );
     routes(Data {
         database,
-        commercial,
         atlas,
         sitemaps,
         sources,
@@ -167,7 +162,6 @@ fn routes(data: Data) -> Router {
         .route("/country", get(own_country))
         .route("/country/{address}", get(country))
         .route("/lookup/{address}", get(lookup))
-        .route("/lookup/{address}/commercial", get(lookup_commercial))
         .route("/ptr/{address}", get(ptr))
         .route("/country/{address}/{length}", get(to_network))
         .route("/lookup/{address}/{length}", get(to_network))
@@ -301,14 +295,6 @@ async fn lookup(
     let address = address_in(&address)?;
     let (names, keep) = names_to_keep(&data, address).await;
     Ok((keep.header(), Json(find_everything(&data, address, names)?)))
-}
-
-async fn lookup_commercial(
-    State(data): State<Data>,
-    address: Path<String>,
-) -> Result<Kept<Json<Lookup>>, Failure> {
-    let database = data.commercial.clone();
-    lookup(State(Data { database, ..data }), address).await
 }
 
 async fn ptr(
@@ -611,7 +597,6 @@ mod tests {
         let database = Arc::new(RwLock::new(reader));
         let atlas = Loaded::default();
         let router = routes(Data {
-            commercial: database.clone(),
             database,
             atlas,
             sitemaps: Loaded::default(),
@@ -664,7 +649,6 @@ mod tests {
         for (path, status, code) in [
             ("/lookup/x", 400, "invalid_address"),
             ("/ptr/x", 400, "invalid_address"),
-            ("/lookup/x/commercial", 400, "invalid_address"),
             ("/lookup/8.8.8.0/99", 400, "invalid_network"),
             ("/lookup/8.8.8.0/24", 308, "is_a_network"),
             ("/api/ip/8.8.8.0/24", 308, "is_a_network"),
@@ -727,8 +711,6 @@ mod tests {
         assert_eq!(ask("/lookup/x", "1.1.1.1").await.0, StatusCode::BAD_REQUEST);
 
         let (_, answer) = ask("/lookup/1.1.1.1", "192.0.2.1").await;
-        let commercial = ask("/lookup/1.1.1.1/commercial", "192.0.2.1").await;
-        assert_eq!(commercial, (StatusCode::OK, answer.clone()));
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
         assert_eq!(answer["network"]["asn"], 13335);
         assert_eq!(answer["ptr"], serde_json::json!([]));

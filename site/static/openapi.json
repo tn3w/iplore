@@ -90,53 +90,6 @@
         ]
       }
     },
-    "/lookup/{address}/commercial": {
-      "get": {
-        "operationId": "lookupCommercial",
-        "tags": [
-          "Any address"
-        ],
-        "summary": "Everything about an address, for commercial use",
-        "description": "The fields of /lookup, from a database built without the sources known to forbid commercial use or passing their data on. Open sources take their place, so values can differ: `risk` can be lower, `handle` is null and `operator.address` is often null.",
-        "responses": {
-          "200": {
-            "description": "Everything known",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Lookup"
-                }
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
-              },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/NotAnAddress"
-          },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        },
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Address"
-          },
-          {
-            "$ref": "#/components/parameters/Fields"
-          }
-        ]
-      }
-    },
     "/country/{address}": {
       "get": {
         "operationId": "country",
