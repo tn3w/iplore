@@ -9,7 +9,7 @@ use maxminddb::WithinOptions;
 use rayon::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use store::registrable;
+use store::{operator, registrable};
 
 use crate::{
     bulk::{CountryFacts, Fact, Relation, Ticker, TopLevelDomain, Transfers},
@@ -426,7 +426,7 @@ impl Labels {
 }
 
 pub fn operators<'a>(hosts: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
-    hosts.filter_map(|host| registrable(&host.to_lowercase()).map(String::from)).collect()
+    hosts.filter_map(|host| operator(&host.to_lowercase()).map(String::from)).collect()
 }
 
 pub fn ending(name: &str) -> &str {

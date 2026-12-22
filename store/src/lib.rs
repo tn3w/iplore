@@ -1,3 +1,5 @@
+mod operators;
+
 use std::{
     cmp::Ordering,
     collections::HashMap,
@@ -9,6 +11,8 @@ use std::{
 };
 
 use memmap2::Mmap;
+
+pub use operators::{operator, operator_name};
 
 const MAGIC: &[u8; 8] = b"ATLAS\0\0\x01";
 const WORD: usize = 8;

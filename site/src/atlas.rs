@@ -3,8 +3,8 @@ use std::net::{IpAddr, Ipv4Addr};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use store::{
-    Store, Table, address as address_of, is_v4, number, read_varint, registrable,
-    unpack_ranges,
+    Store, Table, address as address_of, is_v4, number, operator, operator_name,
+    read_varint, registrable, unpack_ranges,
 };
 
 use crate::{ending, items, link};
@@ -58,7 +58,9 @@ pub fn list(
         }
         ("domain", "ranges") => return Some(range_page(store, id, page)?.to_string()),
         ("domain", "same_name") => store.table("same_name").get(id.split('.').next()?)?,
-        ("domain", list) if DOMAIN_USERS.contains(&list) => store.table(list).get(id)?,
+        ("domain", list) if DOMAIN_USERS.contains(&list) => {
+            store.table(list).get(operator(id)?)?
+        }
         ("service" | "category", "websites") => {
             store.table(users_table(kind)?).get(known_id(kind, id))?
         }
@@ -198,7 +200,7 @@ pub fn describe_domain(
             let addresses = store.table("hosts").get(host).map(raw).unwrap_or_default();
             json!({
                 "host": host,
-                "operator": registrable(host).map(domain_link),
+                "operator": operator(host).map(operator_link),
                 "addresses": located(&addresses),
             })
         });
@@ -212,7 +214,7 @@ pub fn describe_domain(
     for field in ["senders", "report_readers", "certificate_issuers"] {
         if let Some(Value::Array(names)) = facts.get_mut(field) {
             names.iter_mut().for_each(|name| {
-                *name = domain_link(name.as_str().unwrap_or_default());
+                *name = operator_link(name.as_str().unwrap_or_default());
             });
         }
     }
@@ -227,7 +229,7 @@ pub fn describe_domain(
         "ranges": range_page(store, name, 0),
     });
     for table in DOMAIN_USERS {
-        lists[table] = websites(table, name);
+        lists[table] = websites(table, operator(name).unwrap_or(name));
     }
     lists["same_name"] =
         websites("same_name", name.split('.').next().unwrap_or_default());
@@ -239,8 +241,13 @@ pub fn reverse_ranges(store: &Store, name: &str) -> Option<String> {
     Some(ranges.map(|(first, last)| range(first, last) + "\n").collect())
 }
 
-fn domain_link(name: &str) -> Value {
-    link("domain", name)
+fn operator_link(domain: &str) -> Value {
+    let mut found = link("domain", domain);
+    let name = operator_name(domain);
+    if !name.is_empty() {
+        found["name"] = name.into();
+    }
+    found
 }
 
 fn users_table(kind: &str) -> Option<&'static str> {

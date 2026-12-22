@@ -155,10 +155,14 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/world.rs` | Counts everything in memory |
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
 | `atlas/src/build.rs` | Writes the tables |
 | `site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
 | `site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
 | `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+
+`operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
+document of the operator that names the servers, or the operator's own domain must use them.
 
 `report.tsv` has the columns kind, name, page, email, matches and note. Providers match host names and
 AS numbers, registries endings, authorities a country. `{address}` in a page becomes the reported
