@@ -355,6 +355,12 @@ published city keep only their country, and a range of which only the country is
 coordinates. Parts of a city (`PPLX`) count as the city around them. Whois objects without an
 organisation, description or netname (all of LACNIC) never become holders.
 
+Operator per ASN: names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.
+The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) are no countries. The
+address of a PeeringDB organisation in another country belongs to the parent and is left out.
+`websites` lists shared mail and domain hosts and wrong IPinfo domains. A hosting tag does not count
+for a `carrier`: NSP in PeeringDB, Carrier at bgp.tools and a large customer cone.
+
 Category per ASN: first the few large networks every list disagrees on, named in
 `network.json` → `known`. For all others the strongest of `network.json` → `strength` wins,
 and `cdn` never beats a `hosting` tag:

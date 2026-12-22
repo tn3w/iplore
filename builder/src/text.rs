@@ -36,7 +36,15 @@ pub struct Text {
 
 impl Text {
     pub fn load() -> Text {
-        let rules: TextRules = load_json("text.json");
+        Self::new(load_json("text.json"))
+    }
+
+    #[cfg(test)]
+    pub fn from_rules(rules: &str) -> Text {
+        Self::new(serde_json::from_str(rules).expect("text rules"))
+    }
+
+    fn new(rules: TextRules) -> Text {
         let mut folding = HashMap::new();
         for (replacement, characters) in &rules.folding {
             for character in characters.chars() {

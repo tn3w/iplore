@@ -15,6 +15,11 @@
     "whois_lacnic": "lacnic"
   },
   "organisations": ["whois_ripe_organisation", "whois_apnic_organisation", "whois_afrinic"],
+  "regions": ["AP", "EU", "ZZ"],
+  "websites": {
+    "shared": ["com.ru", "net.ru", "org.ru", "pm.me", "proton.me", "twnic.tw"],
+    "wrong": {"nokia.com": [37287]}
+  },
   "abuse_roles": "whois_ripe_role",
   "lacnic": "whois_lacnic",
   "rir_names": {
@@ -81,6 +86,7 @@
       "residential", "content", "transit", "business", "infrastructure", "non-profit"],
     "covered_share": 0.5,
     "netname_categories": ["residential"],
+    "carrier": {"peeringdb": "NSP", "bgptools": "Carrier", "cone": 500},
     "known": {
       "content": [714, 2818, 6185, 10310, 13238, 13414, 14907, 15169, 22697, 23344, 32590, 32934,
         33353, 43500, 57976, 59930, 62014, 62041, 63293],
