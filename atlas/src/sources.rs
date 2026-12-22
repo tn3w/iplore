@@ -101,18 +101,6 @@ pub struct ExchangeFacility {
     pub fac_id: u32,
 }
 
-#[derive(Deserialize, Default, Clone)]
-pub struct WikidataCompany {
-    pub asn: String,
-    pub item: String,
-    pub website: String,
-    pub founded: String,
-    pub employees: String,
-    pub parent: String,
-    pub headquarters: String,
-    pub description: String,
-}
-
 pub struct Registered {
     pub first: u128,
     pub last: u128,
@@ -232,15 +220,20 @@ impl Sources {
         Ok(names.map(|(_, name)| name.trim().to_string()).collect())
     }
 
-    pub fn wikidata(&self) -> io::Result<HashMap<u32, WikidataCompany>> {
-        let mut companies = HashMap::new();
-        for row in csv::Reader::from_reader(self.open("wikidata.csv")?).deserialize() {
-            let company: WikidataCompany = row?;
-            if let Ok(asn) = company.asn.parse() {
-                companies.entry(asn).or_insert(company);
+    pub fn sponsors(&self) -> io::Result<HashMap<u32, String>> {
+        let mut sponsors = HashMap::new();
+        self.objects("ripe.db.aut-num.gz", |object| {
+            let Some(("aut-num", number)) = object.first() else {
+                return;
+            };
+            let sponsor = object.get("sponsoring-org").to_uppercase();
+            if let Ok(asn) = number.trim_start_matches("AS").parse()
+                && !sponsor.is_empty()
+            {
+                sponsors.insert(asn, sponsor);
             }
-        }
-        Ok(companies)
+        })?;
+        Ok(sponsors)
     }
 
     pub fn organisations(&self) -> io::Result<Organisations> {

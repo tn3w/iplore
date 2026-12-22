@@ -14,6 +14,7 @@ use store::{Writer, pack_ranges, push_varint};
 use crate::{
     bulk::Fact,
     categories::{Categories, Service, industry, main_service},
+    encyclopedia::Known,
     output::{Entities, Link, List, clean, largest},
     search::Search,
     sources::{Exchange, Facility, Registered, Sources},
@@ -30,7 +31,6 @@ const NEIGHBOURS: usize = 24;
 const SEARCHABLE_DOMAINS: usize = 300_000;
 const OWN_NETWORKS: usize = 50;
 const HOSTS_PER_ADDRESS: usize = 20;
-const VALUES_PER_RELATION: usize = 30;
 
 pub fn run(inputs: &str, output: &str) -> io::Result<()> {
     let started = Instant::now();
@@ -282,6 +282,10 @@ impl World {
             categories.add_network(&found, asn, network.summary.addresses);
 
             let mut facts = network.summary.facts();
+            if network.summary.addresses == 0 {
+                facts["addresses"] = json!(announced_addresses(&network.prefixes));
+            }
+            extend(&mut facts, self.holder_facts(asn));
             extend(
                 &mut facts,
                 json!({
@@ -364,6 +368,21 @@ impl World {
             let size = network.summary.addresses / 256 + network.users / 64 + 1;
             search.add(self.network_link(asn).note(&network.handle), weight(size));
         }
+    }
+
+    fn holder_facts(&self, asn: u32) -> Value {
+        let known = self.known.get(&asn);
+        let item = known.and_then(Known::item);
+        let sponsor = self.sponsors.get(&asn);
+        let mut facts = json!({
+            "sponsor": sponsor.and_then(|company| self.company_link(company)),
+            "holders": self.holders.get(&asn),
+            "wikidata": item.map(|item| &item.id),
+            "wikidata_match": item.map(|item| item.matched_by.text()),
+            "lei": known.and_then(Known::legal).map(|legal| &legal["lei"]),
+        });
+        extend(&mut facts, known.map_or(Value::Null, |known| known.rank.clone()));
+        facts
     }
 
     fn siblings(&self, company: &str, asn: u32) -> List {
@@ -503,28 +522,26 @@ impl World {
     }
 
     fn encyclopedia(&self, networks: &[u32]) -> Value {
-        let Some(company) = networks.iter().find_map(|asn| self.wikidata.get(asn)) else {
-            return json!({});
-        };
-        let id = company.item.rsplit('/').next().unwrap_or_default();
-        let mut facts = json!({
-            "description": company.description,
-            "founded": company.founded.parse::<u32>().ok(),
-            "employees": company.employees.parse::<f64>().ok().map(|count| count as u64),
-            "parent": company.parent,
-            "headquarters": company.headquarters,
-            "website": company.website,
-            "wikidata": id,
-        });
-        for (relation, values) in
-            self.company_facts.get(id).into_iter().flat_map(|known| &known.relations)
-        {
-            if relation != "revenue" {
-                let values: Vec<&String> =
-                    values.iter().take(VALUES_PER_RELATION).collect();
-                facts[relation] = json!(values);
-            }
-        }
+        let known = networks.iter().filter_map(|asn| self.known.get(asn));
+        let size =
+            |known: &&Known| Reverse(self.networks[&known.network.asn].summary.addresses);
+        let legal = known.clone().filter(|known| known.legal().is_some());
+        let legal = legal.min_by_key(size).and_then(Known::legal);
+        let described = known.filter(|known| known.item().is_some());
+        let item = described
+            .min_by_key(|known| (known.item().map(|item| item.matched_by), size(known)))
+            .and_then(Known::item);
+        let mut facts = item.map_or(json!({}), |item| self.articles[&item.id].facts());
+        extend(
+            &mut facts,
+            json!({
+                "website": item.and_then(|item| item.website.as_ref()),
+                "wikidata": item.map(|item| &item.id),
+                "wikidata_name": item.map(|item| &item.name),
+                "wikidata_match": item.map(|item| item.matched_by.text()),
+                "legal": legal,
+            }),
+        );
         facts
     }
 
@@ -1446,6 +1463,21 @@ fn range_record(
     let mut value = parent.to_be_bytes().to_vec();
     value.extend(clean(facts).to_string().bytes());
     (key, value)
+}
+
+fn announced_addresses(prefixes: &[Prefix]) -> u64 {
+    let mut prefixes: Vec<&Prefix> = prefixes.iter().filter(|it| it.is_v4()).collect();
+    prefixes.sort_by_key(|prefix| prefix.key());
+    let mut end = 0;
+    let mut addresses = 0;
+    for prefix in prefixes {
+        let next = prefix.start + u128::from(prefix.addresses());
+        if next > end {
+            addresses += prefix.addresses();
+            end = next;
+        }
+    }
+    addresses
 }
 
 fn parents(ranges: &[(u128, u128)]) -> Vec<u32> {
