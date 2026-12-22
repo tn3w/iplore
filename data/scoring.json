@@ -73,8 +73,5 @@
         "sky perfect jsat", "kymeta"]
     },
     "flag_asns": {"satellite": [14593, 7155, 6621, 22351]}
-  },
-  "ipsum": {
-    "quality_by_count": [[1, 0.3], [3, 0.6], [5, 0.85], [8, 1.0]]
   }
 }

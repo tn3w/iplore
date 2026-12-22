@@ -11,7 +11,7 @@ use crate::network::NetworkRules;
 
 pub const RELATIONS: &str = "relations";
 pub const CONES: &str = "cones";
-const TABLES: [(&str, &str); 2] =
+const ROUTES: [(&str, &str); 2] =
     [("routeviews_v4", "routes_v4"), ("routeviews_v6", "routes_v6")];
 const FEWEST_VIEWS: u32 = 3;
 const TABLE_DUMP: u16 = 13;
@@ -20,45 +20,78 @@ const SEQUENCE: u8 = 2;
 const AS_PATH: u8 = 2;
 const LONG_LENGTH: u8 = 0x10;
 
-#[derive(Default)]
-struct Found {
-    sales: HashSet<(u32, u32)>,
-    cones: HashSet<(u32, u32)>,
-}
+type Links = HashSet<(u32, u32)>;
+type Paths = Vec<Vec<u32>>;
 
 pub fn run() -> io::Result<()> {
     let largest = NetworkRules::load().largest_carriers;
-    let found: io::Result<Vec<Found>> =
-        TABLES.par_iter().map(|tables| read(tables, &largest)).collect();
-    let mut all = Found::default();
-    for found in found? {
-        all.sales.extend(found.sales);
-        all.cones.extend(found.cones);
+    let is_peak = |a: u32, b: u32| largest.contains(&a) && largest.contains(&b);
+    let certain = below_peaks(&largest, is_peak, sales)?;
+    let is_sale = |a, b| certain.contains(&(a, b)) && !certain.contains(&(b, a));
+    let is_down = |a, b| is_peak(a, b) || is_sale(a, b);
+    let sales: BTreeSet<_> = below_peaks(&largest, is_down, sales)?.into_iter().collect();
+    let mut cones: BTreeMap<u32, u64> = BTreeMap::new();
+    for (table, routes) in ROUTES {
+        cones.extend(write_routes(table, routes)?.into_iter().map(|asn| (asn, 1)));
     }
-    let mut sizes: BTreeMap<u32, u64> = BTreeMap::new();
-    for (carrier, _) in all.cones {
-        *sizes.entry(carrier).or_insert(1) += 1;
+    for (carrier, _) in below_peaks(&largest, is_down, everyone_below)? {
+        *cones.entry(carrier).or_insert(1) += 1;
     }
-    let sales: BTreeSet<(u32, u32)> = all.sales.into_iter().collect();
-    log(&format!("relations: {} sales, {} cones", sales.len(), sizes.len()));
+    log(&format!("relations: {} sales, {} cones", sales.len(), cones.len()));
     let sales = sales.iter().map(|(seller, buyer)| format!("{seller}|{buyer}|-1\n"));
-    let cones = sizes.iter().map(|(carrier, size)| format!("{carrier}|{size}\n"));
+    let cones = cones.iter().map(|(carrier, size)| format!("{carrier}|{size}\n"));
     fs::write(input_path(RELATIONS), sales.collect::<String>())?;
     fs::write(input_path(CONES), cones.collect::<String>())
 }
 
-fn read((table, routes): &(&str, &str), largest: &HashSet<u32>) -> io::Result<Found> {
-    let mut file = BufReader::with_capacity(1 << 20, File::open(input_path(table))?);
-    let mut found = Found::default();
+fn below_peaks(
+    largest: &HashSet<u32>,
+    is_down: impl Fn(u32, u32) -> bool + Sync,
+    links: fn(&[u32], &mut Links),
+) -> io::Result<Links> {
+    let read = |(table, _): &(&str, &str)| {
+        let mut found = Links::new();
+        each_route(table, |_, _, paths| {
+            for path in paths {
+                links(customers(path, largest, &is_down), &mut found);
+            }
+            Ok(())
+        })?;
+        Ok(found)
+    };
+    let found: io::Result<Vec<Links>> = ROUTES.par_iter().map(read).collect();
+    Ok(found?.into_iter().flatten().collect())
+}
+
+fn write_routes(table: &str, routes: &str) -> io::Result<HashSet<u32>> {
     let mut routed = BufWriter::new(File::create(input_path(routes))?);
+    let mut all = HashSet::new();
+    each_route(table, |address, length, paths| {
+        let mut origins: HashMap<u32, u32> = HashMap::new();
+        for &origin in paths.iter().filter_map(|path| path.last()) {
+            *origins.entry(origin).or_default() += 1;
+        }
+        let origin = origins.into_iter().max_by_key(|&(asn, views)| (views, asn));
+        let Some((asn, FEWEST_VIEWS..)) = origin else {
+            return Ok(());
+        };
+        all.insert(asn);
+        writeln!(routed, "{address}\t{length}\t{asn}")
+    })?;
+    routed.flush()?;
+    Ok(all)
+}
+
+fn each_route(
+    table: &str,
+    mut each: impl FnMut(IpAddr, usize, &Paths) -> io::Result<()>,
+) -> io::Result<()> {
+    let mut file = BufReader::with_capacity(1 << 20, File::open(input_path(table))?);
     let mut header = [0; 12];
     let mut body = Vec::new();
     loop {
         match file.read_exact(&mut header) {
-            Err(error) if error.kind() == ErrorKind::UnexpectedEof => {
-                routed.flush()?;
-                return Ok(found);
-            }
+            Err(error) if error.kind() == ErrorKind::UnexpectedEof => return Ok(()),
             read => read?,
         }
         let [_, _, _, _, kind @ .., a, b, c, d] = header;
@@ -70,39 +103,35 @@ fn read((table, routes): &(&str, &str), largest: &HashSet<u32>) -> io::Result<Fo
         if u16::from_be_bytes(kind) != TABLE_DUMP || !UNICAST.contains(&subtype) {
             continue;
         }
-        let mut origins: HashMap<u32, u32> = HashMap::new();
-        let prefix = paths(&body, |path| {
-            found.add(customers(path, largest));
-            if let Some(&origin) = path.last() {
-                *origins.entry(origin).or_default() += 1;
-            }
-        });
-        let origin = origins.into_iter().max_by_key(|&(asn, views)| (views, asn));
-        if let (Some((network, length)), Some((asn, FEWEST_VIEWS..))) = (prefix, origin) {
-            let address = to_address(network, subtype == UNICAST[0]);
-            writeln!(routed, "{address}\t{length}\t{asn}")?;
+        if let Some((network, length, paths)) = route(&body) {
+            each(to_address(network, subtype == UNICAST[0]), length, &paths)?;
         }
     }
 }
 
-impl Found {
-    fn add(&mut self, chain: &[u32]) {
-        self.sales.extend(chain.windows(2).map(|pair| (pair[0], pair[1])));
-        for (index, &carrier) in chain.iter().enumerate() {
-            self.cones.extend(chain[index + 1..].iter().map(|&below| (carrier, below)));
-        }
+fn sales(chain: &[u32], links: &mut Links) {
+    links.extend(chain.windows(2).map(|pair| (pair[0], pair[1])));
+}
+
+fn everyone_below(chain: &[u32], links: &mut Links) {
+    for (index, &carrier) in chain.iter().enumerate() {
+        links.extend(chain[index + 1..].iter().map(|&below| (carrier, below)));
     }
 }
 
-fn customers<'a>(path: &'a [u32], largest: &HashSet<u32>) -> &'a [u32] {
+fn customers<'a>(
+    path: &'a [u32],
+    largest: &HashSet<u32>,
+    is_down: impl Fn(u32, u32) -> bool,
+) -> &'a [u32] {
     let is_large = |asn: &u32| largest.contains(asn);
-    let Some(first) = path.windows(2).position(|pair| pair.iter().all(is_large)) else {
+    let Some(first) = path.windows(2).position(|pair| is_down(pair[0], pair[1])) else {
         return &[];
     };
-    let chain = &path[first + 1..];
-    let start = chain.iter().take_while(|asn| is_large(asn)).count() - 1;
-    let is_leak = chain[start + 1..].iter().any(is_large);
-    if is_leak { &[] } else { &chain[start..] }
+    let large = path[first..].iter().take_while(|asn| is_large(asn)).count();
+    let chain = &path[first + large.saturating_sub(1)..];
+    let is_leak = chain[1..].iter().any(is_large);
+    if is_leak { &[] } else { chain }
 }
 
 fn to_address(network: &[u8], is_v4: bool) -> IpAddr {
@@ -112,11 +141,12 @@ fn to_address(network: &[u8], is_v4: bool) -> IpAddr {
     if is_v4 { [a, b, c, d].into() } else { bytes.into() }
 }
 
-fn paths(mut route: &[u8], mut each: impl FnMut(&[u32])) -> Option<(&[u8], usize)> {
+fn route(mut route: &[u8]) -> Option<(&[u8], usize, Paths)> {
     take(&mut route, 4)?;
     let prefix = number(&mut route, 1).filter(|&length| length <= 128)?;
     let network = take(&mut route, prefix.div_ceil(8))?;
     let entries = number(&mut route, 2)?;
+    let mut paths = Vec::with_capacity(entries);
     for _ in 0..entries {
         take(&mut route, 6)?;
         let length = number(&mut route, 2)?;
@@ -126,14 +156,12 @@ fn paths(mut route: &[u8], mut each: impl FnMut(&[u32])) -> Option<(&[u8], usize
             let width = if flags & LONG_LENGTH == 0 { 1 } else { 2 };
             let length = number(&mut attributes, width)?;
             let value = take(&mut attributes, length)?;
-            if kind == AS_PATH
-                && let Some(path) = path(value)
-            {
-                each(&path);
+            if kind == AS_PATH {
+                paths.extend(path(value));
             }
         }
     }
-    Some((network, prefix))
+    Some((network, prefix, paths))
 }
 
 fn path(mut segments: &[u8]) -> Option<Vec<u32>> {
@@ -164,20 +192,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn whoever_follows_two_large_carriers_is_a_customer() {
+    fn whoever_follows_a_peak_is_a_customer() {
         let largest = HashSet::from([1, 2, 3]);
-        assert_eq!(customers(&[9, 1, 2, 7, 8], &largest), [2, 7, 8]);
-        assert_eq!(customers(&[1, 2, 3, 7], &largest), [3, 7]);
-        assert!(customers(&[9, 1, 7, 8], &largest).is_empty());
-        assert!(customers(&[1, 2, 7, 3, 8], &largest).is_empty());
+        let is_peak = |a: u32, b: u32| largest.contains(&a) && largest.contains(&b);
+        let below = |path: &[u32]| customers(path, &largest, is_peak).to_vec();
+        assert_eq!(below(&[9, 1, 2, 7, 8]), [2, 7, 8]);
+        assert_eq!(below(&[1, 2, 3, 7]), [3, 7]);
+        assert!(below(&[9, 1, 7, 8]).is_empty());
+        assert!(below(&[1, 2, 7, 3, 8]).is_empty());
+        assert_eq!(customers(&[9, 5, 6, 7], &largest, |a, _| a == 5), [5, 6, 7]);
     }
 
     #[test]
     fn a_cone_holds_every_network_seen_below() {
-        let mut found = Found::default();
-        found.add(&[1, 2, 3]);
-        assert_eq!(found.sales, HashSet::from([(1, 2), (2, 3)]));
-        assert_eq!(found.cones, HashSet::from([(1, 2), (1, 3), (2, 3)]));
+        let [mut sold, mut below] = [Links::new(), Links::new()];
+        sales(&[1, 2, 3], &mut sold);
+        everyone_below(&[1, 2, 3], &mut below);
+        assert_eq!(sold, HashSet::from([(1, 2), (2, 3)]));
+        assert_eq!(below, HashSet::from([(1, 2), (1, 3), (2, 3)]));
     }
 
     #[test]
@@ -186,11 +218,9 @@ mod tests {
         let value = [&[SEQUENCE, 5], &numbers[..]].concat();
         let attributes = [&[0x40, AS_PATH, value.len() as u8], &value[..]].concat();
         let entry = [&[0; 6], &[0, attributes.len() as u8][..], &attributes].concat();
-        let route = [&[0, 0, 0, 1, 24, 10, 0, 0, 0, 1], &entry[..]].concat();
-        let mut found = Vec::new();
-        let prefix = paths(&route, |path| found.push(path.to_vec()));
-        assert_eq!(prefix, Some((&[10, 0, 0][..], 24)));
-        assert_eq!(found, [[9, 1, 2, 7]]);
+        let bytes = [&[0, 0, 0, 1, 24, 10, 0, 0, 0, 1], &entry[..]].concat();
+        let paths = vec![vec![9, 1, 2, 7]];
+        assert_eq!(route(&bytes), Some((&[10, 0, 0][..], 24, paths)));
         assert_eq!(to_address(&[10, 0, 0], true).to_string(), "10.0.0.0");
         assert_eq!(to_address(&[32, 1], false).to_string(), "2001::");
     }

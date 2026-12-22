@@ -1,9 +1,8 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
@@ -67,8 +66,6 @@ const DEFAULT_MAX_BYTES: u64 = 2 << 30;
 const UNPACK_FACTOR: u64 = 4;
 const PUBLISHED: &str = "published";
 
-static LEFT_OUT: OnceLock<HashSet<String>> = OnceLock::new();
-
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
 struct Client {
@@ -120,17 +117,8 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     Ok(())
 }
 
-pub fn leave_out(names: HashSet<String>) {
-    LEFT_OUT.set(names).expect("only once");
-}
-
-pub fn is_leaving_out() -> bool {
-    LEFT_OUT.get().is_some()
-}
-
 pub fn input_path(name: &str) -> PathBuf {
-    let is_left_out = LEFT_OUT.get().is_some_and(|names| names.contains(name));
-    Path::new(if is_left_out { "inputs/left-out" } else { "inputs" }).join(name)
+    Path::new("inputs").join(name)
 }
 
 fn agent(user_agent: &str, timeout_seconds: u64, https_only: bool) -> ureq::Agent {

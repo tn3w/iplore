@@ -168,6 +168,12 @@ fn lines(name: &str) -> Vec<String> {
     bytes.split(|&byte| byte == b'\n').map(decode_line).collect()
 }
 
+fn own_table(name: &str) -> Vec<String> {
+    let lines = lines(name);
+    assert!(lines.len() > 1, "inputs/{name} is missing, run `builder relations`");
+    lines
+}
+
 fn year_of(date: &str, minimum: i64) -> Option<u16> {
     let year: i64 = date.get(..4)?.parse().ok()?;
     (year >= minimum).then_some(year as u16)
@@ -311,10 +317,6 @@ fn holder_spans(
     spans
 }
 
-fn first_asn(text: &str) -> Option<u32> {
-    text.split(['_', ',', '{', '}']).find_map(|part| part.trim().parse().ok())
-}
-
 type Vrps = HashMap<(usize, Address, u32), Vec<(u32, u32)>>;
 
 fn load_vrps() -> Vrps {
@@ -368,27 +370,21 @@ struct Route {
 fn routes(rules: &NetworkRules) -> Families<Route> {
     let vrps = load_vrps();
     let mut candidates: Families<(u8, Route)> = Default::default();
-    for (name, own, family) in
-        [("pfx2as_v4", "routes_v4", 4), ("pfx2as_v6", "routes_v6", 6)]
-    {
+    for (name, family) in [("routes_v4", 4), ("routes_v6", 6)] {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
-        let name = if input_path(name).exists() { name } else { own };
-        for line in lines(name) {
+        for line in own_table(name) {
             let columns: Vec<&str> = line.split('\t').collect();
-            if columns.len() < 3 {
+            let [network, length, asn] = columns[..] else {
                 continue;
-            }
-            let (Ok(length), Some(asn)) =
-                (columns[1].parse::<u32>(), first_asn(columns[2]))
+            };
+            let (Ok(length), Ok(asn)) = (length.parse::<u32>(), asn.parse()) else {
+                continue;
+            };
+            let Some((_, first, last)) = parse_range(&format!("{network}/{length}"))
             else {
                 continue;
             };
-            let Some((parsed_family, first, last)) =
-                parse_range(&format!("{}/{length}", columns[0]))
-            else {
-                continue;
-            };
-            if parsed_family != family || length < minimum {
+            if length < minimum {
                 continue;
             }
             let rpki = validate(&vrps, family, first, length, asn);
@@ -429,7 +425,7 @@ fn routes(rules: &NetworkRules) -> Families<Route> {
 struct Sources {
     routed: HashMap<u32, Described>,
     tiers: HashMap<u32, u64>,
-    asrank: HashMap<u32, (Option<u64>, bool)>,
+    cones: HashMap<u32, u64>,
     lacnic_cities: HashMap<u32, String>,
     abuse: HashMap<u32, String>,
     bgptools: HashMap<u32, Listed>,
@@ -451,17 +447,21 @@ struct Listed {
 impl Sources {
     fn is_carrier(&self, asn: u32, carrier: &Carrier) -> bool {
         let class = self.bgptools.get(&asn).map(|listed| &listed.class);
-        let cone = self.asrank.get(&asn).and_then(|rank| rank.0).unwrap_or(0);
-        class == Some(&carrier.bgptools) && cone >= carrier.cone
+        let cone = self.cones.get(&asn);
+        class == Some(&carrier.bgptools) && cone >= Some(&carrier.cone)
     }
 }
 
 fn load_sources(rules: &NetworkRules) -> Sources {
-    let mut sales = load_sales("caida_asrel");
-    if sales.is_empty() {
-        sales = load_sales(RELATIONS);
-    }
-    let mut sources = Sources { tiers: tiers(&sales), ..Sources::default() };
+    let cone = |line: String| {
+        let (asn, size) = line.split_once('|')?;
+        Some((asn.parse().ok()?, size.parse().ok()?))
+    };
+    let mut sources = Sources {
+        tiers: tiers(&load_sales()),
+        cones: own_table(CONES).into_iter().filter_map(cone).collect(),
+        ..Sources::default()
+    };
     for line in lines("iptoasn") {
         let columns: Vec<&str> = line.split('\t').collect();
         if let [_, _, asn, country, description] = columns[..]
@@ -473,14 +473,6 @@ fn load_sources(rules: &NetworkRules) -> Sources {
                 country: country.to_string(),
             });
         }
-    }
-    load_asrank(&mut sources);
-    if sources.asrank.is_empty() {
-        let cone = |line: String| {
-            let (asn, size) = line.split_once('|')?;
-            Some((asn.parse().ok()?, (size.parse().ok(), false)))
-        };
-        sources.asrank = lines(CONES).into_iter().filter_map(cone).collect();
     }
     load_lacnic(&mut sources, rules);
     for line in lines("abuse_contacts").iter().skip(1) {
@@ -508,14 +500,14 @@ fn split_description(text: &str, known_names: &[&str]) -> (String, String) {
     (handle.to_string(), company.to_string())
 }
 
-fn load_sales(name: &str) -> Vec<(u32, u32)> {
+fn load_sales() -> Vec<(u32, u32)> {
     let sale = |line: String| {
         let mut columns = line.split('|');
         let (seller, buyer) = (columns.next()?, columns.next()?);
         let is_sale = columns.next() == Some("-1");
         is_sale.then_some((seller.parse().ok()?, buyer.parse().ok()?))
     };
-    lines(name).into_iter().filter_map(sale).collect()
+    own_table(RELATIONS).into_iter().filter_map(sale).collect()
 }
 
 fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
@@ -527,24 +519,6 @@ fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
         _ => 3,
     };
     all.iter().map(|asn| (*asn, tier(asn))).collect()
-}
-
-fn load_asrank(sources: &mut Sources) {
-    for line in lines("caida_asrank") {
-        let Ok(page) = serde_json::from_str::<Value>(&line) else {
-            continue;
-        };
-        let edges = page["data"]["asns"]["edges"].as_array().cloned().unwrap_or_default();
-        for edge in edges {
-            let node = &edge["node"];
-            let Some(asn) = node["asn"].as_str().and_then(|asn| asn.parse().ok()) else {
-                continue;
-            };
-            let cone = node["cone"]["numberAsns"].as_u64();
-            let exchange = !node["ixp"].is_null() && node["ixp"] != Value::Bool(false);
-            sources.asrank.insert(asn, (cone, exchange));
-        }
-    }
 }
 
 fn load_bgptools(sources: &mut Sources) {
@@ -671,7 +645,7 @@ fn operator_row(
         abuse_email: sources.abuse.get(&asn).and_then(|mail| text.mailbox(mail)),
         since: registration.and_then(|registration| registration.year).map(u64::from),
         tier: sources.tiers.get(&asn).copied(),
-        cone: sources.asrank.get(&asn).and_then(|rank| rank.0),
+        cone: sources.cones.get(&asn).copied(),
     };
     let names = operator.company.iter().chain(&handle).cloned().collect();
     let subject = Subject {
@@ -1153,7 +1127,7 @@ mod tests {
         for (asn, class, cone) in [(6939, "Carrier", 22093), (20473, "Content", 738)] {
             let [name, class, country] = ["", class, ""].map(String::from);
             sources.bgptools.insert(asn, Listed { name, class, country });
-            sources.asrank.insert(asn, (Some(cone), false));
+            sources.cones.insert(asn, cone);
         }
         assert!(sources.is_carrier(6939, &carrier));
         assert!(!sources.is_carrier(20473, &carrier));

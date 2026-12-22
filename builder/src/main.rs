@@ -30,7 +30,6 @@ use crate::spans::{lookup, slot};
 
 const ANYCAST: &str = "anycast";
 const OPERATORS: &str = "dist/operators.jsonl.zst";
-const COMMERCIAL: &str = "commercial";
 pub const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
@@ -110,9 +109,8 @@ fn build(selections: &[String]) -> io::Result<()> {
             write::write_blocklist(&dataset, "dist/blocklist.netset")?;
             continue;
         }
-        let fields = if selection == COMMERCIAL { "full" } else { selection };
         let path = format!("dist/iplore-{selection}.ipl");
-        write::write(&dataset, &schema, fields, &path)?;
+        write::write(&dataset, &schema, selection, &path)?;
     }
     let silent = inputs.claims.silent();
     log(&format!("silent feeds ({}): {}", silent.len(), silent.join(", ")));
@@ -244,7 +242,7 @@ fn main() {
     let environment = load_environment();
     let usage = "usage: builder fetch | curate | crawlers | relations | rdns | licenses \
                  | sources | bench-place | bench-category | operators | check <a> <b> \
-                 | <selection>... (full, commercial, blocklist, ...)";
+                 | <selection>... (full, blocklist, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),
@@ -259,10 +257,6 @@ fn main() {
             check_union(&arguments[1], &arguments[2])
         }
         Some("operators") if arguments.len() == 1 => build_operators(),
-        Some(COMMERCIAL) => {
-            write::leave_out_non_commercial();
-            build(&arguments[..1])
-        }
         Some(_) => build(&arguments),
         None => Err(io::Error::other(usage)),
     };

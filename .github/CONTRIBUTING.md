@@ -10,9 +10,10 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 Style: self-documenting names, no comments, max 90 chars per line, early returns, nesting
 below 4. Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
-`data/sources.json` with its `license`, and `non_commercial` if that forbids commercial
-use or passing the data on. A feed without a machine-readable list carries its documented addresses inline in
-`ranges` (no `url`, nothing fetched). Senders that publish
+`data/sources.json` with its `license`. Take only sources that allow commercial use and
+passing the data on, and that collected it themselves: a free license on a copy of a closed list
+is worth nothing. A feed without a machine-readable list carries its documented addresses inline
+in `ranges` (no `url`, nothing fetched). Senders that publish
 only an SPF record are fetched as DNS-over-HTTPS JSON (`dns.google/resolve?name=…&type=TXT`)
 with `regex` `ip[46]:(…)`; includes are not followed, so list each leaf record.
 
@@ -116,7 +117,7 @@ within 15% of the previous release (or `accept_blocklist_change` is set by hand)
 at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest three. Required repository secrets: `MAXMIND_LICENSE_KEY`,
-`IPINFO_TOKEN`, `ABUSECH_AUTH_KEY`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
+`IPINFO_TOKEN`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
 `max_bytes` (optional in `sources.json`, default 2 GiB) and 4x that unpacked; sources are
 fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128
 characters.
@@ -124,7 +125,6 @@ characters.
 | release asset | selection |
 | --- | --- |
 | `iplore-full.ipl` | `full` |
-| `iplore-commercial.ipl` | `commercial` |
 | `iplore-place.ipl` | `place` |
 | `iplore-network.ipl` | `network` |
 | `iplore-country.ipl` | `place.country.code` |
@@ -202,8 +202,7 @@ cargo build --release
 | `builder fetch` | download sources (`sources.json`), feeds (`feeds.json`), whois-referenced geofeeds |
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
-| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`) and `cones` (networks seen below each one). They replace CAIDA's files where those are missing |
-| `builder commercial` | like `full`, but never opens a source or feed marked `non_commercial` |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 88% of the sales are there too, 85% of its sales are found, 91% of the cones are equal |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
@@ -332,7 +331,7 @@ data/sources.json ─► fetch ─► inputs/ ─► parse ─► resolve ─►
 | module | role |
 | --- | --- |
 | `fetch.rs` | env placeholders, host headers, dated listings, pages, lanes, retries, magic-byte unpacking, line filters, hostname resolution, whois geofeeds |
-| `feeds.rs` | feeds + ipsum → rated claims |
+| `feeds.rs` | feeds → rated claims |
 | `geo.rs` | GeoNames, ISO regions (Wikidata, names, Natural Earth), postal, place votes, geofeed vouching |
 | `network.rs` | routes, RPKI, registry, operators, categories, carriers, whois holders |
 | `abuse.rs` | claim folding, hosts, network risk, blocklist |
@@ -553,10 +552,10 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 463 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `non_commercial`, `yields_to` |
+| `feeds.json` | 431 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
-| `scoring.json` | ratings, trust, network risk, blocklist, inference brands, ipsum map |
+| `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `network.json` | route/holder limits, holder company share, whois per RIR, abuse dumps, reserved registries, category sources, strength, coverage share, netname categories, keywords, eyeball rule, netname classes, descr classes |
 | `place.json` | snap radii, confidence, votes, postal, region fixes, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
@@ -627,7 +626,6 @@ Keys in `.env` (never logged; missing key = source skipped):
 | --- | --- | --- |
 | `MAXMIND_LICENSE_KEY` | GeoLite2 City, the leading place source | v4 city agreement 81.6% → ~54% |
 | `IPINFO_TOKEN` | IPinfo Lite AS domain | `operator.website` fallback lost (website 88% → 63% of addresses) |
-| `ABUSECH_AUTH_KEY` | ThreatFox and URLhaus exports | ~3,000 malicious IPs lost |
 | `BGPTOOLS_USER_AGENT` | contact UA bgp.tools requires (not a secret) | ASN classes and tag lists fail |
 
 Measured and dropped (rebuild without the source, compare 100k addresses + feed overlap +
@@ -642,6 +640,10 @@ solved):
 
 | candidate | URL | why skipped |
 | --- | --- | --- |
+| AbuseIPDB mirrors, DataPlane, StopForumSpam, GreenSnow, DShield, Turris, Binary Defense, abuse.ch ThreatFox and URLhaus, CleanTalk | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
+| IPsum | `stamparm/ipsum` | copy: holds 97–99% of AbuseIPDB's daily list, DataPlane, GreenSnow and Turris |
+| FFraud | `FFraud-com/ip-fraud-database` | copy: holds 99.6% of AbuseIPDB's addresses last seen 60–180 days ago and 92% of ThreatFox |
+| knock-knock.net, Vetter, ip-db.com | `knock-knock.net/blocklist`, `vetter.sh`, `ip-db.com/en/datasets` | no license / no redistribution / merges closed lists |
 | FireHOL level1 | `iplists.firehol.org/files/firehol_level1.netset` | contains bogons (`0.0.0.0/8`, `10.x`); level4 (186k) too broad |
 | bitwire inbound / outbound | `bitwire-it/ipblocklist` `inbound.txt` (67 MB, 1.4M IPs) / `outbound.txt` (99k) | aggregate of feeds already listed |
 | romainmarcoux | `romainmarcoux/malicious-ip` `full-40k.txt`, `malicious-outgoing-ip` | arbitrary 40k cut of mixed sources |
@@ -670,5 +672,5 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, CAIDA pfx2as/as2org/as-rel2/AS Rank, iptoasn, rpki-client VRPs,
 NRO + RIR dumps, PeeringDB, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 463 feeds. `data/LICENSES` lists each one with its own license and terms URL
+geofeeds and 431 feeds. `data/LICENSES` lists each one with its own license and terms URL
 (generated by `builder licenses`); every built file carries the same list in its header.

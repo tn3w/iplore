@@ -84,7 +84,6 @@ Built every day, newest 3 releases kept. `rdns-v4.rdns` is new every Sunday.
 | file | use case | `.ipl` | `.mmdb` |
 | --- | --- | ---: | ---: |
 | `iplore-full` | IP intelligence, everything | 19.8 MB | 304 MB |
-| `iplore-commercial` | everything for business: built without sources known to forbid commercial use | 18 MB | 259 MB |
 | `iplore-place` | geolocation, geo-routing, analytics | 6.8 MB | 67 MB |
 | `iplore-country` | country blocking, compliance, localization | 0.5 MB | 5.6 MB |
 | `iplore-network` | ASN and operator lookup, abuse contacts | 6.1 MB | 42 MB |
@@ -204,7 +203,7 @@ Open 0.4–3.5 ms, cold lookup 0.2 µs–0.58 ms, peak memory 16–215 MB.
 
 - Against held-out operator geofeeds: city 86.1% (v4), 83.5% (v6); country 97.0%, 97.6%
 - Each answer carries `confidence` and `accuracy`, filter on them
-- `risk` is a signal from 463 feeds weighted by threat, age and quality, not a verdict
+- `risk` is a signal from 441 feeds weighted by threat, age and quality, not a verdict
 
 ## Data and license
 
