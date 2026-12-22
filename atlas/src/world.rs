@@ -746,7 +746,10 @@ impl World {
                 .flatten()
                 .filter_map(website_name)
                 .collect();
-            for name in names {
+            let handle = &network.handle;
+            let owner = [network.operator["company"].as_str(), Some(handle)];
+            let owner = owner.into_iter().flatten().collect::<Vec<_>>().join(" ");
+            for name in names.into_iter().filter(|name| is_own_website(name, &owner)) {
                 note(name, &mut |notes| notes.networks.push(asn));
             }
         }
@@ -837,7 +840,19 @@ impl World {
 
 fn website_name(address: &str) -> Option<&str> {
     let (_, rest) = address.split_once("://").unwrap_or(("", address));
-    registrable(rest.split(['/', ':', '?']).next()?)
+    let host = rest.split(['/', ':', '?']).next()?;
+    let name = registrable(host)?;
+    (name == host || !is_shared(host)).then_some(name)
+}
+
+fn is_own_website(name: &str, owner: &str) -> bool {
+    let brand = name.split('.').next().unwrap_or_default();
+    let mut words = owner.split(|letter: char| !letter.is_alphanumeric());
+    !is_shared(name) || words.any(|word| word.eq_ignore_ascii_case(brand))
+}
+
+fn is_shared(host: &str) -> bool {
+    include_str!("shared-hosts.txt").lines().any(|shared| shared == host)
 }
 
 fn increase<'a>(counts: &mut HashMap<u32, u64>, keys: impl IntoIterator<Item = &'a u32>) {
@@ -968,6 +983,16 @@ mod tests {
         let services = policies.services.iter().map(|service| service.name);
         assert_eq!(services.collect::<Vec<_>>(), ["Docusign", "Microsoft 365"]);
         assert_eq!(names(operators(website.name_servers())), ["a.com"]);
+    }
+
+    #[test]
+    fn profiles_on_shared_websites_are_no_website_of_their_own() {
+        assert!(is_own_website("github.com", "GitHub, Inc. GITHUB"));
+        assert!(is_own_website("example-cable.net", "Gemstar Cable TV"));
+        assert!(!is_own_website("facebook.com", "Gemstar Cable TV GEMSTAR-AS"));
+        assert!(!is_own_website("t.me", "TRAVELSOFT LLC"));
+        assert_eq!(website_name("https://bgp.he.net/AS61595"), None);
+        assert_eq!(website_name("http://he.net"), Some("he.net"));
     }
 
     #[test]

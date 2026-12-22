@@ -156,6 +156,7 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
 | `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
+| `atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
 | `atlas/src/build.rs` | Writes the tables |
 | `site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
 | `site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
