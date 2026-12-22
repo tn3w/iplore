@@ -22,8 +22,7 @@ const NO_SCRIPT: &str = "<h1>This page needs JavaScript</h1>";
 const LONGEST_TITLE: usize = 60;
 const LISTED_PER_KIND: usize = 10_000;
 const BUSY_SERVER: u64 = 100;
-const RICHEST_LISTED: [&str; 6] =
-    ["asn", "country", "provider", "exchange", "facility", "tld"];
+const RICHEST_LISTED: [&str; 4] = ["asn", "country", "provider", "tld"];
 
 pub type Sitemaps = HashMap<String, String>;
 type Sitemap = ([(HeaderName, &'static str); 1], String);
@@ -112,12 +111,8 @@ fn contents(kind: &str) -> (&'static str, &'static str) {
             ("prefixes, peers and websites", "Prefixes, peers, upstreams and websites")
         }
         "company" => ("networks and addresses", "Networks, addresses and websites"),
-        "country" => {
-            ("networks and websites", "Networks, cities, exchanges and websites")
-        }
-        "city" => ("networks and data centres", "Networks, exchanges and data centres"),
-        "exchange" => ("members and prefixes", "Members, prefixes and data centres"),
-        "facility" => ("networks in the data centre", "Networks and exchanges"),
+        "country" => ("networks and websites", "Networks, cities and websites"),
+        "city" => ("networks and addresses", "Networks and places nearby"),
         "provider" => ("addresses and ranges", "Addresses, ranges and networks"),
         "tld" => ("registry and websites", "Registry, websites, DNS and mail"),
         _ => ("networks and websites", "Networks, companies and websites"),

@@ -4,7 +4,7 @@ pub use store::{MAPPED, address, is_v4, number};
 
 const V6_UNIT: u8 = 64;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub struct Prefix {
     pub start: u128,
     pub length: u8,

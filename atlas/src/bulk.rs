@@ -175,18 +175,6 @@ impl Sources {
         Ok(permits.collect())
     }
 
-    pub fn probes(&self) -> io::Result<HashMap<u32, u64>> {
-        let file: Value = serde_json::from_reader(self.reader("probes.json.bz2")?)?;
-        let mut probes = HashMap::new();
-        for probe in items(&file["objects"]) {
-            let is_connected = probe["status_name"] == "Connected";
-            if let Some(asn) = asn(&probe["asn_v4"]).filter(|_| is_connected) {
-                *probes.entry(asn).or_default() += 1;
-            }
-        }
-        Ok(probes)
-    }
-
     pub fn endings(&self) -> io::Result<HashMap<String, TopLevelDomain>> {
         #[derive(Deserialize)]
         struct Known {
@@ -390,10 +378,6 @@ fn transferred(resources: &Value) -> Vec<&Value> {
 
 fn items(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
-}
-
-fn asn(value: &Value) -> Option<u32> {
-    value.as_u64().and_then(|asn| u32::try_from(asn).ok())
 }
 
 fn text(value: &Value) -> &str {

@@ -3,8 +3,8 @@
   --paper: #111416; --raised: #1b2023; --ink: #e8eced; --muted: #98a3a9;
   --line: #363f44;
   --ip: #ff6444; --network: #ffb02e; --asn: #7590ff; --company: #b886ff;
-  --domain: #2fca8f; --country: #ff62ab; --city: #ff62ab; --exchange: #93abb9;
-  --facility: #93abb9; --provider: #e8eced; --tld: #2fca8f; --service: #42c5d8;
+  --domain: #2fca8f; --country: #ff62ab; --city: #ff62ab;
+  --provider: #e8eced; --tld: #2fca8f; --service: #42c5d8;
   --category: #bccb4a;
 }
 

@@ -71,8 +71,6 @@ impl World {
         let is_mostly = |count: u64| count > 0 && count * 2 >= summary.addresses;
         let rpki: BTreeSet<&str> =
             network.prefixes.iter().map(|it| self.routes.rpki(*it, asn)).collect();
-        let irr: BTreeSet<&str> =
-            network.prefixes.iter().map(|it| self.routes.irr(*it, asn)).collect();
         let is_contested =
             network.prefixes.iter().any(|it| self.routes.origins[it].len() > 1);
         let has_v4 = network.prefixes.iter().any(|prefix| prefix.is_v4());
@@ -100,7 +98,6 @@ impl World {
             ("invalid_routes", rpki.contains("invalid")),
             ("contested_routes", is_contested),
             ("authorised_upstreams", self.upstream_permits.contains_key(&asn)),
-            ("undocumented_routes", irr.contains("invalid")),
             ("unannounced", network.prefixes.is_empty()),
         ];
         let kind = network.operator["category"].as_str().filter(|kind| !kind.is_empty());
@@ -145,10 +142,34 @@ impl World {
     }
 }
 
-pub fn industry(name: &str) -> String {
-    let words = name.split(|letter: char| !letter.is_alphanumeric());
+struct Industry {
+    id: &'static str,
+    labels: Vec<&'static str>,
+    name_parts: Vec<String>,
+}
+
+static INDUSTRIES: LazyLock<Vec<Industry>> = LazyLock::new(|| {
+    let rows = include_str!("industries.tsv").lines().filter_map(|row| {
+        let mut fields = row.split('\t');
+        let (id, labels, parts) = (fields.next()?, fields.next()?, fields.next()?);
+        let parts = parts.split(',').filter(|part| !part.is_empty());
+        let name_parts = parts.map(|part| format!(" {part} ")).collect();
+        Some(Industry { id, labels: labels.split(',').collect(), name_parts })
+    });
+    rows.collect()
+});
+
+pub fn industries(company: &str, labels: &[String]) -> Vec<String> {
+    let words = company.split(|letter: char| !letter.is_alphanumeric());
     let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    words.join("_").to_lowercase().trim_end_matches("_industry").to_string()
+    let name = format!(" {} ", words.join(" ").to_lowercase());
+    let labels: Vec<String> = labels.iter().map(|label| label.to_lowercase()).collect();
+
+    let found = INDUSTRIES.iter().filter(|industry| {
+        industry.name_parts.iter().any(|part| name.contains(part))
+            || labels.iter().any(|label| industry.labels.contains(&&label[..]))
+    });
+    found.map(|industry| industry.id.to_string()).collect()
 }
 
 pub fn main_service(summary: &Summary) -> &'static str {
@@ -211,6 +232,22 @@ mod tests {
         let service = Service::known("ms").unwrap();
         assert_eq!((&service.id[..], service.name), ("microsoft-365", "Microsoft 365"));
         assert!(Service::known("include").is_none());
-        assert_eq!(industry("E-commerce / retail"), "e_commerce_retail");
+    }
+
+    #[test]
+    fn names_and_labels_tell_the_industry() {
+        assert_eq!(industries("Gulf Bank K.S.C.", &[]), ["banking"]);
+        assert_eq!(industries("Bankside Fibre", &[]), [""; 0]);
+        let labels = ["Video game industry".to_string()];
+        assert_eq!(industries("Valve Corporation", &labels), ["video_games"]);
+    }
+
+    #[test]
+    fn every_industry_is_explained() {
+        let glossary = include_str!("../../site/static/glossary.json");
+        let glossary: serde_json::Value = serde_json::from_str(glossary).unwrap();
+        for industry in INDUSTRIES.iter() {
+            assert!(glossary["categories"][industry.id].is_string(), "{}", industry.id);
+        }
     }
 }

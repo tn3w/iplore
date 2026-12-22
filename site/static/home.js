@@ -16,7 +16,7 @@ const CHOICES = {
   Networks: ["networks_by_users", "networks_by_addresses", "networks_by_customers",
     "networks_by_websites", "networks_by_risk", "newest_networks", "latest_transfers"],
   Websites: ["services", "website_endings", "dns_operators", "mail_operators"],
-  Places: ["countries", "cities", "exchanges", "facilities"],
+  Places: ["countries", "cities"],
   Groups: ["categories", "providers"],
 };
 const NAMES = {

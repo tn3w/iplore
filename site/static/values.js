@@ -20,7 +20,6 @@ const REGISTRIES = {
   ripe: "RIPE NCC", ripencc: "RIPE NCC",
 };
 const WIKIDATA = "https://www.wikidata.org/wiki/";
-const PEERINGDB = "https://www.peeringdb.com/net/";
 const HOST = /^[\w-]+(\.[\w-]+)+$/;
 
 const isLink = (value) => Boolean(value?.kind && value.id);
@@ -127,13 +126,8 @@ const FORMATS = {
   last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
   live_blocklists: blocklistScore,
   look_up_at: checks,
-  looking_glass: page,
-  policy_page: page,
-  status_page: page,
   network_risk: meter,
   operator_country: country,
-  peeringdb: (value) => outside(`Network ${value}`, `${PEERINGDB}${value}`),
-  peering_website: website,
   position,
   prefix: (value) => `/${value}`,
   rank,

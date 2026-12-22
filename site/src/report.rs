@@ -229,10 +229,8 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     let asn = asn.or_else(|| origin["id"].as_str().map(String::from)).unwrap_or_default();
     let number = format!("AS{asn}");
     let listed = of_kind("provider").find(|it| it.matches.contains(&&number[..]));
-    let mut registered = items(&address["registered"]);
-    let range = registered.find(|range| range["abuse_email"].is_string());
-    let range = range.unwrap_or(&Value::Null);
-    let email = range["abuse_email"].as_str();
+    let operator = &network["operator"];
+    let email = operator["abuse_email"].as_str();
 
     if let Some(contact) = listed {
         providers.add("hosting", contact.describe(target));
@@ -249,13 +247,7 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
         return providers.add("hosting", contact.describe(target));
     }
 
-    let operator = &network["operator"];
-    let names = [&range["company"]["name"], &range["name"], &operator["company"]];
-    let is_own = email.is_some();
-    let name = names.into_iter().skip(if is_own { 0 } else { 2 });
-    let name = name.filter_map(Value::as_str).find(|name| !name.is_empty());
-    let name = name.map_or(number.clone(), String::from);
-    let email = email.or(operator["abuse_email"].as_str());
+    let name = operator["company"].as_str().unwrap_or(&number);
     providers.add("hosting", json!({ "name": name, "email": email }));
 }
 

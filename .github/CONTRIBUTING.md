@@ -134,17 +134,18 @@ characters.
 | `iplore-traffic.ipl` | `network.asn+network.operator.category+abuse.user_type` |
 | `iplore-*.mmdb` | same selections as MaxMind DB |
 | `blocklist.netset` | `blocklist` |
+| `atlas-sources.tar.zst` | `operators.jsonl.zst`, `routes_v4`, `routes_v6` and `relations` for the atlas |
 | `sources.json` | age of every source and the result of the location benchmark, shown on `/sources` |
 | `SHA256SUMS` | checksums of all of the above |
 
 ## Atlas
 
-`atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places, exchanges,
+`atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places,
 domains and how they are connected. `store/` is its file format: sorted records with an index,
 memory-mapped, no SQL. `site/` reads it. All three are crates of their own.
 
 ```sh
-PEERINGDB_API_KEY=... atlas/fetch.sh all sources        # a free key from peeringdb.com/apikeys
+atlas/fetch.sh all sources
 cd atlas && cargo build --release
 target/release/atlas domains ../sources ../sources/domains.txt
 target/release/atlas resolve websites resolvers.txt ../sources/domains.txt ../sources/dns.tsv
@@ -157,6 +158,7 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/sources.rs`, `bulk.rs` | Read the sources |
 | `atlas/src/world.rs` | Counts everything in memory |
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
+| `atlas/src/industries.tsv` | Category, industries of Wikidata and parts of company names that belong to it |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
 | `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
 | `atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
@@ -182,10 +184,12 @@ begins. IPv6 is counted in networks of 64 bits: an address count would exceed ev
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6
-million websites, one builds the file. It needs the secrets `PEERINGDB_API_KEY` and
-`AFRINIC_DATABASE`, the address of a copy of `afrinic.db.gz`, because AFRINIC drops connections from
-GitHub. The result goes into the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`, because WHOIS and
-PeeringDB data may not be republished as a whole.
+million websites, one builds the file. Routes, relations and operators come from
+`atlas-sources.tar.zst` of the newest database release, so both databases name the same operator. The
+result goes into the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`.
+
+An industry needs at least 30 companies, or its page is not worth a visit. Members come from the
+name of the company and its industries in Wikidata.
 
 ## Quick start
 
@@ -533,7 +537,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 426 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 427 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
@@ -559,6 +563,9 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
   hosting 70, transit 20, none 22 (before: transit 267, cellular 202); `mobile_code` on 29% of
   sampled addresses (was `mnc` 6%), `website` 88% (was 63%).
 
+- `geolocatemuch_geofeeds` (2026-12-22) collects the geofeeds of thousands of operators and replaces those
+  found through the closed registry databases. It makes the held-out test harder: city
+  v4 82.5 → 77.1%, v6 94.0 → 74.1%, because ranges of few large operators no longer dominate it.
 - Holdout city agreement (every 10th geofeed row held out): v4 81.6%, v6 81.8%; with
   borrowed DB-IP cities and registry holders (2026-11-14) v4 82.5%, v6 81.9%.
 - LACNIC whois geofeeds (48 operator feeds, 34k rows) and the Hetzner geofeed (169k rows,
@@ -594,7 +601,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 460 sources and feeds (~5 KB).
+- Every header carries the license list of all 461 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -638,6 +645,8 @@ solved):
 | stale mirrors | AlienVault reputation (2021), FireHOL `nixspam`, `et_botcc` (2021), `normshield` (2020), `datacenters` (2019), `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
 | ThreatHive | `threathive.net/hiveblocklist.txt` (185k) | correlates 20+ public feeds already listed (61% overlap) |
 | CAIDA pfx2as, as2org, as-rel2, AS Rank, PeeringDB, RIPE, APNIC and AFRINIC database dumps | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
+| C2IntelFeeds, Maltrail trails | `drb-ra/C2IntelFeeds`, `stamparm/trails` | CC BY-NC-SA / commercial license needed |
+| Indicators of ESET, Unit 42, Volexity, Prodaft, ThreatLabz, davidonzo | GitHub | 0–5 new addresses each |
 | IXPDB | `api.ixpdb.net` | no licence, all rights reserved |
 | OpenGeoFeed | `opengeofeed.org/feed/` | HTML page, 2,575 located prefixes |
 | MISP `*-nt-scanning` (Bufferover, Cyberresilience, IPIP), `vpn-ipv4/6`, `stackpath` | `MISP/misp-warninglists` | duplicates of listed scanner lists / X4BNet mirror / empty since the CDN shut down |
@@ -652,5 +661,5 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 426 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 427 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.

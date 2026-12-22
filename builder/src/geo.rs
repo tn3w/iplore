@@ -1160,5 +1160,7 @@ pub fn collect_geofeeds(
         "geofeeds: {} published rows, {accepted} vouched whois rows, {rejected} rejected",
         claims.geofeed_rows.len()
     ));
+    let mut known = HashSet::new();
+    rows.retain(|row| known.insert((row.family, row.first, row.last)));
     rows
 }

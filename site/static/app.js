@@ -12,15 +12,15 @@ import {
 } from "./tools.js";
 
 const MAP_ENTRIES = 9;
-const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city", "exchange",
-  "facility", "provider", "tld", "service", "category"];
+const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city",
+  "provider", "tld", "service", "category"];
 const TOOLS = {
   "/batch": batchPage, "/report": reportPage, "/shared": sharedPage,
   "/sources": sourcesPage,
 };
 const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {
-  asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
+  asn: "Autonomous system", ip: "IP address", tld: "Ending",
 };
 const ASKED_LATER = {
   domain: { registration: "registration", detection: "reputation" },
@@ -29,7 +29,7 @@ const ASKED_LATER = {
 const REPORTABLE = ["ip", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
-  "search_engine_spider", "name_server", "mail_server", "exchange_port",
+  "search_engine_spider", "name_server", "mail_server",
   "hosts_websites", "has_reverse_name", "botnet", "malware", "phishing", "bruteforce",
   "web_attack", "abuse", "spam", "scanner", "private", "loopback", "link_local",
   "carrier_nat", "documentation", "benchmarking", "multicast", "reserved", "broadcast",
@@ -56,8 +56,7 @@ function parse({ pathname }) {
 function categoryLabels(ids = []) {
   if (!ids.length) return null;
   return element("ul", { className: "categories" }, ids.map((id) => {
-    const text = explain("categories", id) ||
-      "Companies in this industry, from Wikidata.";
+    const text = explain("categories", id);
     if (ONLY_ADDRESSES.includes(id)) return element("li", {}, hinted(words(id), text));
     const link = element("a", {
       href: path({ kind: "category", id }), textContent: words(id),

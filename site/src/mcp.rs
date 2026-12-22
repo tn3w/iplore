@@ -26,10 +26,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 const INSTRUCTIONS: &str = "Connects the dots of the internet: IP addresses, networks, \
-    AS numbers, companies, websites, DNS, countries, cities, internet exchanges, \
-    data centres, clouds and the services websites use. Start with describe, it \
+    AS numbers, companies, websites, DNS, countries, cities, \
+    clouds and the services websites use. Start with describe, it \
     recognizes whatever you have. Every answer holds links with kind and id: pass them \
-    on as kind:id, for example company:ORG-DTA2-RIPE. list reads more of one list, \
+    on as kind:id, for example company:deutsche-telekom-ag-de. list reads more of one list, \
     shared finds what several things have in common, registration asks who registered a \
     domain, where_to_report finds who can take a harmful website down, explain says what \
     a field means. Locations are estimates. Reverse DNS names are set \
@@ -56,7 +56,7 @@ struct Subject {
     #[schemars(
         description = "An address, network (1.1.1.0/24), AS number, domain, URL, \
         email address, name, or kind:id from another answer. Kinds: ip, network, asn, \
-        company, domain, country, city, exchange, facility, provider, tld, service, \
+        company, domain, country, city, provider, tld, service, \
         category, overview"
     )]
     thing: String,
@@ -209,7 +209,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Finds networks, companies, places, exchanges, data centres, \
+        description = "Finds networks, companies, places, \
             providers, services, categories and websites by the start of their name",
         annotations(
             title = "Search by name",

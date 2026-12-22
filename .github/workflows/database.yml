@@ -54,7 +54,7 @@ jobs:
           target/release/builder sources
           target/release/builder full place network place.country.code \
             abuse.service+abuse.provider+abuse.risk abuse.service \
-            network.asn+network.operator.category+abuse.user_type blocklist
+            network.asn+network.operator.category+abuse.user_type blocklist operators
 
       - name: Take over reverse DNS database
         if: ${{ !inputs.rebuild_reverse_dns }}
@@ -76,6 +76,8 @@ jobs:
           mkdir release
           cd dist
           cp blocklist.netset rdns-v4.rdns sources.json ../release/
+          tar --zstd -cf ../release/atlas-sources.tar.zst operators.jsonl.zst \
+            -C ../inputs routes_v4 routes_v6 relations
           for extension in ipl mmdb; do
             cp iplore-full.$extension iplore-place.$extension iplore-network.$extension \
               ../release/
@@ -164,7 +166,7 @@ jobs:
         run: |
           cd release
           sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns blocklist.netset \
-            sources.json > SHA256SUMS
+            sources.json atlas-sources.tar.zst > SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -3,78 +3,16 @@ use std::{
     fs::File,
     io::{self, BufRead, BufReader, Read},
     path::{Path, PathBuf},
-    sync::Arc,
 };
 
 use flate2::read::MultiGzDecoder;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::Deserialize;
+use serde_json::Value;
 
 use crate::space::parse_range;
 
 pub struct Sources {
     pub directory: PathBuf,
-}
-
-#[derive(Deserialize, Clone)]
-pub struct PeeringNetwork {
-    pub id: u32,
-    pub asn: u32,
-    pub name: String,
-    pub website: String,
-    pub looking_glass: String,
-    pub irr_as_set: String,
-    pub info_type: String,
-    pub info_traffic: String,
-    pub info_ratio: String,
-    pub info_scope: String,
-    pub policy_general: String,
-    pub policy_url: Option<String>,
-    pub aka: Option<String>,
-    pub status_dashboard: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub struct Exchange {
-    pub id: u32,
-    pub name: String,
-    pub name_long: String,
-    pub city: String,
-    pub country: String,
-    pub website: String,
-}
-
-#[derive(Deserialize)]
-pub struct Facility {
-    pub id: u32,
-    pub org_name: String,
-    pub name: String,
-    pub address1: String,
-    pub city: String,
-    pub country: String,
-    pub website: String,
-    pub latitude: Option<f64>,
-    pub longitude: Option<f64>,
-}
-
-#[derive(Deserialize)]
-pub struct Port {
-    pub ix_id: u32,
-    pub asn: u32,
-    pub speed: u64,
-    pub ipaddr4: Option<String>,
-    pub ipaddr6: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub struct Presence {
-    pub fac_id: u32,
-    pub local_asn: u32,
-}
-
-#[derive(Deserialize)]
-pub struct ExchangePrefix {
-    pub ixlan_id: u32,
-    pub prefix: String,
 }
 
 #[derive(Deserialize)]
@@ -95,12 +33,6 @@ pub struct Registration {
     pub status: String,
 }
 
-#[derive(Deserialize)]
-pub struct ExchangeFacility {
-    pub ix_id: u32,
-    pub fac_id: u32,
-}
-
 #[derive(Deserialize, Default, Clone)]
 pub struct WikidataCompany {
     pub asn: String,
@@ -113,26 +45,56 @@ pub struct WikidataCompany {
     pub description: String,
 }
 
+#[derive(Deserialize)]
+pub struct Operated {
+    pub network: OperatedNetwork,
+    pub company: Option<KnownCompany>,
+}
+
+#[derive(Deserialize)]
+pub struct OperatedNetwork {
+    pub asn: u32,
+    pub handle: Option<String>,
+    pub users: Option<u64>,
+    pub operator: Value,
+}
+
+#[derive(Deserialize)]
+pub struct KnownCompany {
+    pub legal: Option<LegalEntity>,
+}
+
+#[derive(Deserialize)]
+pub struct LegalEntity {
+    pub lei: String,
+}
+
 pub struct Registered {
     pub first: u128,
     pub last: u128,
     pub registry: &'static str,
-    pub name: Box<str>,
-    pub description: Box<str>,
     pub company: Box<str>,
     pub country: Box<str>,
     pub status: Box<str>,
     pub created: Box<str>,
-    pub abuse_email: Option<Arc<str>>,
-    pub geofeed: Option<Box<str>>,
 }
 
 #[derive(Default)]
 pub struct Organisations {
     pub names: HashMap<String, (String, String)>,
-    pub networks: HashMap<u32, (String, String)>,
     pub holders: HashMap<String, String>,
-    pub abuse_contacts: HashMap<String, Arc<str>>,
+}
+
+impl Organisations {
+    pub fn add(&mut self, operator: &Value) -> String {
+        let text = |field: &str| operator[field].as_str().unwrap_or_default();
+        let (name, country) = (text("company"), text("country"));
+        let id = company_id(name, country);
+        if !id.is_empty() {
+            self.names.entry(id.clone()).or_insert((name.into(), country.into()));
+        }
+        id
+    }
 }
 
 impl Sources {
@@ -164,15 +126,6 @@ impl Sources {
         Ok(lines
             .map(|line| line.expect("readable source"))
             .map(|line| text(&line).trim_end().to_string()))
-    }
-
-    pub fn peering<T: DeserializeOwned>(&self, object: &str) -> io::Result<Vec<T>> {
-        #[derive(Deserialize)]
-        struct Answer<T> {
-            data: Vec<T>,
-        }
-        let file = BufReader::new(self.open(&format!("pdb_{object}.json"))?);
-        Ok(serde_json::from_reader::<_, Answer<T>>(file)?.data)
     }
 
     pub fn users(&self) -> io::Result<HashMap<u32, Users>> {
@@ -243,145 +196,59 @@ impl Sources {
         Ok(companies)
     }
 
-    pub fn organisations(&self) -> io::Result<Organisations> {
-        let abuse_contacts = self.abuse_contacts()?;
-        let mut found = Organisations { abuse_contacts, ..Organisations::default() };
-        let mut is_network = false;
-        for line in self.lines("as2org.gz")? {
-            if let Some(format) = line.strip_prefix("# format:") {
-                is_network = format.starts_with("aut|");
-                continue;
-            }
-            let fields: Vec<&str> = line.split('|').collect();
-            match fields[..] {
-                [asn, _, handle, company, holder, _] if is_network => {
-                    let Ok(asn) = asn.parse() else {
-                        continue;
-                    };
-                    found.networks.insert(asn, (handle.into(), company.into()));
-                    if let Some((holder, _)) = holder.rsplit_once('_') {
-                        found.holders.insert(holder.into(), company.into());
-                    }
-                }
-                [company, _, name, country, _] if !is_network => {
-                    found.names.insert(company.into(), (name.into(), country.into()));
-                }
-                _ => {}
-            }
-        }
-
-        for file in
-            ["ripe.db.organisation.gz", "apnic.db.organisation.gz", "afrinic.db.gz"]
-        {
-            self.objects(file, |object| {
-                let Some(("organisation", company)) = object.first() else {
-                    return;
-                };
-                let company = company.to_uppercase();
-                let name = object.get("org-name").to_string();
-                let country = object.get("country").to_uppercase();
-                if let Some(email) = object.abuse_email(&found.abuse_contacts) {
-                    found.abuse_contacts.insert(company.clone(), email);
-                }
-                found.names.entry(company).or_insert((name, country));
-            })?;
-        }
-        Ok(found)
+    pub fn operators(&self) -> io::Result<Vec<Operated>> {
+        let lines = self.lines("operators.jsonl.zst")?;
+        lines.map(|line| serde_json::from_str(&line).map_err(io::Error::from)).collect()
     }
 
-    fn abuse_contacts(&self) -> io::Result<HashMap<String, Arc<str>>> {
-        let mut contacts = HashMap::new();
-        for file in ["ripe.db.role.gz", "afrinic.db.gz"] {
-            self.objects(file, |object| {
-                let email = object.get("abuse-mailbox");
-                let id = match object.first() {
-                    Some(("irt", id)) => id,
-                    _ => object.get("nic-hdl"),
-                };
-                if email.contains('@') && !id.is_empty() {
-                    contacts.insert(id.to_uppercase(), email.to_lowercase().into());
-                }
-            })?;
+    pub fn holders(
+        &self,
+        companies: &HashMap<u32, String>,
+    ) -> io::Result<HashMap<String, String>> {
+        let mut holders: HashMap<String, Vec<&String>> = HashMap::new();
+        for line in self.lines("delegated.txt")? {
+            let fields: Vec<&str> = line.split('|').collect();
+            let &[registry, _, "asn", asn, _, _, _, holder, ..] = &fields[..] else {
+                continue;
+            };
+            let company = asn.parse().ok().and_then(|asn| companies.get(&asn));
+            holders
+                .entry(format!("{registry}/{holder}"))
+                .or_default()
+                .extend(company.filter(|company| !company.is_empty()));
         }
-        Ok(contacts)
+        let named = holders.into_iter().filter_map(|(holder, companies)| {
+            let company = shared_by_most(&companies)?.clone();
+            Some((holder, company))
+        });
+        Ok(named.collect())
     }
 
     pub fn registered(
         &self,
-        organisations: &Organisations,
+        holders: &HashMap<String, String>,
     ) -> io::Result<Vec<Registered>> {
-        let files = [
-            ("ripe.db.inetnum.gz", "RIPE"),
-            ("ripe.db.inet6num.gz", "RIPE"),
-            ("apnic.db.inetnum.gz", "APNIC"),
-            ("apnic.db.inet6num.gz", "APNIC"),
-            ("afrinic.db.gz", "AFRINIC"),
-        ];
-        let mut networks = Vec::new();
-        for (file, registry) in files {
-            self.objects(file, |object| {
-                let mut network = registration(&object, registry);
-                if let Some(network) = &mut network {
-                    network.abuse_email =
-                        object.abuse_email(&organisations.abuse_contacts);
-                }
-                networks.extend(network)
-            })?;
-        }
-        for line in self.lines("delegated.txt")? {
-            networks.extend(delegation(&line, &organisations.holders));
-        }
-        Ok(networks)
-    }
-
-    pub fn objects(&self, file: &str, mut visit: impl FnMut(Object)) -> io::Result<()> {
-        let mut object = Object::default();
-        for line in self.lines(file)? {
-            if line.is_empty() {
-                visit(std::mem::take(&mut object));
-                continue;
-            }
-            if let Some((key, value)) = line.split_once(':')
-                && !line.starts_with(['#', '%', ' ', '+'])
-            {
-                object.attributes.push((key.into(), value.trim().into()));
-            }
-        }
-        visit(object);
-        Ok(())
+        let lines = self.lines("delegated.txt")?;
+        Ok(lines.filter_map(|line| delegation(&line, holders)).collect())
     }
 }
 
-#[derive(Default)]
-pub struct Object {
-    attributes: Vec<(String, String)>,
+fn shared_by_most<'a>(companies: &[&'a String]) -> Option<&'a String> {
+    let mut counts: HashMap<&String, usize> = HashMap::new();
+    for company in companies {
+        *counts.entry(company).or_default() += 1;
+    }
+    let most = counts.into_iter().find(|(_, count)| count * 2 > companies.len());
+    most.map(|(company, _)| company)
 }
 
-impl Object {
-    pub fn first(&self) -> Option<(&str, &str)> {
-        self.attributes.first().map(|(key, value)| (key.as_str(), value.as_str()))
+fn company_id(name: &str, country: &str) -> String {
+    let words = name.split(|letter: char| !letter.is_alphanumeric());
+    let words = words.chain([country]).filter(|word| !word.is_empty());
+    if name.is_empty() {
+        return String::new();
     }
-
-    pub fn get(&self, key: &str) -> &str {
-        let found = self.attributes.iter().find(|(name, _)| name == key);
-        found.map_or("", |(_, value)| value.split(" #").next().unwrap_or_default())
-    }
-
-    fn abuse_email(&self, contacts: &HashMap<String, Arc<str>>) -> Option<Arc<str>> {
-        let mut ids = ["abuse-c", "mnt-irt", "org"].map(|key| self.get(key)).into_iter();
-        ids.find_map(|id| contacts.get(&id.to_uppercase()).cloned())
-    }
-
-    fn geofeed(&self) -> Option<Box<str>> {
-        let remarks = self.attributes.iter().filter(|(key, _)| key == "remarks");
-        let mut remarks = remarks.filter_map(|(_, text)| {
-            let (key, address) = text.split_once(char::is_whitespace)?;
-            key.eq_ignore_ascii_case("geofeed").then_some(address.trim())
-        });
-        let address = Some(self.get("geofeed")).filter(|address| !address.is_empty());
-        let address = address.or_else(|| remarks.next())?;
-        address.starts_with("https://").then(|| address.into())
-    }
+    words.collect::<Vec<_>>().join("-").to_lowercase()
 }
 
 fn text(line: &[u8]) -> String {
@@ -391,39 +258,6 @@ fn text(line: &[u8]) -> String {
     }
 }
 
-fn registration(object: &Object, registry: &'static str) -> Option<Registered> {
-    const PLACEHOLDERS: [&str; 5] =
-        ["NON-RIPE-NCC", "IANA-", "ERX-NETBLOCK", "STUB-", "AFRINIC-CIDR"];
-    const LARGEST_V4: u128 = 1 << 24;
-    const LARGEST_V6: u128 = 1 << 112;
-
-    let (kind, range) = object.first()?;
-    if !matches!(kind, "inetnum" | "inet6num") {
-        return None;
-    }
-    let (first, last) = parse_range(range)?;
-    let largest = if kind == "inetnum" { LARGEST_V4 } else { LARGEST_V6 };
-    let is_too_large = last.checked_sub(first)? >= largest;
-    let name = object.get("netname");
-    let is_placeholder = PLACEHOLDERS.iter().any(|start| name.starts_with(start));
-    if is_too_large || is_placeholder || object.get("status").contains("UNSPECIFIED") {
-        return None;
-    }
-    Some(Registered {
-        first,
-        last,
-        registry,
-        name: name.into(),
-        description: object.get("descr").chars().take(100).collect(),
-        company: object.get("org").to_uppercase().into(),
-        country: object.get("country").get(..2).unwrap_or_default().to_uppercase().into(),
-        status: object.get("status").to_lowercase().into(),
-        created: object.get("created").chars().take(10).collect(),
-        abuse_email: None,
-        geofeed: object.geofeed(),
-    })
-}
-
 fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registered> {
     let fields: Vec<&str> = line.split('|').collect();
     let &[registry, country, family, start, size, date, status, holder, ..] = &fields[..]
@@ -431,8 +265,11 @@ fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registere
         return None;
     };
     let registry = match registry {
+        "afrinic" => "AFRINIC",
+        "apnic" => "APNIC",
         "arin" => "ARIN",
         "lacnic" => "LACNIC",
+        "ripencc" => "RIPE",
         _ => return None,
     };
     if !matches!(status, "allocated" | "assigned") {
@@ -451,14 +288,13 @@ fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registere
         first,
         last,
         registry,
-        name: "".into(),
-        description: "".into(),
-        company: holders.get(holder).map_or("", |company| company).into(),
+        company: holders
+            .get(&format!("{}/{holder}", fields[0]))
+            .map_or("", |company| company)
+            .into(),
         country: country.into(),
         status: status.into(),
         created: created.into(),
-        abuse_email: None,
-        geofeed: None,
     })
 }
 
@@ -467,23 +303,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_range_has_its_own_contact_or_that_of_its_company() {
-        let object = |attributes: &[(&str, &str)]| Object {
-            attributes: attributes
-                .iter()
-                .map(|(key, value)| (key.to_string(), value.to_string()))
-                .collect(),
-        };
-        let contacts = ["AR1-RIPE", "ORG-A1-RIPE"].map(|id| (id.to_string(), id.into()));
-        let contacts = HashMap::from(contacts);
-        let contact = |attributes| object(attributes).abuse_email(&contacts);
+    fn a_company_is_named_by_its_name_and_country() {
+        assert_eq!(company_id("Google LLC", "US"), "google-llc-us");
+        assert_eq!(company_id("A.B. & Söhne", "DE"), "a-b-söhne-de");
+        assert_eq!(company_id("", "DE"), "");
+    }
 
-        let own = contact(&[("org", "ORG-A1-RIPE"), ("abuse-c", "ar1-ripe")]);
-        assert_eq!(own.as_deref(), Some("AR1-RIPE"));
-        assert_eq!(contact(&[("org", "ORG-A1-RIPE")]).as_deref(), Some("ORG-A1-RIPE"));
-        assert!(contact(&[("netname", "A")]).is_none());
+    #[test]
+    fn a_holder_is_the_company_of_most_of_its_networks() {
+        let [one, two] = ["one", "two"].map(String::from);
+        assert_eq!(shared_by_most(&[&one, &one, &two]), Some(&one));
+        assert_eq!(shared_by_most(&[&one, &two]), None);
 
-        let remark = object(&[("remarks", "Geofeed https://a.com/geo.csv")]);
-        assert_eq!(remark.geofeed().as_deref(), Some("https://a.com/geo.csv"));
+        let holders = HashMap::from([("ripencc/x".to_string(), one)]);
+        let line = "ripencc|NL|ipv4|37.0.8.0|2048|20111207|assigned|x|e-stats";
+        let range = delegation(line, &holders).unwrap();
+        assert_eq!((&*range.company, range.registry), ("one", "RIPE"));
+        assert_eq!((range.last - range.first, &*range.created), (2047, "2011-12-07"));
     }
 }

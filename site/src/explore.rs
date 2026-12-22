@@ -13,9 +13,9 @@ use crate::{
     describe_address, describe_domain, describe_network, items, link, names, network_in,
 };
 
-const KINDS: [&str; 12] = [
-    "asn", "company", "country", "city", "exchange", "facility", "provider", "tld",
-    "service", "category", "domain", "overview",
+const KINDS: [&str; 10] = [
+    "asn", "company", "country", "city", "provider", "tld", "service", "category",
+    "domain", "overview",
 ];
 const RISKY: f64 = 0.4;
 
@@ -275,7 +275,6 @@ pub fn address_categories(address: IpAddr, facts: &Map<String, Value>) -> Vec<St
         ("crawler", is_crawler),
         ("name_server", server["name_server_for"].is_number()),
         ("mail_server", server["mail_server_for"].is_number()),
-        ("exchange_port", has("port")),
         ("hosts_websites", has("websites")),
         ("has_reverse_name", has_any("ptr")),
         ("risky", abuse["risk"].as_f64().is_some_and(|risk| risk >= RISKY)),

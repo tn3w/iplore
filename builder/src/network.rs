@@ -376,7 +376,7 @@ fn routes(rules: &NetworkRules) -> Families<Route> {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
         for line in own_table(name) {
             let columns: Vec<&str> = line.split('\t').collect();
-            let [network, length, asn] = columns[..] else {
+            let [network, length, asn, ..] = columns[..] else {
                 continue;
             };
             let (Ok(length), Ok(asn)) = (length.parse::<u32>(), asn.parse()) else {

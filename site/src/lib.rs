@@ -55,7 +55,7 @@ const NOT_A_DOMAIN: Failure = Failure::invalid("invalid_domain", "not a domain n
 const NOT_AN_ASN: Failure = Failure::invalid("invalid_asn", "not an AS number");
 const UNKNOWN_KIND: Failure = Failure::invalid(
     "unknown_kind",
-    "the kinds are ip, network, asn, company, domain, country, city, exchange, facility, \
+    "the kinds are ip, network, asn, company, domain, country, city, \
      provider, tld, service and category",
 );
 const NOTHING_ASKED: Failure = Failure::invalid("missing_query", "q is empty");

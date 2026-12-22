@@ -16,11 +16,7 @@ use crate::{
     categories::Service,
     names::{self, ReverseNames},
     routing::Routes,
-    sources::{
-        Exchange, ExchangeFacility, ExchangePrefix, Facility, Organisations,
-        PeeringNetwork, Port, Presence, Registered, Registration, Sources, Users,
-        WikidataCompany,
-    },
+    sources::{Organisations, Registered, Registration, Sources, Users, WikidataCompany},
     space::{MAPPED, Prefix, address, is_public, number},
 };
 
@@ -90,10 +86,7 @@ struct Region {
 #[serde(default)]
 struct Network {
     asn: Option<u32>,
-    handle: Option<String>,
-    users: Option<u64>,
     risk: Option<f64>,
-    operator: Option<Value>,
 }
 
 #[derive(Deserialize, Default, Clone)]
@@ -132,6 +125,7 @@ pub struct RouteSummary {
 pub struct Autonomous {
     pub handle: String,
     pub company_id: String,
+    pub lei: Option<String>,
     pub users: u64,
     pub risk: Option<f64>,
     pub operator: Value,
@@ -257,15 +251,7 @@ pub struct World {
     pub clouds: Vec<Fact>,
     pub relays: Vec<Fact>,
     pub observed: Vec<Fact>,
-    pub probes: HashMap<u32, u64>,
     pub upstream_permits: HashMap<u32, Vec<u32>>,
-    pub peering: HashMap<u32, PeeringNetwork>,
-    pub exchanges: Vec<Exchange>,
-    pub exchange_prefixes: Vec<ExchangePrefix>,
-    pub facilities: Vec<Facility>,
-    pub ports: Vec<Port>,
-    pub presences: Vec<Presence>,
-    pub exchange_facilities: Vec<ExchangeFacility>,
     pub wikidata: HashMap<u32, WikidataCompany>,
     pub company_facts: HashMap<String, CompanyFacts>,
     pub country_facts: BTreeMap<String, CountryFacts>,
@@ -446,8 +432,23 @@ fn parts(list: &str) -> impl Iterator<Item = &str> {
 
 impl World {
     pub fn load(sources: &Sources) -> io::Result<Self> {
-        let organisations = sources.organisations()?;
-        let mut registered = sources.registered(&organisations)?;
+        let mut organisations = Organisations::default();
+        let mut networks: BTreeMap<u32, Autonomous> = BTreeMap::new();
+        for known in sources.operators()? {
+            let legal = known.company.and_then(|company| company.legal);
+            let network = Autonomous {
+                company_id: organisations.add(&known.network.operator),
+                handle: known.network.handle.unwrap_or_default(),
+                users: known.network.users.unwrap_or_default(),
+                operator: known.network.operator,
+                lei: legal.map(|legal| legal.lei),
+                ..Autonomous::default()
+            };
+            networks.insert(known.network.asn, network);
+        }
+        let companies = networks.iter().map(|(asn, it)| (*asn, it.company_id.clone()));
+        organisations.holders = sources.holders(&companies.collect())?;
+        let mut registered = sources.registered(&organisations.holders)?;
         registered.par_sort_by_key(|network| (network.first, Reverse(network.last)));
         registered.dedup_by_key(|network| (network.first, network.last));
 
@@ -455,7 +456,6 @@ impl World {
         let mut route_order: Vec<Prefix> = routes.origins.keys().copied().collect();
         route_order.par_sort_unstable_by_key(Prefix::key);
         let numbers = route_order.iter().enumerate();
-        let peering = sources.peering::<PeeringNetwork>("net")?;
 
         let mut world = Self {
             route_numbers: numbers
@@ -470,21 +470,13 @@ impl World {
             clouds: sources.clouds()?,
             relays: sources.relays()?,
             observed: sources.observed()?,
-            probes: sources.probes()?,
             upstream_permits: sources.upstream_permits()?,
-            peering: peering.into_iter().map(|network| (network.asn, network)).collect(),
-            exchanges: sources.peering("ix")?,
-            exchange_prefixes: sources.peering("ixpfx")?,
-            facilities: sources.peering("fac")?,
-            ports: sources.peering("netixlan")?,
-            presences: sources.peering("netfac")?,
-            exchange_facilities: sources.peering("ixfac")?,
             wikidata: sources.wikidata()?,
             company_facts: read_company_facts(sources)?,
             country_facts: sources.country_facts()?,
             endings_known: sources.endings()?,
             city_names: read_cities(sources)?,
-            networks: BTreeMap::new(),
+            networks,
             countries: BTreeMap::new(),
             cities: BTreeMap::new(),
             providers: BTreeMap::new(),
@@ -498,11 +490,6 @@ impl World {
             organisations,
             registered,
         };
-        for (&asn, (handle, company)) in &world.organisations.networks {
-            let network = world.networks.entry(asn).or_default();
-            network.handle = handle.clone();
-            network.company_id = company.clone();
-        }
         for (&prefix, origins) in &world.routes.origins {
             for &(asn, _) in origins {
                 world.networks.entry(asn).or_default().prefixes.push(prefix);
@@ -590,14 +577,7 @@ impl World {
 
         if asn > 0 {
             let known = self.networks.entry(asn).or_default();
-            if let Some(handle) = network.handle {
-                known.handle = handle;
-            }
-            if known.operator.is_null() {
-                known.operator = network.operator.unwrap_or_default();
-                known.users = network.users.unwrap_or_default();
-                known.risk = network.risk;
-            }
+            known.risk = known.risk.or(network.risk);
             known.summary.count(&abuse, addresses);
             *known.countries.entry(code.clone()).or_default() += addresses;
             if let Some(city) = city {
@@ -634,7 +614,7 @@ impl World {
     }
 
     pub fn read_relationships(&mut self, sources: &Sources) -> io::Result<()> {
-        for line in sources.lines("asrel.bz2")?.filter(|line| !line.starts_with('#')) {
+        for line in sources.lines("relations")? {
             let fields: Vec<&str> = line.split('|').collect();
             let (Ok(left), Ok(right)) = (fields[0].parse(), fields[1].parse()) else {
                 continue;
@@ -741,17 +721,11 @@ impl World {
             }
         }
         for (&asn, network) in &self.networks {
-            let peering = self.peering.get(&asn).map(|network| &network.website[..]);
-            let listed = network.operator["website"].as_str();
-            let names: BTreeSet<&str> = [listed, peering]
-                .into_iter()
-                .flatten()
-                .filter_map(website_name)
-                .collect();
+            let name = network.operator["website"].as_str().and_then(website_name);
             let handle = &network.handle;
             let owner = [network.operator["company"].as_str(), Some(handle)];
             let owner = owner.into_iter().flatten().collect::<Vec<_>>().join(" ");
-            for name in names.into_iter().filter(|name| is_own_website(name, &owner)) {
+            if let Some(name) = name.filter(|name| is_own_website(name, &owner)) {
                 note(name, &mut |notes| notes.networks.push(asn));
             }
         }

@@ -6,33 +6,29 @@ const SECTIONS = [
   {
     id: "overview",
     title: "Overview",
-    fields: ["description", "purpose", "service", "asn", "handle", "long_name",
+    fields: ["description", "purpose", "service", "asn", "handle",
       "operator", "company", "provider", "user_type", "category",
       "operator_category", "flags",
       "first", "last", "addresses", "anycast_addresses", "named_addresses", "users",
-      "country_share_percent", "world_share_percent", "mobile_code", "members",
-      "members_with_ipv6", "capacity_mbps", "networks", "asns", "companies", "ranges",
+      "country_share_percent", "world_share_percent", "mobile_code", "networks", "asns",
+      "companies", "ranges",
       "rank", "rank_tranco", "rank_umbrella", "rank_majestic", "rank_common_crawl",
       "rank_chrome",
-      "referring_networks", "ending", "website", "also_known_as", "probes",
-      "technical_operator", "signed_websites", "status_page"],
-    shares: ["user_types", "member_categories"],
-    lists: ["services", "members", "member_countries"],
+      "referring_networks", "ending", "website", "technical_operator",
+      "signed_websites"],
+    shares: ["user_types"],
+    lists: ["services"],
   },
   {
     id: "routing",
     title: "Routing",
-    fields: ["block", "prefix", "origins", "rpki", "visibility", "exchange",
-      "port_speed", "port_network", "prefixes_v4", "prefixes_v6", "tier", "cone",
-      "policy", "traffic",
-      "ratio", "scope", "type", "as_set", "looking_glass", "peering_website",
-      "policy_page", "peeringdb"],
-    shares: ["rpki", "irr"],
+    fields: ["block", "prefix", "origins", "rpki", "visibility", "prefixes_v4",
+      "prefixes_v6", "tier", "cone", "type"],
+    shares: ["rpki"],
     lists: ["routes", "more_specific", "asns", "networks", "networks_by_users",
       "prefixes",
       "contested_prefixes", "invalid_prefixes", "upstreams",
-      "authorised_upstreams", "customers", "peers",
-      "exchanges", "facilities"],
+      "authorised_upstreams", "customers", "peers"],
   },
   {
     id: "registration",
@@ -92,35 +88,33 @@ const SECTIONS = [
   {
     id: "neighbours",
     title: "Neighbours",
-    lists: ["nearby", "neighbours", "same_operator", "same_name", "used_together",
+    lists: ["nearby", "neighbours", "same_name", "used_together",
       "same_purpose"],
   },
 ];
 
 const LABELS = {
   abuse_email: "Report abuse to", address_risk: "Risk of the address",
-  also_known_as: "Also known as",
-  addresses: "Addresses", as_set: "AS set",
+  addresses: "Addresses",
   asn: "Network", asns: "Networks",
   authorised_upstreams: "Authorised upstreams", block: "Announced block",
   block_websites: "Websites",
   blocked_by: "Blocked by",
-  capacity_mbps: "Capacity", clouds: "Cloud ranges",
+  clouds: "Cloud ranges",
   changed: "Last change", clouds_inside: "Cloud ranges inside",
   cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
-  eu: "In the European Union", facilities: "Data centres", hosts: "Host names",
+  eu: "In the European Union", hosts: "Host names",
   handle: "Short name", first: "First address", last: "Last address", isin: "ISIN",
-  irr: "Route registry", is_signed: "Signed with DNSSEC",
+  is_signed: "Signed with DNSSEC",
   issuer_users: "Lets it issue certificates", last_seen_days: "Last reported",
   lei: "LEI", listed_by: "Listed by", live_blocklists: "Blocklists of others",
-  long_name: "Full name", mail_server_for: "Mail server for websites",
+  mail_server_for: "Mail server for websites",
   mail_users: "Uses its mail", more_specific: "Announced inside",
   name_server_for: "Name server for websites",
   network_risk: "Risk of the network", names: "Reverse names",
   nearby_websites: "Websites nearby", observed: "Seen by our sensors",
-  peering_website: "Peering website", peeringdb: "PeeringDB",
-  port_network: "Port of", probes: "RIPE Atlas probes", ptr: "Reverse name",
+  ptr: "Reverse name",
   prefix: "Size of the block", prefixes: "Address blocks", prefixes_v4: "IPv4 blocks",
   prefixes_v6: "IPv6 blocks", ranges: "Ranges", rank: "Popularity",
   rank_chrome: "Chrome", rank_common_crawl: "Common Crawl", rank_majestic: "Majestic",
@@ -143,21 +137,20 @@ const LABELS = {
 const SAME_TEXT = {
   block: "prefix", block_websites: "websites",
   operator_category: "category", operator_country: "country", organisation: "company",
-  peering_website: "website", port_network: "port", port_speed: "port", position: "lat",
+  position: "lat",
   rank_chrome: "chrome", rank_common_crawl: "common_crawl", rank_majestic: "majestic",
   rank_tranco: "tranco",
   rank_umbrella: "umbrella", region_code: "iso", registered_country: "country",
   reverse_addresses: "reverse", reverse_ranges: "ranges", stock_exchange: "exchange",
 };
-const SHARES = ["user_types", "member_categories", "threats", "services", "rpki", "irr"];
+const SHARES = ["user_types", "threats", "services", "rpki"];
 const MOVED = {
   domain: { registration: ["abuse_email"] }, tld: { overview: ["type"] },
 };
 const HIDDEN = ["name", "categories", "geonames_id", "is_asked_now"];
 
 const MAPS = {
-  ip: [["Port of", "port_network"], ["Port at", "exchange"],
-    ["Announced in", "block"], ["Network of", "asn"], ["Registered to", "holder"],
+  ip: [["Announced in", "block"], ["Network of", "asn"], ["Registered to", "holder"],
     ["Located in", "place"], ["Run by", "provider"], ["Named", "ptr"],
     ["Serves", "websites", 3]],
   network: [["Announced by", "origins", 2], ["Registered to", "holder"],
@@ -165,20 +158,17 @@ const MAPS = {
     ["Serves", "websites", 3]],
   asn: [["Belongs to", "company"], ["Upstream", "upstreams", 2],
     ["Customer", "customers"],
-    ["Peers at", "exchanges"], ["Most addresses in", "cities"], ["Announces", "prefixes"],
+    ["Most addresses in", "cities"], ["Announces", "prefixes"],
     ["Hosts", "websites", 2]],
   company: [["Runs", "asns", 3], ["Holds", "registered", 2], ["Hosts", "websites", 2],
-    ["Present in", "facilities"], ["Most addresses in", "countries"]],
+    ["Most addresses in", "countries"]],
   domain: [["Hosted by", "host"], ["Served from", "addresses"],
     ["Name server", "name_servers"], ["Mail server", "mail_servers"],
     ["Proved itself to", "services", 2], ["Serves names of", "dns_users", 2],
     ["Takes mail of", "mail_users"], ["Same name", "other_names"]],
   country: [["Largest network", "networks", 3], ["City", "cities", 2],
-    ["Exchange", "exchanges"], ["Hosts", "websites", 2], ["Neighbour", "neighbours"]],
+    ["Hosts", "websites", 2], ["Neighbour", "neighbours"]],
   city: [["In", "country"], ["Largest network", "networks", 3],
-    ["Data centre", "facilities", 2], ["Exchange", "exchanges"], ["Nearby", "nearby", 2]],
-  exchange: [["In", "country"], ["Member", "members", 5], ["Housed in", "facilities", 2]],
-  facility: [["In", "country"], ["Present", "networks", 4], ["Exchange", "exchanges", 2],
     ["Nearby", "nearby", 2]],
   provider: [["Runs on", "networks", 4], ["Uses", "ranges", 2],
     ["Located in", "countries", 2]],
@@ -191,10 +181,9 @@ const MAPS = {
     ["Website", "websites", 2], ["Country", "countries", 2]],
 };
 const LINES = {
-  ip: ["port_network", "exchange", "place", "asn"], network: ["origins", "place"],
+  ip: ["place", "asn"], network: ["origins", "place"],
   asn: ["company"],
-  domain: ["host", "ending"], city: ["country"], exchange: ["country"],
-  facility: ["country"], tld: ["country"],
+  domain: ["host", "ending"], city: ["country"], tld: ["country"],
 };
 
 const joined = (...parts) => parts.flat().filter(Boolean).join(", ");
@@ -215,9 +204,8 @@ function rangeLink(range) {
   return isOne ? address(start) : { kind: "network", id: range };
 }
 
-function originText({ rpki, irr, visibility }) {
-  const registry = irr && irr !== "unknown" && `route registry ${irr}`;
-  return joined(`RPKI ${rpki}`, registry, `seen by ${visibility}%`);
+function originText({ rpki, visibility }) {
+  return joined(`RPKI ${rpki}`, `seen by ${visibility}%`);
 }
 
 function routeItem(route) {
@@ -235,15 +223,12 @@ function routeItem(route) {
 }
 
 function registeredItem(entry) {
-  const { range, name, description, status, created, registry, company } = entry;
-  const { country, abuse_email: contact, geofeed } = entry;
+  const { range, status, created, registry, company, country } = entry;
   const since = created && !created.startsWith("1970") && `since ${created}`;
   return {
     ...rangeLink(range),
     via: [company],
-    note: joined(name, description),
-    lines: [joined(words(status), registry, country, since),
-      contact && `Report abuse to ${contact}`, geofeed && `Geofeed ${geofeed}`],
+    lines: [joined(words(status), registry, country, since)],
   };
 }
 
@@ -396,9 +381,6 @@ function blockFacts(route) {
   };
 }
 
-const OF_ROUTING = ["asn", "handle", "operator_category", "users", "mobile_code",
-  "website", "network_risk", "abuse_email", "postal_address", "operator_country",
-  "since"];
 const IN_BLOCK = ["anycast_addresses", "block_websites", "cities", "named_addresses",
   "reverse_domains", "risky_addresses", "services", "threats", "user_types"];
 
@@ -410,7 +392,7 @@ function blockTitles(prefix) {
 const holderOf = (registered) => registered?.find((entry) => entry.company)?.company;
 
 function ipPage(id, data) {
-  const { place, network, abuse, server, port, special, routes = [], ...others } = data;
+  const { place, network, abuse, server, special, routes = [], ...others } = data;
   const { address_risk, network_risk, detection, ...lists } = others;
   const [route] = routes;
   const located = placeFacts(place);
@@ -418,16 +400,11 @@ function ipPage(id, data) {
   const { hosts, ...uses } = server ?? {};
   const facts = {
     ...operatorFacts(network), ...located, ...abuseFacts(abuse), ...block, ...uses,
-    exchange: port?.exchange,
-    port_speed: port?.exchange?.note,
-    port_network: port?.network,
     ptr: lists.ptr?.map(domain),
     websites: lists.websites?.total,
     ...listed(detection),
   };
   facts.asn ??= origins[0];
-  const contact = lists.registered?.find((entry) => entry.abuse_email);
-  if (contact) facts.abuse_email = contact.abuse_email;
 
   return {
     facts: origins.length > 1 ? { ...facts, origins } : facts,
@@ -439,11 +416,8 @@ function ipPage(id, data) {
     categories: lists.categories,
     about: special && `Reserved for a special use in ${special.network} ` +
       `(${special.reference}), so it belongs to nobody on the internet.`,
-    moved: port ? { routing: OF_ROUTING } : {},
-    titles: { exchange: "Port at", ...(port && { asn: "Network in routing data" }),
-      ...(route && blockTitles(route.prefix)) },
+    titles: route && blockTitles(route.prefix),
     extra: {
-      ...(port && { asn: [] }),
       holder: holderOf(lists.registered),
       place: located.city || located.country,
     },
@@ -490,7 +464,7 @@ function networkPage(id, data) {
 function aboutEntity(kind, id, facts) {
   if (facts.is_asked_now) return "Not in the weekly data, so DNS was asked just now.";
   if (kind !== "category") return "";
-  return explain("categories", id) || "Companies in this industry, from Wikidata.";
+  return explain("categories", id);
 }
 
 function listed(detection) {
@@ -513,11 +487,10 @@ function detected(detection, host) {
 }
 
 function entityPage(id, { kind, facts: given, lists, registration, detection }) {
-  const { peering, reverse, ranks, latitude, longitude, ...others } = given;
+  const { reverse, ranks, latitude, longitude, ...others } = given;
   const { exchange, transfers, name_servers, mail_servers, ...facts } = others;
   const services = Array.isArray(facts.services) ? facts.services : null;
   const networks = Array.isArray(facts.networks) ? facts.networks : null;
-  const { website, ...connection } = peering ?? {};
   const named = kind === "domain" ? { ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
 
@@ -529,9 +502,7 @@ function entityPage(id, { kind, facts: given, lists, registration, detection }) 
       ...(kind === "domain" && detected(detection, id)),
       services: services ? null : facts.services,
       networks: networks ? null : facts.networks,
-      ...connection,
       ...prefixed("rank_", ranks),
-      peering_website: website,
       stock_exchange: exchange,
       position: latitude == null ? null : { latitude, longitude },
       reverse_addresses: reverse?.addresses,
@@ -608,7 +579,7 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
 }
 
 function pointsOf(kind, { facts, lists }) {
-  const listed = ["cities", "facilities", "nearby"].flatMap((key) =>
+  const listed = ["cities", "nearby"].flatMap((key) =>
     (Array.isArray(lists[key]) ? lists[key] : lists[key]?.items) ?? []);
   const points = kind === "ip" ? [] : listed.filter((link) => link.position)
     .map(({ position: [latitude, longitude], ...link }) => (

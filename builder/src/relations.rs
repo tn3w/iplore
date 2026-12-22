@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, ErrorKind, Read, Write};
@@ -26,6 +27,7 @@ type Paths = Vec<Vec<u32>>;
 struct Routed {
     networks: HashSet<u32>,
     sales: Links,
+    peers: Links,
     cones: Links,
 }
 
@@ -35,9 +37,11 @@ pub fn run() -> io::Result<()> {
     let found: io::Result<Vec<Routed>> = ROUTES.par_iter().map(read).collect();
     let mut known = HashSet::new();
     let mut sales = BTreeSet::new();
+    let mut peers = BTreeSet::new();
     let mut cones: BTreeMap<u32, u64> = BTreeMap::new();
     for routed in found? {
         let is_new = |asn: &u32| !known.contains(asn);
+        peers.extend(routed.peers);
         sales.extend(routed.sales.into_iter().filter(|(_, buyer)| is_new(buyer)));
         cones.extend(
             routed.networks.iter().filter(|asn| is_new(asn)).map(|&asn| (asn, 1)),
@@ -47,10 +51,13 @@ pub fn run() -> io::Result<()> {
         }
         known.extend(routed.networks);
     }
-    log(&format!("relations: {} sales, {} cones", sales.len(), cones.len()));
+    peers.retain(|&(a, b)| !sales.contains(&(a, b)) && !sales.contains(&(b, a)));
+    let counts = [sales.len(), peers.len(), cones.len()];
+    log(&format!("relations: {counts:?} sales, peers and cones"));
     let sales = sales.iter().map(|(seller, buyer)| format!("{seller}|{buyer}|-1\n"));
+    let peers = peers.iter().map(|(a, b)| format!("{a}|{b}|0\n"));
     let cones = cones.iter().map(|(carrier, size)| format!("{carrier}|{size}\n"));
-    fs::write(input_path(RELATIONS), sales.collect::<String>())?;
+    fs::write(input_path(RELATIONS), sales.chain(peers).collect::<String>())?;
     fs::write(input_path(CONES), cones.collect::<String>())
 }
 
@@ -59,9 +66,11 @@ fn relations(table: &str, routes: &str, largest: &HashSet<u32>) -> io::Result<Ro
     let certain = below_peaks(table, largest, is_peak, sales)?;
     let is_sale = |a, b| certain.contains(&(a, b)) && !certain.contains(&(b, a));
     let is_down = |a, b| is_peak(a, b) || is_sale(a, b);
+    let sales = below_peaks(table, largest, is_down, sales)?;
     Ok(Routed {
         networks: write_routes(table, routes)?,
-        sales: below_peaks(table, largest, is_down, sales)?,
+        peers: peers(table, |a, b| sales.contains(&(a, b)))?,
+        sales,
         cones: below_peaks(table, largest, is_down, everyone_below)?,
     })
 }
@@ -82,6 +91,30 @@ fn below_peaks(
     Ok(found)
 }
 
+fn peers(table: &str, is_sale: impl Fn(u32, u32) -> bool) -> io::Result<Links> {
+    let mut found = Links::new();
+    each_route(table, |_, _, paths| {
+        for path in paths {
+            found.extend(peers_at_the_top(path, &is_sale));
+        }
+        Ok(())
+    })?;
+    Ok(found)
+}
+
+fn peers_at_the_top(
+    path: &[u32],
+    is_sale: impl Fn(u32, u32) -> bool,
+) -> Option<(u32, u32)> {
+    let climbs = path.windows(2).take_while(|pair| is_sale(pair[1], pair[0])).count();
+    let [left, right, down @ ..] = &path[climbs..] else {
+        return None;
+    };
+    let below = [&[*right], down].concat();
+    let is_top = below.windows(2).all(|pair| is_sale(pair[0], pair[1]));
+    (is_top && !is_sale(*left, *right)).then(|| (*left.min(right), *left.max(right)))
+}
+
 fn write_routes(table: &str, routes: &str) -> io::Result<HashSet<u32>> {
     let mut routed = BufWriter::new(File::create(input_path(routes))?);
     let mut all = HashSet::new();
@@ -90,12 +123,15 @@ fn write_routes(table: &str, routes: &str) -> io::Result<HashSet<u32>> {
         for &origin in paths.iter().filter_map(|path| path.last()) {
             *origins.entry(origin).or_default() += 1;
         }
-        let origin = origins.into_iter().max_by_key(|&(asn, views)| (views, asn));
-        let Some((asn, FEWEST_VIEWS..)) = origin else {
+        let mut origins: Vec<(u32, u32)> =
+            origins.into_iter().filter(|(_, views)| *views >= FEWEST_VIEWS).collect();
+        origins.sort_by_key(|&(asn, views)| Reverse((views, asn)));
+        let Some((asn, _)) = origins.first() else {
             return Ok(());
         };
-        all.insert(asn);
-        writeln!(routed, "{address}\t{length}\t{asn}")
+        all.insert(*asn);
+        let origins = origins.iter().map(|(asn, views)| format!("\t{asn}\t{views}"));
+        writeln!(routed, "{address}\t{length}{}", origins.collect::<String>())
     })?;
     routed.flush()?;
     Ok(all)
@@ -220,6 +256,16 @@ mod tests {
         assert!(below(&[9, 1, 7, 8]).is_empty());
         assert!(below(&[1, 2, 7, 3, 8]).is_empty());
         assert_eq!(customers(&[9, 5, 6, 7], &largest, |a, _| a == 5), [5, 6, 7]);
+    }
+
+    #[test]
+    fn peers_meet_at_the_top_of_a_path() {
+        let sold = HashSet::from([(2, 1), (3, 4), (4, 5)]);
+        let top = |path: &[u32]| peers_at_the_top(path, |a, b| sold.contains(&(a, b)));
+        assert_eq!(top(&[1, 2, 3, 4, 5]), Some((2, 3)));
+        assert_eq!(top(&[3, 2]), Some((2, 3)));
+        assert_eq!(top(&[1, 2, 3, 6]), None);
+        assert_eq!(top(&[3, 4, 5]), None);
     }
 
     #[test]

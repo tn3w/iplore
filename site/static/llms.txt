@@ -1,7 +1,7 @@
 # ip.tn3w.dev
 
 > Free API that connects the dots of the internet: IP addresses, networks, AS numbers, companies,
-> domains, DNS, mail, places, internet exchanges, data centres and clouds. No key, open to every
+> domains, DNS, mail, places and clouds. No key, open to every
 > website, 1,000 requests in 10 seconds.
 
 `GET https://ip.tn3w.dev/api/resolve?q=github.com` recognizes anything and answers `kind` and `id`.
@@ -33,8 +33,15 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
   locations. Threats, proxies and Tor are built daily, websites and reverse names weekly
 - [Report wrong data](https://github.com/tn3w/iplore/issues/new)
-- [Sitemap](https://ip.tn3w.dev/sitemap.xml): the most used addresses, networks, countries, providers,
-  exchanges, data centres and domain endings, each a page of its own
+- [Sitemap](https://ip.tn3w.dev/sitemap.xml): the most used addresses, networks, countries, providers
+  and domain endings, each a page of its own
+
+## Commercial use
+
+The API and the downloads are free for commercial and non-commercial use, without a key or a paid plan.
+Name the sources that ask for it: [LICENSES](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
+lists the credits, share-alike duties and the sources that state no license. Warnings of Google Safe
+Browsing on the website are for non-commercial use only.
 
 ## Optional
 

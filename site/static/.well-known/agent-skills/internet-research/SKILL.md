@@ -27,8 +27,7 @@ tools have the names in the last column.
 | Dates of the sources, accuracy | `GET /api/sources` | |
 | Meaning of a field | `GET /glossary.json` | `explain` |
 
-Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange`, `facility`,
-`provider`, `tld`, `service`, `category`.
+Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `provider`, `tld`, `service`, `category`.
 
 ## How to work
 

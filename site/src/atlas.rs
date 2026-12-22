@@ -125,7 +125,6 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
         "relays": around("relays"),
         "observed": around("observed"),
         "server": exact("servers"),
-        "port": exact("ports"),
         "websites": hosted(store, number, 0),
         "nearby_websites": neighbours,
     });

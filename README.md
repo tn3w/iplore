@@ -201,15 +201,28 @@ Open 0.4–3.5 ms, cold lookup 0.2 µs–0.58 ms, peak memory 16–215 MB.
 
 ## Accuracy
 
-- Against held-out operator geofeeds: city 82.5% (v4), 94.0% (v6); country 97.8%, 98.6%
+- Against held-out operator geofeeds: city 77.1% (v4), 74.1% (v6); country 96.5%, 96.4%,
+  tested on 122,000 ranges of thousands of operators
 - Each answer carries `confidence` and `accuracy`, filter on them
-- `risk` is a signal from 426 feeds weighted by threat, age and quality, not a verdict
+- `risk` is a signal from 427 feeds weighted by threat, age and quality, not a verdict
 
 ## Data and license
 
-Code is [MIT](LICENSE). Every source keeps its own license: [LICENSES](data/LICENSES) links each one,
-says whether it allows commercial use and lists the credits to pass on. The same list is in the
-header of every file.
+**Free for commercial and non-commercial use.** One database for everybody: no paid edition, no
+key, no account, no "contact sales". Put it into a product, a firewall, a shop or a school project,
+offline and without a limit on lookups. We know of no term that forbids commercial use in any of its 461 sources;
+those that did were replaced by open ones or left out.
+
+What you owe in return is small:
+
+- Name the sources that ask for it: [LICENSES](data/LICENSES) lists the credits, the header of every
+  file does too.
+- Share an adapted database under the same license where a source asks for it (CC BY-SA, GPL).
+- Replace old copies: MaxMind wants outdated data deleted within 30 days. A new build comes daily.
+
+273 sources allow commercial use in their license. The other 188 state none, mostly operators that
+publish their own addresses for others to use. The list marks them, ask them if your lawyers want it
+in writing. Code is [MIT](LICENSE).
 
 ## Contributing
 

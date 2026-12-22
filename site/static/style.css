@@ -12,8 +12,8 @@
   --paper: #e4e7e8; --raised: #f1f3f3; --ink: #15191c; --muted: #545d63;
   --line: #b9c0c3;
   --ip: #f0401f; --network: #e08a00; --asn: #2448e8; --company: #7a2fd0;
-  --domain: #00875a; --country: #d81f78; --city: #d81f78; --exchange: #4d6472;
-  --facility: #4d6472; --provider: #15191c; --tld: #00875a; --service: #007c90;
+  --domain: #00875a; --country: #d81f78; --city: #d81f78;
+  --provider: #15191c; --tld: #00875a; --service: #007c90;
   --category: #687400;
 }
 
@@ -71,7 +71,7 @@ button:disabled { opacity: 0.5; }
 .ip { --kind: var(--ip); } .network { --kind: var(--network); }
 .asn { --kind: var(--asn); } .company { --kind: var(--company); }
 .domain { --kind: var(--domain); } .country, .city { --kind: var(--city); }
-.exchange, .facility { --kind: var(--facility); } .provider { --kind: var(--provider); }
+.provider { --kind: var(--provider); }
 .tld { --kind: var(--tld); } .service { --kind: var(--service); }
 .category { --kind: var(--category); }
 
