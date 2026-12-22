@@ -23,19 +23,29 @@ const LONG_LENGTH: u8 = 0x10;
 type Links = HashSet<(u32, u32)>;
 type Paths = Vec<Vec<u32>>;
 
+struct Routed {
+    networks: HashSet<u32>,
+    sales: Links,
+    cones: Links,
+}
+
 pub fn run() -> io::Result<()> {
     let largest = NetworkRules::load().largest_carriers;
-    let is_peak = |a: u32, b: u32| largest.contains(&a) && largest.contains(&b);
-    let certain = below_peaks(&largest, is_peak, sales)?;
-    let is_sale = |a, b| certain.contains(&(a, b)) && !certain.contains(&(b, a));
-    let is_down = |a, b| is_peak(a, b) || is_sale(a, b);
-    let sales: BTreeSet<_> = below_peaks(&largest, is_down, sales)?.into_iter().collect();
+    let read = |(table, routes): &(&str, &str)| relations(table, routes, &largest);
+    let found: io::Result<Vec<Routed>> = ROUTES.par_iter().map(read).collect();
+    let mut known = HashSet::new();
+    let mut sales = BTreeSet::new();
     let mut cones: BTreeMap<u32, u64> = BTreeMap::new();
-    for (table, routes) in ROUTES {
-        cones.extend(write_routes(table, routes)?.into_iter().map(|asn| (asn, 1)));
-    }
-    for (carrier, _) in below_peaks(&largest, is_down, everyone_below)? {
-        *cones.entry(carrier).or_insert(1) += 1;
+    for routed in found? {
+        let is_new = |asn: &u32| !known.contains(asn);
+        sales.extend(routed.sales.into_iter().filter(|(_, buyer)| is_new(buyer)));
+        cones.extend(
+            routed.networks.iter().filter(|asn| is_new(asn)).map(|&asn| (asn, 1)),
+        );
+        for (carrier, _) in routed.cones.into_iter().filter(|(asn, _)| is_new(asn)) {
+            *cones.entry(carrier).or_insert(1) += 1;
+        }
+        known.extend(routed.networks);
     }
     log(&format!("relations: {} sales, {} cones", sales.len(), cones.len()));
     let sales = sales.iter().map(|(seller, buyer)| format!("{seller}|{buyer}|-1\n"));
@@ -44,23 +54,32 @@ pub fn run() -> io::Result<()> {
     fs::write(input_path(CONES), cones.collect::<String>())
 }
 
+fn relations(table: &str, routes: &str, largest: &HashSet<u32>) -> io::Result<Routed> {
+    let is_peak = |a: u32, b: u32| largest.contains(&a) && largest.contains(&b);
+    let certain = below_peaks(table, largest, is_peak, sales)?;
+    let is_sale = |a, b| certain.contains(&(a, b)) && !certain.contains(&(b, a));
+    let is_down = |a, b| is_peak(a, b) || is_sale(a, b);
+    Ok(Routed {
+        networks: write_routes(table, routes)?,
+        sales: below_peaks(table, largest, is_down, sales)?,
+        cones: below_peaks(table, largest, is_down, everyone_below)?,
+    })
+}
+
 fn below_peaks(
+    table: &str,
     largest: &HashSet<u32>,
-    is_down: impl Fn(u32, u32) -> bool + Sync,
+    is_down: impl Fn(u32, u32) -> bool,
     links: fn(&[u32], &mut Links),
 ) -> io::Result<Links> {
-    let read = |(table, _): &(&str, &str)| {
-        let mut found = Links::new();
-        each_route(table, |_, _, paths| {
-            for path in paths {
-                links(customers(path, largest, &is_down), &mut found);
-            }
-            Ok(())
-        })?;
-        Ok(found)
-    };
-    let found: io::Result<Vec<Links>> = ROUTES.par_iter().map(read).collect();
-    Ok(found?.into_iter().flatten().collect())
+    let mut found = Links::new();
+    each_route(table, |_, _, paths| {
+        for path in paths {
+            links(customers(path, largest, &is_down), &mut found);
+        }
+        Ok(())
+    })?;
+    Ok(found)
 }
 
 fn write_routes(table: &str, routes: &str) -> io::Result<HashSet<u32>> {
