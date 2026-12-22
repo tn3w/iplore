@@ -77,7 +77,7 @@
     "country_share_percent": "Share of the country's internet users on this network.",
     "world_share_percent": "Share of the world's internet users on this network.",
     "mobile_code": "Mobile country and network code of the phone network.",
-    "operator": "Company that runs it.",
+    "operator": "Company that runs it. Name and mail servers of one operator are grouped, even if they have many domains.",
     "company": "Organisation that holds the registration.",
     "category": "Main business of the network.",
     "categories": "Labels computed from all sources. Each opens a page with everything that has it.",

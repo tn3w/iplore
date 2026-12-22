@@ -129,7 +129,7 @@ impl World {
             ("several_networks", networks.len() > 1),
             ("ipv6", has_v6),
             ("own_dns", name_servers.contains(&website.name)),
-            ("several_dns_operators", name_servers.len() > 1),
+            ("several_dns_operators", are_several(&name_servers)),
             ("own_mail", mail_servers.contains(&website.name)),
             ("no_mail", mail_servers.is_empty()),
             ("strict_senders", policies.sender_policy.trim_end().ends_with("-all")),
@@ -161,6 +161,12 @@ fn named(kind: Option<&str>, found: &[(&str, bool)]) -> Vec<String> {
     kind.into_iter().chain(found).map(String::from).collect()
 }
 
+fn are_several(operators: &BTreeSet<String>) -> bool {
+    let mut names = operators.iter().filter_map(|domain| domain.split('.').next());
+    let first = names.next();
+    names.any(|name| Some(name) != first)
+}
+
 fn sector(name: &str) -> Option<&'static str> {
     let mut labels = name.rsplit('.');
     let ending = labels.next()?;
@@ -186,6 +192,17 @@ mod tests {
         assert_eq!(sector("ox.ac.uk"), Some("education"));
         for name in ["example.ac", "go.com", "edu.com", "ac.uk"] {
             assert_eq!(sector(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn one_name_with_several_endings_is_one_operator() {
+        let several = |domains: &[&str]| {
+            are_several(&domains.iter().map(|domain| domain.to_string()).collect())
+        };
+        assert!(several(&["azure.com", "nsone.net"]));
+        for domains in [&["npodns.net", "npodns.nl"][..], &["azure.com"], &[]] {
+            assert!(!several(domains), "{domains:?}");
         }
     }
 

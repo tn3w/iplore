@@ -1,0 +1,119 @@
+awsdns-*.com	amazonaws.com	Amazon Web Services
+awsdns-*.net	amazonaws.com	Amazon Web Services
+awsdns-*.org	amazonaws.com	Amazon Web Services
+awsdns-*.co.uk	amazonaws.com	Amazon Web Services
+amazonaws.com	amazonaws.com	Amazon Web Services
+azure-dns.com	azure.com	Microsoft Azure
+azure-dns.net	azure.com	Microsoft Azure
+azure-dns.org	azure.com	Microsoft Azure
+azure-dns.info	azure.com	Microsoft Azure
+outlook.com	outlook.com	Microsoft 365
+mx.microsoft	outlook.com	Microsoft 365
+google.com	google.com	Google
+googlemail.com	google.com	Google
+googledomains.com	google.com	Google
+smtp.goog	google.com	Google
+cloudflare.com	cloudflare.com	Cloudflare
+cloudflare.net	cloudflare.com	Cloudflare
+foundationdns.com	cloudflare.com	Cloudflare
+foundationdns.net	cloudflare.com	Cloudflare
+foundationdns.org	cloudflare.com	Cloudflare
+ultradns.com	ultradns.com	UltraDNS
+ultradns.net	ultradns.com	UltraDNS
+ultradns.org	ultradns.com	UltraDNS
+ultradns.biz	ultradns.com	UltraDNS
+ultradns.info	ultradns.com	UltraDNS
+ultradns.co.uk	ultradns.com	UltraDNS
+ultradns2.com	ultradns.com	UltraDNS
+ultradns2.org	ultradns.com	UltraDNS
+akam.net	akamai.com	Akamai
+nsone.net	nsone.net	NS1
+digicertdns.com	digicertdns.com	DigiCert DNS
+digicertdns.net	digicertdns.com	DigiCert DNS
+constellix.com	constellix.com	Constellix
+constellix.net	constellix.com	Constellix
+dnsimple.com	dnsimple.com	DNSimple
+dnsimple-edge.com	dnsimple.com	DNSimple
+dnsimple-edge.net	dnsimple.com	DNSimple
+dnsimple-edge.org	dnsimple.com	DNSimple
+dnsimple-edge.io	dnsimple.com	DNSimple
+cloudns.net	cloudns.net	ClouDNS
+cloudns.uk	cloudns.net	ClouDNS
+huaweicloud-dns.com	huaweicloud.com	Huawei Cloud
+huaweicloud-dns.cn	huaweicloud.com	Huawei Cloud
+huaweicloud-dns.net	huaweicloud.com	Huawei Cloud
+huaweicloud-dns.org	huaweicloud.com	Huawei Cloud
+huaweicloud-dns.eu	huaweicloud.com	Huawei Cloud
+hwclouds-dns.com	huaweicloud.com	Huawei Cloud
+hwclouds-dns.net	huaweicloud.com	Huawei Cloud
+dnspod.net	dnspod.net	DNSPod
+dnsv2.com	dnspod.net	DNSPod
+dnsv2.net	dnspod.net	DNSPod
+ui-dns.com	ionos.com	IONOS
+ui-dns.org	ionos.com	IONOS
+ui-dns.de	ionos.com	IONOS
+ui-dns.biz	ionos.com	IONOS
+hetzner.com	hetzner.com	Hetzner
+hetzner.de	hetzner.com	Hetzner
+your-server.de	hetzner.com	Hetzner
+second-ns.com	hetzner.com	Hetzner
+second-ns.de	hetzner.com	Hetzner
+gandi.net	gandi.net	Gandi
+gandi-ns.fr	gandi.net	Gandi
+registrar-servers.com	namecheap.com	Namecheap
+ovh.net	ovh.com	OVHcloud
+anycast.me	ovh.com	OVHcloud
+wedos.com	wedos.com	WEDOS
+wedos.net	wedos.com	WEDOS
+wedos.eu	wedos.com	WEDOS
+wedos.cz	wedos.com	WEDOS
+forpsi.net	forpsi.com	Forpsi
+forpsi.cz	forpsi.com	Forpsi
+forpsi.us	forpsi.com	Forpsi
+active24.cz	active24.cz	Active 24
+active24.eu	active24.cz	Active 24
+timeweb.ru	timeweb.ru	Timeweb
+timeweb.org	timeweb.ru	Timeweb
+beget.com	beget.com	Beget
+beget.pro	beget.com	Beget
+beget.ru	beget.com	Beget
+udag.de	united-domains.de	united-domains
+udag.net	united-domains.de	united-domains
+udag.org	united-domains.de	united-domains
+exoscale.com	exoscale.com	Exoscale
+exoscale.ch	exoscale.com	Exoscale
+exoscale.io	exoscale.com	Exoscale
+exoscale.net	exoscale.com	Exoscale
+gcorelabs.net	gcore.com	Gcore
+gcdn.services	gcore.com	Gcore
+transip.nl	transip.nl	TransIP
+transip.net	transip.nl	TransIP
+transip.eu	transip.nl	TransIP
+infomaniak.ch	infomaniak.com	Infomaniak
+excedodns.com	excedo.se	Excedo
+excedodns.eu	excedo.se	Excedo
+excedodns.net	excedo.se	Excedo
+excedodns.org	excedo.se	Excedo
+excedodns.se	excedo.se	Excedo
+one.com	one.com	one.com
+g1-dns.com	one.com	one.com
+g1-dns.one	one.com	one.com
+squarespacedns.com	squarespace.com	Squarespace
+vercel-dns.com	vercel.com	Vercel
+zoho.com	zoho.com	Zoho
+zoho.eu	zoho.com	Zoho
+zoho.in	zoho.com	Zoho
+zohocorp.com	zoho.com	Zoho
+zns-53.com	zoho.com	Zoho
+zns-53.net	zoho.com	Zoho
+yandex.ru	yandex.ru	Yandex
+yandex.net	yandex.ru	Yandex
+pphosted.com	proofpoint.com	Proofpoint
+protonmail.ch	proton.me	Proton
+tutanota.de	tuta.com	Tuta
+messagingengine.com	fastmail.com	Fastmail
+spamexperts.com	spamexperts.com	SpamExperts
+spamexperts.eu	spamexperts.com	SpamExperts
+spamexperts.net	spamexperts.com	SpamExperts
+domaincontrol.com	godaddy.com	GoDaddy
+dns-parking.com	hostinger.com	Hostinger
