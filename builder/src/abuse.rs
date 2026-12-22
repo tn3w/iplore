@@ -122,6 +122,12 @@ impl Rater<'_> {
         !trusted || claim.meaning.evidence.as_ref().is_none_or(|e| accepted.contains(e))
     }
 
+    fn is_published_service(&self, claim: &Active) -> bool {
+        let accepted = &self.scoring.trusted.accepted_evidence;
+        claim.meaning.service.is_some()
+            && claim.meaning.evidence.as_ref().is_some_and(|e| accepted.contains(e))
+    }
+
     fn service_floor(&self, claim: &Active) -> f64 {
         let meaning = claim.meaning;
         let worth =
@@ -139,15 +145,18 @@ impl Rater<'_> {
     }
 
     fn rate(&self, claims: &[Active], category: Option<&String>) -> (Record, f64) {
+        let claims = &without_yielding(claims);
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
         let usable = || claims.iter().filter(move |claim| self.accepted(claim, trusted));
         let service = usable()
             .filter(|claim| claim.meaning.service.is_some())
             .min_by_key(|claim| self.strength(claim));
-        let provider =
-            usable().filter(|claim| claim.meaning.provider.is_some()).min_by_key(
-                |claim| (!claim.meaning.trusted, self.strength(claim), claim.size),
-            );
+        let named = usable().filter(|claim| claim.meaning.provider.is_some());
+        let provider = named.min_by_key(|claim| {
+            let hides_visitors = self.is_published_service(claim);
+            let order = (!hides_visitors, !claim.meaning.trusted);
+            (order, self.strength(claim), claim.size)
+        });
         let user = claims
             .iter()
             .filter(|claim| !claim.baseline && claim.meaning.user.is_some())
@@ -163,8 +172,7 @@ impl Rater<'_> {
                 .or_else(|| category.cloned()),
             ..Record::default()
         };
-        let named = claims.iter().flat_map(|claim| &claim.meaning.flags);
-        for flag in named {
+        for flag in claims.iter().flat_map(|claim| &claim.meaning.flags) {
             let bit = self.flags.iter().position(|known| known == flag);
             record.flags |= bit.map_or(0, |bit| 1 << bit);
         }
@@ -206,9 +214,17 @@ impl Rater<'_> {
     }
 
     fn blocklisted(&self, own: &[Active], risk: f64) -> bool {
-        let trusted = own.iter().any(|claim| claim.meaning.trusted);
+        let trusted = without_yielding(own).iter().any(|claim| claim.meaning.trusted);
         !trusted && risk >= self.scoring.blocklist.minimum_risk
     }
+}
+
+fn without_yielding<'a>(claims: &[Active<'a>]) -> Vec<Active<'a>> {
+    let names = |provider: &String| {
+        claims.iter().any(|claim| claim.meaning.provider.as_ref() == Some(provider))
+    };
+    let yields = |claim: &Active| claim.meaning.yields_to.as_ref().is_some_and(names);
+    claims.iter().copied().filter(|claim| !yields(claim)).collect()
 }
 
 fn inferred_meaning(scoring: &Scoring, feed: String, service: Option<&str>) -> Meaning {
@@ -530,4 +546,58 @@ fn network_risks(
         }
     }
     risks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rated(meanings: &[Meaning]) -> Record {
+        let scoring = include_str!("../../data/scoring.json");
+        let scoring: Scoring = serde_json::from_str(scoring).unwrap();
+        let rater = Rater { scoring: &scoring, flags: Vec::new() };
+        let active = |meaning| Active { meaning, size: 0, baseline: false };
+        let claims: Vec<Active> = meanings.iter().map(active).collect();
+        rater.rate(&claims, None).0
+    }
+
+    fn named(provider: &str) -> Meaning {
+        Meaning { provider: Some(provider.into()), ..Meaning::default() }
+    }
+
+    #[test]
+    fn a_relay_is_named_before_the_network_it_leaves_from() {
+        let akamai = Meaning { trusted: true, ..named("Akamai") };
+        let relay = Meaning {
+            service: Some("private_relay".into()),
+            evidence: Some("published".into()),
+            ..named("Relay")
+        };
+        let provider = rated(&[akamai.clone(), relay]).provider;
+        assert_eq!(provider.as_deref(), Some("Relay"));
+
+        let guess = Meaning { evidence: Some("reported".into()), ..named("VPN") };
+        let provider = rated(&[akamai, guess]).provider;
+        assert_eq!(provider.as_deref(), Some("Akamai"));
+    }
+
+    #[test]
+    fn a_claim_yields_to_the_provider_that_knows_better() {
+        let akamai = Meaning {
+            trusted: true,
+            user: Some("cdn".into()),
+            yields_to: Some("Linode".into()),
+            ..named("Akamai")
+        };
+        let linode = Meaning { user: Some("hosting".into()), ..named("Linode") };
+        let spam = Meaning { risk: 500, group: "list".into(), ..Meaning::default() };
+
+        let server = rated(&[akamai.clone(), linode, spam.clone()]);
+        assert_eq!(server.provider.as_deref(), Some("Linode"));
+        assert_eq!(server.user_type.as_deref(), Some("hosting"));
+        assert_eq!(server.risk, Some(50));
+
+        let edge = rated(&[akamai, spam]);
+        assert_eq!((edge.provider.as_deref(), edge.risk), (Some("Akamai"), None));
+    }
 }

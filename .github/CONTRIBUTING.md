@@ -291,7 +291,9 @@ reported risk and accept only published/measured services. Public resolvers (Goo
 AdGuard, Mullvad, DNS.SB) are trusted because they show up in DNS-recursion and VoIP lists
 by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `voipbl`
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
-weakness, evidence, service order; `user_type` comes from the strongest range claim (not
+weakness, evidence, service order; an address is named after a published service on it (iCloud
+Private Relay) before the network it leaves from (Akamai). `yields_to` in `feeds.json` drops a
+feed where the named provider has its own claim: Akamai's list contains all of Linode; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
 brands, satellite operators) reach every address but carry no address risk. Blocklist: own
 risk ≥ 0.40 outside trusted ranges (service floors make published VPN lists of normal
@@ -531,7 +533,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 441 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted` |
+| `feeds.json` | 441 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands, ipsum map |
 | `network.json` | route/holder limits, holder company share, whois per RIR, abuse dumps, reserved registries, category sources, strength, coverage share, netname categories, keywords, eyeball rule, netname classes, descr classes |

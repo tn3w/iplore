@@ -30,6 +30,7 @@ pub struct Feed {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    pub yields_to: Option<String>,
     pub suffix: Option<u32>,
     pub geofeed: bool,
     pub ranges: Vec<String>,
@@ -50,6 +51,7 @@ pub struct Meaning {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    pub yields_to: Option<String>,
 }
 
 #[derive(Default)]
@@ -130,6 +132,7 @@ impl Feed {
             flags: self.flags.clone(),
             weak: self.weak,
             trusted: self.trusted,
+            yields_to: self.yields_to.clone(),
         }
     }
 }
