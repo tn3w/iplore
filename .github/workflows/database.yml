@@ -8,6 +8,9 @@ on:
       accept_blocklist_change:
         description: Publish although the blocklist changed by more than 15%
         type: boolean
+      rebuild_reverse_dns:
+        description: Build the reverse DNS database anew, as every Sunday
+        type: boolean
 
 permissions: {}
 
@@ -54,7 +57,7 @@ jobs:
             network.asn+network.operator.category+abuse.user_type blocklist
 
       - name: Take over reverse DNS database
-        if: github.event.schedule
+        if: ${{ !inputs.rebuild_reverse_dns }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
