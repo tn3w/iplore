@@ -487,6 +487,8 @@ Feeds (data/feeds.json)
   kubehive_honeypot                        CC-BY-4.0 https://github.com/kubehive-net/blocklists
   cyberspf_honeypot                        CC-BY-4.0 https://github.com/Trontech-Inc/cyberspf-blocklists/blob/HEAD/LICENSE
   shucayb_honeypot                         MIT https://github.com/shucayb-sec/honeypot-threat-intel/blob/main/LICENSE
+  wikimedia_proxies                        public log, facts only https://meta.wikimedia.org/wiki/Special:GlobalBlockList
+  wikimedia_abuse                          public log, facts only https://meta.wikimedia.org/wiki/Special:GlobalBlockList
 
 Embedded
   US DMA labels (data/place.json metros)  none declared https://github.com/simzou/nielsen-dma

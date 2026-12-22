@@ -41,6 +41,7 @@ jobs:
           target/release/builder curate
           target/release/builder crawlers
           target/release/builder relations
+          target/release/builder wikimedia || echo "no blocks of Wikimedia today"
 
       - name: Test locations
         run: target/release/builder bench-place

@@ -17,6 +17,7 @@ mod spans;
 mod template;
 mod text;
 mod whois;
+mod wikimedia;
 mod write;
 
 use std::collections::HashMap;
@@ -240,7 +241,7 @@ fn benchmark_categories() -> io::Result<()> {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
-    let usage = "usage: builder fetch | curate | crawlers | relations | rdns | licenses \
+    let usage = "usage: builder fetch | curate | crawlers | relations | wikimedia | rdns | licenses \
                  | sources | bench-place | bench-category | operators | check <a> <b> \
                  | <selection>... (full, blocklist, ...)";
     let result = match arguments.first().map(String::as_str) {
@@ -249,6 +250,7 @@ fn main() {
         Some("crawlers") => crawlers::run(),
         Some("rdns") => rdns::run(),
         Some("relations") => relations::run(),
+        Some("wikimedia") => wikimedia::run(),
         Some("bench-place") => benchmark_places(),
         Some("bench-category") => benchmark_categories(),
         Some("licenses") => write::write_licenses("data/LICENSES"),

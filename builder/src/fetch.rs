@@ -121,6 +121,11 @@ pub fn input_path(name: &str) -> PathBuf {
     Path::new("inputs").join(name)
 }
 
+pub fn project_agent() -> ureq::Agent {
+    let settings: Settings = load_json("sources.json");
+    agent(&settings.user_agent, settings.timeout_seconds, true)
+}
+
 fn agent(user_agent: &str, timeout_seconds: u64, https_only: bool) -> ureq::Agent {
     ureq::Agent::config_builder()
         .https_only(https_only)
