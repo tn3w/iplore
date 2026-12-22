@@ -10,8 +10,9 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 Style: self-documenting names, no comments, max 90 chars per line, early returns, nesting
 below 4. Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
-`data/sources.json` with its `license`. A feed without a machine-readable list carries its
-documented addresses inline in `ranges` (no `url`, nothing fetched). Senders that publish
+`data/sources.json` with its `license`, and `non_commercial` if that forbids commercial
+use or passing the data on. A feed without a machine-readable list carries its documented addresses inline in
+`ranges` (no `url`, nothing fetched). Senders that publish
 only an SPF record are fetched as DNS-over-HTTPS JSON (`dns.google/resolve?name=…&type=TXT`)
 with `regex` `ip[46]:(…)`; includes are not followed, so list each leaf record.
 
@@ -111,18 +112,19 @@ is capped (Workers 128 MB).
 DNS file only on Sundays: on other days it is taken from the previous release. The `build` job
 (read-only token; secrets only on the fetch step) checks canaries: 1.1.1.1, 8.8.8.8 and
 9.9.9.9 have abuse risk below 0.4 and are not in `blocklist.netset`, whose entry count is
-within 15% of the previous release, and the location benchmark finds the right country for
+within 15% of the previous release (or `accept_blocklist_change` is set by hand), and the location benchmark finds the right country for
 at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest three. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `ABUSECH_AUTH_KEY`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
 `max_bytes` (optional in `sources.json`, default 2 GiB) and 4x that unpacked; sources are
-fetched over https only; `Text::clean` drops control characters and caps strings at 128
+fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128
 characters.
 
 | release asset | selection |
 | --- | --- |
 | `iplore-full.ipl` | `full` |
+| `iplore-commercial.ipl` | `commercial` |
 | `iplore-place.ipl` | `place` |
 | `iplore-network.ipl` | `network` |
 | `iplore-country.ipl` | `place.country.code` |
@@ -194,6 +196,9 @@ cargo build --release
 | --- | --- |
 | `builder fetch` | download sources (`sources.json`), feeds (`feeds.json`), whois-referenced geofeeds |
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
+| `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`) and `cones` (networks seen below each one). They replace CAIDA's files where those are missing |
+| `builder commercial` | like `full`, but never opens a source or feed marked `non_commercial` |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
@@ -537,7 +542,8 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 441 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 463 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `non_commercial`, `yields_to` |
+| `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands, ipsum map |
 | `network.json` | route/holder limits, holder company share, whois per RIR, abuse dumps, reserved registries, category sources, strength, coverage share, netname categories, keywords, eyeball rule, netname classes, descr classes |
@@ -600,7 +606,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 480 sources and feeds (~5 KB).
+- Every header carries the license list of all 504 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -653,5 +659,5 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, CAIDA pfx2as/as2org/as-rel2/AS Rank, iptoasn, rpki-client VRPs,
 NRO + RIR dumps, PeeringDB, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 441 feeds. `data/LICENSES` lists each one with its own license and terms URL
+geofeeds and 463 feeds. `data/LICENSES` lists each one with its own license and terms URL
 (generated by `builder licenses`); every built file carries the same list in its header.

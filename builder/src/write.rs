@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::assemble::{Dataset, SNAPPED, Table};
-use crate::fetch::dates;
+use crate::fetch::{dates, is_leaving_out, leave_out};
 use crate::spans::{Address, aligned_blocks, to_ip};
 use crate::{ACCURACY, load_json, log};
 
@@ -74,6 +74,8 @@ struct Licensed {
     url: Option<String>,
     #[serde(default)]
     attribution: Option<String>,
+    #[serde(default)]
+    non_commercial: bool,
 }
 
 #[derive(Deserialize)]
@@ -83,6 +85,14 @@ struct Listing {
 
 fn licensed() -> [Vec<Licensed>; 2] {
     [load_json::<Listing>("sources.json").sources, load_json("feeds.json")]
+}
+
+pub fn leave_out_non_commercial() {
+    let [sources, feeds] = licensed();
+    let sources = sources.into_iter().filter(|source| source.non_commercial);
+    let feeds = feeds.into_iter().filter(|feed| feed.non_commercial);
+    let feeds = feeds.map(|feed| format!("feeds/{}", feed.name));
+    leave_out(sources.map(|source| source.name).chain(feeds).collect());
 }
 
 pub fn write_sources(path: &str) -> io::Result<()> {
@@ -95,6 +105,7 @@ pub fn write_sources(path: &str) -> io::Result<()> {
         json!({
             "name": source.name,
             "license": source.license,
+            "non_commercial": source.non_commercial,
             "published": published,
             "fetched": fetched,
         })
@@ -117,7 +128,8 @@ pub fn write_licenses(path: &str) -> io::Result<()> {
          own license.\nRedistributing a built file redistributes that data under \
          those terms. Every file carries\nthis list in its header (\"sources\").\n",
     );
-    let attributions = sources.iter().filter_map(|entry| entry.attribution.as_deref());
+    let credited = sources.iter().chain(&feeds);
+    let attributions = credited.filter_map(|entry| entry.attribution.as_deref());
     text += "\nRequired attributions\n";
     for attribution in attributions {
         text += &format!("  {attribution}\n");
@@ -127,7 +139,9 @@ pub fn write_licenses(path: &str) -> io::Result<()> {
     {
         text += &format!("\n{title}\n");
         for entry in entries {
-            text += &format!("  {:<40} {}\n", entry.name, entry.license);
+            let limit =
+                if entry.non_commercial { " (not in the commercial file)" } else { "" };
+            text += &format!("  {:<40} {}{limit}\n", entry.name, entry.license);
         }
     }
     text += "\nEmbedded\n  US DMA labels (data/place.json metros)  none declared \
@@ -828,6 +842,7 @@ pub fn write(
     let sources: BTreeMap<String, String> = licensed()
         .into_iter()
         .flatten()
+        .filter(|entry| !(entry.non_commercial && is_leaving_out()))
         .map(|entry| (entry.name, entry.license))
         .collect();
     let header = json!({

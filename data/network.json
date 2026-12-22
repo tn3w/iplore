@@ -41,6 +41,8 @@
     "extra": ["224.0.0.0/4", "ff00::/8", "fec0::/10"]
   },
   "minimum_year": 1980,
+  "largest_carriers": [174, 701, 1239, 1299, 2914, 3257, 3320, 3356, 3491, 5511, 6453, 6461, 6762,
+    6830, 6939, 7018, 12956],
   "netnames": {
     "cellular": ["gprs", "lte", "umts", "3g", "4g", "5g", "ggsn", "pgw", "apn", "mobile", "mobil",
       "cellular", "gsm", "epc", "volte", "nbiot", "m2m", "iot", "detemobil"],

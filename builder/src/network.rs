@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::feeds::Claims;
 use crate::fetch::{geofeed_file, input_path};
 use crate::geo::walk_mmdb;
+use crate::relations::{CONES, RELATIONS};
 use crate::spans::{
     Address, Families, Span, aligned_blocks, bits, lookup, parse_range, pick,
     prefix_length, prefix_range, push_merged, slot, sweep,
@@ -81,6 +82,13 @@ pub struct NetworkRules {
     netnames: HashMap<String, Vec<String>>,
     descr_classes: HashMap<String, u32>,
     leases: Leases,
+    pub largest_carriers: HashSet<u32>,
+}
+
+impl NetworkRules {
+    pub fn load() -> NetworkRules {
+        load_json("network.json")
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -351,8 +359,11 @@ struct Route {
 fn routes(rules: &NetworkRules) -> Families<Route> {
     let vrps = load_vrps();
     let mut candidates: Families<(u8, Route)> = Default::default();
-    for (name, family) in [("pfx2as_v4", 4), ("pfx2as_v6", 6)] {
+    for (name, own, family) in
+        [("pfx2as_v4", "routes_v4", 4), ("pfx2as_v6", "routes_v6", 6)]
+    {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
+        let name = if input_path(name).exists() { name } else { own };
         for line in lines(name) {
             let columns: Vec<&str> = line.split('\t').collect();
             if columns.len() < 3 {
@@ -423,7 +434,11 @@ struct Sources {
 }
 
 fn load_sources(rules: &NetworkRules) -> Sources {
-    let mut sources = Sources { tiers: load_tiers(), ..Sources::default() };
+    let mut sales = load_sales("caida_asrel");
+    if sales.is_empty() {
+        sales = load_sales(RELATIONS);
+    }
+    let mut sources = Sources { tiers: tiers(&sales), ..Sources::default() };
     for line in lines("ripe_asnames") {
         let Some((asn, rest)) = line.split_once(' ') else {
             continue;
@@ -443,6 +458,13 @@ fn load_sources(rules: &NetworkRules) -> Sources {
     }
     load_as2org(&mut sources, rules);
     load_asrank(&mut sources);
+    if sources.asrank.is_empty() {
+        let cone = |line: String| {
+            let (asn, size) = line.split_once('|')?;
+            Some((asn.parse().ok()?, (size.parse().ok(), false)))
+        };
+        sources.asrank = lines(CONES).into_iter().filter_map(cone).collect();
+    }
     load_peeringdb(&mut sources);
     load_lacnic(&mut sources, rules);
     for line in lines("abuse_contacts").iter().skip(1) {
@@ -467,28 +489,18 @@ fn load_sources(rules: &NetworkRules) -> Sources {
     sources
 }
 
-fn load_tiers() -> HashMap<u32, u64> {
-    let mut sells: HashSet<u32> = HashSet::new();
-    let mut buys: HashSet<u32> = HashSet::new();
+fn load_sales(name: &str) -> Vec<(u32, u32)> {
+    let sale = |line: String| {
+        let mut columns = line.split('|');
+        let (seller, buyer) = (columns.next()?, columns.next()?);
+        let is_sale = columns.next() == Some("-1");
+        is_sale.then_some((seller.parse().ok()?, buyer.parse().ok()?))
+    };
+    lines(name).into_iter().filter_map(sale).collect()
+}
 
-    for line in lines("caida_asrel") {
-        if line.starts_with('#') {
-            continue;
-        }
-        let columns: Vec<&str> = line.split('|').collect();
-        if columns.len() < 3 {
-            continue;
-        }
-        let (Ok(left), Ok(right)) =
-            (columns[0].parse::<u32>(), columns[1].parse::<u32>())
-        else {
-            continue;
-        };
-        if columns[2] == "-1" {
-            sells.insert(left);
-            buys.insert(right);
-        }
-    }
+fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
+    let (sells, buys): (HashSet<u32>, HashSet<u32>) = sales.iter().copied().unzip();
     let all: BTreeSet<u32> = sells.iter().chain(&buys).copied().collect();
     let tier = |asn: &u32| match (sells.contains(asn), buys.contains(asn)) {
         (true, false) => 1,
@@ -996,7 +1008,7 @@ fn assign_carrier(
 }
 
 pub fn build(text: &Text, claims: &Claims) -> Networks {
-    let rules: NetworkRules = load_json("network.json");
+    let rules = NetworkRules::load();
     let rirs = rir_list();
     let registry = registry(&rirs, &rules, rules.minimum_year);
     let routes = routes(&rules);

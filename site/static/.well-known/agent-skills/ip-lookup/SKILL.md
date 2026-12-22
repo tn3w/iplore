@@ -11,6 +11,7 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
 | Question | Request |
 | --- | --- |
 | Everything about an address | `GET /lookup/{address}`, JSON |
+| The same for commercial use, without sources that forbid it | `GET /lookup/{address}/commercial`, JSON |
 | Only its country | `GET /country/{address}`, for example `AU` |
 | Only its reverse DNS names | `GET /ptr/{address}`, one per line |
 | The address you are calling from | `GET /ip` |

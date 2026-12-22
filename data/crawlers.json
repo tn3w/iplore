@@ -1,0 +1,14 @@
+[
+  {"provider": "Bingbot", "suffix": ".search.msn.com",
+    "documentation": "https://blogs.bing.com/webmaster/2012/08/31/how-to-verify-that-bingbot-is-bingbot/"},
+  {"provider": "Applebot", "suffix": ".applebot.apple.com",
+    "documentation": "https://support.apple.com/en-us/119829"},
+  {"provider": "YandexBot", "suffix": ".spider.yandex.com",
+    "documentation": "https://yandex.com/support/webmaster/en/robot-workings/check-yandex-robots"},
+  {"provider": "PetalBot", "suffix": ".petalsearch.com",
+    "documentation": "https://webmaster.petalsearch.com/site/petalbot"},
+  {"provider": "Yahoo Slurp", "suffix": ".crawl.yahoo.net",
+    "documentation": "https://help.yahoo.com/kb/SLN22600.html"},
+  {"provider": "Naver Yeti", "suffix": ".web.naver.com",
+    "documentation": "https://searchadvisor.naver.com/guide/seo-basic-firewall"}
+]

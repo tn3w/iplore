@@ -250,6 +250,9 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
     if feed.format.as_deref() == Some("ipsum") {
         return parse_ipsum(&text, feed, &meaning, scoring);
     }
+    if feed.format.as_deref() == Some("named") {
+        return parse_named(&text, &meaning);
+    }
     if feed.geofeed {
         parsed.geofeed_rows = parse_geofeed(&text);
     }
@@ -305,6 +308,17 @@ pub fn parse_geofeed(text: &str) -> Vec<GeofeedRow> {
         });
     }
     rows
+}
+
+fn parse_named(text: &str, meaning: &Meaning) -> Parsed {
+    let mut parsed = Parsed::default();
+    for (range, provider) in text.lines().filter_map(|line| line.split_once('\t')) {
+        if let Some((family, first, last)) = parse_range(range) {
+            let provider = Some(provider.to_string());
+            parsed.range(family, first, last, &Meaning { provider, ..meaning.clone() });
+        }
+    }
+    parsed
 }
 
 fn parse_ipsum(
