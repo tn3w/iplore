@@ -1,5 +1,6 @@
 mod abuse;
 mod assemble;
+mod companies;
 mod curate;
 mod feeds;
 mod fetch;
@@ -25,6 +26,7 @@ use serde_json::{Value, json};
 use crate::spans::{lookup, slot};
 
 const ANYCAST: &str = "anycast";
+const OPERATORS: &str = "dist/operators.jsonl.zst";
 pub const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
@@ -74,6 +76,13 @@ fn load_inputs() -> Inputs {
     Inputs { text, geography, claims, networks, geofeeds }
 }
 
+fn build_operators() -> io::Result<()> {
+    let text = text::Text::load();
+    let networks = network::build(&text, &feeds::load(&text));
+    fs::create_dir_all("dist")?;
+    operators::write(&networks, OPERATORS)
+}
+
 fn build(selections: &[String]) -> io::Result<()> {
     let started = Instant::now();
     let inputs = load_inputs();
@@ -90,7 +99,7 @@ fn build(selections: &[String]) -> io::Result<()> {
     fs::create_dir_all("dist")?;
     for selection in selections {
         if selection == "operators" {
-            operators::write(&inputs.networks.rows, "dist/operators.jsonl.zst")?;
+            operators::write(&inputs.networks, OPERATORS)?;
             continue;
         }
         if selection == "blocklist" {
@@ -234,7 +243,7 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
     let usage = "usage: builder fetch | curate | rdns | licenses | sources | bench-place \
-                 | bench-category | check <a> <b> \
+                 | bench-category | operators | check <a> <b> \
                  | <selection>... (full, blocklist, place+metro, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
@@ -247,6 +256,7 @@ fn main() {
         Some("check") if arguments.len() == 3 => {
             check_union(&arguments[1], &arguments[2])
         }
+        Some("operators") if arguments.len() == 1 => build_operators(),
         Some(_) => build(&arguments),
         None => Err(io::Error::other(usage)),
     };

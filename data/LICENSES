@@ -56,6 +56,12 @@ Sources (data/sources.json)
   whois_apnic_organisation                 publisher terms https://www.apnic.net/
   whois_afrinic                            publisher terms https://afrinic.net/
   whois_lacnic                             publisher terms https://www.lacnic.net/
+  wikidata_companies                       CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_networks                        CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_entities                        CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  wikidata_categories                      CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing
+  gleif_entities                           CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use
+  gleif_parents                            CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use
 
 Feeds (data/feeds.json)
   tag_mobile                               publisher terms https://bgp.tools/tags/mobile.txt

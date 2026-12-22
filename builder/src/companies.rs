@@ -1,0 +1,554 @@
+use std::collections::{HashMap, HashSet};
+use std::fs::File;
+use std::io::{self, BufReader};
+
+use csv::StringRecord;
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+
+use crate::fetch::input_path;
+use crate::text::Text;
+use crate::{load_json, log};
+
+#[derive(Deserialize)]
+pub struct Rules {
+    same_words: HashMap<String, String>,
+    legal_forms: HashSet<String>,
+    common_words: HashSet<String>,
+    excluded_kinds: HashSet<String>,
+    minimum_digits: usize,
+}
+
+#[derive(Default)]
+pub struct Subject {
+    pub asn: u32,
+    pub names: Vec<String>,
+    pub country: String,
+    pub websites: Vec<String>,
+    pub registration_number: Option<String>,
+}
+
+#[derive(Default, Clone, Serialize)]
+pub struct Company {
+    pub wikidata: Option<Item>,
+    pub legal: Option<LegalEntity>,
+    #[serde(skip)]
+    pub categories: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Match {
+    AsNumber,
+    Website,
+    Name,
+    Group,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Item {
+    pub id: String,
+    pub name: String,
+    #[serde(skip)]
+    pub website: Option<String>,
+    #[serde(skip)]
+    pub country: String,
+    pub matched_by: Match,
+}
+
+#[derive(Default, Clone, Debug, PartialEq, Serialize)]
+pub struct LegalEntity {
+    pub lei: String,
+    pub name: String,
+    pub registration_number: String,
+    pub jurisdiction: String,
+    pub address: String,
+    pub headquarters: String,
+    #[serde(skip)]
+    pub headquarters_country: String,
+    pub created: String,
+    pub parent: Option<Parent>,
+    pub ultimate_parent: Option<Parent>,
+}
+
+#[derive(Default, Clone, Debug, PartialEq, Serialize)]
+pub struct Parent {
+    pub lei: String,
+    pub name: String,
+}
+
+#[derive(Deserialize)]
+struct Entry {
+    item: String,
+    name: String,
+    site: String,
+    country: String,
+}
+
+struct Names<'a> {
+    rules: &'a Rules,
+    text: &'a Text,
+}
+
+pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
+    let rules: Rules = load_json("companies.json");
+    let names = Names { rules: &rules, text };
+    let items = items(subjects, &names).unwrap_or_else(|error| {
+        log(&format!("wikidata companies: {error}"));
+        HashMap::new()
+    });
+    let legal = legal_entities(subjects, &items, &names).unwrap_or_else(|error| {
+        log(&format!("legal entities: {error}"));
+        HashMap::new()
+    });
+    let categories = categories(&items).unwrap_or_default();
+    log(&format!("companies: {} wikidata, {} legal entities", items.len(), legal.len()));
+
+    let companies = subjects.iter().map(|subject| {
+        let wikidata = items.get(&subject.asn).cloned();
+        let categories = wikidata.as_ref().and_then(|item| categories.get(&item.id));
+        let company = Company {
+            categories: categories.cloned().unwrap_or_default(),
+            legal: legal.get(&subject.asn).cloned(),
+            wikidata,
+        };
+        (subject.asn, company)
+    });
+    companies.collect()
+}
+
+impl Names<'_> {
+    fn words(&self, name: &str) -> Vec<String> {
+        let folded = self.text.fold(name);
+        let words = folded.split(' ').filter(|word| !word.is_empty());
+        words
+            .map(|word| self.rules.same_words.get(word).map_or(word, String::as_str))
+            .map(String::from)
+            .collect()
+    }
+
+    fn full(&self, name: &str) -> String {
+        self.words(name).concat()
+    }
+
+    fn short(&self, name: &str) -> String {
+        let words = self.words(name);
+        words.into_iter().filter(|word| !self.rules.legal_forms.contains(word)).collect()
+    }
+
+    fn telling(&self, name: &str) -> Vec<String> {
+        let is_telling = |word: &String| {
+            word.len() > 2
+                && !self.rules.legal_forms.contains(word)
+                && !self.rules.common_words.contains(word)
+        };
+        self.words(name).into_iter().filter(is_telling).collect()
+    }
+
+    fn digits(&self, number: &str) -> Option<String> {
+        let number = number.split(" /").next()?;
+        let digits: String = number.chars().filter(char::is_ascii_digit).collect();
+        let digits = digits.trim_start_matches('0');
+        (digits.len() >= self.rules.minimum_digits).then(|| digits.to_string())
+    }
+
+    fn agree(&self, left: &str, right: &str) -> bool {
+        let right_words = self.telling(right);
+        let shared = self.telling(left).iter().any(|word| right_words.contains(word));
+        shared || self.short(left) == self.short(right)
+    }
+}
+
+fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> {
+    let networks = networks(names.text)?;
+    let mut hosts: HashMap<String, Vec<Item>> = HashMap::new();
+    let mut named: HashMap<(String, String), Vec<Item>> = HashMap::new();
+    for subject in subjects {
+        for host in subject.websites.iter().filter_map(|website| host(website)) {
+            hosts.entry(host.to_string()).or_default();
+        }
+        for name in subject.names.iter().filter(|name| !names.telling(name).is_empty()) {
+            named.entry((subject.country.clone(), names.short(name))).or_default();
+        }
+    }
+    for entry in rows::<Entry>("wikidata_companies")? {
+        let entry = entry?;
+        let website = names.text.website(&entry.site);
+        if let Some(known) =
+            website.as_deref().and_then(host).and_then(|host| hosts.get_mut(host))
+        {
+            known.push(entry.item(Match::Website, names.text));
+        }
+        let key = (entry.country.clone(), names.short(&entry.name));
+        if let Some(known) = named.get_mut(&key) {
+            known.push(entry.item(Match::Name, names.text));
+        }
+    }
+
+    let find = |subject: &Subject| {
+        if let Some(item) = networks.get(&subject.asn) {
+            return Some(item.clone());
+        }
+        let at_hosts = subject.websites.iter().filter_map(|website| {
+            item_at_host(hosts.get(host(website)?)?, subject, names)
+        });
+        let by_names = subject.names.iter().filter_map(|name| {
+            only(named.get(&(subject.country.clone(), names.short(name)))?.iter())
+        });
+        at_hosts.chain(by_names).min_by_key(|item| item.matched_by)
+    };
+    Ok(subjects
+        .iter()
+        .filter_map(|subject| Some((subject.asn, find(subject)?)))
+        .collect())
+}
+
+fn item_at_host(items: &[Item], subject: &Subject, names: &Names) -> Option<Item> {
+    let is_named = |item: &&Item| {
+        item.country == subject.country
+            && subject.names.iter().any(|name| names.agree(name, &item.name))
+    };
+    if let Some(item) = only(items.iter().filter(is_named)) {
+        return Some(item);
+    }
+    let item = only(items.iter())?;
+    (item.country == subject.country).then_some(Item { matched_by: Match::Group, ..item })
+}
+
+fn only<'a>(mut items: impl Iterator<Item = &'a Item>) -> Option<Item> {
+    let first = items.next()?;
+    items.all(|item| item.id == first.id).then(|| first.clone())
+}
+
+fn networks(text: &Text) -> io::Result<HashMap<u32, Item>> {
+    #[derive(Deserialize)]
+    struct Network {
+        asn: String,
+        #[serde(flatten)]
+        entry: Entry,
+    }
+    let mut found: HashMap<u32, Vec<Item>> = HashMap::new();
+    for network in rows::<Network>("wikidata_networks")? {
+        let network = network?;
+        if let Ok(asn) = network.asn.parse() {
+            let item = network.entry.item(Match::AsNumber, text);
+            found.entry(asn).or_default().push(item);
+        }
+    }
+    let found = found.into_iter();
+    Ok(found.filter_map(|(asn, items)| Some((asn, only(items.iter())?))).collect())
+}
+
+fn categories(items: &HashMap<u32, Item>) -> io::Result<HashMap<String, Vec<String>>> {
+    let mut categories: HashMap<String, Vec<String>> =
+        items.values().map(|item| (item.id.clone(), Vec::new())).collect();
+    for row in rows::<(String, String)>("wikidata_categories")? {
+        let (item, category) = row?;
+        if let Some(known) = categories.get_mut(id(&item)) {
+            known.push(category);
+        }
+    }
+    Ok(categories)
+}
+
+impl Entry {
+    fn item(&self, matched_by: Match, text: &Text) -> Item {
+        Item {
+            id: id(&self.item).to_string(),
+            name: self.name.clone(),
+            website: text.website(&self.site),
+            country: self.country.clone(),
+            matched_by,
+        }
+    }
+}
+
+fn rows<Row: DeserializeOwned>(
+    name: &str,
+) -> io::Result<csv::DeserializeRecordsIntoIter<File, Row>> {
+    Ok(csv::Reader::from_path(input_path(name))?.into_deserialize())
+}
+
+fn id(item: &str) -> &str {
+    item.rsplit('/').next().unwrap_or(item)
+}
+
+fn host(website: &str) -> Option<&str> {
+    (!website.contains('/')).then_some(website)
+}
+
+struct Columns<'a>(&'a StringRecord);
+
+impl Columns<'_> {
+    fn position(&self, name: &str) -> io::Result<usize> {
+        let position = self.0.iter().position(|known| known == name);
+        position.ok_or_else(|| io::Error::other(format!("no column {name}")))
+    }
+
+    fn address(&self, kind: &str) -> io::Result<[usize; 5]> {
+        let position = |part| self.position(&format!("Entity.{kind}Address.{part}"));
+        Ok([
+            position("FirstAddressLine")?,
+            position("AdditionalAddressLine.1")?,
+            position("PostalCode")?,
+            position("City")?,
+            position("Country")?,
+        ])
+    }
+}
+
+#[derive(Default)]
+struct Wanted {
+    entities: HashMap<String, Vec<u32>>,
+    numbers: HashMap<(String, String), Vec<usize>>,
+    names: HashMap<(String, String), Vec<u32>>,
+}
+
+#[derive(Default)]
+struct Found([Vec<LegalEntity>; 3]);
+
+impl Found {
+    fn best(self) -> Option<LegalEntity> {
+        self.0.into_iter().find(|entities| entities.len() == 1)?.pop()
+    }
+}
+
+fn legal_entities(
+    subjects: &[Subject],
+    items: &HashMap<u32, Item>,
+    names: &Names,
+) -> io::Result<HashMap<u32, LegalEntity>> {
+    let wanted = wanted(subjects, items, names)?;
+    let relations = relations()?;
+    let mut parents: HashMap<String, String> = relations
+        .iter()
+        .flat_map(HashMap::values)
+        .map(|lei| (lei.clone(), String::new()))
+        .collect();
+    let mut found: HashMap<u32, Found> = HashMap::new();
+
+    register("gleif_entities", |columns, records| {
+        let lei = columns.position("LEI")?;
+        let name = columns.position("Entity.LegalName")?;
+        let status = columns.position("Entity.EntityStatus")?;
+        let kind = columns.position("Entity.EntityCategory")?;
+        let number = columns
+            .position("Entity.RegistrationAuthority.RegistrationAuthorityEntityID")?;
+        let jurisdiction = columns.position("Entity.LegalJurisdiction")?;
+        let created = columns.position("Entity.EntityCreationDate")?;
+        let legal_address = columns.address("Legal")?;
+        let headquarters = columns.address("Headquarters")?;
+
+        for record in records {
+            let row = record?;
+            if let Some(parent) = parents.get_mut(&row[lei]) {
+                *parent = row[name].into();
+            }
+            if &row[status] != "ACTIVE" || names.rules.excluded_kinds.contains(&row[kind])
+            {
+                continue;
+            }
+            let country = &row[legal_address[4]];
+            let same_entity = wanted.entities.get(&row[lei]);
+            let same_number = names
+                .digits(&row[number])
+                .and_then(|digits| wanted.numbers.get(&(country.into(), digits)))
+                .map(|found| {
+                    let subjects = found.iter().map(|&index| &subjects[index]);
+                    let named = subjects.filter(|subject| {
+                        subject.names.iter().any(|known| names.agree(known, &row[name]))
+                    });
+                    named.map(|subject| subject.asn).collect()
+                });
+            let same_name = wanted.names.get(&(country.into(), names.full(&row[name])));
+            let matches = [same_entity, same_number.as_ref(), same_name];
+            if matches.iter().all(Option::is_none) {
+                continue;
+            }
+            let entity = LegalEntity {
+                lei: row[lei].into(),
+                name: row[name].into(),
+                registration_number: row[number].into(),
+                jurisdiction: row[jurisdiction].into(),
+                address: address(&row, legal_address),
+                headquarters: address(&row, headquarters),
+                headquarters_country: row[headquarters[4]].into(),
+                created: row[created].chars().take(10).collect(),
+                ..LegalEntity::default()
+            };
+            for (rank, asns) in matches.into_iter().enumerate() {
+                for &asn in asns.into_iter().flatten() {
+                    found.entry(asn).or_default().0[rank].push(entity.clone());
+                }
+            }
+        }
+        Ok(())
+    })?;
+
+    let entities = found.into_iter().filter_map(|(asn, found)| {
+        let mut entity = found.best()?;
+        [entity.parent, entity.ultimate_parent] = relations.each_ref().map(|relation| {
+            let lei = relation.get(&entity.lei)?;
+            Some(Parent { lei: lei.clone(), name: parents.get(lei)?.clone() })
+        });
+        Some((asn, entity))
+    });
+    Ok(entities.collect())
+}
+
+fn wanted(
+    subjects: &[Subject],
+    items: &HashMap<u32, Item>,
+    names: &Names,
+) -> io::Result<Wanted> {
+    let mut wanted = Wanted::default();
+    let mut entities: HashMap<String, String> = HashMap::new();
+    for row in rows::<(String, String)>("wikidata_entities")? {
+        let (item, lei) = row?;
+        entities.insert(id(&item).to_string(), lei);
+    }
+    for (index, subject) in subjects.iter().enumerate() {
+        let item = items.get(&subject.asn).filter(|item| item.matched_by != Match::Group);
+        if let Some(lei) = item.and_then(|item| entities.get(&item.id)) {
+            wanted.entities.entry(lei.clone()).or_default().push(subject.asn);
+        }
+        let number = subject.registration_number.as_ref();
+        if let Some(digits) = number.and_then(|number| names.digits(number)) {
+            let key = (subject.country.clone(), digits);
+            wanted.numbers.entry(key).or_default().push(index);
+        }
+        let full: HashSet<String> =
+            subject.names.iter().map(|name| names.full(name)).collect();
+        for name in full.into_iter().filter(|name| !name.is_empty()) {
+            let key = (subject.country.clone(), name);
+            wanted.names.entry(key).or_default().push(subject.asn);
+        }
+    }
+    Ok(wanted)
+}
+
+fn relations() -> io::Result<[HashMap<String, String>; 2]> {
+    let mut relations: [HashMap<String, String>; 2] = Default::default();
+    register("gleif_parents", |columns, records| {
+        let child = columns.position("Relationship.StartNode.NodeID")?;
+        let parent = columns.position("Relationship.EndNode.NodeID")?;
+        let kind = columns.position("Relationship.RelationshipType")?;
+        let status = columns.position("Relationship.RelationshipStatus")?;
+        for record in records {
+            let row = record?;
+            let relation = match &row[kind] {
+                "IS_DIRECTLY_CONSOLIDATED_BY" => 0,
+                "IS_ULTIMATELY_CONSOLIDATED_BY" => 1,
+                _ => continue,
+            };
+            if &row[status] == "ACTIVE" {
+                relations[relation].insert(row[child].into(), row[parent].into());
+            }
+        }
+        Ok(())
+    })?;
+    Ok(relations)
+}
+
+fn register(
+    name: &str,
+    read: impl FnOnce(
+        &Columns,
+        &mut dyn Iterator<Item = csv::Result<StringRecord>>,
+    ) -> io::Result<()>,
+) -> io::Result<()> {
+    let mut archive = zip::ZipArchive::new(File::open(input_path(name))?)?;
+    let content = BufReader::with_capacity(1 << 20, archive.by_index(0)?);
+    let mut reader = csv::Reader::from_reader(content);
+    let columns = reader.headers()?.clone();
+    read(&Columns(&columns), &mut reader.records())
+}
+
+fn address(
+    row: &StringRecord,
+    [street, more, postal, city, country]: [usize; 5],
+) -> String {
+    let place = format!("{} {}", &row[postal], &row[city]);
+    let parts = [&row[street], &row[more], &place, &row[country]];
+    let parts = parts.into_iter().map(str::trim).filter(|part| !part.is_empty());
+    parts.collect::<Vec<_>>().join(", ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules() -> Rules {
+        serde_json::from_str(include_str!("../../data/companies.json")).expect("rules")
+    }
+
+    fn text() -> Text {
+        Text::from_rules(include_str!("../../data/text.json"))
+    }
+
+    fn item(id: &str, name: &str, country: &str) -> Item {
+        Item {
+            id: id.into(),
+            name: name.into(),
+            website: None,
+            country: country.into(),
+            matched_by: Match::Website,
+        }
+    }
+
+    #[test]
+    fn names_agree_by_their_telling_words() {
+        let (rules, text) = (rules(), text());
+        let names = Names { rules: &rules, text: &text };
+        assert!(names.agree("Systemair AB", "Systemair Aktiebolag"));
+        assert!(names.agree("Müller Telekom GmbH", "Muller"));
+        assert!(!names.agree("questnet GmbH", "Theaterkunst GmbH"));
+        assert!(!names.agree("R7 Telecom", "Metro Telecom"));
+        assert_eq!(names.full("Example Limited"), names.full("EXAMPLE LTD."));
+        assert_ne!(names.full("Example Limited"), names.full("Example LLP"));
+    }
+
+    #[test]
+    fn numbers_are_compared_without_their_court() {
+        let (rules, text) = (rules(), text());
+        let names = Names { rules: &rules, text: &text };
+        assert_eq!(names.digits("Court Bonn HRB 6794"), Some("6794".into()));
+        assert_eq!(names.digits("6011141 (Delaware) / 39105"), names.digits("6011141"));
+        assert_eq!(names.digits("Not Applicable"), None);
+    }
+
+    #[test]
+    fn an_item_needs_the_country_and_one_owner_of_the_website() {
+        let (rules, text) = (rules(), text());
+        let names = Names { rules: &rules, text: &text };
+        let subject = Subject {
+            names: vec!["Example Telecom GmbH".into()],
+            country: "DE".into(),
+            ..Subject::default()
+        };
+        let found = |items: &[Item]| {
+            let item = item_at_host(items, &subject, &names)?;
+            Some((item.id, item.matched_by))
+        };
+        let (named, other) = (item("Q1", "Example", "DE"), item("Q2", "Brand", "DE"));
+        let both = [named.clone(), other.clone()];
+        assert_eq!(found(&both), Some(("Q1".into(), Match::Website)));
+        assert_eq!(
+            found(std::slice::from_ref(&other)),
+            Some(("Q2".into(), Match::Group))
+        );
+        assert_eq!(found(&[other, item("Q3", "Else", "DE")]), None);
+        assert_eq!(found(&[item("Q1", "Example", "AT")]), None);
+    }
+
+    #[test]
+    fn a_shared_number_or_name_matches_nothing() {
+        let entity =
+            |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
+        let (a, b) = (entity("A"), entity("B"));
+        assert_eq!(Found([vec![], vec![a.clone(), b.clone()], vec![]]).best(), None);
+        assert_eq!(
+            Found([vec![], vec![a], vec![b.clone(), b]]).best(),
+            Some(entity("A"))
+        );
+    }
+}

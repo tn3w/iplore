@@ -75,17 +75,25 @@ fn value<'a>(attributes: &'a [(String, String)], key: &str) -> Option<&'a str> {
 }
 
 pub fn organisations(paths: &[PathBuf]) -> HashMap<String, String> {
-    let mut names = HashMap::new();
+    attribute_of_organisations(paths, "org-name")
+}
+
+pub fn registration_numbers(paths: &[PathBuf]) -> HashMap<String, String> {
+    attribute_of_organisations(paths, "reg-nr")
+}
+
+fn attribute_of_organisations(paths: &[PathBuf], key: &str) -> HashMap<String, String> {
+    let mut values = HashMap::new();
     for path in paths {
         blocks(path, |attributes| {
-            if let (Some(id), Some(name)) =
-                (value(&attributes, "organisation"), value(&attributes, "org-name"))
+            if let (Some(id), Some(value)) =
+                (value(&attributes, "organisation"), value(&attributes, key))
             {
-                names.insert(id.to_string(), name.to_string());
+                values.insert(id.to_string(), value.to_string());
             }
         });
     }
-    names
+    values
 }
 
 pub fn abuse_mailboxes(

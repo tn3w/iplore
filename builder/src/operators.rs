@@ -3,14 +3,22 @@ use std::io::{self, Write};
 
 use serde_json::{Value, json};
 
-use crate::network::NetworkRow;
+use crate::network::{NetworkRow, Networks};
 
 const LEVEL: i32 = 9;
 
-pub fn write(rows: &[NetworkRow], path: &str) -> io::Result<()> {
+pub fn write(networks: &Networks, path: &str) -> io::Result<()> {
     let mut output = zstd::Encoder::new(File::create(path)?, LEVEL)?;
-    for row in rows.iter().filter(|row| row.asn.is_some()) {
-        writeln!(output, "{}", record(row))?;
+    for row in &networks.rows {
+        let Some(asn) = row.asn else {
+            continue;
+        };
+        let line = json!({
+            "network": record(row),
+            "rank": networks.ranks.get(&asn),
+            "company": networks.companies.get(&asn),
+        });
+        writeln!(output, "{line}")?;
     }
     output.finish()?;
     Ok(())

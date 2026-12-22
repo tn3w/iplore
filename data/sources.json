@@ -6,7 +6,8 @@
   "feed_max_age_hours": 12,
   "host_headers": {
     "bgp.tools": {"User-Agent": "{BGPTOOLS_USER_AGENT}"},
-    "query.wikidata.org": {"Accept": "text/csv"}
+    "query.wikidata.org": {"Accept": "text/csv"},
+    "qlever.dev": {"Accept": "text/csv"}
   },
   "geofeeds": {
     "concurrency": 64,
@@ -93,7 +94,7 @@
       "keep": "^(inet6num|netname|descr|country|org|geofeed|(?i:remarks:\\s*geofeed))|^$"},
     {"name": "whois_ripe_organisation", "license": "RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms", "max_age_hours": 168,
       "url": "https://ftp.ripe.net/ripe/dbase/split/ripe.db.organisation.gz",
-      "keep": "^(organisation|org-name|abuse-c)|^$"},
+      "keep": "^(organisation|org-name|abuse-c|reg-nr)|^$"},
     {"name": "whois_ripe_role", "license": "RIPE Database terms https://www.ripe.net/manage-ips-and-asns/db/support/documentation/terms", "max_age_hours": 168,
       "url": "https://ftp.ripe.net/ripe/dbase/split/ripe.db.role.gz",
       "keep": "^(role|nic-hdl|abuse-mailbox)|^$"},
@@ -111,6 +112,19 @@
       "keep": "^(inetnum|inet6num|netname|descr|country|org|org-name|organisation|geofeed|(?i:remarks:\\s*geofeed))|^$"},
     {"name": "whois_lacnic", "license": "publisher terms https://www.lacnic.net/", "max_age_hours": 168,
       "url": "https://ftp.lacnic.net/lacnic/dbase/lacnic.db.gz",
-      "keep": "^(aut-num|inetnum|inet6num|city|country|(?i:remarks:\\s*geofeed))|^$"}
+      "keep": "^(aut-num|inetnum|inet6num|city|country|(?i:remarks:\\s*geofeed))|^$"},
+
+    {"name": "wikidata_companies", "license": "CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 20, "max_age_hours": 168,
+      "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wd%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fentity%2F%3E%20PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20PREFIX%20rdfs%3A%20%3Chttp%3A%2F%2Fwww.w3.org%2F2000%2F01%2Frdf-schema%23%3E%20SELECT%20DISTINCT%20%3Fitem%20%3Fname%20%3Fsite%20%3Fcountry%20WHERE%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%3B%20wdt%3AP31%2Fwdt%3AP279%2A%20wd%3AQ43229%20%3B%20wdt%3AP17%2Fwdt%3AP297%20%3Fcountry%20.%20%3Fitem%20rdfs%3Alabel%20%3Fname%20FILTER%28LANG%28%3Fname%29%20IN%20%28%22en%22%2C%20%22mul%22%29%29%20FILTER%20NOT%20EXISTS%20%7B%20%3Fitem%20wdt%3AP576%20%3Fend%20%7D%20%7D"},
+    {"name": "wikidata_networks", "license": "CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 20, "max_age_hours": 168,
+      "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20PREFIX%20p%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2F%3E%20PREFIX%20ps%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fstatement%2F%3E%20PREFIX%20pq%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fqualifier%2F%3E%20PREFIX%20rdfs%3A%20%3Chttp%3A%2F%2Fwww.w3.org%2F2000%2F01%2Frdf-schema%23%3E%20SELECT%20DISTINCT%20%3Fasn%20%3Fitem%20%3Fname%20%3Fsite%20%3Fcountry%20WHERE%20%7B%20%3Fitem%20p%3AP3797%20%3Fnetwork%20.%20%3Fnetwork%20ps%3AP3797%20%3Fasn%20.%20FILTER%20NOT%20EXISTS%20%7B%20%3Fnetwork%20pq%3AP582%20%3Funtil%20%7D%20FILTER%20NOT%20EXISTS%20%7B%20%3Fitem%20wdt%3AP576%20%3Fend%20%7D%20%3Fitem%20rdfs%3Alabel%20%3Fname%20FILTER%28LANG%28%3Fname%29%20IN%20%28%22en%22%2C%20%22mul%22%29%29%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%7D%20OPTIONAL%20%7B%20%3Fitem%20wdt%3AP17%2Fwdt%3AP297%20%3Fcountry%20%7D%20%7D"},
+    {"name": "wikidata_entities", "license": "CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 20, "max_age_hours": 168,
+      "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20SELECT%20DISTINCT%20%3Fitem%20%3Flei%20WHERE%20%7B%20%3Fitem%20wdt%3AP1278%20%3Flei%20%7D"},
+    {"name": "wikidata_categories", "license": "CC0-1.0 https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 20, "max_age_hours": 168,
+      "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wd%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fentity%2F%3E%20PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20SELECT%20DISTINCT%20%3Fitem%20%3Fcategory%20WHERE%20%7B%20VALUES%20%28%3Froot%20%3Fcategory%29%20%7B%20%28wd%3AQ2385804%20%22education%22%29%20%28wd%3AQ31855%20%22education%22%29%20%28wd%3AQ327333%20%22government%22%29%20%28wd%3AQ192350%20%22government%22%29%20%28wd%3AQ2659904%20%22government%22%29%20%28wd%3AQ176799%20%22military%22%29%20%28wd%3AQ772547%20%22military%22%29%20%28wd%3AQ11371%20%22residential%22%29%20%28wd%3AQ2401749%20%22residential%22%29%20%28wd%3AQ1941618%20%22cellular%22%29%20%28wd%3AQ5892272%20%22hosting%22%29%20%28wd%3AQ1210425%20%22hosting%22%29%20%28wd%3AQ483639%20%22hosting%22%29%20%28wd%3AQ1346018%20%22hosting%22%29%20%28wd%3AQ1073015%20%22hosting%22%29%20%28wd%3AQ1433061%20%22exchange%22%29%20%28wd%3AQ72588%20%22cdn%22%29%20%28wd%3AQ463080%20%22infrastructure%22%29%20%28wd%3AQ9067653%20%22infrastructure%22%29%20%28wd%3AQ3220391%20%22content%22%29%20%28wd%3AQ1137109%20%22content%22%29%20%28wd%3AQ210167%20%22content%22%29%20%28wd%3AQ163740%20%22non-profit%22%29%20%28wd%3AQ4830453%20%22business%22%29%20%7D%20%3Fitem%20wdt%3AP31%7Cwdt%3AP452%20%3Fclass%20.%20%3Fclass%20wdt%3AP279%2A%20%3Froot%20.%20%3Fitem%20wdt%3AP856%7Cwdt%3AP3797%20%3Fknown%20%7D"},
+    {"name": "gleif_entities", "license": "CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use", "max_age_hours": 168, "packed": true,
+      "url": "https://goldencopy.gleif.org/api/v2/golden-copies/publishes/lei2/latest.csv"},
+    {"name": "gleif_parents", "license": "CC0-1.0 https://www.gleif.org/en/meta/lei-data-terms-of-use", "max_age_hours": 168, "packed": true,
+      "url": "https://goldencopy.gleif.org/api/v2/golden-copies/publishes/rr/latest.csv"}
   ]
 }
