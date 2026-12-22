@@ -83,6 +83,8 @@
       "hosting": "\\.(host|hosting)$"
     },
     "keywords": {
+      "exchange": ["internet exchange", "exchange point", "traffic exchange", "ixp",
+        "route server", "route servers"],
       "education": ["university", "universidad", "universidade", "universite", "universitat",
         "universita", "universiteit", "uniwersytet", "univerzita", "universitet",
         "college", "polytechnic", "politecnico", "hochschule", "fachhochschule",
