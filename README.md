@@ -106,6 +106,9 @@ maxminddb.open_database("iplore-full.mmdb").get("1.1.1.1")["network"]["asn"]  # 
 Need another cut? `builder abuse.service=tor_exit_node` builds an 11 KB Tor-only file,
 see [CONTRIBUTING](.github/CONTRIBUTING.md).
 
+Only need a quick yes or no, without a database? [Snippets](snippets/README.md) decide
+hosting, Tor or block with one DNS question or a 2 KB file.
+
 ## Fields
 
 | group | fields |
