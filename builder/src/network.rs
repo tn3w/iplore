@@ -44,6 +44,8 @@ pub struct Categories {
     covered_share: f64,
     netname_categories: Vec<String>,
     known: HashMap<String, Vec<u32>>,
+    handles: HashMap<String, Vec<String>>,
+    overruled_tags: HashMap<String, String>,
     domains: HashMap<String, String>,
     keywords: HashMap<String, Vec<String>>,
     eyeball: Eyeball,
@@ -868,9 +870,23 @@ fn list_sources(
         .get(&asn)
         .is_some_and(|rank| rank.1)
         .then(|| categories.asrank_ixp.clone());
+    let overruled = peeringdb.as_ref().and_then(|own| categories.overruled_tags.get(own));
+    let tags = asn_users.get(&asn).into_iter().flatten();
+    let tags = tags.filter(|tag| Some(*tag) != overruled).cloned().map(Some).collect();
     let primary = vec![peeringdb, bgptools, exchange, covered.get(&asn).cloned()];
-    let tags = asn_users.get(&asn).into_iter().flatten().cloned().map(Some).collect();
     (primary, tags)
+}
+
+fn known_category(row: &NetworkRow, categories: &Categories) -> Option<String> {
+    let asn = row.asn?;
+    let handle = row.handle.as_deref().unwrap_or_default();
+    let starts_with = |start: &String| handle.starts_with(start);
+    let known = categories.known.iter().find(|(_, asns)| asns.contains(&asn));
+    if let Some((category, _)) = known {
+        return Some(category.clone());
+    }
+    let named = categories.handles.iter().find(|(_, all)| all.iter().any(starts_with));
+    named.map(|(category, _)| category.clone())
 }
 
 fn categorize(
@@ -880,10 +896,9 @@ fn categorize(
     categories: &Categories,
     text: &Text,
 ) -> Option<String> {
-    let is_known = |asns: &Vec<u32>| row.asn.is_some_and(|asn| asns.contains(&asn));
-    if let Some((known, _)) = categories.known.iter().find(|(_, asns)| is_known(asns)) {
+    if let Some(known) = known_category(row, categories) {
         row.operator.category = Some(known.clone());
-        return Some(known.clone());
+        return Some(known);
     }
     let operator = &row.operator;
     let eyeball = users_category(row, categories, text);
@@ -1274,5 +1289,35 @@ mod tests {
         assert_eq!(user("192.0.2.0 - 192.0.2.255", "Business Customers"), business);
         let residential = Some("residential".to_string());
         assert_eq!(user("81.128.0.0 - 81.135.255.255", "BT-ADSL"), residential);
+    }
+
+    #[test]
+    fn handles_and_own_words_beat_the_tags_of_others() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let known = |asn, handle: &str| {
+            let handle = Some(handle.to_string());
+            let row = NetworkRow { asn: Some(asn), handle, ..NetworkRow::default() };
+            known_category(&row, &rules.categories)
+        };
+        assert_eq!(known(749, "DNIC-AS-00749").as_deref(), Some("military"));
+        assert_eq!(known(13335, "CLOUDFLARENET").as_deref(), Some("cdn"));
+        assert_eq!(known(1, "DNIC-DISKOMINFO-NUNUKAN-AS-ID"), None);
+
+        let mut sources = Sources::default();
+        let declared = serde_json::json!({ "info_type": "Educational/Research" });
+        sources.peeringdb.insert(559, declared);
+        let tags = HashMap::from([
+            (559, vec!["government".to_string()]),
+            (24, vec!["government".to_string()]),
+        ]);
+        let listed = |asn| {
+            let nothing = HashMap::new();
+            let (primary, tags) =
+                list_sources(asn, &sources, &tags, &nothing, &rules.categories);
+            strongest_category(&[primary, tags].concat(), &rules.categories)
+        };
+        assert_eq!(listed(559).as_deref(), Some("education"));
+        assert_eq!(listed(24).as_deref(), Some("government"));
     }
 }

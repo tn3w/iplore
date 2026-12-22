@@ -363,8 +363,10 @@ coordinates. Parts of a city (`PPLX`) count as the city around them. Whois objec
 organisation, description or netname (all of LACNIC) never become holders.
 
 Category per ASN: first the few large networks every list disagrees on, named in
-`network.json` → `known`. For all others the strongest of `network.json` → `strength` wins,
-and `cdn` never beats a `hosting` tag:
+`network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
+Department of Defense in ARIN: military). `overruled_tags`: a network that calls itself research in
+PeeringDB is no government because a list says so (Jisc, SWITCH, RedIRIS, BELNET). For all
+others the strongest of `network.json` → `strength` wins, and `cdn` never beats a `hosting` tag:
 
 1. Primary: PeeringDB type, bgp.tools class, AS Rank IXP, and coverage — a category whose
    provider-named feed ranges (AWS, Cloudflare, T-Mobile geofeed, …) cover ≥ 50% of the

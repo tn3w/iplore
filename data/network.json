@@ -86,8 +86,12 @@
         33353, 43500, 57976, 59930, 62014, 62041, 63293],
       "cdn": [13335, 20940, 54113, 60068, 199524],
       "infrastructure": [42, 715, 3333, 19281, 36692],
-      "transit": [174, 1299, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762, 12956]
+      "transit": [174, 1299, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762, 12956],
+      "government": [297, 6922],
+      "non-profit": [57965]
     },
+    "handles": {"military": ["DNIC-AS", "DNIC-RAS-"]},
+    "overruled_tags": {"education": "government"},
     "domains": {
       "military": "\\.mil(\\.[a-z]{2})?$",
       "government": "\\.(gov|gob|gouv|govt|go|gv)(\\.[a-z]{2})?$",
