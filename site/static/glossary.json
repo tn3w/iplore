@@ -22,7 +22,7 @@
     "risk": "From 0 (nothing known) to 1 (certainly harmful), from public abuse lists and the neighbourhood.",
     "threat": "The main harmful activity reported for this address.",
     "threats": "Addresses by the main harmful activity reported for them.",
-    "reports": "How many lists or sensors reported the address.",
+    "reports": "How many lists or sensors reported the address itself. Empty if the risk comes only from its neighbourhood.",
     "last_seen_days": "Days since the last report.",
     "service": "Anonymising or special service on the address, such as a VPN, proxy or Tor exit.",
     "services": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used.",

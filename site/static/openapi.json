@@ -2140,7 +2140,7 @@
               "integer",
               "null"
             ],
-            "description": "Number of sources that report it",
+            "description": "Number of sources that report the address itself. Null if the risk comes only from its neighbourhood",
             "minimum": 0,
             "examples": [
               6

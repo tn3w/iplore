@@ -185,8 +185,9 @@ impl Rater<'_> {
             return (record, 0.0);
         }
         let risky = || own.iter().filter(|claim| claim.meaning.risk > 0);
-        let groups: HashSet<&str> =
-            risky().map(|claim| claim.meaning.group.as_str()).collect();
+        let groups = risky().map(|claim| claim.meaning.group.as_str());
+        let reports: HashSet<&str> =
+            groups.filter(|group| *group != NEIGHBORHOOD).collect();
         let strongest = risky()
             .filter(|claim| claim.meaning.threat.is_some())
             .max_by_key(|claim| claim.meaning.risk);
@@ -196,7 +197,7 @@ impl Rater<'_> {
         let percent = (risk.min(self.scoring.risk_cap) * 100.0).round() as u32;
         record.risk = (percent > 0).then_some(percent);
         record.threat = strongest.and_then(|claim| claim.meaning.threat.clone());
-        record.reports = (!groups.is_empty()).then_some(groups.len() as u32);
+        record.reports = (!reports.is_empty()).then_some(reports.len() as u32);
         let window = windows.filter_map(|claim| claim.meaning.window).min();
         record.last_seen_days = window.map(|window| self.snap_days(window));
         (record, risk)
@@ -579,6 +580,16 @@ mod tests {
         let guess = Meaning { evidence: Some("reported".into()), ..named("VPN") };
         let provider = rated(&[akamai, guess]).provider;
         assert_eq!(provider.as_deref(), Some("Akamai"));
+    }
+
+    #[test]
+    fn harm_in_the_neighbourhood_is_a_risk_but_no_report() {
+        let nearby =
+            Meaning { group: NEIGHBORHOOD.into(), risk: 300, ..Meaning::default() };
+        let spam = Meaning { group: "list".into(), risk: 500, ..Meaning::default() };
+        let near = rated(&[nearby.clone()]);
+        assert_eq!((near.risk, near.reports), (Some(30), None));
+        assert_eq!(rated(&[nearby, spam]).reports, Some(1));
     }
 
     #[test]

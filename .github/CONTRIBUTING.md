@@ -243,7 +243,7 @@ links followed from `spine`).
 | `operator.website` | PeeringDB website, else IPinfo AS domain |
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
-| `abuse.reports` | independent reporting groups |
+| `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
 | `abuse.last_seen_days` | tightest listing window that hit |
 | `abuse.user_type` | category of this range: named feed, else whois netname (`ADSL`, `GPRS`, `VPS`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
@@ -303,8 +303,8 @@ Neighborhood (`scoring.json` → `hosting`): cloud addresses churn faster than l
 (300 random addresses per provider: under 4% of Hetzner, AWS, GCP, Azure, Linode or OVH
 carried any risk). Inside ASNs of category hosting, a /24 (v4) or /48 (v6) with listed
 addresses (threat claims of one address or one /64) gives its unlisted, service-free
-addresses risk 0.1 from 3, 0.2 from 8, 0.3 from 16 listed units. It stays below the
-blocklist threshold (a 0.45 tier at 24 split dense /24s into ~200k small gaps), never adds to
+addresses risk 0.1 from 3, 0.2 from 8, 0.3 from 16 listed units. It is no
+report, so `reports` stays empty. It stays below the blocklist threshold (a 0.45 tier at 24 split dense /24s into ~200k small gaps), never adds to
 network risk, and skips proxies and VPNs, which keep their own floor (a noisy-OR of floor and
 threat risk instead of `max` grew the blocklist 28%, mostly from one 365-day spam report).
 `firehol_proxies` stays low: its 3.4M addresses come mostly from IP2Proxy-derived data
