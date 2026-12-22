@@ -22,7 +22,10 @@ const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {
   asn: "Autonomous system", ip: "IP address", facility: "Data centre", tld: "Ending",
 };
-const ASKED_LATER = { registration: "registration", detection: "reputation" };
+const ASKED_LATER = {
+  domain: { registration: "registration", detection: "reputation" },
+  ip: { detection: "reputation" },
+};
 const REPORTABLE = ["ip", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
@@ -68,7 +71,8 @@ async function addLater(target, data, nav, key) {
   if (!nav.isConnected || !found) return;
   data[key] = found;
   const { sections } = describe(target, data);
-  const position = sections.findIndex(({ id }) => id === ASKED_LATER[key]);
+  const position = sections.findIndex(({ id }) =>
+    id === ASKED_LATER[target.kind][key]);
   const { id, title } = sections[position];
   const node = section(sections[position]);
   const shown = document.getElementById(id);
@@ -82,6 +86,9 @@ async function addLater(target, data, nav, key) {
     href: `#${id}`, textContent: title,
   }));
 }
+
+const isAskedLater = ({ kind, id }, { special }) =>
+  kind === "domain" || kind === "ip" && !special && !id.includes(":");
 
 function entityPage(target, data) {
   const description = describe(target, data);
@@ -124,8 +131,9 @@ function entityPage(target, data) {
         href: source(target), textContent: "This page as JSON",
       }), correction(target)),
     ],
-    after: () => target.kind === "domain" && Object.keys(ASKED_LATER).forEach((key) =>
-      addLater(target, data, nav, key)),
+    after: () => isAskedLater(target, data) &&
+      Object.keys(ASKED_LATER[target.kind]).forEach((key) =>
+        addLater(target, data, nav, key)),
   };
 }
 

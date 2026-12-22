@@ -58,6 +58,8 @@ const DNS: Source = Source {
     most: 1_200,
     window: MINUTE,
 };
+const BLOCKLISTS: Source =
+    Source { name: "blocklists", lasts: HOUR, most: 300, window: MINUTE };
 const GOOGLE: Source =
     Source { name: "google", lasts: Duration::from_secs(300), most: 60, window: MINUTE };
 
@@ -66,6 +68,12 @@ const SAFE_BROWSING: &str =
 static SAFE_BROWSING_KEY: LazyLock<Option<String>> =
     LazyLock::new(|| env::var("SAFE_BROWSING_KEY").ok());
 
+const LISTED: &str = "listed ";
+const BLOCKLIST_ZONES: [(&str, &str); 3] = [
+    ("s5h.net", "all.s5h.net"),
+    ("blocklist.de", "bl.blocklist.de"),
+    ("DroneBL", "dnsbl.dronebl.org"),
+];
 const CHECK: &str = "filters ";
 const ADVISORY: &str = "google ";
 const DNS_TIMEOUT: Duration = Duration::from_secs(2);
@@ -89,6 +97,9 @@ pub const BUSY: Failure = Failure::new(
 );
 const NO_ANSWER: Failure =
     Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
+
+const ONLY_IPV4: Failure =
+    Failure::invalid("only_ipv4", "the blocklists are only asked about IPv4 addresses");
 
 const NO_REGISTRIES: Failure = Failure::new(
     StatusCode::SERVICE_UNAVAILABLE,
@@ -176,6 +187,25 @@ impl Live {
             "blocked": blocked.count(),
             "checked": filters.len(),
             "filters": filters,
+        }))
+    }
+
+    pub async fn listings(&self, address: IpAddr) -> Result<Value, Failure> {
+        if !address.is_ipv4() {
+            return Err(ONLY_IPV4);
+        }
+        let name = reverse_name(address).replace(".in-addr.arpa", "");
+        let found = self.ask(format!("{LISTED}{name}"), &BLOCKLISTS, |agent, subject| {
+            ask_blocklists(agent, subject.strip_prefix(LISTED)?)
+        });
+        let blocklists = found.await?.ok_or(NO_ANSWER)?;
+        let listed =
+            items(&blocklists).filter(|blocklist| blocklist["is_listed"] == true);
+        Ok(json!({
+            "address": address,
+            "listed": listed.count(),
+            "checked": items(&blocklists).count(),
+            "blocklists": blocklists,
         }))
     }
 
@@ -363,6 +393,32 @@ fn ask_filters(agent: &Agent, host: &str) -> Option<Value> {
     })
 }
 
+fn ask_blocklists(agent: &Agent, name: &str) -> Option<Value> {
+    let verdicts: Vec<Value> = std::thread::scope(|scope| {
+        let asked = BLOCKLIST_ZONES.map(|(blocklist, zone)| {
+            let question = format!("{RESOLVER}?name={name}.{zone}&type=A");
+            let answer =
+                scope.spawn(move || get(agent, &question, "application/dns-json"));
+            (blocklist, answer)
+        });
+        let answers = asked.into_iter().filter_map(|(blocklist, answer)| {
+            let is_listed = is_listed(&answer.join().ok()??)?;
+            Some(json!({ "name": blocklist, "is_listed": is_listed }))
+        });
+        answers.collect()
+    });
+    (!verdicts.is_empty()).then(|| json!(verdicts))
+}
+
+fn is_listed(answer: &Value) -> Option<bool> {
+    let codes = values(answer, A);
+    match answer["Status"].as_u64()? {
+        0 if codes.iter().any(|code| code.starts_with("127.0.0.")) => Some(true),
+        3 => Some(false),
+        _ => None,
+    }
+}
+
 fn ask_google(agent: &Agent, address: &str) -> Option<Value> {
     let key = SAFE_BROWSING_KEY.as_deref()?;
     let question = json!({
@@ -464,6 +520,21 @@ mod tests {
         assert_eq!(answer(NO_SUCH_NAME, 0, [0, 0, 0, 0]), Some(true));
         assert_eq!(answer(2, 0, [0, 0, 0, 0]), None);
         assert_eq!(question("a.bc")[DNS_HEADER..], *b"\x01a\x02bc\0\0\x01\0\x01");
+    }
+
+    #[test]
+    fn only_a_clear_answer_of_a_blocklist_counts() {
+        let answer = |status: u64, address: &str| {
+            let records = json!([{ "type": A, "data": address }]);
+            is_listed(&json!({ "Status": status, "Answer": records }))
+        };
+        assert_eq!(answer(0, "127.0.0.14"), Some(true));
+        assert_eq!(answer(0, "127.255.255.254"), None);
+        assert_eq!(answer(0, "185.53.179.149"), None);
+        assert_eq!(is_listed(&json!({ "Status": 3 })), Some(false));
+        assert_eq!(is_listed(&json!({ "Status": 2 })), None);
+        assert_eq!(is_listed(&json!({ "Status": 0 })), None);
+        assert_eq!(is_listed(&Value::Null), None);
     }
 
     #[test]

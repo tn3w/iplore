@@ -41,3 +41,5 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 - [Status](https://status.tn3w.dev/): uptime, response times and traffic, with an API and MCP server
 - [Privacy](https://ip.tn3w.dev/privacy) and [terms of use](https://ip.tn3w.dev/terms)
 - [Source code](https://github.com/tn3w/iplore): libraries for Rust, JavaScript, Python and Go
+- [Snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md): quick decisions about an
+  address without this API: hosting, Tor, real crawler, allow or block

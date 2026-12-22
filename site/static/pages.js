@@ -1,6 +1,6 @@
 import { full, nameOf, words } from "./dom.js";
 import { explain } from "./hints.js";
-import { bits, day, filterNames } from "./values.js";
+import { bits, blocklistNames, day, filterNames } from "./values.js";
 
 const SECTIONS = [
   {
@@ -46,6 +46,7 @@ const SECTIONS = [
     id: "reputation",
     title: "Reputation",
     fields: ["security_filters", "blocked_by", "not_blocked_by", "look_up_at",
+      "live_blocklists", "listed_by", "not_listed_by",
       "address_risk", "network_risk", "risk", "risky_addresses", "threat", "reports",
       "last_seen_days", "evidence", "tor_relays", "abuse_email"],
     shares: ["threats", "services"],
@@ -112,7 +113,8 @@ const LABELS = {
   handle: "Short name", first: "First address", last: "Last address", isin: "ISIN",
   irr: "Route registry", is_signed: "Signed with DNSSEC",
   issuer_users: "Lets it issue certificates", last_seen_days: "Last reported",
-  lei: "LEI", long_name: "Full name", mail_server_for: "Mail server for websites",
+  lei: "LEI", listed_by: "Listed by", live_blocklists: "Blocklists of others",
+  long_name: "Full name", mail_server_for: "Mail server for websites",
   mail_users: "Uses its mail", more_specific: "Announced inside",
   name_server_for: "Name server for websites",
   network_risk: "Risk of the network", names: "Reverse names",
@@ -409,7 +411,7 @@ const holderOf = (registered) => registered?.find((entry) => entry.company)?.com
 
 function ipPage(id, data) {
   const { place, network, abuse, server, port, special, routes = [], ...others } = data;
-  const { address_risk, network_risk, ...lists } = others;
+  const { address_risk, network_risk, detection, ...lists } = others;
   const [route] = routes;
   const located = placeFacts(place);
   const { origins, ...block } = blockFacts(route);
@@ -421,6 +423,7 @@ function ipPage(id, data) {
     port_network: port?.network,
     ptr: lists.ptr?.map(domain),
     websites: lists.websites?.total,
+    ...listed(detection),
   };
   facts.asn ??= origins[0];
   const contact = lists.registered?.find((entry) => entry.abuse_email);
@@ -488,6 +491,15 @@ function aboutEntity(kind, id, facts) {
   if (facts.is_asked_now) return "Not in the weekly data, so DNS was asked just now.";
   if (kind !== "category") return "";
   return explain("categories", id) || "Companies in this industry, from Wikidata.";
+}
+
+function listed(detection) {
+  const { listed: count, checked, blocklists = [] } = detection ?? {};
+  return {
+    live_blocklists: checked && { listed: count, checked },
+    listed_by: blocklistNames(blocklists, true),
+    not_listed_by: blocklistNames(blocklists, false),
+  };
 }
 
 function detected(detection, host) {

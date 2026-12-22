@@ -8,6 +8,9 @@ const dates = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UT
 export const filterNames = (filters, isBlocked) =>
   filters.filter((filter) => filter.is_blocked === isBlocked).map(({ name }) => name);
 
+export const blocklistNames = (blocklists, isListed) =>
+  blocklists.filter((it) => it.is_listed === isListed).map(({ name }) => name);
+
 const CONTINENTS = {
   AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America",
   OC: "Oceania", SA: "South America",
@@ -85,6 +88,11 @@ function filterScore({ blocked, checked }) {
   return [bar, `${blocked} of ${checked} block it`];
 }
 
+function blocklistScore({ listed, checked }) {
+  const [bar] = meter(listed / checked);
+  return [bar, `${listed} of ${checked} list it`];
+}
+
 export function checksOf(host) {
   const query = encodeURIComponent(host);
   return [
@@ -117,6 +125,7 @@ const FORMATS = {
   handle: mono,
   languages: spoken,
   last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
+  live_blocklists: blocklistScore,
   look_up_at: checks,
   looking_glass: page,
   policy_page: page,

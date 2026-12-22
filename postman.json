@@ -489,6 +489,65 @@
           }
         },
         {
+          "id": "b37f5c8d-99a6-4fb2-b2ca-18083b3ac748",
+          "name": "Which blocklists list an address right now",
+          "request": {
+            "name": "Which blocklists list an address right now",
+            "description": {
+              "content": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "ip",
+                ":address",
+                "detection"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "listed,checked"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "0319d560-1d74-4009-8c45-2c6dc8c15e66",
           "name": "A block of addresses",
           "request": {

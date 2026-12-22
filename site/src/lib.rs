@@ -173,6 +173,7 @@ fn routes(data: Data) -> Router {
         .route("/api/overview", get(overview))
         .route("/api/sources", get(sources))
         .route("/api/ip/{address}", get(explore_address))
+        .route("/api/ip/{address}/detection", get(address_detection))
         .route("/api/network/{address}/{length}", get(explore_network))
         .route("/api/report", get(where_to_report))
         .route("/api/domain/{name}", get(explore_domain))
@@ -425,6 +426,17 @@ async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) ->
     as_json(found.to_string(), Keep::Minutes)
 }
 
+async fn address_detection(
+    State(data): State<Data>,
+    Path(address): Path<String>,
+) -> Text {
+    let address = address_in(&address)?.to_canonical();
+    if special::find(address).is_some() {
+        return Err(UNKNOWN);
+    }
+    as_json(data.live.listings(address).await?.to_string(), Keep::Hour)
+}
+
 async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>) -> Text {
     as_json(report::find(&data, search.asked()?).await?.to_string(), Keep::Minutes)
 }
@@ -643,6 +655,9 @@ mod tests {
             ("/api/network/8.8.8.0/x", 400, "invalid_network"),
             ("/api/domain/not_a_domain", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/registration", 400, "invalid_domain"),
+            ("/api/ip/x/detection", 400, "invalid_address"),
+            ("/api/ip/10.0.0.1/detection", 404, "unknown"),
+            ("/api/ip/2606:4700::1111/detection", 400, "only_ipv4"),
             ("/api/asn/abc", 400, "invalid_asn"),
             ("/api/foo/bar", 400, "unknown_kind"),
             ("/api/foo/bar/list", 400, "unknown_kind"),

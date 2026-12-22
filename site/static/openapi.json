@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.1.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -775,6 +775,63 @@
           },
           "308": {
             "$ref": "#/components/responses/IsNetwork"
+          }
+        }
+      }
+    },
+    "/api/ip/{address}/detection": {
+      "get": {
+        "operationId": "addressDetection",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Which blocklists list an address right now",
+        "description": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Which blocklists list an address right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressDetection"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "description": "No blocklist answered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
           }
         }
       }
@@ -5462,6 +5519,49 @@
           "blocked",
           "checked",
           "filters"
+        ],
+        "additionalProperties": false
+      },
+      "AddressDetection": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "listed": {
+            "type": "integer",
+            "description": "Number of blocklists that list the address."
+          },
+          "checked": {
+            "type": "integer",
+            "description": "Number of blocklists that answered."
+          },
+          "blocklists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "is_listed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "is_listed"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every blocklist that answered."
+          }
+        },
+        "required": [
+          "address",
+          "listed",
+          "checked",
+          "blocklists"
         ],
         "additionalProperties": false
       },

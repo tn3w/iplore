@@ -21,6 +21,7 @@ tools have the names in the last column.
 | All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Do security filters block it? | `GET /api/domain/{name}/detection` | `where_to_report` |
+| Do blocklists list an IPv4 address? | `GET /api/ip/{address}/detection` | |
 | Where to report phishing? | `GET /api/report?q={URL, domain or address}` | `where_to_report` |
 | Counts and rankings | `GET /api/overview` | `describe`, thing `overview:all` |
 | Dates of the sources, accuracy | `GET /api/sources` | |
@@ -52,6 +53,7 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `exchange
 - `websites` covers about 5 million popular domains, not all.
 - `detection` counts security filters that block a name. 0 does not mean safe: new phishing is often not
   listed yet.
+- `detection` of an address is the opinion of three blocklists of others, not part of `risk`.
 - In `report`, prefer `url` to `email`. `is_standard_address` marks a mailbox that may not exist. Never
   open the reported website.
 
