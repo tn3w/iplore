@@ -48,6 +48,7 @@ struct Carrier {
 pub struct Categories {
     bgptools: HashMap<String, String>,
     strength: Vec<String>,
+    kind_strength: Vec<String>,
     covered_share: f64,
     weakest_tag: String,
     trusted: Vec<String>,
@@ -500,6 +501,16 @@ fn split_description(text: &str, known_names: &[&str]) -> (String, String) {
     (handle.to_string(), company.to_string())
 }
 
+fn completed<'a>(company: &'a String, names: &'a [String]) -> &'a String {
+    let continues = |name: &&String| {
+        let rest = strip_prefix_ignoring_case(name, company);
+        let rest = rest.and_then(|rest| rest.strip_prefix(' ')).unwrap_or_default();
+        rest.starts_with(char::is_alphabetic)
+    };
+    let is_cut = !company.contains(' ');
+    names.iter().find(|name| is_cut && continues(name)).unwrap_or(company)
+}
+
 fn load_sales() -> Vec<(u32, u32)> {
     let sale = |line: String| {
         let mut columns = line.split('|');
@@ -601,7 +612,9 @@ fn operator_row(
     rules: &NetworkRules,
     text: &Text,
 ) -> (NetworkRow, Subject) {
-    let routed = sources.routed.get(&asn);
+    let is_assigned = |name: &String| !rules.unassigned.contains(name);
+    let routed =
+        sources.routed.get(&asn).filter(|routed| is_assigned(&routed.description));
     let listed = sources.bgptools.get(&asn);
     let (ipinfo_name, ipinfo_domain) =
         sources.ipinfo.get(&asn).cloned().unwrap_or_default();
@@ -616,11 +629,12 @@ fn operator_row(
     let handle = text.clean(&handle);
     let companies = [company.as_str()].into_iter().chain(known_names);
     let companies: Vec<String> = companies
-        .filter(|company| !rules.unassigned.iter().any(|name| name == company))
         .filter_map(|company| text.company(company))
+        .filter(is_assigned)
         .collect();
     let is_telling = |company: &&String| Some(*company) != handle.as_ref();
-    let company = companies.iter().find(is_telling).or(companies.first()).cloned();
+    let company = companies.iter().find(is_telling).or(companies.first());
+    let company = company.map(|company| completed(company, &companies).clone());
     let website = ipinfo_domain
         .filter(|website| !rules.websites.is_wrong(website, asn))
         .and_then(|website| text.website(&website));
@@ -692,11 +706,9 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
 
 fn strongest_category(
     candidates: &[Option<String>],
-    categories: &Categories,
+    strength: &[String],
 ) -> Option<String> {
-    let rank = |category: &String| {
-        categories.strength.iter().position(|known| known == category)
-    };
+    let rank = |category: &String| strength.iter().position(|known| known == category);
     candidates
         .iter()
         .flatten()
@@ -756,7 +768,9 @@ fn covered_categories(
     }
     qualified
         .into_iter()
-        .filter_map(|(asn, users)| Some((asn, strongest_category(&users, categories)?)))
+        .filter_map(|(asn, users)| {
+            Some((asn, strongest_category(&users, &categories.strength)?))
+        })
         .collect()
 }
 
@@ -896,8 +910,8 @@ fn categorize(
     } else if described.as_ref().is_some_and(|own| categories.trusted.contains(own)) {
         votes.push(described);
     }
-    row.operator.category = strongest_category(&votes, categories);
-    strongest_category(&lists, categories)
+    row.operator.category = strongest_category(&votes, &categories.strength);
+    strongest_category(&lists, &categories.strength)
 }
 
 struct MobileCode {
@@ -1014,7 +1028,6 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     for (mut row, Subject { asn, .. }) in operators.into_iter().zip(subjects) {
         let company = &companies[&asn];
         complete(&mut row.operator, company, text);
-        row.names.extend(company.wikidata.as_ref().map(|item| item.name.clone()));
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
         let mut described: Vec<_> =
             company.categories.iter().cloned().map(Some).collect();
@@ -1024,11 +1037,12 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         let guesses = [
             named.get(&asn).cloned(),
             guessed_users.get(&asn).cloned(),
-            strongest_category(&described, categories),
+            strongest_category(&described, &categories.kind_strength),
         ];
         if let Some(listed) = categorize(&mut row, lists, guesses, categories, text) {
             list_categories.insert(asn, listed);
         }
+        row.names.extend(company.wikidata.as_ref().map(|item| item.name.clone()));
         assign_carrier(&mut row, &codes, &rules.categories.eyeball, text);
         asn_rows.insert(asn, rows.len() as u32);
         rows.push(row);
@@ -1118,6 +1132,21 @@ mod tests {
         assert_eq!(split("Maren - Net - Maren - Net"), "|Maren - Net");
         assert_eq!(split("Gait Ltd - Gait Ltd"), "|Gait Ltd");
         assert_eq!(split("SKYNET"), "SKYNET|");
+    }
+
+    #[test]
+    #[should_panic(expected = "run `builder relations`")]
+    fn missing_routes_stop_the_build() {
+        own_table("missing");
+    }
+
+    #[test]
+    fn cut_names_are_completed() {
+        let names =
+            ["Evergreen", "Evergreens", "Evergreen Outdoor LLC"].map(String::from);
+        assert_eq!(completed(&names[0], &names), "Evergreen Outdoor LLC");
+        let names = ["ICANN", "ICANN - L-root"].map(String::from);
+        assert_eq!(completed(&names[0], &names), "ICANN");
     }
 
     #[test]

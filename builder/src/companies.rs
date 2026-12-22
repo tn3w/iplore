@@ -19,6 +19,16 @@ pub struct Rules {
     legal_forms: HashSet<String>,
     common_words: HashSet<String>,
     excluded_kinds: HashSet<String>,
+    registered_agents: Vec<String>,
+}
+
+impl Rules {
+    fn own_seat(&self, address: String) -> String {
+        let place = letters(&address);
+        let is_agent = |agent: &String| place.contains(&letters(agent));
+        let is_foreign = self.registered_agents.iter().any(is_agent);
+        if is_foreign { String::new() } else { address }
+    }
 }
 
 #[derive(Default)]
@@ -274,10 +284,11 @@ fn addresses(items: &HashMap<u32, Item>) -> io::Result<HashMap<Place, String>> {
     Ok(addresses)
 }
 
+fn letters(text: &str) -> String {
+    text.to_lowercase().chars().filter(|letter| letter.is_alphanumeric()).collect()
+}
+
 fn with_place(street: &str, postal: &str, city: &str) -> String {
-    let letters = |text: &str| -> String {
-        text.to_lowercase().chars().filter(|letter| letter.is_alphanumeric()).collect()
-    };
     let is_known =
         |part: &&str| !part.is_empty() && !letters(street).contains(&letters(part));
     let place: Vec<&str> = [postal, city].into_iter().filter(is_known).collect();
@@ -426,7 +437,11 @@ fn legal_entities(
                 registration_number: row[number].into(),
                 jurisdiction: row[jurisdiction].into(),
                 address: address(&row, legal_address),
-                headquarters: latin_address(&row, headquarters, &translated),
+                headquarters: names.rules.own_seat(latin_address(
+                    &row,
+                    headquarters,
+                    &translated,
+                )),
                 created: row[created].chars().take(10).collect(),
                 ..LegalEntity::default()
             };
@@ -607,6 +622,17 @@ mod tests {
             "E St, Washington DC"
         );
         assert_eq!(with_place("", "", "Berlin"), "Berlin");
+    }
+
+    #[test]
+    fn the_address_of_a_registered_agent_is_no_seat() {
+        let seat = |address: &str| rules().own_seat(address.into());
+        assert_eq!(seat("251 LITTLE FALLS DRIVE, 19808 WILMINGTON, US"), "");
+        assert_eq!(seat("C/O The Corporation Trust Company, Wilmington, US"), "");
+        assert_eq!(
+            seat("Hansestr. 111, 51149 Köln, DE"),
+            "Hansestr. 111, 51149 Köln, DE"
+        );
     }
 
     #[test]

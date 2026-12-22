@@ -30,5 +30,24 @@
     "telecom", "telecommunication", "telecommunications", "telecomunicacoes",
     "telecomunicaciones", "telekom", "united", "university", "web", "wireless"
   ],
-  "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"]
+  "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"],
+  "registered_agents": [
+    "c/o the corporation trust", "c/o ct corporation", "c/o c t corporation",
+    "c/o corporation service", "c/o csc lawyers", "registered agent",
+    "corporation trust center", "united agent group", "united corporate service",
+    "251 little falls dr", "1209 orange st", "1209 n orange st", "2711 centerville r",
+    "1521 concord pike", "2405 york r", "28 liberty st", "4400 easton commons",
+    "4400 easton cmns", "7 st. paul st", "311 south division st", "80 state st",
+    "850 new burton r", "3410 belle chase", "251 east ohio st", "3500 s dupont h",
+    "3500 south dupont h", "2140 s dupont h", "160 greentree dr", "1108 e south union",
+    "112 north curry", "108 lakeland av", "651 n broad st", "1201 peachtree st",
+    "7955 s priest", "8 the green", "838 walker r", "874 walker r", "3411 silverside r",
+    "300 deschutes way", "2626 glenwood av", "120 south central av", "84 state st",
+    "225 asylum st", "160 mine lake", "221 bolivar", "16192 coastal h", "1999 bryan st",
+    "211 east 7th st", "208 so lasalle", "208 south lasalle", "1675 south state st",
+    "600 north second st", "641 south lawrence", "289 s culver", "2710 gateway oaks",
+    "8040 excelsior", "40600 ann arbor", "155 federal st", "351 west camden",
+    "1013 centre r", "108 w 13th st", "1200 south pine island", "800 north state st",
+    "131 continental dr", "1201 hays", "4001 kennett pike", "27 old gloucester st"
+  ]
 }
