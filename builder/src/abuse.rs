@@ -592,7 +592,7 @@ mod tests {
         let nearby =
             Meaning { group: NEIGHBORHOOD.into(), risk: 300, ..Meaning::default() };
         let spam = Meaning { group: "list".into(), risk: 500, ..Meaning::default() };
-        let near = rated(&[nearby.clone()]);
+        let near = rated(std::slice::from_ref(&nearby));
         assert_eq!((near.risk, near.reports), (Some(30), None));
         assert_eq!(rated(&[nearby, spam]).reports, Some(1));
     }
