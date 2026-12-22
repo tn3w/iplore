@@ -16,6 +16,7 @@ Credits to pass on with the data
   Copyright 2001-2026 Admins WebSecurity GbR (http://www.admins.ws), UCEPROTECT level 1: Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED 'AS IS' AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   IPThreat (https://ipthreat.net), CC BY-SA 4.0
   The Spamhaus Project (https://www.spamhaus.org/drop/), DROP lists
+  iplore uses the IP2Proxy LITE database for proxy and VPN detection. https://www.ip2location.com
   NetAPI Compromised IP Feed (https://netapi.com/compromised-ips/), CC BY 4.0
   OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0
   KubeHive (https://kubehive.net), CC BY 4.0
@@ -67,6 +68,8 @@ Name the source and share adapted data under the same license.
     ipinfo_lite
   https://ipthreat.net/
     ipthreat
+  https://lite.ip2location.com/database/px1-ip-country
+    ip2proxy_v4, ip2proxy_v6
 
 CC0-1.0 (commercial use: yes)
   https://abuse.ch/terms-of-use/

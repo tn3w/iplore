@@ -38,6 +38,7 @@ jobs:
         env:
           MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
+          IP2LOCATION_TOKEN: ${{ secrets.IP2LOCATION_TOKEN }}
           BGPTOOLS_USER_AGENT: ${{ secrets.BGPTOOLS_USER_AGENT }}
         run: |
           target/release/builder fetch
