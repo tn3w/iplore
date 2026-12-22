@@ -202,7 +202,7 @@ cargo build --release
 | `builder fetch` | download sources (`sources.json`), feeds (`feeds.json`), whois-referenced geofeeds |
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
-| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`) and `cones` (networks seen below each one). They replace CAIDA's files where those are missing |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 88% of the sales are there too, 85% of its sales are found, 91% of the cones are equal |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
