@@ -10,7 +10,8 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 Style: self-documenting names, no comments, max 90 chars per line, early returns, nesting
 below 4. Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
-`data/sources.json` with its `license`. Take only sources that allow commercial use and
+`data/sources.json` with its `license` (a name from `data/licenses.json`) and `license_url`.
+Take only sources that allow commercial use and
 passing the data on, and that collected it themselves: a free license on a copy of a closed list
 is worth nothing. A feed without a machine-readable list carries its documented addresses inline
 in `ranges` (no `url`, nothing fetched). Senders that publish
@@ -210,7 +211,7 @@ cargo build --release
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
 | `builder operators` | write `dist/operators.jsonl.zst`: every AS number with its operator and the Wikidata item and GLEIF company found for it |
 | `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
-| `builder licenses` | regenerate `data/LICENSES` from the `license` of every source and feed |
+| `builder licenses` | regenerate `data/LICENSES` from `licenses.json` and every source and feed |
 | `builder check <a.ipl> <b.ipl>` | union property: common fields answer identically |
 | `iplore <file> <address>` | JSON answer (v4, v6, v4-mapped, `[addr]:port`, `%zone`); exit 2 invalid address, 1 unreadable or corrupt file |
 | `iplore <file>.rdns <ipv4>` | `{"ip": …, "ptr": [...]}` from a reverse DNS file |
@@ -321,8 +322,6 @@ report, so `reports` stays empty. It stays below the blocklist threshold (a 0.45
 split dense /24s into ~200k small gaps), never adds to
 network risk, and skips proxies and VPNs, which keep their own floor (a noisy-OR of floor and
 threat risk instead of `max` grew the blocklist 28%, mostly from one 365-day spam report).
-`firehol_proxies` stays low: its 3.4M addresses come mostly from IP2Proxy-derived data
-centre ranges; normal quality on hosting space blocklisted 2M more addresses.
 
 ## Pipeline
 
@@ -533,11 +532,12 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 
 | file | holds |
 | --- | --- |
-| `sources.json` | database fetches with `license` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 435 feeds: `license`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
+| `feeds.json` | 426 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
+| `licenses.json` | commercial use and duty of every license name |
 | `network.json` | route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
 | `companies.json` | legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, votes, postal, region fixes, EU, US DMA labels |
@@ -594,7 +594,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 469 sources and feeds (~5 KB).
+- Every header carries the license list of all 460 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -621,6 +621,7 @@ solved):
 | IPsum | `stamparm/ipsum` | copy: holds 97–99% of AbuseIPDB's daily list, DataPlane, GreenSnow and Turris |
 | FFraud | `FFraud-com/ip-fraud-database` | copy: holds 99.6% of AbuseIPDB's addresses last seen 60–180 days ago and 92% of ThreatFox |
 | knock-knock.net, Vetter, ip-db.com | `knock-knock.net/blocklist`, `vetter.sh`, `ip-db.com/en/datasets` | no license / no redistribution / merges closed lists |
+| James Brine, myip.ms (also FireHOL `myip`), FireHOL `firehol_proxies` | removed 2026-12-22 | non-commercial / no redistribution / contains iBlocklist, for personal use only |
 | FireHOL level1 | `iplists.firehol.org/files/firehol_level1.netset` | contains bogons (`0.0.0.0/8`, `10.x`); level4 (186k) too broad |
 | bitwire inbound / outbound | `bitwire-it/ipblocklist` `inbound.txt` (67 MB, 1.4M IPs) / `outbound.txt` (99k) | aggregate of feeds already listed |
 | romainmarcoux | `romainmarcoux/malicious-ip` `full-40k.txt`, `malicious-outgoing-ip` | arbitrary 40k cut of mixed sources |
@@ -634,7 +635,7 @@ solved):
 | dataplane `proto41` | `dataplane.org/proto41.txt` | 6.6 MB, tunnel protocol not abuse by itself |
 | Stanford ASdb | `asdb.stanford.edu/static-website/data/<date>_categorized_ases.csv` | "satellite" = satellite TV/cable; 55% of hosting ASNs also ISPs |
 | bgp.tools `anycast`, `tor`, `ddosm`, `vpn` tags | `bgp.tools/tags/<slug>.txt` | capability tags, ASN-wide: `vpn` covers China Unicom, Cloudflare, Amazon; `ddosm` is not a CDN |
-| stale FireHOL mirrors | `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
+| stale mirrors | AlienVault reputation (2021), FireHOL `nixspam`, `et_botcc` (2021), `normshield` (2020), `datacenters` (2019), `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
 | ThreatHive | `threathive.net/hiveblocklist.txt` (185k) | correlates 20+ public feeds already listed (61% overlap) |
 | CAIDA pfx2as, as2org, as-rel2, AS Rank, PeeringDB, RIPE, APNIC and AFRINIC database dumps | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
 | IXPDB | `api.ixpdb.net` | no licence, all rights reserved |
@@ -651,5 +652,5 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 435 feeds. `data/LICENSES` lists each one with its own license and terms URL
+geofeeds and 426 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.

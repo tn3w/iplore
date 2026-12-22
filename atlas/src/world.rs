@@ -12,15 +12,14 @@ use serde_json::{Value, json};
 use store::{operator, registrable};
 
 use crate::{
-    bulk::{CountryFacts, Fact, TopLevelDomain, Transfers},
+    bulk::{CountryFacts, Fact, Relation, Ticker, TopLevelDomain, Transfers},
     categories::Service,
-    encyclopedia::{Article, Known},
-    holders::Holder,
     names::{self, ReverseNames},
     routing::Routes,
     sources::{
         Exchange, ExchangeFacility, ExchangePrefix, Facility, Organisations,
         PeeringNetwork, Port, Presence, Registered, Registration, Sources, Users,
+        WikidataCompany,
     },
     space::{MAPPED, Prefix, address, is_public, number},
 };
@@ -240,6 +239,11 @@ pub struct Popularity {
     pub chrome: u32,
 }
 
+#[derive(Default)]
+pub struct CompanyFacts {
+    pub relations: BTreeMap<String, Vec<String>>,
+}
+
 pub struct World {
     pub routes: Routes,
     pub route_order: Vec<Prefix>,
@@ -262,10 +266,8 @@ pub struct World {
     pub ports: Vec<Port>,
     pub presences: Vec<Presence>,
     pub exchange_facilities: Vec<ExchangeFacility>,
-    pub known: HashMap<u32, Known>,
-    pub articles: HashMap<String, Article>,
-    pub holders: HashMap<u32, Vec<Holder>>,
-    pub sponsors: HashMap<u32, String>,
+    pub wikidata: HashMap<u32, WikidataCompany>,
+    pub company_facts: HashMap<String, CompanyFacts>,
     pub country_facts: BTreeMap<String, CountryFacts>,
     pub endings_known: HashMap<String, TopLevelDomain>,
     pub city_names: HashMap<u32, City>,
@@ -454,9 +456,6 @@ impl World {
         route_order.par_sort_unstable_by_key(Prefix::key);
         let numbers = route_order.iter().enumerate();
         let peering = sources.peering::<PeeringNetwork>("net")?;
-        let known = sources.operators()?;
-        let items = known.values().filter_map(Known::item).map(|item| &*item.id);
-        let articles = sources.articles(items.collect())?;
 
         let mut world = Self {
             route_numbers: numbers
@@ -480,8 +479,8 @@ impl World {
             ports: sources.peering("netixlan")?,
             presences: sources.peering("netfac")?,
             exchange_facilities: sources.peering("ixfac")?,
-            holders: sources.holders()?,
-            sponsors: sources.sponsors()?,
+            wikidata: sources.wikidata()?,
+            company_facts: read_company_facts(sources)?,
             country_facts: sources.country_facts()?,
             endings_known: sources.endings()?,
             city_names: read_cities(sources)?,
@@ -498,8 +497,6 @@ impl World {
             company_networks: OnceLock::new(),
             organisations,
             registered,
-            known,
-            articles,
         };
         for (&asn, (handle, company)) in &world.organisations.networks {
             let network = world.networks.entry(asn).or_default();
@@ -547,16 +544,6 @@ impl World {
                 .collect();
             for ((answer, routes), (_, prefixes)) in answers.into_iter().zip(part) {
                 self.count(answer, prefixes, &routes);
-            }
-        }
-        for (&asn, known) in &self.known {
-            let network = self.networks.entry(asn).or_default();
-            if network.operator.is_null() {
-                network.operator = known.network.operator.clone();
-                network.users = known.network.users.unwrap_or_default();
-            }
-            if network.handle.is_empty() {
-                network.handle = known.network.handle.clone().unwrap_or_default();
             }
         }
         Ok(())
@@ -925,6 +912,30 @@ fn popularity(
         }
     }
     Ok(found)
+}
+
+fn read_company_facts(sources: &Sources) -> io::Result<HashMap<String, CompanyFacts>> {
+    let mut companies: HashMap<String, CompanyFacts> = HashMap::new();
+    let mut add = |item: &str, relation: &str, value: String| {
+        let id = item.rsplit('/').next().unwrap_or_default().to_string();
+        let relations = &mut companies.entry(id).or_default().relations;
+        let values = relations.entry(relation.to_string()).or_default();
+        let is_unnamed = value.strip_prefix('Q').is_some_and(|number| {
+            !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit())
+        });
+        if !is_unnamed && !values.contains(&value) {
+            values.push(value);
+        }
+    };
+    for file in ["wikidata-facts.csv", "wikidata-ids.csv"] {
+        for row in sources.table::<Relation>(file)? {
+            add(&row.item, &row.relation, row.value);
+        }
+    }
+    for row in sources.table::<Ticker>("wikidata-tickers.csv")? {
+        add(&row.item, "ticker", row.ticker);
+    }
+    Ok(companies)
 }
 
 fn read_cities(sources: &Sources) -> io::Result<HashMap<u32, City>> {

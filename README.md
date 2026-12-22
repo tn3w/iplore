@@ -201,15 +201,15 @@ Open 0.4–3.5 ms, cold lookup 0.2 µs–0.58 ms, peak memory 16–215 MB.
 
 ## Accuracy
 
-- Against held-out operator geofeeds: city 86.1% (v4), 83.5% (v6); country 97.0%, 97.6%
+- Against held-out operator geofeeds: city 82.5% (v4), 94.0% (v6); country 97.8%, 98.6%
 - Each answer carries `confidence` and `accuracy`, filter on them
-- `risk` is a signal from 441 feeds weighted by threat, age and quality, not a verdict
+- `risk` is a signal from 426 feeds weighted by threat, age and quality, not a verdict
 
 ## Data and license
 
-Code is MIT. Data comes from MaxMind GeoLite2, DB-IP, IPinfo, GeoNames, Wikidata,
-GLEIF, RouteViews, RPKI, iptoasn, NRO, LACNIC, bgp.tools, APNIC and public threat feeds. Each
-source keeps its own license: [LICENSES](data/LICENSES), also embedded in every file header.
+Code is [MIT](LICENSE). Every source keeps its own license: [LICENSES](data/LICENSES) links each one,
+says whether it allows commercial use and lists the credits to pass on. The same list is in the
+header of every file.
 
 ## Contributing
 

@@ -71,6 +71,7 @@ struct Spec {
 struct Licensed {
     name: String,
     license: String,
+    license_url: String,
     url: Option<String>,
     #[serde(default)]
     attribution: Option<String>,
@@ -81,12 +82,23 @@ struct Listing {
     sources: Vec<Licensed>,
 }
 
+#[derive(Deserialize)]
+struct Terms {
+    commercial_use: String,
+    terms: Option<String>,
+}
+
+fn terms() -> BTreeMap<String, Terms> {
+    load_json("licenses.json")
+}
+
 fn licensed() -> [Vec<Licensed>; 2] {
     [load_json::<Listing>("sources.json").sources, load_json("feeds.json")]
 }
 
 pub fn write_sources(path: &str) -> io::Result<()> {
     let [sources, feeds] = licensed();
+    let terms = terms();
     let feeds = feeds.into_iter().filter(|feed| feed.url.is_some());
     let feeds = feeds.map(|feed| (format!("feeds/{}", feed.name), feed));
     let sources = sources.into_iter().map(|source| (source.name.clone(), source));
@@ -95,6 +107,8 @@ pub fn write_sources(path: &str) -> io::Result<()> {
         json!({
             "name": source.name,
             "license": source.license,
+            "license_url": source.license_url,
+            "commercial_use": terms[&source.license].commercial_use,
             "published": published,
             "fetched": fetched,
         })
@@ -110,30 +124,32 @@ pub fn write_sources(path: &str) -> io::Result<()> {
 }
 
 pub fn write_licenses(path: &str) -> io::Result<()> {
-    let [sources, feeds] = licensed();
+    let entries: Vec<Licensed> = licensed().into_iter().flatten().collect();
     let mut text = String::from(
-        "iplore code: see repository license.\n\n\
-         Files built by iplore contain data from every source below; each keeps its \
-         own license.\nRedistributing a built file redistributes that data under \
-         those terms. Every file carries\nthis list in its header (\"sources\").\n",
+        "iplore code: MIT, see the LICENSE file.\n\n\
+         Every source keeps its own license. Files built by iplore contain data from\n\
+         all of them, and every file lists them in its header (\"sources\").\n\n\
+         Credits to pass on with the data\n",
     );
-    let credited = sources.iter().chain(&feeds);
-    let attributions = credited.filter_map(|entry| entry.attribution.as_deref());
-    text += "\nRequired attributions\n";
-    for attribution in attributions {
+    for attribution in entries.iter().filter_map(|entry| entry.attribution.as_deref()) {
         text += &format!("  {attribution}\n");
     }
-    for (title, entries) in
-        [("Sources (data/sources.json)", &sources), ("Feeds (data/feeds.json)", &feeds)]
-    {
-        text += &format!("\n{title}\n");
-        for entry in entries {
-            text += &format!("  {:<40} {}\n", entry.name, entry.license);
+    for (license, terms) in terms() {
+        text += &format!("\n{license} (commercial use: {})\n", terms.commercial_use);
+        if let Some(terms) = terms.terms {
+            text += &format!("{terms}\n");
+        }
+        let mut names: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for entry in entries.iter().filter(|entry| entry.license == license) {
+            names.entry(&entry.license_url).or_default().push(&entry.name);
+        }
+        for (url, names) in names {
+            text += &format!("  {url}\n    {}\n", names.join(", "));
         }
     }
-    text += "\nEmbedded\n  US DMA labels (data/place.json metros)  none declared \
-             https://github.com/simzou/nielsen-dma\n  Operator geofeeds found in RIR \
-             whois objects  each publisher's terms, URL in the object\n";
+    text += "\nAlso included\n  US television markets, no license stated\n    \
+             https://github.com/simzou/nielsen-dma\n  \
+             Geofeeds of operators, published by each operator\n";
     fs::write(path, text)
 }
 
@@ -829,7 +845,7 @@ pub fn write(
     let sources: BTreeMap<String, String> = licensed()
         .into_iter()
         .flatten()
-        .map(|entry| (entry.name, entry.license))
+        .map(|entry| (entry.name, format!("{} {}", entry.license, entry.license_url)))
         .collect();
     let header = json!({
         "format": format.version,
@@ -884,4 +900,19 @@ pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {
     fs::write(path, header + &lines.join("\n") + "\n")?;
     log(&format!("{path}: {} CIDRs", lines.len()));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{licensed, terms};
+
+    #[test]
+    fn describes_every_license() {
+        std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).unwrap();
+        let terms = terms();
+        for entry in licensed().into_iter().flatten() {
+            assert!(terms.contains_key(&entry.license), "{}", entry.name);
+            assert!(entry.license_url.starts_with("http"), "{}", entry.name);
+        }
+    }
 }

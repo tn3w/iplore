@@ -35,6 +35,7 @@ pub struct Eyeball {
     dominant_users: u64,
     category: String,
     mobile_category: String,
+    mobile_codes: HashMap<String, Vec<u32>>,
     mobile_names: Vec<String>,
 }
 
@@ -965,6 +966,12 @@ fn assign_carrier(
     eyeball: &Eyeball,
     text: &Text,
 ) {
+    let is_known =
+        |(_, asns): &(&String, &Vec<u32>)| asns.contains(&row.asn.unwrap_or(0));
+    if let Some((code, _)) = eyeball.mobile_codes.iter().find(is_known) {
+        row.mobile_code = Some(code.clone());
+        return;
+    }
     let category = row.operator.category.as_ref();
     let cellular = category == Some(&eyeball.mobile_category);
     let subscribers = category == Some(&eyeball.category) && row.users.is_some();

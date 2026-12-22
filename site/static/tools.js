@@ -421,9 +421,13 @@ export async function sourcesPage() {
           "statements from the build and compared them with its estimates." }),
         plainTable("Accuracy of locations", ["", "IPv4", "IPv6"], tested)),
       element("section", {}, element("h2", { textContent: "Sources" }),
-        plainTable("Sources", ["Source", "Published", "Fetched", "License"],
-          listed.map(({ name, published, fetched, license }) => [
-            words(name), dayOf(published), dayOf(fetched) ?? "Not available", license,
+        plainTable("Sources", 
+          ["Source", "Published", "Fetched", "License", "Commercial use"],
+          listed.map((source) => [
+            words(source.name), dayOf(source.published),
+            dayOf(source.fetched) ?? "Not available",
+            element("a", { textContent: source.license, href: source.license_url }),
+            words(source.commercial_use),
           ]))),
     ],
   };

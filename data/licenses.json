@@ -1,0 +1,40 @@
+{
+  "MIT": {"commercial_use": "yes", "terms": "Keep the copyright notice."},
+  "ISC": {"commercial_use": "yes", "terms": "Keep the copyright notice."},
+  "BSD-3-Clause": {"commercial_use": "yes", "terms": "Keep the copyright notice."},
+  "Apache-2.0": {"commercial_use": "yes", "terms": "Keep the copyright notice."},
+  "CDLA-Permissive-2.0": {"commercial_use": "yes", "terms": "Pass on the license text."},
+  "Unlicense": {"commercial_use": "yes"},
+  "CC0-1.0": {"commercial_use": "yes"},
+  "PDDL-1.0": {"commercial_use": "yes"},
+  "DL-DE-ZERO-2.0": {"commercial_use": "yes"},
+  "public domain": {"commercial_use": "yes"},
+  "free for any use": {"commercial_use": "yes"},
+  "own scan": {"commercial_use": "yes"},
+  "CC-BY-4.0": {"commercial_use": "yes", "terms": "Name the source."},
+  "CC-BY-3.0-US": {"commercial_use": "yes", "terms": "Name the source."},
+  "free with credit": {"commercial_use": "yes", "terms": "Name the source."},
+  "Spamhaus DROP terms": {"commercial_use": "yes", "terms": "Name the source."},
+  "CC-BY-SA-4.0": {
+    "commercial_use": "yes",
+    "terms": "Name the source and share adapted data under the same license."
+  },
+  "GeoLite2 EULA": {
+    "commercial_use": "yes",
+    "terms": "Name MaxMind, follow the EULA and delete outdated copies within 30 days."
+  },
+  "GPL-3.0": {"commercial_use": "yes", "terms": "Share adapted lists under the same license."},
+  "LGPL-2.1": {"commercial_use": "yes", "terms": "Share adapted lists under the same license."},
+  "published by the operator": {
+    "commercial_use": "not stated",
+    "terms": "Operators publish their own addresses for others to use, without a license."
+  },
+  "public record": {
+    "commercial_use": "not stated",
+    "terms": "Facts from a public log, without a license for the log itself."
+  },
+  "not stated": {
+    "commercial_use": "not stated",
+    "terms": "The publisher offers the list to everybody and names no terms. Ask it if in doubt."
+  }
+}

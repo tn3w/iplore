@@ -5738,7 +5738,21 @@
                   "type": "string"
                 },
                 "license": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Name of the license, or how the source is published"
+                },
+                "license_url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Page with the license or the terms"
+                },
+                "commercial_use": {
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "not stated"
+                  ],
+                  "description": "Whether the license allows commercial use"
                 },
                 "published": {
                   "type": [
@@ -5760,6 +5774,8 @@
               "required": [
                 "name",
                 "license",
+                "license_url",
+                "commercial_use",
                 "published",
                 "fetched"
               ],
