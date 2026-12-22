@@ -207,6 +207,7 @@ cargo build --release
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
+| `builder operators` | write `dist/operators.jsonl.zst`: every AS number with its operator and the Wikidata item and GLEIF company found for it |
 | `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
 | `builder licenses` | regenerate `data/LICENSES` from the `license` of every source and feed |
 | `builder check <a.ipl> <b.ipl>` | union property: common fields answer identically |
@@ -249,12 +250,13 @@ links followed from `spine`).
 | `network.year/rir/country` | registry delegation of the block |
 | `network.users` | APNIC estimated users of the ASN |
 | `network.mobile_code` | `MCC-MNC` of the carrier matched by name (`310-160`) |
-| `operator.website` | PeeringDB website, else IPinfo AS domain |
+| `operator.website` | IPinfo AS domain, else the website of the Wikidata item |
+| `operator.address` | registered seat from GLEIF, else the headquarters in Wikidata, else the city in LACNIC |
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
 | `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
 | `abuse.last_seen_days` | tightest listing window that hit |
-| `abuse.user_type` | category of this range: named feed, else whois netname (`ADSL`, `GPRS`, `VPS`, …) |
+| `abuse.user_type` | category of this range: named feed, else the words in its reverse names (`adsl`, `gprs`, `vps`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
 
 Removed as derivable: `address.*`, `network.cidr/start/end`, `place.time`,
@@ -333,7 +335,9 @@ data/sources.json ─► fetch ─► inputs/ ─► parse ─► resolve ─►
 | `fetch.rs` | env placeholders, host headers, dated listings, pages, lanes, retries, magic-byte unpacking, line filters, hostname resolution, whois geofeeds |
 | `feeds.rs` | feeds → rated claims |
 | `geo.rs` | GeoNames, ISO regions (Wikidata, names, Natural Earth), postal, place votes, geofeed vouching |
-| `network.rs` | routes, RPKI, registry, operators, categories, carriers, whois holders |
+| `network.rs` | routes, RPKI, registry, operators, categories, carriers |
+| `companies.rs` | Wikidata item and GLEIF company of every AS number |
+| `reverse.rs` | type of every /24 block by the words in its reverse names |
 | `abuse.rs` | claim folding, hosts, network risk, blocklist |
 | `assemble.rs` | tables + spine merge, reserved masking |
 | `write.rs` | schema → fields, selection rebuild, encoding |
@@ -350,91 +354,68 @@ where IPinfo Lite names DB-IP's country (alone DB-IP is right 11–37% of the ti
 disagree). A geofeed row naming only a country or region takes the voted city when it lies
 in that country and region, instead of the largest city.
 
-Network: RouteViews pfx2as (iptoasn fallback), VRPs, NRO registry; unannounced space
-takes, in order, the registry holder's operator, then the widest whois holder. Registry
+Network: the RouteViews tables (iptoasn where they are silent), VRPs, NRO registry; unannounced
+space takes the registry holder's operator. Registry
 holder: the NRO opaque id links a delegated block to the ASNs of the same holder; when one
 company holds at least `holder_company_share` (0.5) of them, its most-routed ASN lends its
 operator (company, category, website, abuse contact, …) without `asn`. The share check
 keeps NIR pools (one APNIC id holds 5,431 ASNs of IRINN members, others CNNIC, IDNIC) out.
-Whois holders get their organisation's RIPE `abuse-c` mailbox and a domain/keyword
-category.
 
-Abuse contact per ASN: asn-abuse, which already merges the RIPE aut-num `abuse-c` with
-Abusix. Whois holders keep their RIPE organisation mailbox. APNIC dumps mask mailboxes,
-AFRINIC organisations carry no `abuse-c`, LACNIC inetnums carry no holder, ARIN has no
-bulk dump.
+Abuse contact per ASN: asn-abuse.
 
-Whois geofeeds: `geofeed:` and `remarks: Geofeed` on RIPE, APNIC, AFRINIC and LACNIC
-inetnums (LACNIC writes short v4 prefixes like `2.152.34/23`, expanded before parsing).
+Whois geofeeds: `geofeed:` and `remarks: Geofeed` on LACNIC inetnums (short v4 prefixes like
+`2.152.34/23` are expanded before parsing).
 A geofeed row counts only inside the range that references it. Anycast ranges without a
 published city keep only their country, and a range of which only the country is known has no
-coordinates. Parts of a city (`PPLX`) count as the city around them. Whois objects without an
-organisation, description or netname (all of LACNIC) never become holders.
+coordinates. Parts of a city (`PPLX`) count as the city around them.
 
-Operator per ASN: names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.
-The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) are no countries. The
-address of a PeeringDB organisation in another country belongs to the parent and is left out.
-`websites` lists shared mail and domain hosts and wrong IPinfo domains. A hosting tag does not count
-for a `carrier`: NSP in PeeringDB, Carrier at bgp.tools and a large customer cone.
+Operator per ASN: handle and company come from the iptoasn description, else from bgp.tools and
+IPinfo Lite; names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.
+The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) are no countries.
+`websites` lists shared mail and domain hosts and wrong IPinfo domains.
+
+Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number, when it
+is the only one with the operator's website and shares its name, or when name and country are
+unique. An item that only shares website and country is the `group`: it lends website and
+category, never name, country or address. A GLEIF company counts when Wikidata states its LEI or
+when full name and country are equal. An address is used only in the operator's own country.
 
 Category per ASN: first the few large networks every list disagrees on, named in
 `network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
-Department of Defense in ARIN: military). `overruled_tags`: a network that calls itself research in
-PeeringDB is no government because a list says so (Jisc, SWITCH, RedIRIS, BELNET). For all
-others the strongest of `network.json` → `strength` wins, and `cdn` never beats a `hosting` tag:
+Department of Defense in ARIN: military). `known` also keeps research
+networks out of the government lists (Jisc, SWITCH, RedIRIS, BELNET). For all others the strongest of `network.json` → `strength` wins, and `cdn` never beats a `hosting` tag:
 
-1. Primary: PeeringDB type, bgp.tools class, AS Rank IXP, and coverage — a category whose
+1. Primary: bgp.tools class and coverage — a category whose
    provider-named feed ranges (AWS, Cloudflare, T-Mobile geofeed, …) cover ≥ 50% of the
    ASN's announced space.
 2. Tags (bgp.tools `dsl`/`mobile`/`vpsh`/…, risk-db): capabilities, not identity. Once a
    `dsl`/`mobile` tag is present, only eyeball tags count — ISPs carry `vpsh`/`cdn`,
    hosters never carry `dsl`/`mobile` (bgp.tools' `Eyeball` class also fires on VPN
-   hosters, so it does not decide this). An ASN tagged both `dsl` and `mobile` (299 of 384
+   hosters, so it does not decide this). A bgp.tools `Carrier` with a cone of 500 networks loses
+   its hosting tag. An ASN tagged both `dsl` and `mobile` (299 of 384
    `mobile`: Deutsche Telekom, Virgin Media, Sky UK, Bell, …) is converged and its
    `mobile` tag is dropped: fixed lines hold most of its addresses, mobile pools come back
    as cellular range types, and a mobile name still makes it cellular through the eyeball.
 3. Eyeball: APNIC users > 1,000 on a stub ASN, or ≥ 1M on any → residential, or
    cellular when the name says mobile/GPRS/LTE/celular/…; joins the vote.
-4. Silent lists: the strongest of domain (`.gov`, `.edu`, …) or name keywords, eyeball, and
-   netname coverage (`netname_categories`, residential only: typed whois ranges cover
-   ≥ 50% of the announced space). Residential name keywords (`broadband`, `cable`, `tv`,
-   `cooperativa`, `fibra`, `provedor de`, …) were picked by precision against listed ASNs
-   (≥ 85%, base rate 55%); a mobile eyeball still beats a `broadband` name. Hosting name
-   keywords (`hosting`, `host`, `hoster`, `webhosting`, `datacenter`, `data center`) and
-   `.host`/`.hosting` domains were scored against the `vpsh`/risk-db hosting tags: 64% /
-   81% hosting, ~80% hosting or content (PeeringDB files hosters as Content), base rate 8%.
+4. Silent lists, or nothing but a `weakest_tag` (`business`): the strongest of domain (`.gov`,
+   `.edu`, …) or name keywords, eyeball, reverse names that type half of the announced space,
+   and the kinds of the Wikidata item and GLEIF company. A `trusted` kind (education) from
+   Wikidata also votes against lists. Hosting name keywords and `.host`/`.hosting` domains were
+   scored against the `vpsh`/risk-db hosting tags: 64% / 81% hosting, base rate 8%.
 
-`builder bench-category` (2026-11-15): name residential 1,796/1,954 (91.9%), netnames
-residential 1,043/1,163 (89.7%), users residential 81.3%, name hosting 358/557 (64.3%),
-domain hosting 39/48 (81.2%). Rejected: unnamed datacenter lists
-as ASN coverage (X4BNet, FireHOL, MISP, ipcat, …: 62% at any share, they include whole
-ISP ASNs; still range claims), netname hosting/cellular/business coverage (42% / 34% / 9%),
-hosting words `servers` (8%, root servers), `cloud` (52%), `.cloud` (33%), `vps` (43%).
-Not covered: unrouted legacy ARIN blocks whose holder registered no ASN; only ARIN whois
-names them (bulk access refused, RDAP terms forbid harvesting). Linking them to whoever
-routes the holder's other blocks names the upstream ISP, not the holder.
+Rejected: unnamed datacenter lists as ASN coverage (X4BNet, FireHOL, MISP, ipcat, …: 62% at any
+share, they include whole ISP ASNs; still range claims), hosting words `servers` (8%, root
+servers), `cloud` (52%), `.cloud` (33%), `vps` (43%).
+Not covered: unrouted blocks whose holder registered no ASN; only whois names them.
 
-Carrier `mobile_code`: cellular or eyeball networks matched by name to MCC-MNC lists in the
+Carrier `mobile_code`: cellular or eyeball networks matched by name or website to MCC-MNC lists in the
 operator's country; the most-matched code wins (lowest on ties).
 
-Range type (`abuse.user_type`) splits mixed operators the ASN category cannot: RIPE, APNIC
-and AFRINIC inetnum netnames whose tokens hit exactly one `network.json` → `netnames` class
-become weak claims (any named feed wins, narrowest range next), e.g. Telekom DE (ASN
-residential) `DETEMOBIL` pool → cellular, KPN/Telefónica DE APN pools → cellular,
-VodafoneZiggo B2B → business. Classes: cellular, residential (incl. fixed wireless),
-business, hosting. A netname without a class next checks `leases`: a `geofeed` from an
-address-lease broker (IPXO, InterLIR, PrefixBroker: 14.5k RIPE ranges, 5.3M addresses)
-types the range hosting, because lessees are hosters, VPNs and proxy networks even when an
-eyeball ISP announces the block (IPXO space routed by Deutsche Telekom answered cellular).
-A range without either falls back to the joined `descr` lines, same rule, limited to
-`descr_classes` and the widest prefix each may type: `BT-ADSL`, `A1 Telekom Austria AG -
-Business Customer`, `Hetzner Online GmbH Datacenter fsn1-dc5`. Business counts from /17:
-wider blocks name their holder, and `SoftBank Corp.`, `NTT DOCOMO BUSINESS,Inc.` and `Data
-Communication Business Group` (HiNet) turned 82M home addresses into business. Cellular stays netname-only,
-descr names companies (`Cellular Solutions Ltd`, `connected by T-Mobile Polska`). Typed
-ranges 516k → 973k; netname words were scored by the listed category of the announcing ASN
-and kept only when they beat the existing residential words (`fixed`, `hfc`, `subscriber`,
-`user`, `hsi`, `wireless`, `wifi`, `dial`, `llu` at 79–98%).
+Range type (`abuse.user_type`) splits mixed operators the ASN category cannot: a /24 block with at
+least `minimum_names` (16) own reverse names, half of them with a word of one `network.json` →
+`reverse` class (cellular, residential, business, hosting), becomes a weak claim (any named feed
+wins, narrowest range next).
 
 ## File format
 
@@ -556,7 +537,8 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
-| `network.json` | route/holder limits, holder company share, whois per RIR, abuse dumps, reserved registries, category sources, strength, coverage share, netname categories, keywords, eyeball rule, netname classes, descr classes |
+| `network.json` | route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
+| `companies.json` | legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, votes, postal, region fixes, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
@@ -592,11 +574,6 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
   regions (Tokyo `JP-40` is Fukuoka, Aichi `JP-01` is Hokkaido, Riyadh `SA-10`, Madrid
   the province `ES-M`) and was dropped; ~9% of sampled v4 addresses had a wrong code. Name
   match agrees with Wikidata 98.9%, Natural Earth 96.6%.
-- Range types from `descr` and new netname words, residential name keywords and netname
-  coverage, same 2,000 addresses: `user_type` v4 12.6 → 17.9% (APNIC 7.6 → 25.5%), v6
-  5.0 → 9.6%; `category` v4 66.2 → 66.7%, v6 56.0 → 56.5%; full file +310 KB. The
-  category gap left is half unrouted space (ARIN legacy holders without ASN) and half small
-  routed ASNs no list or ≥ 85% rule names.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -632,8 +609,7 @@ Measured and dropped (rebuild without the source, compare 100k addresses + feed 
 holdout): IP2Location DB11 (v4 city agreement better without: 79.3% → 81.6%), IP2Proxy
 (website fallback only), MaxMind GeoLite2-ASN (no field changed), AbuseIPDB API (1% of its
 IPs not already in keyless mirrors), AlienVault OTX (610 unique IPs per month), Cloudflare
-Radar (ASN data duplicates PeeringDB), PeeringDB key (same data anonymously), ARIN bulk
-whois (access not granted). Per-host auth headers live in `sources.json` → `host_headers`.
+Radar (ASN data duplicates PeeringDB), ARIN bulk whois (access not granted). Per-host auth headers live in `sources.json` → `host_headers`.
 
 Feed candidates skipped (verified 2026-11-06 and 2026-11-14; revisit if size or role is
 solved):
@@ -659,6 +635,8 @@ solved):
 | bgp.tools `anycast`, `tor`, `ddosm`, `vpn` tags | `bgp.tools/tags/<slug>.txt` | capability tags, ASN-wide: `vpn` covers China Unicom, Cloudflare, Amazon; `ddosm` is not a CDN |
 | stale FireHOL mirrors | `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
 | ThreatHive | `threathive.net/hiveblocklist.txt` (185k) | correlates 20+ public feeds already listed (61% overlap) |
+| CAIDA pfx2as, as2org, as-rel2, AS Rank, PeeringDB, RIPE, APNIC and AFRINIC database dumps | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
+| IXPDB | `api.ixpdb.net` | no licence, all rights reserved |
 | OpenGeoFeed | `opengeofeed.org/feed/` | HTML page, 2,575 located prefixes |
 | MISP `*-nt-scanning` (Bufferover, Cyberresilience, IPIP), `vpn-ipv4/6`, `stackpath` | `MISP/misp-warninglists` | duplicates of listed scanner lists / X4BNet mirror / empty since the CDN shut down |
 | Umkus datacenter ASNs | `Umkus/ip-index` `data/asns_dcs.csv` | ASN numbers only, last update 2025-12 |
@@ -670,7 +648,7 @@ solved):
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
-IANA special registries, CAIDA pfx2as/as2org/as-rel2/AS Rank, iptoasn, rpki-client VRPs,
-NRO + RIR dumps, PeeringDB, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
+IANA special registries, RouteViews, GLEIF, iptoasn, rpki-client VRPs,
+NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
 geofeeds and 431 feeds. `data/LICENSES` lists each one with its own license and terms URL
 (generated by `builder licenses`); every built file carries the same list in its header.

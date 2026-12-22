@@ -207,8 +207,8 @@ Open 0.4–3.5 ms, cold lookup 0.2 µs–0.58 ms, peak memory 16–215 MB.
 
 ## Data and license
 
-Code is MIT. Data comes from MaxMind GeoLite2, DB-IP, IPinfo, GeoNames, CAIDA,
-RouteViews, RPKI, RIR dumps, PeeringDB, bgp.tools, APNIC and public threat feeds. Each
+Code is MIT. Data comes from MaxMind GeoLite2, DB-IP, IPinfo, GeoNames, Wikidata,
+GLEIF, RouteViews, RPKI, iptoasn, NRO, LACNIC, bgp.tools, APNIC and public threat feeds. Each
 source keeps its own license: [LICENSES](data/LICENSES), also embedded in every file header.
 
 ## Contributing
