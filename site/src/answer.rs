@@ -19,9 +19,12 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+use crate::table;
+
 const DAY: u64 = 86400;
 const NEW_DATA_IS_LOADED: u64 = 23 * 3600 + 30 * 60;
 const SHORTEST: u64 = 300;
+const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
 const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
 const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
@@ -91,18 +94,24 @@ fn until_new_data(now: u64) -> u64 {
 #[derive(Deserialize)]
 struct Wanted {
     fields: Option<String>,
+    format: Option<String>,
 }
+
+const NOT_A_LIST: Failure =
+    Failure::invalid("not_a_list", "only answers with a list can be a table");
 
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted = Query::<Wanted>::try_from_uri(request.uri());
-    let fields = wanted.ok().and_then(|Query(wanted)| wanted.fields);
+    let (fields, format) =
+        wanted.map_or((None, None), |Query(wanted)| (wanted.fields, wanted.format));
+    let is_table = format.is_some_and(|format| format == "csv");
     let known = request.headers().get(IF_NONE_MATCH).cloned();
 
     let mut response = next.run(request).await;
     response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
     let is_kept =
         response.headers().get(CACHE_CONTROL).is_some_and(|it| it != "no-store");
-    if response.status() != StatusCode::OK || !is_kept && fields.is_none() {
+    if response.status() != StatusCode::OK || !is_kept && fields.is_none() && !is_table {
         return response;
     }
 
@@ -112,6 +121,14 @@ pub async fn finish(request: Request, next: Next) -> Response {
     };
     if let Some(fields) = fields.filter(|_| is_json(&parts.headers)) {
         body = only(&fields, &body);
+        parts.headers.remove(CONTENT_LENGTH);
+    }
+    if is_table && is_json(&parts.headers) {
+        let Some(table) = table::from_json(&body) else {
+            return NOT_A_LIST.into_response();
+        };
+        body = table;
+        parts.headers.insert(CONTENT_TYPE, CSV);
         parts.headers.remove(CONTENT_LENGTH);
     }
     if !is_kept {

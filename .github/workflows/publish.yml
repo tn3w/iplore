@@ -1,0 +1,42 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  pypi:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/iplore/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tested wheels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download bindings --dir wheels --pattern '*.whl' --pattern SHA256SUMS
+          cd wheels
+          sha256sum --check --ignore-missing SHA256SUMS
+          mkdir ../dist
+          mv ./*.whl ../dist
+
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: sdist
+          args: --out dist --manifest-path bindings/python/Cargo.toml
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

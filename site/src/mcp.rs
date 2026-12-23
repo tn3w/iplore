@@ -3,11 +3,12 @@ use std::{future::Future, sync::LazyLock};
 use axum::http::request::Parts;
 
 use crate::{
-    Data, Failure, MOST_COMPARED, MOST_THINGS, UNKNOWN, address_in, atlas, current,
+    Data, Failure, MOST_COMPARED, UNKNOWN, address_in, atlas, check, current,
     explore::{Thing, batch, shared, things},
-    find_everything, find_names, find_registration,
+    filter, find_everything, find_listings, find_names, find_records, find_registration,
+    list_page,
     live::VISITOR,
-    report, visitor_of,
+    path, report, similar, summary, visitor_of,
 };
 use rmcp::{
     ServerHandler,
@@ -15,6 +16,7 @@ use rmcp::{
     model::{
         CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig,
     },
+    prompt_handler,
     schemars::{self, JsonSchema},
     tool, tool_handler, tool_router,
     transport::streamable_http_server::{
@@ -32,9 +34,13 @@ const INSTRUCTIONS: &str = "Connects the dots of the internet: IP addresses, net
     on as kind:id, for example company:deutsche-telekom-ag-de. list reads more of one list, \
     shared finds what several things have in common, registration asks who registered a \
     domain, where_to_report finds who can take a harmful website down, explain says what \
-    a field means. Locations are estimates. Reverse DNS names are set \
+    a field means. find_websites and find_networks filter by category, service, operator and \
+    country. similar_domains finds imitations of a domain, check_domain and dns_records ask \
+    DNS right now, path connects two networks, summarize reads a whole log at once. Locations are estimates. Reverse DNS names are set \
     by whoever holds the address and prove nothing.";
 const LARGEST_LIST: usize = 10;
+const MOST_BATCHED: usize = 100;
+const MOST_SUGGESTED: usize = 20;
 
 static GLOSSARY: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../static/glossary.json")).expect("valid JSON")
@@ -76,7 +82,7 @@ struct Suspect {
 
 #[derive(Deserialize, JsonSchema)]
 struct Several {
-    #[schemars(description = "Things as in describe, up to 50 (shared: 10)")]
+    #[schemars(description = "Things as in describe, up to 100 (shared: 10)")]
     things: Vec<String>,
 }
 
@@ -84,6 +90,9 @@ struct Several {
 struct Words {
     #[schemars(description = "Start of a name, at least 2 letters")]
     query: String,
+    #[schemars(description = "Only these kinds, like company,asn")]
+    #[serde(default)]
+    kind: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -101,6 +110,28 @@ struct ListPage {
 struct Term {
     #[schemars(description = "Field, list or category, for example cone or anycast")]
     term: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Host {
+    #[schemars(description = "Host name, for example www.example.org or _dmarc.a.com")]
+    host: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Ends {
+    #[schemars(description = "AS number, address, network or domain")]
+    from: String,
+    #[schemars(description = "AS number, address, network or domain")]
+    to: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct Pasted {
+    #[schemars(
+        description = "Any text with IP addresses, such as a log or mail headers"
+    )]
+    text: String,
 }
 
 pub fn service(data: Data) -> StreamableHttpService<Tools, NeverSessionManager> {
@@ -198,13 +229,9 @@ impl Tools {
         )
     )]
     fn list(&self, Parameters(query): Parameters<ListPage>) -> CallToolResult {
-        let found = self.find(&query.thing).and_then(|thing| {
-            let store = current(&self.data.atlas)?;
-            let found =
-                atlas::list(&store, &thing.kind, &thing.id, &query.list, query.page);
-            let found = found.ok_or(UNKNOWN)?;
-            serde_json::from_str::<Value>(&found).map_err(|_| UNKNOWN)
-        });
+        let found = self
+            .find(&query.thing)
+            .and_then(|thing| list_page(&self.data, &thing, &query.list, query.page));
         answer(found)
     }
 
@@ -220,16 +247,14 @@ impl Tools {
         )
     )]
     fn search(&self, Parameters(query): Parameters<Words>) -> CallToolResult {
-        let found = current(&self.data.atlas).and_then(|store| {
-            let found = atlas::search(&store, &query.query);
-            let items: Value = serde_json::from_str(&found).map_err(|_| UNKNOWN)?;
-            Ok(json!({ "items": items }))
-        });
+        let found = current(&self.data.atlas).map(
+            |store| json!({ "items": atlas::search(&store, &query.query, &query.kind) }),
+        );
         answer(found)
     }
 
     #[tool(
-        description = "The main facts of up to 50 addresses, networks or domains at once",
+        description = "The main facts of up to 100 addresses, networks or domains at once",
         annotations(
             title = "Describe many things",
             read_only_hint = true,
@@ -240,7 +265,7 @@ impl Tools {
     )]
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
         let found = async {
-            let things = things(&query.things.join("\n"), MOST_THINGS)?;
+            let things = things(&query.things.join("\n"), MOST_BATCHED)?;
             let items = self.data.in_background(move |data| batch(data, &things));
             Ok(json!({ "items": items.await? }))
         };
@@ -312,6 +337,164 @@ impl Tools {
     }
 
     #[tool(
+        description = "Websites that match all filters, most popular first: categories, services \
+            they use, DNS, mail, sending and certificate operators, ending. For example \
+            government websites without IPv6 that end in de. Categories are listed by \
+            describe with overview:all",
+        annotations(
+            title = "Find websites",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn find_websites(
+        &self,
+        Parameters(query): Parameters<filter::Websites>,
+    ) -> CallToolResult {
+        let found = self
+            .data
+            .in_background(move |data| filter::websites(&*current(&data.atlas)?, &query));
+        answer(found.await)
+    }
+
+    #[tool(
+        description = "Networks that match all filters, most addresses first: categories such as \
+            hosting, vpn_exits or tier_1, and countries",
+        annotations(
+            title = "Find networks",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn find_networks(
+        &self,
+        Parameters(query): Parameters<filter::Networks>,
+    ) -> CallToolResult {
+        let found = self
+            .data
+            .in_background(move |data| filter::networks(&*current(&data.atlas)?, &query));
+        answer(found.await)
+    }
+
+    #[tool(
+        description = "Existing domains that can be mistaken for a domain: typing errors, letters that \
+            look alike, other endings, added words like login. A similar name is no proof \
+            of phishing: check it with describe and registration",
+        annotations(
+            title = "Find similar domains",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn similar_domains(
+        &self,
+        Parameters(query): Parameters<Name>,
+    ) -> CallToolResult {
+        let found = self.data.in_background(move |data| {
+            similar::find(&*current(&data.atlas)?, query.domain.trim())
+        });
+        answer(found.await)
+    }
+
+    #[tool(
+        description = "The shortest way from one network to another over providers, peers and \
+            customers. An estimate from routing tables, not a measured route",
+        annotations(
+            title = "Way between networks",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn path(&self, Parameters(query): Parameters<Ends>) -> CallToolResult {
+        let found = self
+            .data
+            .in_background(move |data| path::find(data, &[query.from, query.to]));
+        answer(found.await)
+    }
+
+    #[tool(
+        description = "Finds up to 5,000 IP addresses in a pasted text, such as a server log, and sums \
+            up their countries, networks, services, threats and the riskiest ones. \
+            Nothing is stored",
+        annotations(
+            title = "Sum up a log",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn summarize(&self, Parameters(query): Parameters<Pasted>) -> CallToolResult {
+        let found =
+            self.data.in_background(move |data| summary::find_all(data, &query.text));
+        answer(found.await)
+    }
+
+    #[tool(
+        description = "Checks the DNS and mail settings of a domain right now: name servers, DNSSEC, \
+            IPv6, CAA, SPF, DMARC, MTA-STS and TLS reports, with advice",
+        annotations(
+            title = "Check a domain",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        )
+    )]
+    async fn check_domain(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Name>,
+    ) -> CallToolResult {
+        answer_visitor(&parts, check::find(&self.data, &query.domain)).await
+    }
+
+    #[tool(
+        description = "All DNS records of a host name right now: A, AAAA, CNAME, NS, MX, TXT, CAA, \
+            SOA, SRV and HTTPS",
+        annotations(
+            title = "DNS records",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        )
+    )]
+    async fn dns_records(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Host>,
+    ) -> CallToolResult {
+        answer_visitor(&parts, find_records(&self.data, &query.host)).await
+    }
+
+    #[tool(
+        description = "Whether three public blocklists of others list an IPv4 address right now",
+        annotations(
+            title = "Ask blocklists",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        )
+    )]
+    async fn blocklists(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Address>,
+    ) -> CallToolResult {
+        answer_visitor(&parts, find_listings(&self.data, &query.address)).await
+    }
+
+    #[tool(
         description = "What a field, list or category of the answers means",
         annotations(
             title = "Explain a term",
@@ -322,12 +505,22 @@ impl Tools {
         )
     )]
     fn explain(&self, Parameters(query): Parameters<Term>) -> CallToolResult {
-        let parts = GLOSSARY.as_object().into_iter().flatten();
-        let found = parts.filter_map(|(part, terms)| {
-            Some((part.clone(), terms.get(&query.term)?.clone()))
+        let term = query.term.trim().to_lowercase().replace([' ', '-'], "_");
+        let parts = || GLOSSARY.as_object().into_iter().flatten();
+        let found = parts().filter_map(|(part, terms)| {
+            let mut terms = terms.as_object()?.iter();
+            let (_, text) = terms.find(|(name, _)| name.replace('-', "_") == term)?;
+            Some((part.clone(), text.clone()))
         });
         let found: serde_json::Map<String, Value> = found.collect();
-        answer(if found.is_empty() { Err(UNKNOWN) } else { Ok(found) })
+        if !found.is_empty() {
+            return answer(Ok(found));
+        }
+        let names = parts().flat_map(|(_, terms)| terms.as_object()).flatten();
+        let similar = names.map(|(name, _)| name).filter(|name| name.contains(&term));
+        let similar: Vec<&String> = similar.take(MOST_SUGGESTED).collect();
+        let is_unknown = similar.is_empty();
+        answer(if is_unknown { Err(UNKNOWN) } else { Ok(json!({ "similar": similar })) })
     }
 
     fn find(&self, text: &str) -> Result<Thing, Failure> {
@@ -336,11 +529,13 @@ impl Tools {
 }
 
 #[tool_handler]
+#[prompt_handler]
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
-        let tools = ServerCapabilities::builder().enable_tools().build();
-        ServerConfig::new(tools)
-            .with_server_info(Implementation::new("ip.tn3w.dev", "2.1.0"))
+        let abilities =
+            ServerCapabilities::builder().enable_tools().enable_prompts().build();
+        ServerConfig::new(abilities)
+            .with_server_info(Implementation::new("ip.tn3w.dev", "2.2.0"))
             .with_instructions(INSTRUCTIONS)
     }
 }

@@ -1,6 +1,7 @@
 import {
-  ask, copy, element, entity, full, nameOf, outside, withQuery, words,
+  ask, copy, element, entity, full, nameOf, outside, withFormat, withQuery, words,
 } from "./dom.js";
+import { explain } from "./hints.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
 import { checksOf, country, countryName, day, filterNames, mail } from "./values.js";
@@ -10,6 +11,7 @@ const MAP_ENTRIES = 12;
 const MOST_IN_LINK = 50;
 const MOST_LISTED = 500;
 const MOST_COMPARED = 10;
+const STRENGTHS = ["strong", "medium", "weak"];
 
 const EXAMPLES = {
   batch: "1.1.1.1\ngithub.com\nAS3320",
@@ -59,6 +61,8 @@ function summary({ query, kind, id, error, facts = {} }) {
     "Network risk": facts.network_risk,
     Service: facts.service && words(facts.service),
     Provider: facts.provider,
+    Use: facts.user_type && words(facts.user_type),
+    Threat: facts.threat && words(facts.threat),
     Rank: facts.rank,
     Addresses: facts.addresses,
     Websites: facts.websites,
@@ -176,19 +180,23 @@ function foundText({ shared_by: sharedBy }, things) {
     `${nameOf(things[thing])}: ${places.map(labelOf).join(", ")}`);
 }
 
-function sharedList([title, items], things) {
-  const rows = items.map((item) => {
-    const { shared_by: sharedBy } = item;
+function sharedList([strength, items], things) {
+  const rows = items.map(({ used_by: usedBy, ...link }) => {
+    const { shared_by: sharedBy } = link;
+    const relation = relationText(link) || "Connected directly";
+    const item = {
+      ...link, note: [relation, usedBy && `used by ${full(usedBy)}`]
+        .filter(Boolean).join(", "),
+    };
     const places = new Set(sharedBy.map(({ found_in: found }) => found.join()));
     if (places.size > 1) return { ...item, lines: foundText(item, things) };
     const isSharedByAll = sharedBy.length === things.length;
     const names = sharedBy.map(({ thing }) => nameOf(things[thing])).join(", ");
     return { ...item, lines: isSharedByAll ? [] : [names] };
   });
-  const sorted = rows.toSorted((left, right) =>
-    (left.kind === "ip") - (right.kind === "ip"));
-  return listBlock({ title, text: "", total: rows.length, reachable: rows.length,
-    items: sorted });
+  return listBlock({ title: `${words(strength)} connections`,
+    text: explain("strengths", strength), total: rows.length, reachable: rows.length,
+    items: rows });
 }
 
 function relationText({ shared_by: sharedBy }) {
@@ -217,9 +225,9 @@ export async function sharedPage(query, open) {
   }));
   const drawing = isComparable && drawMap(things, entries);
   if (drawing) hero.append(drawing.figure);
-  const groups = Object.entries(Object.groupBy(items, (item) =>
-    relationText(item) || "Connected directly"));
-  const lists = groups.map((group) => sharedList(group, things));
+  const groups = Object.groupBy(items, ({ strength }) => strength);
+  const lists = STRENGTHS.filter((strength) => groups[strength])
+    .map((strength) => sharedList([strength, groups[strength]], things));
 
   return {
     title,
@@ -230,6 +238,10 @@ export async function sharedPage(query, open) {
       given?.total > items.length && element("p", {
         className: "end",
         textContent: `The first ${items.length} of ${full(given.total)}`,
+      }),
+      lists.length > 0 && element("a", {
+        className: "csv", href: withFormat(withQuery("/api/shared", ...asked)),
+        download: "shared.csv", textContent: "CSV",
       }),
       listForm("shared", asked.join("\n"), "Compare", open),
     ],

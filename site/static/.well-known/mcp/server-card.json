@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "dev.tn3w/ip",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "title": "Internet research",
   "description": "IP addresses, networks, companies, domains, DNS and places, and how they are connected",
   "websiteUrl": "https://ip.tn3w.dev/",

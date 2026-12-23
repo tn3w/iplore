@@ -1,5 +1,8 @@
 import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
+import {
+  logPage, networksPage, pathAddress, pathPage, websitesPage,
+} from "./find.js";
 import { homePage } from "./home.js";
 import { drawMap } from "./map.js";
 import { describe } from "./pages.js";
@@ -16,17 +19,22 @@ const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city",
   "provider", "tld", "service", "category"];
 const TOOLS = {
   "/batch": batchPage, "/report": reportPage, "/shared": sharedPage,
-  "/sources": sourcesPage,
+  "/sources": sourcesPage, "/websites": websitesPage, "/networks": networksPage,
+  "/log": logPage, "/path": pathPage,
 };
 const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {
   asn: "Autonomous system", ip: "IP address", tld: "Ending",
 };
 const ASKED_LATER = {
-  domain: { registration: "registration", detection: "reputation" },
+  domain: {
+    registration: "registration", detection: "reputation", check: "settings",
+    similar: "similar",
+  },
   ip: { detection: "reputation" },
 };
 const REPORTABLE = ["ip", "domain"];
+const HAS_PATH = ["ip", "network", "asn", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
   "search_engine_spider", "name_server", "mail_server",
@@ -65,10 +73,18 @@ function categoryLabels(ids = []) {
   }));
 }
 
+function newWarning({ age_days: days }) {
+  const age = days ? `${days} ${days === 1 ? "day" : "days"} ago` : "today";
+  return element("p", { className: "warning", role: "note" },
+    element("b", { textContent: "Warning: new name. " }),
+    `Registered ${age}. New names are often used for phishing and scams.`);
+}
+
 async function addLater(target, data, nav, key) {
   const found = await ask(`${source(target)}/${key}`).catch(() => null);
   if (!nav.isConnected || !found) return;
   data[key] = found;
+  if (found.is_new) page.querySelector(".title").append(newWarning(found));
   const { sections } = describe(target, data);
   const position = sections.findIndex(({ id }) =>
     id === ASKED_LATER[target.kind][key]);
@@ -77,11 +93,13 @@ async function addLater(target, data, nav, key) {
   const shown = document.getElementById(id);
   if (shown) return shown.replaceChildren(...node.children);
 
+  if (!node) return;
   const next = sections.slice(position + 1).find((part) =>
     document.getElementById(part.id));
-  if (!node || !next) return;
-  document.getElementById(next.id).before(node);
-  nav.querySelector(`[href="#${next.id}"]`).before(element("a", {
+  const following = next ? `#${next.id}` : ".json";
+  const nextLink = next ? `[href="#${next.id}"]` : ".actions";
+  page.querySelector(following).before(node);
+  nav.querySelector(nextLink).before(element("a", {
     href: `#${id}`, textContent: title,
   }));
 }
@@ -113,6 +131,7 @@ function entityPage(target, data) {
   const nav = sectionLinks(sections, [
     isReportable && ["Report abuse", reportAddress(target.id)],
     ["Compare", compareAddress(target)],
+    HAS_PATH.includes(target.kind) && !data.special && ["Path", pathAddress(target)],
   ].filter(Boolean));
   return {
     title,
@@ -164,7 +183,7 @@ async function load() {
   if (location.pathname === "/") await oldAddress();
   const query = new URLSearchParams(location.search);
   const tool = TOOLS[location.pathname];
-  if (tool) return tool(query.get("q") ?? "", open);
+  if (tool) return tool(query.get("q") ?? "", open, query);
 
   const target = parse(location);
   if (!target) return homePage(query.get("list"));

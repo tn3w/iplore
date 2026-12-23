@@ -1,8 +1,11 @@
-import { ask, dot, element, entity, full, outside, short, words } from "./dom.js";
+import {
+  ask, dot, element, entity, full, outside, short, withFormat, words,
+} from "./dom.js";
 import { explain, hinted } from "./hints.js";
 import { present } from "./values.js";
 
 const ROWS = 6;
+const PAGE_SIZE = 50;
 const LINKS_AT_ONCE = 14;
 const SHORT_NOTE = 14;
 
@@ -28,8 +31,9 @@ function amount(count, whole) {
 
 export function row(item, { largest = 0, whole = 0, isBrief = false } = {}) {
   const { note, count, via = [], lines = [], text } = item;
-  const name = item.kind && entity(item);
-  if (name && item.country && item.kind !== "country") {
+  const name = item.kind ? entity(item)
+    : item.label && element("b", {}, hinted(item.label, item.hint));
+  if (item.kind && item.country && item.kind !== "country") {
     name.lastChild.append(" ", element("span", {
       className: "mono id", textContent: item.country,
     }));
@@ -52,7 +56,7 @@ export function row(item, { largest = 0, whole = 0, isBrief = false } = {}) {
   return node;
 }
 
-export function listBlock(list, rows = ROWS) {
+export function listBlock(list, rows = list.rows ?? ROWS) {
   const { title, text, total, reachable, items, source, convert, whole } = list;
   const counts = items.map((item) => item.count ?? 0);
   const largest = items.length > 1 ? counts.reduce((left, right) =>
@@ -82,7 +86,8 @@ export function listBlock(list, rows = ROWS) {
 
   async function load() {
     more.disabled = true;
-    const page = await ask(`${source}?page=${next}`).catch(() => null);
+    const separator = source.includes("?") ? "&" : "?";
+    const page = await ask(`${source}${separator}page=${next}`).catch(() => null);
     more.disabled = false;
     next += 1;
     waiting = page?.items?.flatMap(convert) ?? [];
@@ -100,7 +105,11 @@ export function listBlock(list, rows = ROWS) {
   return element("div", { className: "list" },
     element("h3", {}, hinted(title, text),
       element("small", { textContent: full(total) })),
-    node, more, end);
+    node, more, source && element("a", {
+      className: "csv", href: withFormat(source), download: `${title}.csv`,
+      label: `CSV: ${title}`,
+      textContent: total > PAGE_SIZE ? `First ${PAGE_SIZE} as CSV` : "CSV",
+    }), end);
 }
 
 function shareBlock({ title, text, counts }) {

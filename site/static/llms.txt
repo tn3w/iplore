@@ -7,7 +7,17 @@
 `GET https://ip.tn3w.dev/api/resolve?q=github.com` recognizes anything and answers `kind` and `id`.
 `GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
 to whatever it belongs to. Fields without a value are null or missing. `?fields=network.asn,ptr` picks
-parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers have an `ETag`.
+parts of any JSON answer. `?format=csv` answers lists as a table, `next` in a list is the path of its next page.
+Errors are JSON with a stable code in `error`. Answers have an `ETag`.
+
+`GET /api/websites?service=stripe&ending=de` and `GET /api/networks?category=hosting&country=DE` find what
+matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of
+phishing. `GET /api/domain/{name}/check` checks DNS and mail settings, `GET /api/dns/{host}` reads the
+records of any host name. `GET /api/path?q=AS3320,github.com` estimates the way between two networks.
+`POST /api/summary` takes text up to 1 MB, such as a log, and sums up its addresses without storing it.
+`GET /api/shared?q=github.com,npmjs.com` says what things have in common, with the `strength` of each
+connection. `POST /api/batch` takes up to 1,000 things. `summary` in an answer says in plain English who
+and what it is.
 
 ## API
 
@@ -16,8 +26,10 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 - [Postman collection](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1):
   every request, ready to run
 - [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
-  `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip` and
-  `reverse_dns`
+  `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip`,
+  `reverse_dns`, `find_websites`, `find_networks`, `similar_domains`, `check_domain`, `dns_records`,
+  `path`, `summarize` and `blocklists`, prompts `investigate`, `triage_log`, `audit_domain` and
+  `find_impersonators`
 - [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md):
   which request answers which question, and how to read the answer
 - [IP lookup only](https://ip.tn3w.dev/.well-known/agent-skills/ip-lookup/SKILL.md)
@@ -30,6 +42,10 @@ parts of any JSON answer. Errors are JSON with a stable code in `error`. Answers
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
+- Lists built daily, in the same folder: `networks.csv` (every AS number), `routes.csv.gz` (every announced
+  block with its AS number and RPKI state), `clouds.csv` (cloud ranges with provider and region),
+  `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
+  `crawlers` and `scanners`, each as `.netset`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
   locations. Threats, proxies and Tor are built daily, websites and reverse names weekly
 - [Report wrong data](https://github.com/tn3w/iplore/issues/new)

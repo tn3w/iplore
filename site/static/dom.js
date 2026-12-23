@@ -1,7 +1,8 @@
 const PATHS = { country: "place" };
 const SPELLINGS = {
-  asn: "ASN", cdn: "CDN", dns: "DNS", dmarc: "DMARC", vpn: "VPN", rpki: "RPKI",
-  ipv4: "IPv4", ipv6: "IPv6", tor: "Tor",
+  asn: "ASN", caa: "CAA", cdn: "CDN", dns: "DNS", dnssec: "DNSSEC", dmarc: "DMARC",
+  vpn: "VPN", rpki: "RPKI", ipv4: "IPv4", ipv6: "IPv6", "mta sts": "MTA-STS",
+  spf: "SPF", tls: "TLS", tor: "Tor",
 };
 const SPELLED = new RegExp(`\\b(${Object.keys(SPELLINGS).join("|")})\\b`, "g");
 
@@ -42,6 +43,9 @@ export function source({ kind, id }) {
 
 export const withQuery = (address, ...things) =>
   `${address}?q=${encodeURIComponent(things.join())}`;
+
+export const withFormat = (address) =>
+  `${address}${address.includes("?") ? "&" : "?"}format=csv`;
 
 export function words(text) {
   const spaced = String(text ?? "").replaceAll("_", " ");

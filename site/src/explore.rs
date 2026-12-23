@@ -1,4 +1,5 @@
 use std::{
+    cmp::Reverse,
     collections::{BTreeMap, BTreeSet},
     net::IpAddr,
 };
@@ -10,14 +11,18 @@ use store::{Store, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, TOO_MANY, UNKNOWN, UNKNOWN_KIND, address_in, atlas, current,
-    describe_address, describe_domain, describe_network, items, link, names, network_in,
+    describe_address, describe_domain, describe_entity, describe_network,
+    inspect_network, items, link, names, network_in, summarized,
 };
 
 const KINDS: [&str; 10] = [
     "asn", "company", "country", "city", "provider", "tld", "service", "category",
     "domain", "overview",
 ];
-const RISKY: f64 = 0.4;
+pub const RISKY: f64 = 0.4;
+const BROAD_KINDS: [&str; 5] = ["country", "city", "tld", "category", "provider"];
+const FEW: u64 = 100;
+const MANY: u64 = 10_000;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Thing {
@@ -77,6 +82,13 @@ impl Thing {
         if self.kind == "domain" {
             return describe_domain(data, &self.id).await;
         }
+        if let Some((address, length)) = self.id.split_once('/')
+            && self.kind == "network"
+        {
+            let (address, length) = network_in(address, length)?;
+            let found = move |data: &Data| inspect_network(data, address, length);
+            return data.in_background(found).await;
+        }
         data.in_background(move |data| self.describe(data)).await
     }
 
@@ -93,11 +105,11 @@ impl Thing {
                 let (address, length) = network_in(address, length)?;
                 describe_network(data, address, length)
             }
-            "domain" => atlas::domain(&store, &self.id).ok_or(UNKNOWN),
-            kind => {
-                let found = atlas::entity(&store, kind, &self.id).ok_or(UNKNOWN)?;
-                serde_json::from_str(&found).map_err(|_| UNKNOWN)
+            "domain" => {
+                let found = atlas::domain(&store, &self.id).ok_or(UNKNOWN)?;
+                Ok(summarized("domain", found))
             }
+            kind => describe_entity(data, kind, &self.id),
         }
     }
 }
@@ -106,8 +118,7 @@ pub fn matches(store: &Store, text: &str) -> Vec<Value> {
     if let Some(Thing { kind, id }) = Thing::recognize(text) {
         return vec![link(&kind, id)];
     }
-    let found: Vec<Value> =
-        serde_json::from_str(&atlas::search(store, text)).unwrap_or_default();
+    let found: Vec<Value> = items(&atlas::search(store, text, "")).cloned().collect();
     let Some(Thing { kind, id }) = Thing::by_code(store, text) else {
         return found;
     };
@@ -164,15 +175,24 @@ pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
 fn short_facts(kind: &str, mut found: Value) -> Value {
     match kind {
         "ip" => json!({
+            "summary": found["summary"],
             "asn": found["network"]["asn"],
+            "handle": found["network"]["handle"],
+            "prefix": found["network"]["prefix"],
+            "category": found["network"]["operator"]["category"],
+            "abuse_email": found["network"]["operator"]["abuse_email"],
             "company": found["network"]["operator"]["company"],
             "city": found["place"]["city"]["name"],
+            "region": found["place"]["region"]["name"],
             "country": found["place"]["country"]["code"],
             "risk": found["abuse"]["risk"],
             "address_risk": found["address_risk"],
             "network_risk": found["network_risk"],
             "special": found["special"]["kind"],
             "service": found["abuse"]["service"],
+            "threat": found["abuse"]["threat"],
+            "user_type": found["abuse"]["user_type"],
+            "cloud_region": found["abuse"]["cloud_region"],
             "provider": found["abuse"]["provider"],
             "categories": found["categories"],
             "ptr": found["ptr"],
@@ -187,6 +207,7 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
         "domain" => {
             let network = found.pointer("/lists/addresses/items/0/network").cloned();
             found["facts"]["network"] = json!(network);
+            found["facts"]["summary"] = found["summary"].take();
             found["facts"].take()
         }
         _ => found["facts"].take(),
@@ -222,7 +243,16 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
 
     let mut links: Vec<(Value, Places)> =
         links.into_values().filter(|(_, places)| places.len() > 1).collect();
-    links.sort_by_key(|(_, places)| std::cmp::Reverse(places.len()));
+    for (link, _) in &mut links {
+        let used_by = atlas::used_by(&store, link);
+        link["used_by"] = json!(used_by);
+        link["strength"] = strength(text(&link["kind"]).as_str(), used_by).into();
+    }
+    let strengths = ["strong", "medium", "weak"];
+    links.sort_by_key(|(link, places)| {
+        let strength = strengths.iter().position(|name| link["strength"] == *name);
+        (Reverse(places.len()), strength, link["used_by"].as_u64().unwrap_or(u64::MAX))
+    });
     let total = links.len();
     let items = links.into_iter().take(200).map(|(mut link, places)| {
         let places = places
@@ -234,6 +264,16 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     let items: Value = items.collect();
     let things = found.iter().map(|thing| link(&thing.kind, &thing.id));
     Ok(json!({ "things": things.collect::<Value>(), "total": total, "items": items }))
+}
+
+fn strength(kind: &str, used_by: Option<u64>) -> &'static str {
+    let is_broad = BROAD_KINDS.contains(&kind);
+    match used_by {
+        _ if is_broad => "weak",
+        Some(count) if count <= FEW => "strong",
+        Some(count) if count > MANY => "weak",
+        _ => "medium",
+    }
 }
 
 fn collect(value: &Value, place: &str, add: &mut impl FnMut(&str, &Value)) {
@@ -320,7 +360,10 @@ mod tests {
     #[test]
     fn domains_without_addresses_have_no_network() {
         let found = json!({ "facts": {}, "lists": { "addresses": { "items": [] } } });
-        assert_eq!(short_facts("domain", found), json!({ "network": null }));
+        assert_eq!(
+            short_facts("domain", found),
+            json!({ "network": null, "summary": null })
+        );
     }
 
     #[test]

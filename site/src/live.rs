@@ -22,6 +22,8 @@ const FAILURE_LASTS: Duration = Duration::from_secs(600);
 const PER_VISITOR_AND_HOUR: usize = 1_000;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const LARGEST_ANSWER: u64 = 1 << 20;
+const NEW_DAYS: i64 = 30;
+const DAYS_TO_1970: i64 = 719_469;
 const UNKNOWN_DATE: &str = "1970-01-01";
 const REGISTRIES: &str = "https://data.iana.org/rdap/dns.json";
 const UNLISTED_REGISTRIES: [(&str, &str); 8] = [
@@ -41,6 +43,19 @@ const CNAME: u16 = 5;
 const PTR: u16 = 12;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
+const RECORD_TYPES: [(&str, u16); 10] = [
+    ("A", A),
+    ("AAAA", AAAA),
+    ("CNAME", CNAME),
+    ("NS", NS),
+    ("MX", MX),
+    ("TXT", TXT),
+    ("CAA", 257),
+    ("SOA", 6),
+    ("SRV", 33),
+    ("HTTPS", 65),
+];
+const TXT: u16 = 16;
 
 struct Source<'a> {
     name: &'a str,
@@ -69,6 +84,8 @@ static SAFE_BROWSING_KEY: LazyLock<Option<String>> =
     LazyLock::new(|| env::var("SAFE_BROWSING_KEY").ok());
 
 const LISTED: &str = "listed ";
+const ALL_RECORDS: &str = "records ";
+const ONLY_TEXT: &str = "text ";
 const BLOCKLIST_ZONES: [(&str, &str); 3] = [
     ("s5h.net", "all.s5h.net"),
     ("blocklist.de", "bl.blocklist.de"),
@@ -158,12 +175,25 @@ impl Live {
         found.await?.ok_or(UNKNOWN)
     }
 
+    pub async fn dns(&self, host: &str) -> Result<Value, Failure> {
+        let found = self.ask(format!("{ALL_RECORDS}{host}"), &DNS, |agent, subject| {
+            ask_records(agent, subject.strip_prefix(ALL_RECORDS)?, &RECORD_TYPES)
+        });
+        found.await?.ok_or(NO_ANSWER)
+    }
+
+    pub async fn dns_text(&self, host: String) -> Result<Value, Failure> {
+        let found = self.ask(format!("{ONLY_TEXT}{host}"), &DNS, |agent, subject| {
+            ask_records(agent, subject.strip_prefix(ONLY_TEXT)?, &[("TXT", TXT)])
+        });
+        found.await?.ok_or(NO_ANSWER)
+    }
+
     pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
         let found = self.ask(reverse_name(address), &DNS, |agent, name| {
             let question = format!("{RESOLVER}?name={name}&type=PTR");
             let answer = get(agent, &question, "application/dns-json")?;
-            let is_answered = [0, 3].map(Some).contains(&answer["Status"].as_u64());
-            is_answered.then(|| json!(values(&answer, PTR)))
+            is_answered(&answer).then(|| json!(values(&answer, PTR)))
         });
         Ok(texts(&found.await?.ok_or(NO_ANSWER)?))
     }
@@ -326,6 +356,17 @@ fn registration(object: &Value) -> Value {
     let registrar = entity(object, "registrar");
     let abuse = entity(object, "abuse")
         .or_else(|| items(&object["entities"]).find_map(|it| entity(it, "abuse")));
+    let phone = abuse.and_then(|abuse| contact(abuse, "tel"));
+    let name_servers = items(&object["nameservers"]);
+    let name_servers = name_servers.filter_map(|server| server["ldhName"].as_str());
+    let name_servers: Vec<String> =
+        name_servers.map(|name| name.trim_end_matches('.').to_lowercase()).collect();
+    let days = |name: &str| event(name).and_then(days_since);
+    let age = days("registration");
+    let about = |registrar: &Value| {
+        let links = items(&registrar["links"]).find(|link| link["rel"] == "about");
+        links.and_then(|link| link["href"].as_str().map(String::from))
+    };
     let holder = entity(object, "registrant")
         .filter(|holder| contact(holder, "kind").is_none_or(|kind| kind != "individual"));
     json!({
@@ -333,10 +374,29 @@ fn registration(object: &Value) -> Value {
         "registered": event("registration"),
         "changed": event("last changed"),
         "expires": event("expiration"),
+        "age_days": age,
+        "expires_in_days": days("expiration").map(|days| -days),
+        "is_new": age.map(|days| days <= NEW_DAYS),
         "registrar": registrar.and_then(|registrar| contact(registrar, "fn")),
+        "registrar_id": registrar.map(|it| &it["publicIds"][0]["identifier"]),
+        "registrar_url": registrar.and_then(about),
         "holder": holder.and_then(|holder| contact(holder, "org")),
         "abuse_email": abuse.and_then(|abuse| contact(abuse, "email")),
+        "abuse_phone": phone.map(|phone| phone.trim_start_matches("tel:")),
+        "name_servers": name_servers,
+        "is_signed": object["secureDNS"]["delegationSigned"],
     })
+}
+
+fn days_since(date: &str) -> Option<i64> {
+    let mut parts = date.split('-').map(|part| part.parse::<i64>().ok());
+    let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
+    let months = year * 12 + month - 3;
+    let (year, month) = (months.div_euclid(12), months.rem_euclid(12));
+    let leap_days = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
+    let date = year * 365 + leap_days + (month * 153 + 2) / 5 + day - DAYS_TO_1970;
+    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    Some(now.as_secs() as i64 / DAY.as_secs() as i64 - date)
 }
 
 fn entity<'a>(object: &'a Value, role: &str) -> Option<&'a Value> {
@@ -372,6 +432,56 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
             "mail_servers": mail_servers,
         })
     })
+}
+
+fn ask_records(agent: &Agent, host: &str, types: &[(&str, u16)]) -> Option<Value> {
+    let answers: Vec<Option<Value>> = std::thread::scope(|scope| {
+        let ask = |(name, _): &(&str, u16)| {
+            let question = format!("{RESOLVER}?name={host}&type={name}");
+            scope.spawn(move || {
+                (0..DNS_ATTEMPTS).find_map(|_| {
+                    let answer = get(agent, &question, "application/dns-json")?;
+                    is_answered(&answer).then_some(answer)
+                })
+            })
+        };
+        let asked: Vec<_> = types.iter().map(ask).collect();
+        asked.into_iter().map(|answer| answer.join().ok().flatten()).collect()
+    });
+    let answers: Vec<Value> = answers.into_iter().collect::<Option<_>>()?;
+
+    let records = answers.iter().zip(types).flat_map(|(answer, (name, number))| {
+        let records = items(&answer["Answer"]).filter(move |it| it["type"] == *number);
+        records.filter_map(move |record| {
+            let value = record_value(name, record["data"].as_str()?);
+            Some(json!({ "type": name, "value": value, "ttl": record["TTL"] }))
+        })
+    });
+    let is_signed = answers.iter().all(|answer| answer["AD"] == true);
+    Some(json!({
+        "host": host,
+        "is_signed": is_signed,
+        "records": records.collect::<Vec<_>>(),
+    }))
+}
+
+fn record_value(name: &str, data: &str) -> String {
+    match name {
+        "TXT" => {
+            let parts = data.trim_matches('"').split("\" \"");
+            parts.collect::<String>().replace("\\\"", "\"")
+        }
+        "NS" | "CNAME" | "MX" | "SRV" => {
+            let data = data.to_lowercase();
+            let host = data.strip_suffix('.').filter(|host| !host.ends_with(' '));
+            host.unwrap_or(&data).to_string()
+        }
+        _ => data.to_string(),
+    }
+}
+
+fn is_answered(answer: &Value) -> bool {
+    [0, 3].map(Some).contains(&answer["Status"].as_u64())
 }
 
 fn ask_filters(agent: &Agent, host: &str) -> Option<Value> {
@@ -505,6 +615,29 @@ mod tests {
         assert_eq!(values(&answer, CNAME), ["shop.example.net"]);
         assert_eq!(values(&answer, MX), ["mail.example.org"]);
         assert!(values(&json!(null), A).is_empty());
+    }
+
+    #[test]
+    fn days_are_counted_from_a_date() {
+        let since_1970 = days_since("1970-01-01").unwrap();
+        for (date, days) in
+            [("1970-01-02", 1), ("2000-03-01", 11_017), ("2024-12-31", 20_088)]
+        {
+            assert_eq!(since_1970 - days_since(date).unwrap(), days, "{date}");
+        }
+        assert_eq!(days_since("soon"), None);
+    }
+
+    #[test]
+    fn records_are_plain_text() {
+        for (name, data, value) in [
+            ("TXT", r#""v=spf1 -" "all""#, "v=spf1 -all"),
+            ("MX", "10 Mail.example.com.", "10 mail.example.com"),
+            ("MX", "0 .", "0 ."),
+            ("CAA", r#"0 issue "a.org""#, r#"0 issue "a.org""#),
+        ] {
+            assert_eq!(record_value(name, data), value, "{data}");
+        }
     }
 
     #[test]

@@ -80,11 +80,29 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) At least 2 letters, 16 count",
+                    "content": "(Required) At least 2 letters",
                     "type": "text/plain"
                   },
                   "key": "q",
                   "value": "deutsche tel"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these kinds, separated by commas: `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`",
+                    "type": "text/plain"
+                  },
+                  "key": "kind",
+                  "value": "company,asn"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
                 },
                 {
                   "disabled": true,
@@ -144,6 +162,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
                     "type": "text/plain"
                   },
@@ -171,9 +198,9 @@
         },
         {
           "id": "72d5e814-99c8-4da2-ad3f-46571b8372f2",
-          "name": "Up to 500 things at once",
+          "name": "Up to 1,000 things at once",
           "request": {
-            "name": "Up to 500 things at once",
+            "name": "Up to 1,000 things at once",
             "description": {
               "content": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
               "type": "text/plain"
@@ -187,6 +214,15 @@
                 "{{baseUrl}}"
               ],
               "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
                 {
                   "disabled": true,
                   "description": {
@@ -258,6 +294,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
                     "type": "text/plain"
                   },
@@ -275,6 +320,347 @@
             ],
             "method": "GET",
             "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "84832f73-fa53-5e1f-af0d-666d0f1d823c",
+          "name": "Find websites by what they use",
+          "request": {
+            "name": "Find websites by what they use",
+            "description": {
+              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match. At least one of `category`, `service`, `dns`, `mail`, `sender` and `issuer` is needed, at most 10 values together. Unknown values match nothing.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "websites"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories the website has: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "dmarc_enforced"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`",
+                    "type": "text/plain"
+                  },
+                  "key": "service",
+                  "value": "stripe"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the companies that run its name servers",
+                    "type": "text/plain"
+                  },
+                  "key": "dns",
+                  "value": "cloudflare.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the companies that receive its mail",
+                    "type": "text/plain"
+                  },
+                  "key": "mail",
+                  "value": "google.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains its SPF record allows to send mail",
+                    "type": "text/plain"
+                  },
+                  "key": "sender",
+                  "value": "sendgrid.net"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the certificate authorities its CAA record allows",
+                    "type": "text/plain"
+                  },
+                  "key": "issuer",
+                  "value": "letsencrypt.org"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories the website must not have, same values as `category`",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "government"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "One top-level domain, without the dot",
+                    "type": "text/plain"
+                  },
+                  "key": "ending",
+                  "value": "com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Page of 50 entries, the first is 0",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "60a444f9-b38e-5926-8ddc-b95598b9a6b0",
+          "name": "Find networks by category and country",
+          "request": {
+            "name": "Find networks by category and country",
+            "description": {
+              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Unknown values match nothing.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "networks"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories the network has: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "hosting"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Two-letter codes of countries, the network is in any of them",
+                    "type": "text/plain"
+                  },
+                  "key": "country",
+                  "value": "DE,NL"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories the network must not have, same values as `category`",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "risky"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Page of 50 entries, the first is 0",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0204337a-98ce-5879-89ef-6ee5d6895734",
+          "name": "How data gets from one network to another",
+          "request": {
+            "name": "How data gets from one network to another",
+            "description": {
+              "content": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "path"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Exactly 2 things, separated by a comma: AS number, address, network or domain",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "AS3320,github.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "5c3f080e-c721-5bc6-8cac-17be72d6c3da",
+          "name": "Who is in a log",
+          "request": {
+            "name": "Who is in a log",
+            "description": {
+              "content": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "summary"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "185.220.101.34 - - [23/Dec/2026:10:00:00 +0000] \"POST /login HTTP/1.1\" 401\n1.1.1.1 - - [23/Dec/2026:10:00:01 +0000] \"GET / HTTP/1.1\" 200",
+              "options": {
+                "raw": {
+                  "headerFamily": "text",
+                  "language": "text"
+                }
+              }
+            },
             "auth": null
           },
           "response": [],
@@ -525,7 +911,7 @@
                   "key": "address",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) IPv4 or IPv6 address",
+                    "content": "(Required) IPv4 address",
                     "type": "text/plain"
                   }
                 }
@@ -842,6 +1228,191 @@
           }
         },
         {
+          "id": "8ac3395f-5b9e-52d1-832c-1f51657f105e",
+          "name": "Names that can be mistaken for a domain",
+          "request": {
+            "name": "Names that can be mistaken for a domain",
+            "description": {
+              "content": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof of phishing: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "similar"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "paypal.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "81cdaa0b-ea0d-5929-8a67-c797cfebba72",
+          "name": "Check the DNS and mail settings of a domain",
+          "request": {
+            "name": "Check the DNS and mail settings of a domain",
+            "description": {
+              "content": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "check"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "example.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "77be50c4-05db-53dc-ad76-afb044cb64f8",
+          "name": "DNS records of a host name",
+          "request": {
+            "name": "DNS records of a host name",
+            "description": {
+              "content": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "dns",
+                ":host"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "www.example.com",
+                  "key": "host",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "36b71348-1500-4fe5-ada3-420c0dbe4d2b",
           "name": "A network, company, place or anything else",
           "request": {
@@ -937,6 +1508,15 @@
                   },
                   "key": "page",
                   "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
                 },
                 {
                   "disabled": true,

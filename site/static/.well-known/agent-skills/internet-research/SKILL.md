@@ -14,14 +14,21 @@ tools have the names in the last column.
 | Everything about it | `GET /api/{kind}/{id}` | `describe` |
 | An address block | `GET /api/network/{address}/{length}` | `describe` |
 | More of a list | `GET /api/{kind}/{id}/{list}?page=1` | `list` |
-| Name to id | `GET /api/search?q={start of a name}` | `search` |
+| Name to id | `GET /api/search?q={start of a name}&kind=company,asn`, `kind` is optional | `search` |
 | Up to 50 things at once | `GET /api/batch?q=1.1.1.1,AS3320,github.com` | `batch` |
-| Up to 500 things at once | `POST /api/batch`, one per line in the body | `batch` |
+| Up to 1,000 things at once | `POST /api/batch`, one per line in the body | `batch`, at most 100 |
 | What do they share? | `GET /api/shared?q=github.com,npmjs.com` | `shared` |
+| Which websites use this? | `GET /api/websites?service=stripe&ending=de` | `find_websites` |
+| Which networks are like this? | `GET /api/networks?category=hosting&country=DE` | `find_networks` |
+| Who is in this log? | `POST /api/summary`, the text in the body | `summarize` |
+| How does data get there? | `GET /api/path?q=AS3320,github.com` | `path` |
 | All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
+| Which names imitate a domain? | `GET /api/domain/{name}/similar` | `similar_domains` |
+| Are its DNS and mail set up well? | `GET /api/domain/{name}/check` | `check_domain` |
+| DNS records of any host name | `GET /api/dns/{host}` | `dns_records` |
 | Do security filters block it? | `GET /api/domain/{name}/detection` | `where_to_report` |
-| Do blocklists list an IPv4 address? | `GET /api/ip/{address}/detection` | |
+| Do blocklists list an IPv4 address? | `GET /api/ip/{address}/detection` | `blocklists` |
 | Where to report phishing? | `GET /api/report?q={URL, domain or address}` | `where_to_report` |
 | Counts and rankings | `GET /api/overview` | `describe`, thing `overview:all` |
 | Dates of the sources, accuracy | `GET /api/sources` | |
@@ -29,19 +36,34 @@ tools have the names in the last column.
 
 Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `provider`, `tld`, `service`, `category`.
 
+Filters of `websites`: `category`, `service`, `dns`, `mail`, `sender`, `issuer`, `not` and `ending`. Of
+`networks`: `category`, `country` and `not`. Separate several values with commas.
+
+Every page of a list has `page`, `pages` and `next`, the path of the next page or null. `?format=csv`
+answers batches, search, lists, `shared`, `websites`, `networks` and `similar` as a table.
+
+The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` and `find_impersonators`.
+
 ## How to work
 
 1. Start with `resolve` and read the whole answer before asking more. A name can mean several things:
    look at all `matches`.
 2. Follow the links: every object with `kind` and `id` is the next request.
-3. Compare suspects with `shared`. A shared mail provider means little, a shared small network, own
-   name server or the same address means a lot.
+3. Compare suspects with `shared` and read `strength`: `strong` connections are used by at most 100 websites
+   or addresses and mean a lot, `weak` ones such as a large mail provider or a country mean little. `used_by`
+   has the number.
 4. Addresses and threats are built daily, websites weekly. Only domains outside of it
-   (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found and `report` are asked right now.
+   (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`,
+   `detection` and `report` are asked right now.
 5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
 
 ## Reading the answer
 
+- `summary` says in a sentence or two who and what an address, network, company or domain is. Check the
+  facts below it before you rely on it.
+- `contents` of a network (IPv4, /20 and smaller) counts what every single address of it is.
+- `is_new` in a registration means the last 30 days. Phishing often uses new domains, but most new ones are
+  harmless.
 - A missing or null field is unknown. Do not present it as "no".
 - Reverse DNS names are set by whoever holds the address and prove nothing.
 - Websites on one address may belong to strangers: shared hosting and CDNs hold thousands.
@@ -53,6 +75,12 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `provider
 - `detection` counts security filters that block a name. 0 does not mean safe: new phishing is often not
   listed yet.
 - `detection` of an address is the opinion of three blocklists of others, not part of `risk`.
+- `similar` is a hint and no proof of phishing. `is_same_operator` probably belongs to the owner. Look at
+  the others with `detection` and `registration` before you call one harmful.
+- `path` is an estimate from the business relations of networks, not a measured route.
+- `check` looks only at DNS, not at the website, its certificate or the mail servers themselves.
+- `POST /api/summary` takes text up to 1 MB and looks at the first 5,000 different addresses. `left_out` counts the rest.
+  It stores nothing. Split larger logs.
 - In `report`, prefer `url` to `email`. `is_standard_address` marks a mailbox that may not exist. Never
   open the reported website.
 

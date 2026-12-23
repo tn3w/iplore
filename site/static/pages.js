@@ -33,8 +33,10 @@ const SECTIONS = [
   {
     id: "registration",
     title: "Registration",
-    fields: ["registrar", "holder", "registry", "registered", "changed", "expires",
-      "year", "registered_country", "status"],
+    fields: ["is_new", "registrar", "registrar_id", "registrar_url", "holder", "registry",
+      "registered", "age_days", "changed", "expires", "expires_in_days", "year",
+      "registered_country", "status", "registered_name_servers", "signed_at_registry",
+      "abuse_phone"],
     lists: ["registered", "registered_inside", "transfers", "transfers_inside", "clouds",
       "clouds_inside", "ranges"],
   },
@@ -46,7 +48,7 @@ const SECTIONS = [
       "address_risk", "network_risk", "risk", "risky_addresses", "threat", "reports",
       "last_seen_days", "evidence", "tor_relays", "abuse_email"],
     shares: ["threats", "services"],
-    lists: ["relays", "observed"],
+    lists: ["riskiest", "providers_inside", "relays", "observed"],
   },
   {
     id: "hosting",
@@ -65,6 +67,18 @@ const SECTIONS = [
     lists: ["name_servers", "mail_servers", "dns_users", "mail_users", "sender_users",
       "report_users", "issuer_users", "website_dns", "website_mail", "hosts", "names",
       "reverse_domains", "reverse_hosts", "reverse"],
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    fields: ["passed"],
+    lists: ["checks"],
+  },
+  {
+    id: "similar",
+    title: "Similar names",
+    fields: ["names_found"],
+    lists: ["similar"],
   },
   {
     id: "company",
@@ -94,6 +108,10 @@ const SECTIONS = [
 ];
 
 const LABELS = {
+  abuse_phone: "Phone for abuse", age_days: "Age", expires_in_days: "Time left",
+  is_new: "Registered in the last 30 days", names_found: "Names that exist",
+  providers_inside: "Providers", registered_name_servers: "Name servers registered",
+  registrar_id: "Number of the registrar", registrar_url: "Website of the registrar",
   abuse_email: "Report abuse to", address_risk: "Risk of the address",
   addresses: "Addresses",
   asn: "Network", asns: "Networks",
@@ -101,7 +119,8 @@ const LABELS = {
   block_websites: "Websites",
   blocked_by: "Blocked by",
   cloud_region: "Cloud region", clouds: "Cloud ranges",
-  changed: "Last change", clouds_inside: "Cloud ranges inside",
+  changed: "Last change", checks: "Checked just now",
+  clouds_inside: "Cloud ranges inside",
   cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
   eu: "In the European Union", hosts: "Host names",
@@ -125,7 +144,8 @@ const LABELS = {
   reverse: "Addresses named after it", reverse_addresses: "Addresses named after it",
   reverse_file: "All of them", reverse_hosts: "Host names",
   reverse_ranges: "Ranges named after it", rpki: "RPKI", senders: "May send its mail",
-  sender_users: "Lets it send mail", same_name: "Same name, other ending",
+  sender_users: "Lets it send mail", signed_at_registry: "Signed at the registry",
+  similar: "Easy to mistake for it", same_name: "Same name, other ending",
   services: "Services", siblings: "Networks of the same company",
   subsidiary: "Subsidiaries", transfers_inside: "Transfers inside", tier: "Tier",
   timezone: "Time zone",
@@ -265,13 +285,44 @@ function serverItem({ host, operator, addresses = [] }) {
   return { ...domain(host), via: [operator, ...networks.values(), ...addresses] };
 }
 
+export const countsOf = (groups) =>
+  Object.fromEntries(groups.map(({ id, addresses }) => [id, addresses]));
+
+export function seenAddress({ kind, id, country, mentions, ...facts }) {
+  const { risk, threat, service, asn, company } = facts;
+  return {
+    kind, id, country, count: mentions,
+    note: joined(risk != null && `Risk ${risk.toFixed(2)}`, threat && words(threat),
+      service && words(service)),
+    via: [asn && { kind: "asn", id: String(asn), name: company }],
+  };
+}
+
 const serverUse = (host) => ({
   ...domain(host.host),
   note: joined(host.name_server_for && `DNS of ${full(host.name_server_for)} websites`,
     host.mail_server_for && `mail of ${full(host.mail_server_for)} websites`),
 });
 
+const checkItem = ({ id, result, found, advice }) => ({
+  label: words(id), hint: explain("checks", id), note: words(result), text: found,
+  lines: [advice],
+});
+
+function similarItem({ change, rank, has_mail: hasMail, ...item }) {
+  const { is_same_operator: isSameOperator, ...link } = item;
+  return {
+    ...link,
+    note: joined(words(change), rank && `popularity #${full(rank)}`,
+      hasMail && "receives mail"),
+    lines: [isSameOperator && "Probably the same owner"],
+  };
+}
+
+const RENAMED = { reverse: "ranges" };
+
 const CONVERSIONS = {
+  checks: checkItem,
   routes: routeItem,
   more_specific: routeItem,
   registered: registeredItem,
@@ -308,7 +359,7 @@ function listOf(kind, key, value, origin) {
     total,
     reachable: origin ? value.listed ?? total : entries.length,
     items: entries.flatMap(convert),
-    source: origin && `${origin}/${key}`,
+    source: origin && `${origin}/${RENAMED[key] ?? key}`,
     convert,
   };
 }
@@ -381,6 +432,14 @@ function blockFacts(route) {
   };
 }
 
+function contentFacts(contents) {
+  if (!contents) return {};
+  return {
+    risky_addresses: contents.risky, user_types: countsOf(contents.user_types),
+    services: countsOf(contents.services), threats: countsOf(contents.threats),
+  };
+}
+
 const IN_BLOCK = ["anycast_addresses", "block_websites", "cities", "named_addresses",
   "reverse_domains", "risky_addresses", "services", "threats", "user_types"];
 
@@ -425,7 +484,12 @@ function ipPage(id, data) {
 }
 
 function networkPage(id, data) {
-  const { prefix, last, addresses, first_address: start, routes = [], ...lists } = data;
+  const {
+    prefix, last, addresses, first_address: start, routes = [], contents, ...lists
+  } = data;
+  const inside = contentFacts(contents);
+  const titlesInside = Object.fromEntries(
+    Object.keys(inside).map((key) => [key, labelOf(key)]));
   const [route] = routes;
   const isAnnounced = route?.prefix === prefix;
   const { asn, ...located } = {
@@ -440,9 +504,12 @@ function networkPage(id, data) {
     title: prefix,
     facts: {
       ...located, ...blockFacts(route), user_type: use, provider, cloud_region, first,
-      addresses, last: address(last), websites: lists.websites?.total,
+      addresses, last: address(last), websites: lists.websites?.total, ...inside,
     },
     lists: {
+      riskiest: contents?.riskiest.map(seenAddress),
+      providers_inside: contents?.providers.map(({ id, addresses: count }) => (
+        { kind: "provider", id, count })),
       ...lists, routes, cities: route?.cities, reverse_domains: route?.reverse_domains,
       block_websites: isAnnounced ? null : route?.websites,
     },
@@ -450,7 +517,7 @@ function networkPage(id, data) {
     sectionTitles: { location: `Location of ${first.id}` },
     titles: {
       prefix: `Announced prefix of ${first.id}`,
-      ...(route && !isAnnounced && blockTitles(route.prefix)),
+      ...(route && !isAnnounced && blockTitles(route.prefix)), ...titlesInside,
     },
     grid: isGrid && { start: first.id, names: lists.names ?? [] },
     extra: {
@@ -476,6 +543,13 @@ function listed(detection) {
   };
 }
 
+function registered(registration) {
+  const { name_servers: servers, is_signed: isSigned, ...facts } = registration ?? {};
+  return {
+    ...facts, registered_name_servers: servers?.map(domain), signed_at_registry: isSigned,
+  };
+}
+
 function detected(detection, host) {
   const { blocked, checked, filters = [] } = detection ?? {};
   return {
@@ -486,20 +560,24 @@ function detected(detection, host) {
   };
 }
 
-function entityPage(id, { kind, facts: given, lists, registration, detection }) {
+function entityPage(id, { kind, facts: given, lists, ...later }) {
+  const { registration, detection, check, similar } = later;
   const { reverse, ranks, latitude, longitude, ...others } = given;
   const { exchange, transfers, name_servers, mail_servers, ...facts } = others;
   const services = Array.isArray(facts.services) ? facts.services : null;
   const networks = Array.isArray(facts.networks) ? facts.networks : null;
-  const named = kind === "domain" ? { ranges: null, reverse: lists.ranges } : {};
+  const named = kind === "domain"
+    ? { addresses: lists.addresses?.items, ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
 
   return {
     title: facts.name ?? id,
     facts: {
       ...facts,
-      ...registration,
+      ...registered(registration),
       ...(kind === "domain" && detected(detection, id)),
+      passed: check && `${check.passed} of ${check.checked}`,
+      names_found: similar && `${full(similar.total)} of ${full(similar.checked)}`,
       services: services ? null : facts.services,
       networks: networks ? null : facts.networks,
       ...prefixed("rank_", ranks),
@@ -512,6 +590,11 @@ function entityPage(id, { kind, facts: given, lists, registration, detection }) 
     lists: {
       ...lists, ...(networks && { networks }), ...named, services,
       name_servers, mail_servers,
+      checks: check?.checks,
+      similar: similar && {
+        total: similar.total, listed: similar.items.length,
+        items: similar.items.map(similarItem),
+      },
       reverse_hosts: reverse?.hosts,
       ...(transfers && { transfers: [{ range: null, facts: transfers }] }),
     },
@@ -571,6 +654,7 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
           ...found,
           title: titleOf(key),
           text: textOf(key, true),
+          rows: key === "checks" ? found.total : undefined,
           whole: key === "website_endings" && facts.websites,
         };
       }).filter(Boolean),
@@ -591,7 +675,7 @@ function pointsOf(kind, { facts, lists }) {
   return own ? [own, ...points] : points;
 }
 
-export function describe({ kind, id }, data) {
+export function describe({ kind, id }, { summary, ...data }) {
   const build = { ip: ipPage, network: networkPage }[kind] ?? entityPage;
   const page = { title: id, titles: {}, ...build(data.id ?? id, data) };
   const { facts, lists, extra } = page;
@@ -606,6 +690,7 @@ export function describe({ kind, id }, data) {
   return {
     ...page,
     title: kind === "category" ? nameOf({ kind, id, name: page.title }) : page.title,
+    about: [summary, page.about].filter(Boolean).join(" "),
     line: (LINES[kind] ?? []).flatMap((key) => pick(key)),
     map: MAPS[kind].flatMap(([relation, key, count]) =>
       pick(key, count).map((link) => ({ relation, link: number(link) }))),

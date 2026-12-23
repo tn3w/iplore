@@ -107,7 +107,15 @@ export function checksOf(host) {
 const checks = (host) => checksOf(host).flatMap(({ name, url }, index) =>
   [index > 0 && ", ", outside(name, url)]);
 
+function duration(days) {
+  if (Math.abs(days) < 730) return `${full(days)} ${days === 1 ? "day" : "days"}`;
+  return `${Math.floor(Math.abs(days) / 365.25)} years`;
+}
+
 const FORMATS = {
+  age_days: duration,
+  expires_in_days: (value) => (value < 0 ? "Expired" : duration(value)),
+  registrar_url: page,
   asn: (value) => (isLink(value) ? entity(value) : `AS${value}`),
   abuse_email: mail,
   accuracy: (value) => `${full(value)} km`,

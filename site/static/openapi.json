@@ -4,7 +4,7 @@
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
     "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -386,11 +386,23 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "At least 2 letters, 16 count",
+            "description": "At least 2 letters",
             "schema": {
               "type": "string"
             },
             "example": "deutsche tel"
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Only these kinds, separated by commas: `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "company,asn"
+          },
+          {
+            "$ref": "#/components/parameters/Format"
           },
           {
             "$ref": "#/components/parameters/Fields"
@@ -404,6 +416,12 @@
                 "schema": {
                   "$ref": "#/components/schemas/SearchAnswer"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,name\nasn,3320,Deutsche Telekom AG\n"
               }
             },
             "headers": {
@@ -447,6 +465,9 @@
             "example": "1.1.1.1,AS3320,github.com"
           },
           {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
             "$ref": "#/components/parameters/Fields"
           }
         ],
@@ -458,6 +479,12 @@
                 "schema": {
                   "$ref": "#/components/schemas/BatchAnswer"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "query,kind,id,facts.asn\n1.1.1.1,ip,1.1.1.1,13335\n"
               }
             },
             "headers": {
@@ -485,9 +512,12 @@
         "tags": [
           "Connect the dots"
         ],
-        "summary": "Up to 500 things at once",
+        "summary": "Up to 1,000 things at once",
         "description": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Format"
+          },
           {
             "$ref": "#/components/parameters/Fields"
           }
@@ -508,7 +538,7 @@
                   "type": "string"
                 },
                 "minItems": 1,
-                "maxItems": 500
+                "maxItems": 1000
               }
             }
           }
@@ -521,6 +551,12 @@
                 "schema": {
                   "$ref": "#/components/schemas/BatchAnswer"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "query,kind,id,facts.asn\n1.1.1.1,ip,1.1.1.1,13335\n"
               }
             }
           },
@@ -556,6 +592,9 @@
             "example": "github.com,npmjs.com"
           },
           {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
             "$ref": "#/components/parameters/Fields"
           }
         ],
@@ -566,6 +605,362 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SharedAnswer"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,used_by,strength\nasn,36459,42,strong\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/websites": {
+      "get": {
+        "operationId": "findWebsites",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Find websites by what they use",
+        "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match. At least one of `category`, `service`, `dns`, `mail`, `sender` and `issuer` is needed, at most 10 values together. Unknown values match nothing.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Categories the website has: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "dmarc_enforced"
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "description": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "stripe"
+          },
+          {
+            "name": "dns",
+            "in": "query",
+            "description": "Domains of the companies that run its name servers",
+            "schema": {
+              "type": "string"
+            },
+            "example": "cloudflare.com"
+          },
+          {
+            "name": "mail",
+            "in": "query",
+            "description": "Domains of the companies that receive its mail",
+            "schema": {
+              "type": "string"
+            },
+            "example": "google.com"
+          },
+          {
+            "name": "sender",
+            "in": "query",
+            "description": "Domains its SPF record allows to send mail",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sendgrid.net"
+          },
+          {
+            "name": "issuer",
+            "in": "query",
+            "description": "Domains of the certificate authorities its CAA record allows",
+            "schema": {
+              "type": "string"
+            },
+            "example": "letsencrypt.org"
+          },
+          {
+            "name": "not",
+            "in": "query",
+            "description": "Categories the website must not have, same values as `category`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "government"
+          },
+          {
+            "name": "ending",
+            "in": "query",
+            "description": "One top-level domain, without the dot",
+            "schema": {
+              "type": "string"
+            },
+            "example": "com"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page of 50 entries, the first is 0",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Find websites by what they use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitesAnswer"
+                },
+                "example": {
+                  "total": 123,
+                  "page": 0,
+                  "pages": 3,
+                  "next": "/api/websites?category=dmarc_enforced&page=1",
+                  "items": [
+                    {
+                      "kind": "domain",
+                      "id": "a.de",
+                      "note": "#17"
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,note\ndomain,a.de,#17\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NoFilter"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/networks": {
+      "get": {
+        "operationId": "findNetworks",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Find networks by category and country",
+        "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Unknown values match nothing.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Categories the network has: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "hosting"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Two-letter codes of countries, the network is in any of them",
+            "schema": {
+              "type": "string"
+            },
+            "example": "DE,NL"
+          },
+          {
+            "name": "not",
+            "in": "query",
+            "description": "Categories the network must not have, same values as `category`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "risky"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page of 50 entries, the first is 0",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Find networks by category and country",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworksAnswer"
+                },
+                "example": {
+                  "total": 12,
+                  "page": 0,
+                  "pages": 1,
+                  "next": null,
+                  "items": [
+                    {
+                      "kind": "asn",
+                      "id": "24940",
+                      "name": "Hetzner Online GmbH",
+                      "country": "DE",
+                      "count": 2650112
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,name,country,count\nasn,24940,Hetzner Online GmbH,DE,2650112\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NoFilter"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/path": {
+      "get": {
+        "operationId": "path",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "How data gets from one network to another",
+        "description": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Exactly 2 things, separated by a comma: AS number, address, network or domain",
+            "schema": {
+              "type": "string"
+            },
+            "example": "AS3320,github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How data gets from one network to another",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathAnswer"
+                },
+                "example": {
+                  "from": {
+                    "kind": "asn",
+                    "id": "3320",
+                    "name": "Deutsche Telekom AG",
+                    "country": "DE"
+                  },
+                  "to": {
+                    "kind": "asn",
+                    "id": "36459",
+                    "name": "GitHub, Inc.",
+                    "country": "US"
+                  },
+                  "hops": [
+                    {
+                      "network": {
+                        "kind": "asn",
+                        "id": "3320",
+                        "name": "Deutsche Telekom AG",
+                        "country": "DE"
+                      },
+                      "relation": null
+                    },
+                    {
+                      "network": {
+                        "kind": "asn",
+                        "id": "1299",
+                        "name": "Arelion Sweden AB",
+                        "country": "SE"
+                      },
+                      "relation": "peer"
+                    },
+                    {
+                      "network": {
+                        "kind": "asn",
+                        "id": "36459",
+                        "name": "GitHub, Inc.",
+                        "country": "US"
+                      },
+                      "relation": "customer"
+                    }
+                  ]
                 }
               }
             },
@@ -580,6 +975,139 @@
           },
           "400": {
             "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/summary": {
+      "post": {
+        "operationId": "summary",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Who is in a log",
+        "description": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Any text up to 1 MB",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              },
+              "example": "185.220.101.34 - - [23/Dec/2026:10:00:00 +0000] \"POST /login HTTP/1.1\" 401\n1.1.1.1 - - [23/Dec/2026:10:00:01 +0000] \"GET / HTTP/1.1\" 200"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Who is in a log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryAnswer"
+                },
+                "example": {
+                  "addresses": 312,
+                  "mentions": 9801,
+                  "left_out": 0,
+                  "special": 3,
+                  "risky": 41,
+                  "countries": [
+                    {
+                      "kind": "country",
+                      "name": "Germany",
+                      "id": "DE",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "networks": [
+                    {
+                      "kind": "asn",
+                      "name": "Stiftung Erneuerbare Freiheit",
+                      "id": "60729",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "user_types": [
+                    {
+                      "id": "hosting",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "services": [
+                    {
+                      "id": "tor_exit_node",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "threats": [
+                    {
+                      "id": "bruteforce",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "providers": [
+                    {
+                      "id": "Amazon Web Services",
+                      "addresses": 12,
+                      "mentions": 300
+                    }
+                  ],
+                  "riskiest": [
+                    {
+                      "kind": "ip",
+                      "id": "185.220.101.34",
+                      "mentions": 77,
+                      "risk": 0.93,
+                      "asn": 60729,
+                      "company": "Stiftung Erneuerbare Freiheit",
+                      "country": "DE",
+                      "service": "tor_exit_node",
+                      "threat": "bruteforce"
+                    }
+                  ],
+                  "most_mentioned": [
+                    {
+                      "kind": "ip",
+                      "id": "185.220.101.34",
+                      "mentions": 77,
+                      "risk": 0.93,
+                      "asn": 60729,
+                      "company": "Stiftung Erneuerbare Freiheit",
+                      "country": "DE",
+                      "service": "tor_exit_node",
+                      "threat": "bruteforce"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "413": {
+            "description": "The text is larger than 1 MB"
           },
           "503": {
             "$ref": "#/components/responses/Loading"
@@ -789,7 +1317,14 @@
         "description": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
         "parameters": [
           {
-            "$ref": "#/components/parameters/Address"
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "IPv4 address",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1.1.1.1"
           },
           {
             "$ref": "#/components/parameters/Fields"
@@ -1123,6 +1658,242 @@
         }
       }
     },
+    "/api/domain/{name}/similar": {
+      "get": {
+        "operationId": "similarDomains",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Names that can be mistaken for a domain",
+        "description": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof of phishing: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Domain or host name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "paypal.com"
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Names that can be mistaken for a domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimilarAnswer"
+                },
+                "example": {
+                  "kind": "domain",
+                  "id": "paypal.com",
+                  "checked": 812,
+                  "total": 9,
+                  "items": [
+                    {
+                      "kind": "domain",
+                      "id": "paypa1.com",
+                      "change": "lookalike",
+                      "rank": null,
+                      "network": {
+                        "kind": "asn",
+                        "id": "13335",
+                        "name": "Cloudflare, Inc.",
+                        "country": "US"
+                      },
+                      "has_mail": true,
+                      "is_same_operator": false
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,change,rank,network.id\ndomain,paypa1.com,lookalike,,13335\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/domain/{name}/check": {
+      "get": {
+        "operationId": "checkDomain",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Check the DNS and mail settings of a domain",
+        "description": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Domain or host name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "example.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check the DNS and mail settings of a domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckAnswer"
+                },
+                "example": {
+                  "kind": "domain",
+                  "id": "example.com",
+                  "passed": 1,
+                  "checked": 2,
+                  "checks": [
+                    {
+                      "id": "dmarc",
+                      "result": "passed",
+                      "found": "v=DMARC1; p=reject",
+                      "advice": null
+                    },
+                    {
+                      "id": "caa",
+                      "result": "warning",
+                      "found": null,
+                      "advice": "Name the authorities that may issue certificates."
+                    },
+                    {
+                      "id": "mta_sts",
+                      "result": "not_needed",
+                      "found": null,
+                      "advice": null
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/NoAnswer"
+          }
+        }
+      }
+    },
+    "/api/dns/{host}": {
+      "get": {
+        "operationId": "dnsRecords",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "DNS records of a host name",
+        "description": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "description": "Host name",
+            "schema": {
+              "type": "string"
+            },
+            "example": "www.example.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DNS records of a host name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsAnswer"
+                },
+                "example": {
+                  "host": "www.example.com",
+                  "is_signed": true,
+                  "records": [
+                    {
+                      "type": "A",
+                      "value": "1.2.3.4",
+                      "ttl": 300
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/NoAnswer"
+          }
+        }
+      }
+    },
     "/api/{kind}/{id}": {
       "get": {
         "operationId": "describe",
@@ -1263,6 +2034,9 @@
             }
           },
           {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
             "$ref": "#/components/parameters/Fields"
           }
         ],
@@ -1274,6 +2048,12 @@
                 "schema": {
                   "$ref": "#/components/schemas/ListAnswer"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,note\ndomain,a.de,#17\n"
               }
             },
             "headers": {
@@ -1329,6 +2109,18 @@
           "type": "string"
         },
         "example": "network.asn,place.country.code"
+      },
+      "Format": {
+        "name": "format",
+        "in": "query",
+        "required": false,
+        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "csv"
+          ]
+        }
       }
     },
     "responses": {
@@ -1441,6 +2233,44 @@
           "Location": {
             "schema": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "NoFilter": {
+        "description": "No filter that is needed, or more than 10 values",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "missing_filter": {
+                "value": {
+                  "error": "missing_filter",
+                  "message": "name at least one category or other filter"
+                }
+              },
+              "too_many_things": {
+                "value": {
+                  "error": "too_many_things",
+                  "message": "at most 10 values together"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NoAnswer": {
+        "description": "DNS did not answer",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "example": {
+              "error": "no_answer",
+              "message": "DNS did not answer"
             }
           }
         }
@@ -2601,6 +3431,13 @@
               }
             },
             "additionalProperties": false
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One or two plain English sentences: who and what this is. Null if too little is known."
           }
         },
         "additionalProperties": false,
@@ -2608,7 +3445,8 @@
           "facts",
           "id",
           "kind",
-          "lists"
+          "lists",
+          "summary"
         ],
         "description": "Autonomous system: a network with its own routing, such as an internet provider."
       },
@@ -2802,6 +3640,13 @@
               }
             },
             "additionalProperties": false
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One or two plain English sentences: who and what this is. Null if too little is known."
           }
         },
         "additionalProperties": false,
@@ -2809,7 +3654,8 @@
           "facts",
           "id",
           "kind",
-          "lists"
+          "lists",
+          "summary"
         ],
         "description": "Organisation that holds networks or addresses in a registry."
       },
@@ -3673,6 +4519,13 @@
               }
             },
             "additionalProperties": false
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One or two plain English sentences: who and what this is. Null if too little is known."
           }
         },
         "additionalProperties": false,
@@ -3680,7 +4533,8 @@
           "facts",
           "id",
           "kind",
-          "lists"
+          "lists",
+          "summary"
         ],
         "description": "A registered domain name with its website, DNS and mail."
       },
@@ -3973,6 +4827,13 @@
             "minimum": 0,
             "maximum": 1,
             "description": "Share of abuse in the whole network, 1 is worst. Same as `network.risk`"
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One or two plain English sentences: who and what this is. Null if too little is known."
           }
         },
         "additionalProperties": false,
@@ -3993,7 +4854,8 @@
           "server",
           "special",
           "transfers",
-          "websites"
+          "websites",
+          "summary"
         ],
         "description": "One address on the internet."
       },
@@ -4362,6 +5224,24 @@
           "websites": {
             "$ref": "#/components/schemas/List",
             "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One or two plain English sentences: who and what this is. Null if too little is known."
+          },
+          "contents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NetworkContents"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What every single address of the block is. Only for IPv4 blocks of /20 and smaller, else null."
           }
         },
         "additionalProperties": false,
@@ -4380,7 +5260,9 @@
           "routes",
           "transfers",
           "transfers_inside",
-          "websites"
+          "websites",
+          "summary",
+          "contents"
         ],
         "description": "A block of neighbouring addresses."
       },
@@ -4554,7 +5436,102 @@
             },
             "facts": {
               "type": "object",
-              "description": "The main facts, like in the answer for this kind. Of addresses `address_risk`, `network_risk` (`risk` is the old name of the first) and `special`"
+              "description": "The main facts, like in the answer for this kind. Of addresses `address_risk`, `network_risk` (`risk` is the old name of the first) and `special`",
+              "properties": {
+                "handle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses and networks: name of the autonomous system."
+                },
+                "prefix": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Addresses: prefix length of the announced network.",
+                  "minimum": 0,
+                  "maximum": 128
+                },
+                "category": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses and networks: kind of operator."
+                },
+                "user_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses: kind of user behind it.",
+                  "enum": [
+                    "residential",
+                    "cellular",
+                    "business",
+                    "hosting",
+                    "cdn",
+                    "content",
+                    "transit",
+                    "exchange",
+                    "infrastructure",
+                    "education",
+                    "government",
+                    "military",
+                    "non-profit",
+                    "search_engine_spider",
+                    null
+                  ]
+                },
+                "cloud_region": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses: region of the cloud, as its provider names it."
+                },
+                "abuse_email": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses and networks: where to report abuse."
+                },
+                "threat": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses: most serious observed threat.",
+                  "enum": [
+                    "botnet",
+                    "malware",
+                    "phishing",
+                    "bruteforce",
+                    "web_attack",
+                    "abuse",
+                    "spam",
+                    "scanner",
+                    null
+                  ]
+                },
+                "region": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Addresses: name of the region."
+                },
+                "summary": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Domains: one or two plain English sentences, who and what this is."
+                }
+              }
             }
           },
           "additionalProperties": false,
@@ -4630,15 +5607,35 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "used_by": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "How many websites or addresses share this connection in all the data. Null if unknown.",
+                  "minimum": 0
+                },
+                "strength": {
+                  "type": "string",
+                  "description": "How much the connection says. `strong`: at most 100 use it. `weak`: more than 10,000 use it, or it is a country, city, ending, category or cloud. `medium`: everything else.",
+                  "enum": [
+                    "strong",
+                    "medium",
+                    "weak"
+                  ]
                 }
               },
               "required": [
                 "kind",
                 "id",
-                "shared_by"
+                "shared_by",
+                "used_by",
+                "strength"
               ],
               "additionalProperties": false
-            }
+            },
+            "description": "What they share: first what most of the things share, then the strongest, then the rarest."
           }
         },
         "required": [
@@ -4682,7 +5679,53 @@
         "additionalProperties": false
       },
       "ListAnswer": {
-        "$ref": "#/components/schemas/List"
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of entries that exist.",
+            "minimum": 0
+          },
+          "listed": {
+            "type": "integer",
+            "description": "Entries that can be paged through. Missing if all can.",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "description": "Number of this page, the first is 0.",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Number of pages that can be read.",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the next page. Null on the last.",
+            "pattern": "^/api/"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "maxItems": 50,
+            "description": "50 entries of the page."
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pages",
+          "next",
+          "items"
+        ],
+        "additionalProperties": false
       },
       "Page": {
         "anyOf": [
@@ -4998,9 +6041,81 @@
               "type": "string"
             },
             "description": "State of the registration. Assigned is for own use, allocated may be passed on."
+          },
+          "registrar_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Number of the registrar at IANA.",
+            "examples": [
+              "292"
+            ]
+          },
+          "registrar_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Website of the registrar."
+          },
+          "abuse_phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone number of the registrar for reports of abuse."
+          },
+          "name_servers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Name servers the registry lists for the domain.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_signed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "DNSSEC: the registry has a signature for the domain. Null if unknown."
+          },
+          "age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days since the domain was registered. Null if unknown."
+          },
+          "expires_in_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days until the registration ends, negative if it has ended. Null if unknown."
+          },
+          "is_new": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Registered in the last 30 days. Phishing often uses new domains, but most new ones are harmless. Null if unknown."
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": [
+          "registrar_id",
+          "registrar_url",
+          "abuse_phone",
+          "name_servers",
+          "is_signed",
+          "age_days",
+          "expires_in_days",
+          "is_new"
+        ]
       },
       "Contact": {
         "type": "object",
@@ -5228,6 +6343,997 @@
         ],
         "additionalProperties": false
       },
+      "ContentGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The value itself."
+          },
+          "addresses": {
+            "type": "integer",
+            "description": "Addresses of the block in this group.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "addresses"
+        ],
+        "additionalProperties": false
+      },
+      "RiskyAddress": {
+        "type": "object",
+        "description": "A risky address of the block and who it is.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "ip"
+          },
+          "id": {
+            "type": "string",
+            "description": "The IPv4 or IPv6 address."
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Risk of the address, 1 is worst.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "asn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "AS number of its network.",
+            "minimum": 0
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company behind the network."
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Two-letter code of the country."
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anonymizing service.",
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ]
+          },
+          "threat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Most serious observed threat.",
+            "enum": [
+              "botnet",
+              "malware",
+              "phishing",
+              "bruteforce",
+              "web_attack",
+              "abuse",
+              "spam",
+              "scanner",
+              null
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "risk",
+          "asn",
+          "company",
+          "country",
+          "service",
+          "threat"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkContents": {
+        "type": "object",
+        "description": "What every single address of the block is.",
+        "properties": {
+          "addresses": {
+            "type": "integer",
+            "description": "Addresses that were looked up, all of the block.",
+            "minimum": 0
+          },
+          "special": {
+            "type": "integer",
+            "description": "Addresses for a special use, such as private ones. They belong to nobody on the internet.",
+            "minimum": 0
+          },
+          "risky": {
+            "type": "integer",
+            "description": "Addresses with a risk of 0.4 or more.",
+            "minimum": 0
+          },
+          "user_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "residential",
+                    "cellular",
+                    "business",
+                    "hosting",
+                    "cdn",
+                    "content",
+                    "transit",
+                    "exchange",
+                    "infrastructure",
+                    "education",
+                    "government",
+                    "military",
+                    "non-profit",
+                    "search_engine_spider"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Kinds of user behind the addresses. At most 20, the most addresses first."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "tor_exit_node",
+                    "private_relay",
+                    "anonymous_vpn",
+                    "residential_proxy",
+                    "public_proxy"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Anonymizing services. At most 20, the most addresses first."
+          },
+          "threats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "botnet",
+                    "malware",
+                    "phishing",
+                    "bruteforce",
+                    "web_attack",
+                    "abuse",
+                    "spam",
+                    "scanner"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Most serious observed threats. At most 20, the most addresses first."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentGroup"
+            },
+            "maxItems": 20,
+            "description": "Services or providers behind the addresses, by name. At most 20, the most addresses first."
+          },
+          "riskiest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskyAddress"
+            },
+            "maxItems": 20,
+            "description": "Addresses with the highest risk first, at most 20."
+          }
+        },
+        "required": [
+          "addresses",
+          "special",
+          "risky",
+          "user_types",
+          "services",
+          "threats",
+          "providers",
+          "riskiest"
+        ],
+        "additionalProperties": false
+      },
+      "WebsitesAnswer": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of websites that match.",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "description": "Number of this page, the first is 0.",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Number of pages that can be read.",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the next page. Null on the last.",
+            "pattern": "^/api/"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "domain"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "Popularity rank, 1 is the most popular.",
+                  "pattern": "^#[0-9]+$",
+                  "examples": [
+                    "#17"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "note"
+              ]
+            },
+            "maxItems": 50,
+            "description": "50 websites of the page, the most popular first."
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pages",
+          "next",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "NetworksAnswer": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of networks that match.",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "description": "Number of this page, the first is 0.",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Number of pages that can be read.",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the next page. Null on the last.",
+            "pattern": "^/api/"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "asn"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of IPv4 addresses.",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "count"
+              ]
+            },
+            "maxItems": 50,
+            "description": "50 networks of the page, those with the most addresses first."
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pages",
+          "next",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "PathAnswer": {
+        "type": "object",
+        "description": "Estimated from public routing tables, not measured.",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/Link",
+            "description": "Network of the first thing.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "asn"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          "to": {
+            "$ref": "#/components/schemas/Link",
+            "description": "Network of the second thing.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "asn"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ]
+          },
+          "hops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "network": {
+                  "$ref": "#/components/schemas/Link",
+                  "description": "Network the data passes.",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "asn"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id"
+                  ]
+                },
+                "relation": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "What the network is to the one before it: it sells it a connection (`provider`), exchanges data with it (`peer`) or buys a connection from it (`customer`). Null for the first.",
+                  "enum": [
+                    "provider",
+                    "peer",
+                    "customer",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "network",
+                "relation"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "Networks on the way, from the first to the last. Only one if both things are in the same network."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "hops"
+        ],
+        "additionalProperties": false
+      },
+      "SummaryGroup": {
+        "type": "object",
+        "description": "Addresses of the text that have something in common.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Only of countries and networks.",
+            "enum": [
+              "country",
+              "asn"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Id of the link, or the value itself."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the country or network."
+          },
+          "addresses": {
+            "type": "integer",
+            "description": "Different addresses of the text in this group.",
+            "minimum": 0
+          },
+          "mentions": {
+            "type": "integer",
+            "description": "How often these addresses are in the text.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "addresses",
+          "mentions"
+        ],
+        "additionalProperties": false
+      },
+      "SummaryAddress": {
+        "type": "object",
+        "description": "An address of the text and who it is.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "ip"
+          },
+          "mentions": {
+            "type": "integer",
+            "description": "How often the address is in the text.",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "description": "The IPv4 or IPv6 address."
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Risk of the address, 1 is worst.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "asn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "AS number of its network.",
+            "minimum": 0
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company behind the network."
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Two-letter code of the country."
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anonymizing service.",
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ]
+          },
+          "threat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Most serious observed threat.",
+            "enum": [
+              "botnet",
+              "malware",
+              "phishing",
+              "bruteforce",
+              "web_attack",
+              "abuse",
+              "spam",
+              "scanner",
+              null
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "mentions",
+          "id",
+          "risk",
+          "asn",
+          "company",
+          "country",
+          "service",
+          "threat"
+        ],
+        "additionalProperties": false
+      },
+      "SummaryAnswer": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "integer",
+            "description": "Different addresses in the text, with those left out.",
+            "minimum": 0
+          },
+          "mentions": {
+            "type": "integer",
+            "description": "How often addresses are in the text, repeated ones too.",
+            "minimum": 0
+          },
+          "left_out": {
+            "type": "integer",
+            "description": "Different addresses after the first 5,000, they were not looked up.",
+            "minimum": 0
+          },
+          "special": {
+            "type": "integer",
+            "description": "Addresses for a special use, such as private ones. They belong to nobody on the internet.",
+            "minimum": 0
+          },
+          "risky": {
+            "type": "integer",
+            "description": "Addresses with a risk of 0.4 or more.",
+            "minimum": 0
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "country"
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Countries of the addresses. At most 20, the most mentioned first."
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "asn"
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Networks (AS numbers) of the addresses. At most 20, the most mentioned first."
+          },
+          "user_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "residential",
+                    "cellular",
+                    "business",
+                    "hosting",
+                    "cdn",
+                    "content",
+                    "transit",
+                    "exchange",
+                    "infrastructure",
+                    "education",
+                    "government",
+                    "military",
+                    "non-profit",
+                    "search_engine_spider"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Kinds of user behind the addresses. At most 20, the most mentioned first."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "tor_exit_node",
+                    "private_relay",
+                    "anonymous_vpn",
+                    "residential_proxy",
+                    "public_proxy"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Anonymizing services. At most 20, the most mentioned first."
+          },
+          "threats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "botnet",
+                    "malware",
+                    "phishing",
+                    "bruteforce",
+                    "web_attack",
+                    "abuse",
+                    "spam",
+                    "scanner"
+                  ]
+                }
+              }
+            },
+            "maxItems": 20,
+            "description": "Most serious observed threats. At most 20, the most mentioned first."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryGroup"
+            },
+            "maxItems": 20,
+            "description": "Services or providers behind the addresses, by name. At most 20, the most mentioned first."
+          },
+          "riskiest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryAddress"
+            },
+            "maxItems": 20,
+            "description": "Addresses with the highest risk first, at most 20."
+          },
+          "most_mentioned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryAddress"
+            },
+            "maxItems": 20,
+            "description": "Addresses that are in the text most often, at most 20."
+          }
+        },
+        "required": [
+          "addresses",
+          "mentions",
+          "left_out",
+          "special",
+          "risky",
+          "countries",
+          "networks",
+          "user_types",
+          "services",
+          "threats",
+          "providers",
+          "riskiest",
+          "most_mentioned"
+        ],
+        "additionalProperties": false
+      },
+      "SimilarAnswer": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain"
+          },
+          "id": {
+            "type": "string",
+            "description": "The domain the names were compared with."
+          },
+          "checked": {
+            "type": "integer",
+            "description": "Number of similar names that were tried.",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "Number of them that exist, also those that are not in `items`.",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimilarDomain"
+            },
+            "maxItems": 100,
+            "description": "The first 100 that exist, the most popular first."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "checked",
+          "total",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "SimilarDomain": {
+        "type": "object",
+        "description": "A name that can be mistaken for the domain. A hint, no proof of phishing.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain"
+          },
+          "id": {
+            "type": "string",
+            "description": "The similar name."
+          },
+          "change": {
+            "type": "string",
+            "description": "How it differs: a letter is missing, doubled, swapped with the next one, replaced by its neighbour on the keyboard (`wrong_key`), added, or looks alike (`lookalike`), a hyphen is added, the ending is another or a word such as login is added.",
+            "enum": [
+              "missing_letter",
+              "double_letter",
+              "swapped_letters",
+              "wrong_key",
+              "added_letter",
+              "lookalike",
+              "hyphen",
+              "other_ending",
+              "added_word"
+            ]
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Popularity rank, 1 is the most popular. Null if it is not in our list.",
+            "minimum": 1
+          },
+          "network": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Network it answers on. Null if unknown."
+          },
+          "has_mail": {
+            "type": "boolean",
+            "description": "It has mail servers, so it can receive mail."
+          },
+          "is_same_operator": {
+            "type": "boolean",
+            "description": "It uses the domain's own name or mail servers or the same addresses, so it probably belongs to the owner."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "change",
+          "rank",
+          "network",
+          "has_mail",
+          "is_same_operator"
+        ],
+        "additionalProperties": false
+      },
+      "CheckAnswer": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain"
+          },
+          "id": {
+            "type": "string",
+            "description": "The domain that was checked."
+          },
+          "passed": {
+            "type": "integer",
+            "description": "Number of checks with the result `passed`.",
+            "minimum": 0
+          },
+          "checked": {
+            "type": "integer",
+            "description": "Number of checks without those that are `not_needed`.",
+            "minimum": 0
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainCheck"
+            },
+            "description": "All ten checks, always in the same order."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "passed",
+          "checked",
+          "checks"
+        ],
+        "additionalProperties": false
+      },
+      "DomainCheck": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What is checked: at least two name servers (`name_servers`) of more than one operator (`dns_operators`), signed DNS answers (`dnssec`), an IPv6 address (`ipv6`), who may issue certificates (`caa`), servers that receive mail (`mail_servers`), who may send mail (`spf`), what happens to forged mail (`dmarc`), encrypted delivery of mail (`mta_sts`) and reports about it (`tls_reports`).",
+            "enum": [
+              "name_servers",
+              "dns_operators",
+              "dnssec",
+              "ipv6",
+              "caa",
+              "mail_servers",
+              "spf",
+              "dmarc",
+              "mta_sts",
+              "tls_reports"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "description": "`not_needed` if it does not matter for this domain.",
+            "enum": [
+              "passed",
+              "warning",
+              "failed",
+              "not_needed"
+            ]
+          },
+          "found": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Records that DNS answered, several separated by commas. Null if there is nothing to show."
+          },
+          "advice": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to change. Null if nothing has to."
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "found",
+          "advice"
+        ],
+        "additionalProperties": false
+      },
+      "DnsAnswer": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "The host name that was asked about."
+          },
+          "is_signed": {
+            "type": "boolean",
+            "description": "DNSSEC: the answers are signed, so forged ones are noticed."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "Type of the record.",
+                  "enum": [
+                    "A",
+                    "AAAA",
+                    "CNAME",
+                    "NS",
+                    "MX",
+                    "TXT",
+                    "CAA",
+                    "SOA",
+                    "SRV",
+                    "HTTPS"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Content of the record as text."
+                },
+                "ttl": {
+                  "type": "integer",
+                  "description": "Seconds that others may remember it.",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "type",
+                "value",
+                "ttl"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "All records found."
+          }
+        },
+        "required": [
+          "host",
+          "is_signed",
+          "records"
+        ],
+        "additionalProperties": false
+      },
       "Failure": {
         "type": "object",
         "description": "Why there is no answer",
@@ -5243,6 +7349,10 @@
               "invalid_target",
               "unknown_kind",
               "missing_query",
+              "only_ipv4",
+              "missing_filter",
+              "not_two_things",
+              "not_a_list",
               "too_many_things",
               "other_address_type",
               "unknown",

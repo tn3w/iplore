@@ -5,13 +5,20 @@ build-backend = "maturin"
 [project]
 name = "iplore"
 description = "Offline IP lookup from one file: geolocation, ASN, VPN, proxy and Tor detection"
-readme = "../../README.md"
+readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
 dynamic = ["version"]
-classifiers = ["Typing :: Typed"]
+keywords = ["ip", "geolocation", "geoip", "asn", "vpn", "proxy", "tor"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Internet",
+    "Typing :: Typed",
+]
 
 [project.urls]
+Homepage = "https://ip.tn3w.dev"
 Repository = "https://github.com/tn3w/iplore"
 
 [tool.maturin]

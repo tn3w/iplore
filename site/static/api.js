@@ -79,7 +79,7 @@ export function apiSection() {
         link("Run in Postman", POSTMAN), link("OpenAPI", "/openapi.json"))),
     element("div", {},
       element("h3", { textContent: "Connect an agent by MCP" }),
-      element("p", { textContent: "Ten reading tools, no login." }),
+      element("p", { textContent: "Eighteen reading tools, no login." }),
       element("p", { className: "links" }, link("Add to Cursor", CURSOR),
         link("Add to VS Code", VS_CODE)),
       element("p", { textContent: "Claude Code:" }),
