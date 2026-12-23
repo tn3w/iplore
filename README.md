@@ -35,11 +35,13 @@ iplore iplore-full.ipl 185.220.101.34
 
 ```jsonc
 { // shortened
-  "place": {"city": {"name": "Brandenburg an der Havel"}, "country": {"code": "DE"}, "confidence": 65},
+  "place": {"city": {"name": "Brandenburg an der Havel"}, "country": {"code": "DE"},
+    "confidence": 65},
   "network": {"asn": 60729, "handle": "TORSERVERS-NET", "prefix": 24, "rpki": "valid",
     "operator": {"company": "Stiftung Erneuerbare Freiheit", "category": "hosting",
       "abuse_email": "abuse@renewablefreedom.org"}},
-  "abuse": {"service": "tor_exit_node", "risk": 0.93, "threat": "bruteforce", "last_seen_days": 3}
+  "abuse": {"service": "tor_exit_node", "risk": 0.93,
+    "threat": "bruteforce", "last_seen_days": 3}
 }
 ```
 
