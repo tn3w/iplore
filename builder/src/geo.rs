@@ -25,6 +25,7 @@ pub struct PlaceRules {
     accuracy_floor_percentile: usize,
     postal_radius_km: f64,
     city_section: String,
+    country_radius_km: f64,
     city_radius_km: f64,
     pub holdout_every: usize,
     country_fixes: HashMap<String, HashMap<String, String>>,
@@ -736,6 +737,44 @@ pub fn resolve(
     }
 }
 
+pub fn free_databases(geography: &Geography, text: &Text) -> [(&'static str, Places); 3] {
+    let mut known = Known::default();
+    let maxmind = maxmind_votes(geography, text, &mut known, &mut HashMap::new());
+    let dbip = dbip_votes(geography, text, &mut known);
+    let ipinfo = ipinfo_countries(&mut known);
+    let codes = known.countries.list;
+    let countries = (0..codes.len() as u16).map(|country| Point {
+        position: None,
+        country,
+        region: None,
+        city: None,
+        confidence: 0,
+    });
+    let places = |points, exact| Places {
+        points,
+        exact,
+        region_keys: Vec::new(),
+        country_codes: codes.clone(),
+        metros: HashMap::new(),
+    };
+    [
+        ("maxmind_geolite", places(vote_points(&maxmind), maxmind.spans)),
+        ("dbip_lite", places(vote_points(&dbip), dbip.spans)),
+        ("ipinfo_lite", places(countries.collect(), ipinfo)),
+    ]
+}
+
+fn vote_points(source: &VoteSource) -> Vec<Point> {
+    let point = |vote: &Vote| Point {
+        position: Some(position(vote.lat, vote.lon, vote.radius)),
+        country: vote.country,
+        region: vote.region,
+        city: vote.city,
+        confidence: 0,
+    };
+    source.votes.iter().map(point).collect()
+}
+
 fn vote_family(
     geography: &Geography,
     known: &mut Known,
@@ -897,7 +936,9 @@ fn vote_city<'a>(geography: &'a Geography, vote: &Vote) -> Option<&'a City> {
 }
 
 fn decide(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
-    let is_located = winner.city.is_some() || winner.region.is_some();
+    let is_near =
+        winner.radius > 0.0 && winner.radius <= geography.rules.country_radius_km;
+    let is_located = winner.city.is_some() || winner.region.is_some() || is_near;
     let radius = disputed_radius(winner, other);
     Point {
         position: is_located.then(|| position(winner.lat, winner.lon, radius)),

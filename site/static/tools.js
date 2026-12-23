@@ -384,12 +384,39 @@ export async function reportPage(query, open) {
   };
 }
 
-const ACCURACY = {
-  right_country_percent: "Right country", right_city_percent: "Right city",
+const EXACTNESS = {
   with_coordinates_percent: "With coordinates",
   within_accuracy_percent: "Of these inside the stated radius",
   median_error_km: "Typical error", error_km_of_90_percent: "Error of 9 in 10",
 };
+
+const COMPARED = {
+  right_country_percent: "Right country", within_50_km_percent: "Right within 50 km",
+  right_city_percent: "Right city",
+};
+
+const DATABASES = {
+  iplore: "iplore", maxmind_geolite: "MaxMind GeoLite", dbip_lite: "DB-IP Lite",
+  ipinfo_lite: "IPinfo Lite",
+};
+
+const FREE_OFFERS = [
+  ["", "iplore", ["MaxMind GeoLite", "https://www.maxmind.com/en/geolite"],
+    ["DB-IP Lite", "https://db-ip.com/db/lite.php"],
+    ["IPinfo Lite", "https://ipinfo.io/lite"],
+    ["ip-api", "https://ip-api.com/docs/legal"],
+    ["ipapi.is", "https://ipapi.is/pricing.html"]],
+  ["Country and network", "Yes", "Yes", "Yes", "Yes", "Yes", "Yes"],
+  ["City", "Yes", "Yes", "Yes", "No", "Yes", "Yes"],
+  ["VPN, proxy, Tor", "Yes", "No", "No", "No", "Yes, as one", "Yes"],
+  ["Attackers and risk", "Yes", "No", "No", "No", "No", "Yes"],
+  ["Whole database to download", "Yes", "Yes", "Yes", "Yes", "No", "Paid"],
+  ["Commercial use", "Yes", "Yes", "Yes", "Yes", "Paid", "Yes"],
+  ["Without an account", "Yes", "No", "Yes", "No", "Yes", "30 a day"],
+  ["Requests to the API", "1,000 in 10 seconds", "1,000 a day", "–",
+    "Unlimited", "45 a minute", "1,000 a day"],
+  ["New data", "Daily", "Twice a week", "Monthly", "Daily", "–", "–"],
+];
 
 function plainTable(label, heads, lines) {
   const cells = (tag, values) => values.map((value) => element(tag, {}, value ?? ""));
@@ -397,15 +424,52 @@ function plainTable(label, heads, lines) {
   return tableOf(label, cells("th", heads), element("tbody", {}, rows));
 }
 
+function offersSection() {
+  const [heads, ...lines] = FREE_OFFERS;
+  const linked = heads.map((head) => (Array.isArray(head)
+    ? element("a", { textContent: head[0], href: head[1] }) : head));
+  return element("section", {}, element("h2", { textContent: "What you get for free" }),
+    element("p", { textContent: "The free offers of similar services, as described on " +
+      "their own pages on December 23, 2026. All of them sell more than this." }),
+    plainTable("Free offers", linked, lines));
+}
+
+function comparedSection(accuracy) {
+  const tested = { iplore: accuracy, ...accuracy.others };
+  const names = Object.keys(DATABASES).filter((name) => tested[name]);
+  const rows = Object.entries(COMPARED).flatMap(([key, label]) =>
+    [["ipv4", "IPv4"], ["ipv6", "IPv6"]].map(([family, version]) => {
+      const shares = names.map((name) => tested[name][family][key]);
+      const best = Math.max(...shares);
+      return [`${label}, ${version}`, ...shares.map((share) => (
+        element(share === best ? "b" : "span", {
+          textContent: share ? `${share}%` : "–",
+        })
+      ))];
+    }));
+  const count = full(accuracy.ipv4.tested_ranges + accuracy.ipv6.tested_ranges);
+  return element("section", {}, element("h2", { textContent: "Right locations" }),
+    element("p", { textContent: "Networks publish where their addresses are. We hid " +
+      `${count} of these statements from our build and asked every free database for ` +
+      "them, each in its newest version. The best answer is bold." }),
+    plainTable("Compared accuracy", ["", ...names.map((name) => DATABASES[name])], rows),
+    element("p", { textContent: "To be fair: iplore builds on the other three and adds " +
+      "what networks publish. The others may have known the hidden statements already. " +
+      "MaxMind and DB-IP call their paid versions more accurate, we did not test " +
+      "those. IPinfo Lite has no cities." }));
+}
+
 const dayOf = (date) =>
   date && day(Date.parse(date) / 1000).replaceAll(" ", "\u00a0");
 
 export async function sourcesPage() {
   const { built, accuracy, sources } = await ask("/api/sources");
-  const { ipv4, ipv6 } = accuracy ?? {};
+  const { ipv4, ipv6, others } = accuracy ?? {};
   const unit = (key) => (key.includes("_km") ? " km" : "%");
-  const tested = ipv4 && Object.entries(ACCURACY).map(([key, label]) =>
-    [label, ...[ipv4, ipv6].map((found) => `${found[key]}${unit(key)}`)]);
+  const labels = others ? EXACTNESS : { ...COMPARED, ...EXACTNESS };
+  const tested = ipv4 && Object.entries(labels).filter(([key]) => key in ipv4)
+    .map(([key, label]) =>
+      [label, ...[ipv4, ipv6].map((found) => `${found[key]}${unit(key)}`)]);
   const listed = sources.toSorted((left, right) => left.name.localeCompare(right.name));
   return {
     title: "Data and accuracy",
@@ -415,11 +479,13 @@ export async function sourcesPage() {
         about: "Threats, proxies, Tor and locations are built anew every day, websites " +
           "and reverse names every week.",
       })),
-      tested && element("section", {}, element("h2", { textContent: "Locations" }),
-        element("p", { textContent: "Networks publish where their addresses are. For " +
-          `this test we hid ${full(ipv4.tested_ranges + ipv6.tested_ranges)} of these ` +
-          "statements from the build and compared them with its estimates." }),
-        plainTable("Accuracy of locations", ["", "IPv4", "IPv6"], tested)),
+      offersSection(),
+      others && comparedSection(accuracy),
+      tested && element("section", {},
+        element("h2", { textContent: "How exact iplore is" }),
+        element("p", { textContent: `Tested on ${full(ipv4.tested_ranges
+          + ipv6.tested_ranges)} ranges that the build did not see.` }),
+        plainTable("Accuracy of iplore", ["", "IPv4", "IPv6"], tested)),
       element("section", {}, element("h2", { textContent: "Sources" }),
         plainTable("Sources", 
           ["Source", "Published", "Fetched", "License", "Commercial use"],

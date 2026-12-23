@@ -218,9 +218,17 @@ and reserved addresses have no answer.
 
 ## Accuracy
 
-- **Places** are tested daily against ranges that operators located themselves and that the build did
-  not see: the right city for 80% of IPv4 and 78% of IPv6 ranges, the right country for 98%. Every
-  answer has its own `confidence`.
+- **Places** are tested daily against 122,000 ranges that operators located themselves and that the
+  build did not see, next to the free databases of others. Every answer has its own `confidence`.
+
+  | IPv4 / IPv6 | iplore | MaxMind GeoLite | DB-IP Lite | IPinfo Lite |
+  | --- | --- | --- | --- | --- |
+  | right country | **98.3% / 98.9%** | 97.9% / 98.0% | 85.2% / 76.9% | 97.9% / 88.2% |
+  | within 50 km | **88.7% / 92.7%** | 88.0% / 91.9% | 45.7% / 30.8% | – |
+  | right city | 79.3% / 78.0% | **80.5% / 80.5%** | 32.1% / 26.0% | – |
+
+  Tested on December 23, 2026. iplore builds on the other three and adds what networks publish; the
+  others may have known the hidden ranges already.
 - **Risk** comes from 442 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Speed**: about 150,000 lookups per second on one core with the full file.

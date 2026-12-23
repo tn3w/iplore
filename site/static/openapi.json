@@ -1546,7 +1546,7 @@
               "number",
               "null"
             ],
-            "description": "Latitude. Null if only the country is known",
+            "description": "Latitude. Null if only a large country is known",
             "minimum": -90,
             "maximum": 90
           },
@@ -1555,7 +1555,7 @@
               "number",
               "null"
             ],
-            "description": "Longitude. Null if only the country is known",
+            "description": "Longitude. Null if only a large country is known",
             "minimum": -180,
             "maximum": 180
           },
@@ -1564,7 +1564,7 @@
               "integer",
               "null"
             ],
-            "description": "Radius of the estimate in kilometers. Null if only the country is known",
+            "description": "Radius of the estimate in kilometers. Null if only a large country is known",
             "minimum": 0,
             "examples": [
               153
@@ -5325,6 +5325,13 @@
               "null"
             ]
           },
+          "within_50_km_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Answer at most 50 km from the published city, of all ranges"
+          },
           "with_coordinates_percent": {
             "type": [
               "number",
@@ -5384,6 +5391,26 @@
               },
               "ipv6": {
                 "$ref": "#/components/schemas/Accuracy"
+              },
+              "others": {
+                "type": "object",
+                "description": "The same test for the free databases of MaxMind, DB-IP (which states no radius) and IPinfo (countries only)",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "ipv4": {
+                      "$ref": "#/components/schemas/Accuracy"
+                    },
+                    "ipv6": {
+                      "$ref": "#/components/schemas/Accuracy"
+                    }
+                  },
+                  "required": [
+                    "ipv4",
+                    "ipv6"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [

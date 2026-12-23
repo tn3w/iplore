@@ -30,6 +30,7 @@ use serde_json::{Value, json};
 use crate::spans::{lookup, slot};
 
 const ANYCAST: &str = "anycast";
+const NEARBY_KM: f64 = 50.0;
 const OPERATORS: &str = "dist/operators.jsonl.zst";
 pub const ACCURACY: &str = "dist/accuracy.json";
 
@@ -129,14 +130,34 @@ fn benchmark_places() -> io::Result<()> {
         .enumerate()
         .partition(|(index, _)| index % every == 0);
     let kept: Vec<geo::GeofeedRow> = kept.into_iter().map(|(_, row)| row).collect();
+    let expected = |(_, row): (usize, geo::GeofeedRow)| {
+        let place = geo::place_geofeed_row(&inputs.geography, &inputs.text, &row)?;
+        Some((row, place.0?))
+    };
+    let held: Vec<(geo::GeofeedRow, usize)> =
+        held.into_iter().filter_map(expected).collect();
     let places =
         geo::resolve(&inputs.geography, &inputs.text, &kept, &Default::default());
+    let mut accuracy = score_places(&inputs.geography, &places, &held);
+    let others = geo::free_databases(&inputs.geography, &inputs.text);
+    accuracy["others"] = others
+        .iter()
+        .map(|(name, places)| {
+            (name.to_string(), score_places(&inputs.geography, places, &held))
+        })
+        .collect();
+    log(&accuracy.to_string());
+    fs::create_dir_all("dist")?;
+    fs::write(ACCURACY, accuracy.to_string())
+}
+
+fn score_places(
+    geography: &geo::Geography,
+    places: &geo::Places,
+    held: &[(geo::GeofeedRow, usize)],
+) -> Value {
     let mut tallies: [PlaceTally; 2] = Default::default();
-    for (_, row) in held {
-        let expected = geo::place_geofeed_row(&inputs.geography, &inputs.text, &row);
-        let Some(expected) = expected.and_then(|(city, _)| city) else {
-            continue;
-        };
+    for (row, expected) in held {
         let family_slot = slot(row.family);
         let tally = &mut tallies[family_slot];
         tally.total += 1;
@@ -144,8 +165,8 @@ fn benchmark_places() -> io::Result<()> {
             continue;
         };
         let point = &places.points[point as usize];
-        let city = &inputs.geography.cities[expected];
-        tally.cities += usize::from(point.city == Some(expected as u32));
+        let city = &geography.cities[*expected];
+        tally.cities += usize::from(point.city == Some(*expected as u32));
         tally.countries +=
             usize::from(places.country_codes[point.country as usize] == city.country);
         let Some(position) = point.position else {
@@ -154,13 +175,11 @@ fn benchmark_places() -> io::Result<()> {
         let (lat, lon) = (f64::from(position.lat) / 1e4, f64::from(position.lon) / 1e4);
         let error = geo::distance_km(lat, lon, city.lat, city.lon);
         tally.covered += usize::from(error <= f64::from(position.accuracy));
+        tally.nearby += usize::from(error <= NEARBY_KM);
         tally.errors.push(error);
     }
     let [v4, v6] = tallies.map(PlaceTally::summary);
-    let accuracy = json!({ "ipv4": v4, "ipv6": v6 });
-    log(&accuracy.to_string());
-    fs::create_dir_all("dist")?;
-    fs::write(ACCURACY, accuracy.to_string())
+    json!({ "ipv4": v4, "ipv6": v6 })
 }
 
 #[derive(Default)]
@@ -169,6 +188,7 @@ struct PlaceTally {
     cities: usize,
     countries: usize,
     covered: usize,
+    nearby: usize,
     errors: Vec<f64>,
 }
 
@@ -188,6 +208,7 @@ impl PlaceTally {
             "tested_ranges": self.total,
             "right_country_percent": percent(self.countries, self.total),
             "right_city_percent": percent(self.cities, self.total),
+            "within_50_km_percent": percent(self.nearby, self.total),
             "with_coordinates_percent": percent(located, self.total),
             "within_accuracy_percent": percent(self.covered, located),
             "median_error_km": error(50),

@@ -213,7 +213,7 @@ cargo build --release
 | `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 82% of its sales are found, 91% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
-| `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within `accuracy`, error km p50/p90/p99, written to `dist/accuracy.json` |
+| `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
 | `builder operators` | write `dist/operators.jsonl.zst`: every AS number with its operator and the Wikidata item and GLEIF company found for it |
 | `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
@@ -374,8 +374,8 @@ Abuse contact per ASN: asn-abuse.
 Whois geofeeds: `geofeed:` and `remarks: Geofeed` on LACNIC inetnums (short v4 prefixes like
 `2.152.34/23` are expanded before parsing).
 A geofeed row counts only inside the range that references it. Anycast ranges without a
-published city keep only their country, and a range of which only the country is known has no
-coordinates. Parts of a city (`PPLX`) count as the city around them.
+published city keep only their country, and a range of which only the country is known has
+coordinates only if the country is small (MaxMind radius up to `country_radius_km`). Parts of a city (`PPLX`) count as the city around them.
 
 Operator per ASN: handle and company come from the iptoasn description, else from bgp.tools and
 IPinfo Lite; names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.

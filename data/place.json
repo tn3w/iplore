@@ -16,6 +16,7 @@
   "accuracy_floor_percentile": 50,
   "postal_radius_km": 10,
   "city_section": "PPLX",
+  "country_radius_km": 100,
   "city_radius_km": 25,
   "holdout_every": 10,
   "country_fixes": {

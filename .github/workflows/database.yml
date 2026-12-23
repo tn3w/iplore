@@ -165,7 +165,8 @@ jobs:
                   failures.append(f"{text} is in blocklist.netset")
 
           accuracy = json.load(open("dist/accuracy.json"))
-          for family, tested in accuracy.items():
+          for family in ("ipv4", "ipv6"):
+              tested = accuracy[family]
               if tested["right_country_percent"] < 95:
                   failures.append(f"{family} countries are wrong: {tested}")
 
