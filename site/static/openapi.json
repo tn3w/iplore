@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.2.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -1261,7 +1261,7 @@
           "Connect the dots"
         ],
         "summary": "Files to download",
-        "description": "The databases and lists for offline use, with size, date and checksum. All are free and most are built daily. `?format=csv` makes a table.",
+        "description": "The databases and lists for offline use, with size, date and checksum. All are free and most are built several times a day. `?format=csv` makes a table.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Fields"
@@ -1478,7 +1478,7 @@
           "Connect the dots"
         ],
         "summary": "A domain",
-        "description": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the weekly data are looked up in DNS.",
+        "description": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the data are looked up in DNS.",
         "parameters": [
           {
             "name": "name",
@@ -4516,7 +4516,7 @@
               },
               "is_asked_now": {
                 "type": "boolean",
-                "description": "The website is not in the weekly data. Its DNS records were asked just now."
+                "description": "The website is not in the data. Its DNS records were asked just now."
               },
               "is_signed": {
                 "type": [

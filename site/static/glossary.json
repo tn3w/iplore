@@ -197,7 +197,7 @@
     "operator_country": "Country of the company that runs it.",
     "signed_websites": "Websites with this ending that are signed with DNSSEC.",
     "organisation": "Organisation that holds it. For .gov websites from the official list.",
-    "is_asked_now": "The website is not in the weekly data. Its DNS records were asked just now.",
+    "is_asked_now": "The website is not in the data. Its DNS records were asked just now.",
     "aliases": "Names the address leads through, often the CDN or the host.",
     "position": "Latitude and longitude.",
     "address_risk": "Risk of this one address, from 0 (nothing known) to 1 (certainly harmful), from public abuse lists and the neighbourhood.",

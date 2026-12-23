@@ -59,7 +59,7 @@ iplore.entry_ids("asn", "3320", "prefixes")  # ["2.58.100.0/24", ...]
 
 ## Offline
 
-`download` fetches the newest file, built every day, and does nothing if you
+`download` fetches the newest file, built several times a day, and does nothing if you
 already have it: call it as often as you like. No lookup leaves your machine.
 
 ```python

@@ -2,7 +2,7 @@ name: atlas
 
 on:
   schedule:
-    - cron: "47 9 * * 0"
+    - cron: "47 9 * * 0,3"
   workflow_dispatch:
     inputs:
       dns_run:

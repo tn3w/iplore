@@ -2,7 +2,7 @@ name: database
 
 on:
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       accept_blocklist_change:
@@ -18,13 +18,14 @@ concurrency:
   group: database
 
 env:
-  KEEP_RELEASES: 3
+  KEEP_RELEASES: 8
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +85,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(date -u +%u)" != 7 ]; then
+          builds=$(gh run list --workflow database.yml --status success \
+            --created "$(date -u +%F)" --json databaseId --jq length)
+          if [ "$(date -u +%u)" != 7 ] || [ "$builds" -gt 0 ]; then
             gh release download --pattern rdns-v4.rdns --dir dist
           fi
 
@@ -274,7 +277,7 @@ jobs:
           echo "TAG=$tag" >> "$GITHUB_ENV"
           gh release create "$tag" --draft \
             --title "Database $(date -u +%F)" \
-            --notes "Daily build of $GITHUB_SHA. Licenses are listed in each file header.
+            --notes "Build of $GITHUB_SHA. Licenses are listed in each file header.
           Verify: sha256sum -c SHA256SUMS" \
             release/*
 

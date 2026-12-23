@@ -78,7 +78,7 @@ blocks, err := client.EntryIDs(ctx, "asn", "3320", "prefixes")
 
 ## Offline
 
-`Download` fetches the newest file, built every day, and does nothing if you
+`Download` fetches the newest file, built several times a day, and does nothing if you
 already have it: call it as often as you like. No lookup leaves your machine.
 
 ```go

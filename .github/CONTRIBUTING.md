@@ -124,14 +124,14 @@ is capped (Workers 128 MB).
 
 ## Releases
 
-`.github/workflows/database.yml` rebuilds every day (or on demand), the reverse
-DNS file only on Sundays: on other days it is taken from the previous release. The `build` job
+`.github/workflows/database.yml` asks for a build every hour (or on demand), of which GitHub
+starts about four a day. The reverse DNS file is only built by the first one on Sundays, otherwise it is taken from the previous release. The `build` job
 (read-only token; secrets only on the fetch step) checks canaries: 1.1.1.1, 8.8.8.8,
 9.9.9.9, a front end of Google and GitHub Pages have abuse risk below 0.4 and are not in `blocklist.netset`, whose entry count is
 within 15% of the previous release (or `accept_blocklist_change` is set by hand), and the location benchmark finds the right country for
 at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
-deletes all but the newest three. Wikidata often refuses GitHub's
+deletes all but the newest eight. Wikidata often refuses GitHub's
 servers and IP2Location allows few downloads a day, so their files, GitHub's ranges and the
 bgp.tools list are kept between runs, and a build without any copy of a `core` source stops. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `IP2LOCATION_TOKEN`, `BGPTOOLS_USER_AGENT`. Downloads are limited to

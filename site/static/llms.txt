@@ -45,14 +45,15 @@ and what it is.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
 - [List of all files](https://ip.tn3w.dev/api/downloads): description, size, date and checksum as JSON
-- Lists built daily, in the same folder: `networks.csv` (every AS number), `relations.csv.gz` (customers and
+- Lists built several times a day, in the same folder: `networks.csv` (every AS number), `relations.csv.gz` (customers and
   peers of networks), `routes.csv.gz` (every announced block with its AS number and RPKI state),
   `clouds.csv` (cloud ranges with provider and region), `crawlers.csv`, `services.csv` and
   `anonymizers.csv` (ranges with the name of the crawler, online service, VPN or proxy),
   `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
   `crawlers` and `scanners`, each as `.netset`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
-  locations. Threats, proxies and Tor are built daily, websites and reverse names weekly
+  locations. Threats, proxies and Tor are built several times a day,
+  websites twice a week, reverse names weekly
 - [Report wrong data](https://github.com/tn3w/iplore/issues/new)
 - [Sitemap](https://ip.tn3w.dev/sitemap.xml): the most used addresses, networks, countries, providers
   and domain endings, each a page of its own

@@ -21,8 +21,8 @@ use serde_json::{Map, Value, json};
 
 use crate::table;
 
-const DAY: u64 = 86400;
-const NEW_DATA_IS_LOADED: u64 = 23 * 3600 + 30 * 60;
+const NEW_DATA_EVERY: u64 = 6 * 3600;
+const NEW_DATA_IS_LOADED: u64 = 5 * 3600 + 30 * 60;
 const SHORTEST: u64 = 300;
 const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
 const JSON: HeaderValue = HeaderValue::from_static("application/json");
@@ -88,8 +88,8 @@ impl Keep {
 }
 
 fn until_new_data(now: u64) -> u64 {
-    let passed = (now + DAY - NEW_DATA_IS_LOADED) % DAY;
-    (DAY - passed).max(SHORTEST)
+    let passed = (now + NEW_DATA_EVERY - NEW_DATA_IS_LOADED) % NEW_DATA_EVERY;
+    (NEW_DATA_EVERY - passed).max(SHORTEST)
 }
 
 #[derive(Deserialize)]
@@ -228,7 +228,8 @@ mod tests {
     #[test]
     fn answers_are_kept_until_the_next_data() {
         assert_eq!(until_new_data(0), NEW_DATA_IS_LOADED);
-        assert_eq!(until_new_data(NEW_DATA_IS_LOADED), DAY);
-        assert_eq!(until_new_data(10 * DAY + NEW_DATA_IS_LOADED - 1), SHORTEST);
+        assert_eq!(until_new_data(NEW_DATA_IS_LOADED), NEW_DATA_EVERY);
+        let last_second = 10 * NEW_DATA_EVERY + NEW_DATA_IS_LOADED - 1;
+        assert_eq!(until_new_data(last_second), SHORTEST);
     }
 }

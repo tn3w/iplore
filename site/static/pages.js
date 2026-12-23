@@ -529,7 +529,7 @@ function networkPage(id, data) {
 }
 
 function aboutEntity(kind, id, facts) {
-  if (facts.is_asked_now) return "Not in the weekly data, so DNS was asked just now.";
+  if (facts.is_asked_now) return "Not in the data, so DNS was asked just now.";
   if (kind !== "category") return "";
   return explain("categories", id);
 }

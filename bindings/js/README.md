@@ -65,7 +65,7 @@ database.lookup("8.8.8.8").place?.country?.code; // "US"
 
 It also takes a `Response` or bytes, such as `await readFile("iplore-full.ipl")`. Open it once and keep it.
 `iplore-country.ipl` has 0.5 MB, `iplore-full.ipl` everything:
-[all files](https://github.com/tn3w/iplore#download), built every day.
+[all files](https://github.com/tn3w/iplore#download), built several times a day.
 
 An invalid address throws a `TypeError`, a broken file a `DatabaseError`. Cloudflare Workers and Vercel
 Edge need the WebAssembly module as

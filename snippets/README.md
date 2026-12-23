@@ -3,7 +3,7 @@
 Quick decisions about an IP address without an IP info API, for IPv4 and IPv6 unless noted.
 No dependencies: copy a file with what it reads from `data/`, the ones that download also need
 [lists.py](python/lists.py). Python 3.12+, JavaScript for Workers, Go, shell. For complete
-answers use the [iplore database](../README.md), for a ready blocklist its daily
+answers use the [iplore database](../README.md), for a ready blocklist its
 [`blocklist.netset`](https://ip.tn3w.dev/downloads/blocklist.netset) (7 MB).
 
 Start at the top: every step further down costs more time or trust.

@@ -436,7 +436,7 @@ const FREE_OFFERS = [
   ["Without an account", "Yes", "No", "Yes", "No", "Yes", "30 a day"],
   ["Requests to the API", "1,000 in 10 seconds", "1,000 a day", "–",
     "Unlimited", "45 a minute", "1,000 a day"],
-  ["New data", "Daily", "Twice a week", "Monthly", "Daily", "–", "–"],
+  ["New data", "4 times a day", "Twice a week", "Monthly", "Daily", "–", "–"],
 ];
 
 function plainTable(label, heads, lines) {
@@ -520,8 +520,8 @@ export async function sourcesPage() {
     nodes: [
       element("div", { className: "hero ip" }, heading({
         kind: "ip", title: "Data and accuracy", lead: `Built on ${dayOf(built)}`,
-        about: "Threats, proxies, Tor and locations are built anew every day, websites " +
-          "and reverse names every week.",
+        about: "Threats, proxies, Tor and locations are built several times a day, websites " +
+          "twice a week and reverse names every week.",
       })),
       files.length > 0 && downloadsSection(files),
       packagesSection(),

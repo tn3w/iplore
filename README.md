@@ -24,7 +24,7 @@
 
 iplore tells you where an IP address is, who runs it, whether it is a VPN, proxy or Tor exit, and
 whether it attacked somebody. All of it is in one 19 MB file on your own machine: no request leaves
-it, and there is no limit. A new file comes every day.
+it, and there is no limit. A new file comes several times a day.
 
 ```sh
 cargo install --git https://github.com/tn3w/iplore reader
@@ -229,8 +229,8 @@ and reserved addresses have no answer.
 
 ## Accuracy
 
-- **Places** are tested daily against 122,000 ranges that operators located themselves and that the
-  build did not see, next to the free databases of others. Every answer has its own `confidence`.
+- **Places** are tested in every build against 122,000 ranges that operators located themselves and that
+  the build did not see, next to the free databases of others. Every answer has its own `confidence`.
 
   | IPv4 / IPv6 | iplore | MaxMind GeoLite | DB-IP Lite | IPinfo Lite |
   | --- | --- | --- | --- | --- |

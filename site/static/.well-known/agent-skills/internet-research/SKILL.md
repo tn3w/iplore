@@ -52,7 +52,7 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 3. Compare suspects with `shared` and read `strength`: `strong` connections are used by at most 100 websites
    or addresses and mean a lot, `weak` ones such as a large mail provider or a country mean little. `used_by`
    has the number.
-4. Addresses and threats are built daily, websites weekly. Only domains outside of it
+4. Addresses and threats are built several times a day, websites twice a week. Only domains outside of it
    (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`,
    `detection` and `report` are asked right now.
 5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
