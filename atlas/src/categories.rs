@@ -193,16 +193,54 @@ fn are_several(operators: &BTreeSet<String>) -> bool {
     names.any(|name| Some(name) != first)
 }
 
+static SECTORS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    include_str!("sectors.tsv").lines().filter_map(|row| row.split_once('\t')).collect()
+});
+
 fn sector(name: &str) -> Option<&'static str> {
+    SECTORS.get(name).copied().or_else(|| sector_of_ending(name))
+}
+
+fn sector_of_ending(name: &str) -> Option<&'static str> {
     let mut labels = name.rsplit('.');
     let ending = labels.next()?;
     let second = labels.next().filter(|_| ending.len() == 2 && labels.next().is_some());
-    match (ending, second) {
-        ("gov", _) | (_, Some("gov" | "gob" | "gouv" | "gv" | "govt" | "go" | "gub")) => {
-            Some("government")
-        }
-        ("edu", _) | (_, Some("edu" | "ac" | "sch")) => Some("education"),
-        ("mil", _) | (_, Some("mil")) => Some("military"),
+    match (ending, second.unwrap_or_default()) {
+        ("it", "go") => None,
+        ("gov", _)
+        | (_, "gov" | "gob" | "gouv" | "gv" | "govt" | "go" | "gub")
+        | ("br", "def" | "jus" | "leg" | "mp")
+        | ("ca", "gc")
+        | ("dz" | "ht", "pol")
+        | ("ee", "riik")
+        | ("il", "muni")
+        | ("in", "nic")
+        | ("jp", "lg")
+        | ("no", "dep" | "kommune")
+        | ("nz", "parliament")
+        | ("pk", "gkp" | "gog" | "gok" | "gop" | "gos")
+        | ("tr", "bel" | "pol")
+        | ("uk", "police")
+        | ("us", "nsn") => Some("government"),
+        ("edu", _)
+        | (_, "edu" | "ac" | "sch" | "k12")
+        | ("ao" | "cr" | "jp", "ed")
+        | ("bj" | "sn", "univ")
+        | ("br", "g12")
+        | ("eg", "eun")
+        | ("ge" | "in" | "nz" | "za", "school")
+        | ("ke" | "tz" | "ug", "sc")
+        | ("kr", "es" | "hs" | "kg" | "ms" | "sc")
+        | ("no", "fhs" | "vgs")
+        | ("tn", "ens")
+        | ("ve", "e12") => Some("education"),
+        ("mil", _)
+        | (_, "mil")
+        | ("gi", "mod")
+        | ("il", "idf")
+        | ("th", "mi")
+        | ("tr", "tsk") => Some("military"),
+        ("us", _) if name.contains(".k12.") => Some("education"),
         _ => None,
     }
 }
@@ -216,8 +254,25 @@ mod tests {
         assert_eq!(sector("nasa.gov"), Some("government"));
         assert_eq!(sector("service.gov.uk"), Some("government"));
         assert_eq!(sector("ox.ac.uk"), Some("education"));
-        for name in ["example.ac", "go.com", "edu.com", "ac.uk"] {
+        assert_eq!(sector("cra-arc.gc.ca"), Some("government"));
+        assert_eq!(sector("lausd.k12.ca.us"), Some("education"));
+        for name in ["example.ac", "go.com", "edu.com", "ac.uk", "example.go.it"] {
             assert_eq!(sector(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn listed_websites_have_a_sector() {
+        assert_eq!(sector("bund.de"), Some("government"));
+        assert_eq!(sector("ethz.ch"), Some("education"));
+        assert_eq!(sector("bundeswehr.de"), Some("military"));
+
+        let rows: Vec<&str> = include_str!("sectors.tsv").lines().collect();
+        assert_eq!(SECTORS.len(), rows.len(), "invalid row or domain twice");
+        for (domain, sector) in SECTORS.iter() {
+            assert_eq!(store::registrable(domain), Some(*domain));
+            assert_eq!(sector_of_ending(domain), None, "{domain} is known by its ending");
+            assert!(["government", "education", "military"].contains(sector), "{domain}");
         }
     }
 

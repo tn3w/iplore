@@ -184,6 +184,7 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `atlas/src/industries.tsv` | Category, industries of Wikidata and parts of company names that belong to it |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `atlas/src/sectors.tsv` | Official websites of governments, universities and armed forces whose ending does not tell it. Candidates from Wikidata (CC0) and the [university domains list](https://github.com/Hipo/university-domains-list) (MIT), without closed and resold domains |
 | `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
 | `atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
 | `atlas/src/build.rs` | Writes the tables |
