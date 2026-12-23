@@ -10,5 +10,19 @@
   {"provider": "Yahoo Slurp", "suffix": ".crawl.yahoo.net",
     "documentation": "https://help.yahoo.com/kb/SLN22600.html"},
   {"provider": "Naver Yeti", "suffix": ".web.naver.com",
-    "documentation": "https://searchadvisor.naver.com/guide/seo-basic-firewall"}
+    "documentation": "https://searchadvisor.naver.com/guide/seo-basic-firewall"},
+  {"provider": "Baiduspider", "suffix": ".crawl.baidu.com",
+    "documentation": "https://help.baidu.com/question?prod_id=99&class=0&id=3001"},
+  {"provider": "Pinterestbot", "suffix": ".pinterest.com",
+    "documentation": "https://help.pinterest.com/en/business/article/pinterestbot"},
+  {"provider": "Pinterestbot", "suffix": ".pinterestcrawler.com",
+    "documentation": "https://help.pinterest.com/en/business/article/pinterestbot"},
+  {"provider": "Amazon AdBot", "suffix": ".amazonadbot.com",
+    "documentation": "https://adbot.amazon.com/"},
+  {"provider": "Barkrowler", "suffix": ".babbar.eu",
+    "documentation": "https://www.babbar.tech/crawler"},
+  {"provider": "Coc Coc", "suffix": ".coccoc.com",
+    "documentation": "https://coccoc.com/search/console/en/coc-coc-robots"},
+  {"provider": "SE Ranking", "suffix": ".sr-srv.net",
+    "documentation": "https://help.seranking.com/hc/en-us/articles/16335355751196"}
 ]

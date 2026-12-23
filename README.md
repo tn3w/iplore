@@ -58,7 +58,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 477 sources, 289 allow commercial use in their license. The other 188 state no license, mostly
+Of 563 sources, 282 allow commercial use in their license. The other 281 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -238,7 +238,7 @@ and reserved addresses have no answer.
 
   Tested on December 23, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 442 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 528 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Speed**: about 150,000 lookups per second on one core with the full file.
 
