@@ -196,7 +196,7 @@ name of the company and its industries in Wikidata.
 ## Quick start
 
 ```sh
-cp .env.example .env            # optional keys, see Sources
+cp builder/.env.example .env    # optional keys, see Sources
 cargo build --release
 ./target/release/builder fetch  # cached in inputs/, fresh files skipped
 ./target/release/builder curate
