@@ -24,7 +24,7 @@ provider	Tencent Cloud	https://www.tencentcloud.com/report-platform		tencentclou
 provider	GoDaddy	https://legalportal.godaddy.com/abuse		godaddy.com domaincontrol.com secureserver.net godaddysites.com AS26496 AS398101	
 provider	Namecheap	https://www.namecheap.com/support/knowledgebase/article.aspx/9196/5/how-and-where-can-i-file-abuse-complaints/	abuse@namecheap.com	namecheap.com registrar-servers.com web-hosting.com namecheaphosting.com privateemail.com AS22612	
 provider	Hostinger	https://www.hostinger.com/report-abuse	abuse@hostinger.com	hostinger.com hostingersite.com dns-parking.com 000webhostapp.com hostinger.io AS47583	
-provider	IONOS		abuse@ionos.com	ionos.com ionos.space ui-dns.com ui-dns.de ui-dns.org ui-dns.biz kundenserver.de 1and1.com oneandone.net AS8560	
+provider	IONOS	https://www.ionos.com/terms-gtc/domain/terms-abuse/	abuse@ionos.com	ionos.com ionos.space ui-dns.com ui-dns.de ui-dns.org ui-dns.biz kundenserver.de 1and1.com oneandone.net AS8560	
 provider	Tucows	https://bullwark.tucows.com/report		tucows.com opensrs.net hostedemail.com hover.com	
 provider	Enom	https://cp.enom.com/help/abusepolicy.aspx		enom.com name-services.com	
 provider	NameSilo	https://www.namesilo.com/report_abuse.php		namesilo.com dnsowl.com	
@@ -46,10 +46,10 @@ provider	DreamHost	https://www.dreamhost.com/legal/abuse/	abuse@dreamhost.com	dr
 provider	Hivelocity		abuse@hivelocity.net	hivelocity.net AS29802	
 provider	GitHub	https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam		github.com github.io githubusercontent.com github.dev AS36459	
 provider	GitLab	https://handbook.gitlab.com/handbook/security/security-operations/trustandsafety/	abuse@gitlab.com	gitlab.com gitlab.io	
-provider	Vercel	https://vercel.com/abuse		vercel.com vercel.app vercel-dns.com now.sh	
+provider	Vercel	https://vercel.com/abuse		vercel.com vercel.app vercel-dns.com now.sh v0.app v0.dev	
 provider	Netlify	https://www.netlify.com/support/?topic=Report%20Fraud%20or%20Abuse	fraud@netlify.com	netlify.com netlify.app nsone.netlify.com	
-provider	Render		abuse@render.com	render.com onrender.com	
-provider	Fly.io		abuse@fly.io	fly.io fly.dev AS40509	
+provider	Render	https://render.com/security	abuse@render.com	render.com onrender.com	
+provider	Fly.io	https://fly.io/contact/	abuse@fly.io	fly.io fly.dev AS40509	
 provider	Heroku and Salesforce	https://www.salesforce.com/company/legal/abuse/	abuse@salesforce.com	heroku.com herokuapp.com herokudns.com salesforce.com force.com my.site.com AS14340	
 provider	Supabase		abuse@supabase.io	supabase.com supabase.co	
 provider	Deno		abuse@deno.com	deno.com deno.dev deno.net	
@@ -81,7 +81,7 @@ provider	Linktree	https://linktr.ee/trust/report		linktr.ee
 provider	Bitly	https://bitly.com/pages/trust/report-abuse/		bitly.com bit.ly j.mp	
 provider	TinyURL	https://tinyurl.com/app/report-abuse		tinyurl.com	
 provider	Cuttly	https://cutt.ly/report		cutt.ly	
-provider	Rebrandly		trustandsafety@rebrand.ly	rebrandly.com rebrand.ly	
+provider	Rebrandly		trustandsafety@rebrand.ly	rebrandly.com rebrand.ly rb.gy	
 provider	Short.io	https://abuse.short.io/		short.io short.gy	
 provider	ShortURL	https://www.shorturl.at/report-malicious-url.php		shorturl.at	
 provider	Dub	https://dub.co/legal/abuse		dub.co dub.sh	
@@ -91,14 +91,134 @@ provider	ngrok	https://ngrok.com/abuse	abuse@ngrok.com	ngrok.com ngrok.io ngrok.
 provider	No-IP	https://www.noip.com/abuse	abuse@noip.com	noip.com no-ip.com no-ip.org ddns.net hopto.org zapto.org sytes.net servehttp.com myftp.org	
 provider	FreeDNS	https://freedns.afraid.org/contact/		afraid.org mooo.com chickenkiller.com us.to	
 provider	Telegram	https://telegram.org/support		t.me telegram.org telegra.ph AS62041 AS59930	
+provider	hosting.com	https://terms.hosting.com/report-abuse		hosting.com a2hosting.com AS55293	
+provider	o2switch	https://www.o2switch.fr/support-hebergeur/	abuse@o2switch.fr	o2switch.fr o2switch.net AS50474	
+provider	Sakura Internet	https://abuse.sakura.ad.jp/		sakura.ad.jp sakura.ne.jp AS7684 AS9370 AS9371	
+provider	Selectel	https://selectel.ru/about/contacts/	abuse@selectel.ru	selectel.ru selectel.com AS49505 AS50340 AS61976	
+provider	Beget	https://beget.com/ru/contacts	abuse@beget.com	beget.com beget.ru beget.tech AS198610	
+provider	Rackspace	https://legal.rackspace.com	abuse@rackspace.com	rackspace.com AS33070 AS19994 AS15395 AS27357	
+provider	Liquid Web and Nexcess	https://www.liquidweb.com/policies/complaints-and-community-guidelines/		liquidweb.com nexcess.net AS32244 AS36444 AS53824	
+provider	Krystal	https://krystal.io/contact	abuse@krystal.io	krystal.io krystal.uk AS12488	
+provider	names.co.uk	https://www.names.co.uk/info/contact-us	abuse@names.co.uk	names.co.uk	
+provider	Psychz	https://www.psychz.net/aup.html	abuse@psychz.net	psychz.net AS40676	
+provider	phoenixNAP	https://phoenixnap.com/cs/legal/aup.html	abuse@phoenixnap.com	phoenixnap.com AS12189 AS59210 AS11572	
+provider	checkdomain	https://www.checkdomain.de/support/stoerungen/beschwerden-kritik-abuse/		checkdomain.de	
+provider	Afrihost	https://www.afrihost.com/page/acceptable-use-policy	abuse@afrihost.com	afrihost.com afrihost.co.za AS37611	
+provider	TransIP	https://www.transip.eu/legal-and-security/report-abuse/	abuse@nl.team.blue	transip.eu transip.nl transip.net AS20857	
+provider	Sucuri	https://abuse.sucuri.net/		sucuri.net AS30148	Passes the report on to the site owner
+provider	Forpsi	https://www.forpsi.com/report-abuse/		forpsi.com forpsi.net	
+provider	nazwa.pl	https://www.nazwa.pl/formularz-dsa/		nazwa.pl netart.com AS15967	
+provider	webgo	https://webgo.de/abuse-form		webgo.de AS48324	
+provider	Combell	https://www.combell.com/en/abuse		combell.com AS34762	
+provider	netcup	https://www.netcup.com/en/abuse		netcup.com netcup.de netcup.net AS197540 AS214996	
+provider	SiteGround	https://www.siteground.com/kb/report-abuse	compliance@siteground.com	siteground.com siteground.net sg-host.com AS59851 AS200450	
+provider	Loopia	https://support.loopia.com/wiki/abuse/	abuse@loopia.com	loopia.com loopia.se AS39570	
+provider	Exoscale	https://www.exoscale.com/abuse/	abuse@exoscale.com	exoscale.com exoscale.ch exo.io AS61098	
+provider	Worldstream	https://www.worldstream.com/en/abuse/	abuse@worldstream.com	worldstream.com worldstream.nl AS49981 AS8315	
+provider	xneelo	https://xneelo.co.za/abuse/	abuse@xneelo.com	xneelo.co.za xneelo.com AS37153	
+provider	Webcentral	https://terms.webcentral.au/report-abuse	abuse@webcentral.au	webcentral.au webcentral.com.au	
+provider	HostGator Brasil	https://www.hostgator.com.br/denuncia	abuse@hostgator.com.br	hostgator.com.br	
+provider	DonWeb	https://donweb.com/en-int/reportar-abuso		donweb.com dattatec.com AS27823	
+provider	Zeabur	https://zeabur.com/docs/en-US/compliance/abuse-report		zeabur.com zeabur.app	
+provider	Surge	https://surge.sh/abuse	abuse@surge.sh	surge.sh	
+provider	Key-Systems	https://www.key-systems.net/en/contact/complaint-and-abuse-report-procedure		key-systems.net AS196763	
+provider	CentralNic Reseller	https://www.centralnicreseller.com/report-abuse/		centralnicreseller.com	
+provider	InterNetX	https://www.internetx.com/rechtliches/abuse/	abuse@internetx.com	internetx.com internetx.de AS15456	
+provider	Epik	https://www.epik.com/abuse-policy/	abuse@epik.com	epik.com	
+provider	Regery	https://regery.com/report-abuse	abuse@regery.com	regery.com	
+provider	Cosmotown	https://portal.cosmotown.com/report		cosmotown.com	
+provider	Sav	https://abuse.sav.com/		sav.com	
+provider	Gname	https://www.gname.com/abuse		gname.com	
+provider	NiceNIC	https://nicenic.com/reportabuse.php	abuse@nicenic.net	nicenic.com nicenic.net	
+provider	Eranet	https://www.eranet.com/domain/Abuse_procedure.php		eranet.com	
+provider	Value Domain	https://www.value-domain.com/abuse/		value-domain.com	
+provider	Domains.co.za	https://www.domains.co.za/legal/abuse-policy	abuse@domains.co.za	domains.co.za	
+provider	SITE123	https://www.site123.com/abuse	abuse@site123.com	site123.com site123.me	
+provider	Softr	https://www.softr.io/security#report-abuse	abuse@softr.io	softr.io softr.app	
+provider	Typedream	https://typedream.com/abuse	abuse@typedream.com	typedream.com typedream.app	
+provider	10Web	https://10web.io/legal/abuse/		10web.io 10web.site	
+provider	Ucraft	https://www.ucraft.net/report-abuse		ucraft.net ucraft.com	
+provider	Mozello	https://www.mozello.com/abuse/		mozello.com	
+provider	Webnode	https://www.webnode.com/contact/	abuse@webnode.com	webnode.com webnode.page	
+provider	Jimdo	https://legal.jimdo.com/hc/en-us/articles/28383933146780-Jimdo-Legal-Notice	abuse@jimdo.com	jimdo.com jimdosite.com jimdofree.com	
+provider	Big Cartel	https://www.bigcartel.com/company/contact-us	abuse@bigcartel.com	bigcartel.com	
+provider	Base44	https://base44.com/about-us/legal/misuse	abuse@base44.com	base44.com base44.app	
+provider	Rork	https://rork.com/abuse	abuse@rork.com	rork.com rork.app	
+provider	Hugging Face	https://huggingface.co/content-policy	safety@huggingface.co	huggingface.co hf.space hf.co	
+provider	SurveyMonkey	https://smforms.wufoo.com/forms/contact-surveymonkey-abuse/		surveymonkey.com	
+provider	Tally	https://tally.so/help/report-abuse		tally.so	
+provider	Fillout	https://www.fillout.com/report-abuse		fillout.com	
+provider	forms.app	https://online.forms.app/forms/report-abuse-n		forms.app	
+provider	Formaloo	https://formaloo.formaloo.me/report		formaloo.com formaloo.me	
+provider	Atlassian	https://www.atlassian.com/trust/report-abuse	abuse@atlassian.com	atlassian.com atlassian.net trello.com bitbucket.org bitbucket.io	
+provider	MEGA	https://help.mega.io/compliance/data-compliance/report-abuse	abuse@mega.io	mega.io mega.nz mega.co.nz	
+provider	sendspace	https://www.sendspace.com/abuse_general.html		sendspace.com	
+provider	pCloud	https://help.pcloud.com/contact	abuse@pcloud.com	pcloud.com pcloud.link	
+provider	TransferNow	https://www.transfernow.net/en/contact/abuse		transfernow.net	
+provider	MediaFire	https://www.mediafire.com/policy_violation/terms_of_service.php		mediafire.com	
+provider	4shared	https://www.4shared.com/web/abuse		4shared.com	
+provider	KrakenFiles	https://krakenfiles.com/contact		krakenfiles.com	
+provider	Pixeldrain	https://docs.pixeldrain.com/content_policy/		pixeldrain.com	
+provider	Pastebin	https://pastebin.com/report-abuse		pastebin.com	
+provider	Issuu	https://issuu.com/report		issuu.com	
+provider	T.LY	https://t.ly/safety/report	safety@t.ly	t.ly	
+provider	s.id	https://home.s.id/en/page/report		s.id	
+provider	Taplink	https://taplink.at/en/report/		taplink.at taplink.cc	
+provider	HeyLink.me	https://heylink.me/report		heylink.me	
+provider	Dynu	https://www.dynu.com/en-US/Legal/ReportAbuse		dynu.com dynu.net ddnsfree.com freeddns.org giize.com gleeze.com kozow.com loseyourip.com mywire.org ooguy.com theworkpc.com webredirect.org casacam.net accesscam.org camdvr.org AS398019	
+provider	dynv6	https://dynv6.com/abuse-contact	abuse@dynv6.com	dynv6.com dynv6.net dns.army dns.navy v6.army v6.navy v6.rocks	
+provider	ClouDNS	https://www.cloudns.net/contact/	abuse@cloudns.net	cloudns.net cloudns.org cloudns.cc cloudns.asia cloudns.biz cloudns.club cloudns.info cloudns.nz cloudns.ph cloudns.pro cloudns.pw cloudns.us	
+provider	LocalXpose	https://localxpose.io/abuse		localxpose.io loclx.io	
+provider	Serveo	https://serveo.net/abuse/	abuse@serveo.net	serveo.net serveousercontent.com	
+provider	Twilio SendGrid	https://www.twilio.com/en-us/help/abuse		sendgrid.com sendgrid.net twilio.com AS11377 AS394434	
+provider	Mailgun	https://www.mailgun.com/receiving-spam-from-mailgun/	abuse@mailgun.com	mailgun.com mailgun.org mailgun.net AS396479	
+provider	Brevo	https://www.brevo.com/legal/antispampolicy/	abuse@brevo.com	brevo.com sendinblue.com AS200484	
+provider	Kit	https://kit.com/report-spam	abuse@kit.com	kit.com convertkit.com	
+provider	MailerLite	https://www.mailerlite.com/report-abuse	abuse@mailerlite.com	mailerlite.com mlsend.com	
+provider	Elastic Email	https://elasticemail.com/report-spam		elasticemail.com	
+provider	Posteo	https://posteo.de/en/site/contact	abuse@posteo.de	posteo.de posteo.net	
+provider	Gmail	https://support.google.com/mail/contact/abuse		gmail.com	
+provider	Yahoo	https://help.yahoo.com/kb/SLN26401.html		yahoo.com yahoodns.net AS36647	
+provider	Apple and iCloud	https://support.apple.com/en-us/102568	abuse@icloud.com	apple.com icloud.com me.com AS714	
+provider	Yandex	https://yandex.com/support/abuse/		yandex.com yandex.ru yandex.net yandexcloud.net AS13238 AS200350	
+provider	Discord	https://discord.com/safety/360044103651-reporting-abusive-behavior-to-discord		discord.com discord.gg discordapp.com	
+provider	YouTube	https://support.google.com/youtube/answer/2802027		youtube.com youtu.be	
+provider	LinkedIn	https://www.linkedin.com/help/linkedin/answer/a1344213		linkedin.com lnkd.in AS14413	
+provider	Pinterest	https://help.pinterest.com/en/article/report-something-on-pinterest		pinterest.com pin.it	
+provider	Snapchat	https://help.snapchat.com/hc/en-us/articles/7012399221652		snapchat.com	
+provider	Twitch	https://help.twitch.tv/s/article/how-to-file-a-user-report		twitch.tv	
 registry	Verisign	https://verisign.my.site.com/ReportAbuse/		com net cc name	
 registry	Public Interest Registry	https://pir.org/report-abuse/		org ngo ong charity foundation gives giving	
 registry	Google Registry	https://www.registry.google/report/		app dev page how soy day new zip mov foo dad phd prof esq nexus ing meme boo rsvp	
 registry	Radix	https://abuse.radix.website/	abuse@radix.support	online site store tech website press host fun uno	
-registry	XYZ	https://gen.xyz/abuse		xyz college rent security protection theatre	
-registry	Identity Digital	https://www.identity.digital/policies/report-abuse		live info pro mobi life world email support digital today rocks social agency solutions services company network zone center finance money loans exchange	
+registry	XYZ	https://gen.xyz/abuse		xyz college rent security protection theatre lat monster	
+registry	Identity Digital	https://www.identity.digital/policies/report-abuse		live info pro mobi life world email support digital today rocks social agency solutions services company network zone center finance money loans exchange ai	
 registry	DENIC	https://www.denic.de/en/report-a-concern/		de	
 registry	Nominet	https://nominet.uk/tackling-domain-abuse/		uk	
+registry	GoDaddy Registry	https://domainabuse.registry.godaddy/s/		us biz tv club wiki ink design vip fit beer work law select health xxx	
+registry	ShortDot	https://shortdot.bond/report-abuse	abuse@nic.icu	icu cyou bond sbs cfd	
+registry	Internet Naming Co.	https://internetnaming.co/abuse		help hiv lifestyle living love observer click country diy feedback food forum property realty sexy to trust vana	
+registry	Amazon Registry	https://www.registry.amazon/terms-and-policies.html	registry-abuse@amazon.com	bot	
+registry	GMO Registry	https://get.shop/abuse		shop	
+registry	.CLOUD	https://www.get.cloud/report-abuse	abuse@get.cloud	cloud	
+registry	.ART	https://www.nic.art/abuse-report	art.abuse@centralnic.com	art	
+registry	.blog	https://my.blog/policies	abuse@nic.blog	blog	
+registry	.CAM	https://nic.cam	abuse@nic.cam	cam	
+registry	.buzz	https://get.buzz/contact-us/	buzzabuse@dotstrategy.biz	buzz	
+registry	Nova Registry	https://nova.link/contact-us/	abuse@nova.link	link	
+registry	Punto 2012	https://www.punto2012.com/abuse	punto2012@cleandns.email	bar rest	
+registry	DotAsia	https://abuse.cleandns.space/dotasia	abuse@dot.asia	asia	
+registry	NIC.IO	https://nic.io/legal/legal_abuse.html	abuse@icb.co.uk	io	
+registry	SIDN	https://www.sidn.nl/en/nl-domain-name/complaining-about-the-content-of-a-website		nl	Contact the site owner, host and registrar first
+registry	DNS Belgium	https://www.dnsbelgium.be/en/contact	abuse@dnsbelgium.be	be	
+registry	.IE	https://www.weare.ie/contact-us/	abuse@weare.ie	ie	
+registry	Internetstiftelsen	https://internetstiftelsen.se/om-oss/kontakt/	abuse@internetstiftelsen.se	se nu	Only wrong details of the domain holder
+registry	CARNET	https://www.carnet.hr/usluga/abuse-sluzba/	abuse@carnet.hr	hr	
+registry	CIRA	https://www.cira.ca/en/domain-abuse/		ca	
+registry	NIC Chile	https://www.nic.cl/abuse/	abuse@nic.cl	cl	
+registry	TWNIC	https://abuse-report.twnic.tw		tw	
+registry	ZARC	https://zarc.web.za/contact-us/	abuse@registry.net.za	za	
+registry	.africa	https://registry.africa/	abuse@registry.africa	africa	
 blocklist	Google Safe Browsing	https://safebrowsing.google.com/safebrowsing/report_phish/?url={address}		important	Warns in Chrome, Firefox, Safari and Android
 blocklist	Microsoft SmartScreen	https://www.microsoft.com/en-us/wdsi/support/report-unsafe-site-guest		important	Warns in Edge and Windows
 blocklist	Netcraft	https://report.netcraft.com/report		important	Also asks hosts to take the site down
@@ -154,3 +274,69 @@ authority	CERT-In	https://www.cert-in.org.in/		IN
 authority	CERT.br	https://cert.br/reportar/	cert@cert.br	BR	
 authority	165 Anti-Fraud	https://165.npa.gov.tw/		TW	
 authority	Cyber Security Agency	https://www.csa.gov.sg/resources/singcert/cyber-aid/		SG	
+authority	SignalConso	https://signal.conso.gouv.fr/fr		FR	
+authority	Onlinewache	https://portal.onlinewache.polizei.de/		DE	
+authority	Bundeskriminalamt	https://www.bundeskriminalamt.at/602/start.html	against-cybercrime@bmi.gv.at	AT	
+authority	Meldpunt	https://meldpunt.belgie.be/meldpunt/en/welcome		BE	
+authority	National Cyber Security Centre	https://www.ncsc.gov.ie/incidentreporting/	certreport@ncsc.gov.ie	IE	
+authority	Politi	https://politi.dk/en/report-a-crime		DK	
+authority	Queixa Eletrónica	https://queixaselectronicas.mai.gov.pt/		PT	
+authority	Cyber Crime Division	https://cyberalert.gr/		GR	
+authority	CSIRT-CY	https://csirt.cy/en/incident-reporting-form		CY	
+authority	CSIRT.CZ	https://csirt.cz/en/incident-reporting/		CZ	
+authority	NÚKIB	https://nukib.gov.cz/en/contacts/	cert@nukib.gov.cz	CZ	
+authority	SK-CERT	https://www.sk-cert.sk/sk/rady-a-navody/nahlasit-incident/index.html		SK	
+authority	CSIRT.SK	https://csirt.sk/nahlasit-incident.html	incident@csirt.sk	SK	
+authority	National Cyber Security Center	https://nki.gov.hu/intezet/tartalom/incidens-bejelentes/	csirt@nki.gov.hu	HU	
+authority	SI-CERT	https://www.cert.si/nacionalna-phishing-prijavna-tocka/	phishing@cert.si	SI	
+authority	CERT.hr	https://cert.hr/prijava-incidenta/	incident@cert.hr	HR	
+authority	CERT Bulgaria	https://www.govcert.bg/en/contact-us/	cert@govcert.bg	BG	
+authority	Švarus internetas	https://www.svarusinternetas.lt/		LT	
+authority	Norwegian Police	https://www.politiet.no/tjenester/anmelde		NO	
+authority	NSM	https://nsm.no/varsle-nsm/	cert@ncsc.no	NO	
+authority	CERT-IS	https://island.is/tilkynna-oryggisatvik-til-cert-is	cert@cert.is	IS	
+authority	National Cyber Security Unit	https://www.llv.li/en/national-administration/national-cyber-security-unit	info.scs@llv.li	LI	
+authority	National CERT of Serbia	https://www.cert.rs/en/prijava.html		RS	
+authority	CIRT Montenegro	https://www.gov.me/cirt/prijavi-incident		ME	
+authority	MKD-CIRT	https://mkd-cirt.mk/onlajn-prijava		MK	
+authority	AKSK	https://aksk.gov.al/raporto-2/	soc@aksk.gov.al	AL	
+authority	STISC	https://stisc.gov.md/en/node/858		MD	
+authority	CERT Azerbaijan	https://cert.gov.az/en/report		AZ	
+authority	UZCERT	https://uzcert.uz/incident-report/		UZ	
+authority	12321	https://www.12321.cn/web	abuse@12321.cn	CN	
+authority	TWCERT/CC	https://www.twcert.org.tw/en/cp-57-96-6ca30-2.html	twcert@cert.org.tw	TW	
+authority	Police Cybercrime Report System	https://ecrm.police.go.kr/minwon/main		KR	
+authority	Thai Police Online	https://www.thaipoliceonline.go.th/		TH	
+authority	BSSN	https://www.bssn.go.id/pusat-kontak-siber/	bantuan70@bssn.go.id	ID	
+authority	ChongLuaDao	https://chongluadao.vn/en/report/reportphishing		VN	Run by volunteers, not by the state
+authority	CamCERT	https://www.camcert.gov.kh/en/report-incident/		KH	
+authority	PKCERT	https://pkcert.gov.pk/report-phishing	cert@pkcert.gov.pk	PK	
+authority	BGD e-GOV CIRT	https://www.cirt.gov.bd/report-incident		BD	
+authority	Sri Lanka CERT	https://www.cert.gov.lk/report_incident	cert@cert.gov.lk	LK	
+authority	BtCIRT	https://btcirt.bt/services/what-is-an-incident/incident-reporting/		BT	
+authority	National Cybersecurity Authority	https://nca.gov.sa/en/report-incident/		SA	
+authority	National Cyber Security Center	https://www.ncsc.gov.bh/en/	incident@ncsc.gov.bh	BH	
+authority	SaferNet	https://new.safernet.org.br/denuncie		BR	
+authority	CERT.ar	https://www.argentina.gob.ar/ciberseguridad/certar/reportar-incidente		AR	
+authority	UFECI	https://www.mpf.gob.ar/ufeci/	denunciasufeci@mpf.gov.ar	AR	
+authority	CAI Virtual	https://caivirtual.policia.gov.co/	caivirtual@policia.gov.co	CO	
+authority	PDI Cibercrimen	https://www.pdichile.cl/instituci%C3%B3n/unidades/cibercrimen	cibercrimen@investigaciones.cl	CL	
+authority	CERTuy	https://www.gub.uy/centro-nacional-respuesta-incidentes-seguridad-informatica/institucional/contacto	cert@cert.uy	UY	
+authority	CERT-PY	https://www.cert.gov.py/incidentes-ciberneticos-de-seguridad/	abuse@cert.gov.py	PY	
+authority	AGETIC CSIRT	https://www.cgii.gob.bo/reportar-incidente	csirt@agetic.gob.bo	BO	
+authority	EcuCERT	https://www.ecucert.gob.ec/incidentes/		EC	
+authority	CSIRT Panamá	https://cert.pa/?page_id=5170	incidentes@cert.pa	PA	
+authority	cert.gt	https://cert.gt/reportar	incidentes@cert.gt	GT	
+authority	TTCSIRT	https://ttcsirt.gov.tt/report-an-incident/	contacts@ttcsirt.gov.tt	TT	
+authority	maCERT	https://www.dgssi.gov.ma/en/incident-reporting	incident@macert.gov.ma	MA	
+authority	ANCS	https://www.ancs.tn/fr/procedure-de-declarations-des-incidents-cybernetiques	incident@ancs.tn	TN	
+authority	National Cybercrime Centre	https://nccc.npf.gov.ng/ereport		NG	
+authority	Cyber Security Authority	https://www.csa.gov.gh/report	report@csa.gov.gh	GH	
+authority	CERT.UG	https://www.cert.ug/form/reporter-s-contact-information		UG	
+authority	TZ-CERT	https://www.tzcert.go.tz/incident/report		TZ	
+authority	RW-CERT	https://cert.gov.rw/report-incident	incident@ncsa.gov.rw	RW	
+authority	Cyber@86999	https://maucorsreport.govmu.org/maucors/open.php	incident@cert.govmu.org	MU	
+authority	ZM-CIRT	https://www.cirt.zm/report.php	report@cirt.zm	ZM	
+authority	mwCERT	https://www.mwcert.mw/report-incident/	reporting@mwcert.mw	MW	
+authority	CERT Vanuatu	https://cert.gov.vu/index.php/report-incident		VU	
+authority	PNGCERT	https://www.pngcert.org.pg/report-incident/		PG	
