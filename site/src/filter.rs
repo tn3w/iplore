@@ -10,6 +10,10 @@ use crate::{
 };
 
 const MOST_VALUES: usize = 10;
+const ANSWER_PARAMETERS: [&str; 3] = ["page", "fields", "format"];
+pub const WEBSITE_PARAMETERS: [&str; 8] =
+    ["category", "service", "dns", "mail", "sender", "issuer", "not", "ending"];
+pub const NETWORK_PARAMETERS: [&str; 3] = ["category", "country", "not"];
 const NO_FILTER: Failure =
     Failure::invalid("missing_filter", "name at least one category or other filter");
 
@@ -67,6 +71,14 @@ pub fn websites(store: &Store, filters: &Websites) -> Result<Value, Failure> {
     let count: usize = wanted.iter().map(|(_, values)| values.len()).sum();
     check(count, count + unwanted.len())?;
 
+    let mut unknown: Vec<String> = wanted
+        .iter()
+        .flat_map(|(table, ids)| ids.iter().map(move |id| (*table, id)))
+        .chain(unwanted.iter().map(|id| ("category_users", id)))
+        .filter(|(table, id)| store.table(table).get(id).is_none())
+        .map(|(_, id)| id)
+        .cloned()
+        .collect();
     let users = |table: &str, id: &str| store.table(table).get(id).unwrap_or(&[0]);
     let mut lists: Vec<&[u8]> = wanted
         .iter()
@@ -77,14 +89,16 @@ pub fn websites(store: &Store, filters: &Websites) -> Result<Value, Failure> {
     lists[1..].iter().for_each(|list| keep(&mut ranks, list, true));
     unwanted.iter().for_each(|id| keep(&mut ranks, users("category_users", id), false));
     if !filters.ending.is_empty() {
-        keep_ending(store, &mut ranks, &known_id("tld", filters.ending.trim()));
+        let ending = known_id("tld", filters.ending.trim());
+        keep_ending(store, &mut ranks, &ending);
+        unknown.extend((!is_entity(store, "tld", &ending)).then_some(ending));
     }
 
     let names = store.table("ranks");
     let page = ranks.iter().skip(filters.page.saturating_mul(PAGE)).take(PAGE);
     let items: Vec<Value> =
         page.filter_map(|&rank| atlas::website(names, rank)).collect();
-    Ok(json!({ "total": ranks.len(), "items": items }))
+    Ok(with_unknown(json!({ "total": ranks.len(), "items": items }), unknown))
 }
 
 pub fn networks(store: &Store, filters: &Networks) -> Result<Value, Failure> {
@@ -109,10 +123,42 @@ pub fn networks(store: &Store, filters: &Networks) -> Result<Value, Failure> {
     });
     let found: Vec<Value> = found.collect();
     let page = found.iter().skip(filters.page.saturating_mul(PAGE)).take(PAGE);
-    Ok(json!({ "total": found.len(), "items": page.collect::<Vec<_>>() }))
+    let items: Vec<&Value> = page.collect();
+    let categories = wanted.iter().chain(&unwanted).map(|id| ("category", id));
+    let unknown = categories
+        .chain(countries.iter().map(|id| ("country", id)))
+        .filter(|(kind, id)| !is_entity(store, kind, id))
+        .map(|(_, id)| id.clone())
+        .collect();
+    Ok(with_unknown(json!({ "total": found.len(), "items": items }), unknown))
 }
 
-pub fn paged(found: Value, kind: &str, query: &str, page: usize) -> Value {
+fn is_entity(store: &Store, kind: &str, id: &str) -> bool {
+    store.table("entities").get(format!("{kind}/{id}")).is_some()
+}
+
+fn with_unknown(mut found: Value, unknown: Vec<String>) -> Value {
+    if !unknown.is_empty() {
+        found["unknown"] = unknown.into();
+    }
+    found
+}
+
+pub fn paged(
+    mut found: Value,
+    kind: &str,
+    query: &str,
+    page: usize,
+    names: &[&str],
+) -> Value {
+    let name_of = |part: &str| part.split('=').next().map(String::from);
+    let parts = query.split('&').filter(|part| !part.is_empty());
+    let unknown = parts.filter_map(name_of).filter(|name| {
+        !ANSWER_PARAMETERS.contains(&name.as_str()) && !names.contains(&name.as_str())
+    });
+    let unknown = unknown.chain(crate::texts(&found["unknown"])).collect();
+    found = with_unknown(found, unknown);
+
     let filters = query.split('&').filter(|part| !part.starts_with("page="));
     let filters = filters.collect::<Vec<_>>().join("&");
     atlas::paged(found, page, &format!("/api/{kind}?{filters}"))
@@ -219,6 +265,14 @@ mod tests {
                 json!(["a.de", "c.de"])
             );
             assert_eq!(found(r#"{"category":"ipv6,missing"}"#), json!([]));
+
+            let misspelled =
+                serde_json::from_str(r#"{"category":"ipv6,ipv5","not":"x"}"#).unwrap();
+            let answer = websites(store, &misspelled).unwrap();
+            assert_eq!(answer["unknown"], json!(["ipv5", "x"]));
+            let query = "category=ipv6&page=1&sevice=slack";
+            let answer = paged(json!({}), "websites", query, 1, &WEBSITE_PARAMETERS);
+            assert_eq!(answer["unknown"], json!(["sevice"]));
 
             let filters = |category: &str, country: &str, not: &str| Networks {
                 category: category.into(),

@@ -19,6 +19,7 @@ pub use models::*;
 pub type Result<T> = std::result::Result<T, Error>;
 
 const BASE_URL: &str = "https://ip.tn3w.dev";
+const MOST_AT_ONCE: usize = 1000;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What the websites of [`Client::websites`] must have. Several values are separated
@@ -123,9 +124,15 @@ impl Client {
         self.get(&["api", "search"], &[("q", name)])
     }
 
-    /// Main facts of up to 1,000 things of any kind.
+    /// Main facts of any number of things of any kind, sent 1,000 at a time.
     pub fn batch(&self, things: &[&str]) -> Result<Vec<BatchEntry>> {
-        self.post(&["api", "batch"], &things.join("\n"))
+        let mut answers = Vec::with_capacity(things.len());
+        for part in things.chunks(MOST_AT_ONCE) {
+            let answer: Vec<BatchEntry> =
+                self.post(&["api", "batch"], &part.join("\n"))?;
+            answers.extend(answer);
+        }
+        Ok(answers)
     }
 
     /// What 2 to 10 things have in common.
@@ -249,6 +256,11 @@ impl Client {
         page: u32,
     ) -> Result<ListPage> {
         self.get(&["api", kind, id, list], &[("page", &page.to_string())])
+    }
+
+    /// Ids of up to 50,000 entries of a list, such as all `prefixes` of a network.
+    pub fn entry_ids(&self, kind: &str, id: &str, list: &str) -> Result<Vec<String>> {
+        self.lines(&["api", kind, id, &format!("{list}.txt")])
     }
 
     /// Every entry of a list, asking for its next pages when they are needed.

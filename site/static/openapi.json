@@ -2117,6 +2117,94 @@
           }
         }
       }
+    },
+    "/api/{kind}/{id}/{list}.txt": {
+      "get": {
+        "operationId": "listIds",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "A whole list as text",
+        "description": "The ids of up to 50,000 entries of a list, one per line. All blocks of a network are ready for a firewall: `/api/asn/3320/prefixes.txt`.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "What it is",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ip",
+                "domain",
+                "overview",
+                "asn",
+                "company",
+                "country",
+                "city",
+                "provider",
+                "tld",
+                "service",
+                "category"
+              ]
+            },
+            "example": "asn"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Its id",
+            "schema": {
+              "type": "string"
+            },
+            "example": "13335"
+          },
+          {
+            "name": "list",
+            "in": "path",
+            "required": true,
+            "description": "Name of the list",
+            "schema": {
+              "type": "string"
+            },
+            "example": "prefixes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ids of the entries",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "2.160.0.0/12\n2.216.252.0/22\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6617,6 +6705,13 @@
             "description": "Number of websites that match.",
             "minimum": 0
           },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
+          },
           "page": {
             "type": "integer",
             "description": "Number of this page, the first is 0.",
@@ -6679,6 +6774,13 @@
             "type": "integer",
             "description": "Number of networks that match.",
             "minimum": 0
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
           },
           "page": {
             "type": "integer",

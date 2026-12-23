@@ -68,6 +68,12 @@ def test_batch_sends_the_things_as_text(server):
     assert server.requests[0].data == b"1.1.1.1\nAS3320"
 
 
+def test_large_batches_are_split(server):
+    server.replies = [[{"kind": "ip"}]]
+    assert len(iplore.batch(f"1.1.{i // 250}.{i % 250}" for i in range(2500))) == 3
+    assert [len(it.data.split()) for it in server.requests] == [1000, 1000, 500]
+
+
 def test_items_go_through_all_pages(server):
     first = {"next": "/api/websites?page=1", "items": [{"id": "a"}]}
     server.replies = [first, {"next": None, "items": [{"id": "b"}]}]

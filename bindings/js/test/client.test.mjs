@@ -23,7 +23,7 @@ async function serve(replies, action) {
 }
 
 test("calls build the documented URL", () =>
-  serve([[200, "{}"]], async (client, requests) => {
+  serve([[200, "[]"]], async (client, requests) => {
     await client.lookup("2606:4700::1");
     await client.websites({ category: "ipv6", not: "no_mail", page: 2 });
     await client.batch(["1.1.1.1", "AS3320"]);
@@ -34,6 +34,14 @@ test("calls build the documented URL", () =>
       "/api/batch1.1.1.1\nAS3320",
       "/api/company/a%2Fb%20c",
     ]);
+  }));
+
+test("large batches are split", () =>
+  serve([[200, '[{"kind": "ip"}]']], async (client, requests) => {
+    const answers = await client.batch(Array(2500).fill("1.1.1.1"));
+    assert.equal(answers.length, 3);
+    const sizes = requests.map((request) => request.split("\n").length);
+    assert.deepEqual(sizes, [1000, 1000, 500]);
   }));
 
 test("items go through all pages", () => {

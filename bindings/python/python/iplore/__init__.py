@@ -30,6 +30,7 @@ __all__ = [
     "download",
     "downloads",
     "entries",
+    "entry_ids",
     "items",
     "listings",
     "lookup",
@@ -64,6 +65,7 @@ domain_addresses = default_client.domain_addresses
 download = default_client.download
 downloads = default_client.downloads
 entries = default_client.entries
+entry_ids = default_client.entry_ids
 items = default_client.items
 listings = default_client.listings
 lookup = default_client.lookup

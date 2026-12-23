@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 from http.client import HTTPException
 from importlib.metadata import version
+from itertools import chain, islice
 from pathlib import Path
 from shutil import copyfileobj
 from time import sleep
@@ -46,6 +47,7 @@ HEADERS = {
     "Content-Type": "text/plain",
 }
 MAX_RETRY_DELAY = 30
+MOST_AT_ONCE = 1000
 Result = TypeVar("Result")
 
 
@@ -192,7 +194,11 @@ class Client:
         return self._json("api", "search", q=name)
 
     def batch(self, things: Iterable[str]) -> list[BatchEntry]:
-        return self._json("api", "batch", text="\n".join(things))
+        """Main facts of any number of things, sent 1,000 at a time."""
+        waiting = iter(things)
+        parts = iter(lambda: list(islice(waiting, MOST_AT_ONCE)), [])
+        answers = (self._json("api", "batch", text="\n".join(part)) for part in parts)
+        return list(chain.from_iterable(answers))
 
     def shared(self, things: Iterable[str]) -> Shared:
         return self._json("api", "shared", q=",".join(things))
@@ -279,6 +285,10 @@ class Client:
 
     def entries(self, kind: str, entry_id: str, name: str, page: int = 0) -> ListPage:
         return self._json("api", kind, entry_id, name, page=page)
+
+    def entry_ids(self, kind: str, entry_id: str, name: str) -> list[str]:
+        """Ids of up to 50,000 entries of a list, such as all prefixes of a network."""
+        return self._text("api", kind, entry_id, f"{name}.txt").splitlines()
 
     def items(self, page: ListPage) -> Iterator[Link]:
         """Every entry of a list, asking for its next pages when they are needed."""

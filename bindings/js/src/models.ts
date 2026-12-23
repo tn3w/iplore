@@ -36,6 +36,8 @@ export interface LinkList {
 
 export interface ListPage {
   total: number;
+  /** What the filters misspelled. */
+  unknown?: string[];
   listed?: number;
   page: number;
   pages: number;

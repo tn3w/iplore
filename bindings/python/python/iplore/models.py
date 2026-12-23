@@ -123,6 +123,7 @@ class LinkList(TypedDict):
 
 class ListPage(TypedDict):
     total: int
+    unknown: NotRequired[list[str]]
     listed: NotRequired[int]
     page: int
     pages: int

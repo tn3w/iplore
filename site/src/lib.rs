@@ -51,6 +51,7 @@ const DESCRIBED_AT_ONCE: usize = 4;
 const MOST_THINGS: usize = 50;
 const MOST_POSTED: usize = 1000;
 const MOST_COMPARED: usize = 10;
+const MOST_PAGES: usize = 1000;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
 const LONGEST_HOST: usize = 253;
 const LONGEST_TEXT: usize = 1 << 20;
@@ -436,6 +437,10 @@ async fn explore_list(
     {
         return Ok(moved_to_network(address, length));
     }
+    if let Some(list) = list.strip_suffix(".txt").map(String::from) {
+        let ids = data.in_background(move |data| list_ids(data, &kind, &id, &list));
+        return Ok((Keep::UntilNewData.header(), ids.await?).into_response());
+    }
     let found = list_page(&data, &Thing { kind, id }, &list, page)?;
     Ok(as_json(found.to_string(), Keep::UntilNewData).into_response())
 }
@@ -472,7 +477,8 @@ async fn find_websites(
     let found = data.in_background(move |data| {
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
-        Ok(filter::paged(found, "websites", &query, filters.page))
+        let names = &filter::WEBSITE_PARAMETERS;
+        Ok(filter::paged(found, "websites", &query, filters.page, names))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -485,7 +491,8 @@ async fn find_networks(
     let found = data.in_background(move |data| {
         let found = filter::networks(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
-        Ok(filter::paged(found, "networks", &query, filters.page))
+        let names = &filter::NETWORK_PARAMETERS;
+        Ok(filter::paged(found, "networks", &query, filters.page, names))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -579,6 +586,25 @@ fn describe_entity(data: &Data, kind: &str, id: &str) -> Result<Value, Failure> 
 fn summarized(kind: &str, mut found: Value) -> Value {
     found["summary"] = sentence::of(kind, &found).into();
     found
+}
+
+fn list_ids(data: &Data, kind: &str, id: &str, list: &str) -> Result<String, Failure> {
+    let store = current(&data.atlas)?;
+    let mut text = String::new();
+    for page in 0..MOST_PAGES {
+        let found = atlas::list(&store, kind, id, list, page);
+        let found = found.and_then(|found| serde_json::from_str::<Value>(&found).ok());
+        let ids = found.iter().flat_map(|found| items(&found["items"]));
+        let length = text.len();
+        for id in ids.filter_map(|item| item["id"].as_str()) {
+            text.push_str(id);
+            text.push('\n');
+        }
+        if text.len() == length {
+            break;
+        }
+    }
+    if text.is_empty() { Err(UNKNOWN) } else { Ok(text) }
 }
 
 fn list_page(
@@ -794,6 +820,9 @@ mod tests {
             ("/api/foo/bar/list", 400, "unknown_kind"),
             ("/api/foo", 404, "unknown_path"),
             ("/api/a/b/c/d", 404, "unknown_path"),
+            ("/api/websites?page=x", 400, "invalid_request"),
+            ("/api/summary", 405, "method_not_allowed"),
+            ("/api/asn/3320/prefixes.txt", 503, "not_loaded"),
             ("/api/batch", 400, "missing_query"),
             ("/api/batch?q=", 400, "missing_query"),
             ("/api/shared?q=", 400, "missing_query"),

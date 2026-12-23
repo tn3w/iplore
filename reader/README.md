@@ -51,6 +51,13 @@ fn main() -> iplore::api::Result<()> {
 }
 ```
 
+A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, such as
+all blocks of a network for a firewall:
+
+```rust,no_run
+let blocks = iplore::Client::new().entry_ids("asn", "3320", "prefixes");
+```
+
 ## Offline
 
 `download` fetches the newest file, built every day, and does nothing if you

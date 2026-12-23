@@ -69,6 +69,13 @@ for website, err := range client.Items(ctx, websites) {
 }
 ```
 
+A misspelled filter is named in `Unknown` of the answer. A whole list of ids comes at once, such as
+all blocks of a network for a firewall:
+
+```go
+blocks, err := client.EntryIDs(ctx, "asn", "3320", "prefixes")
+```
+
 ## Offline
 
 `Download` fetches the newest file, built every day, and does nothing if you

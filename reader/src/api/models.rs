@@ -53,6 +53,7 @@ answers! {
 
     ListPage {
         total: u64,
+        unknown: Vec<String>,
         listed: Option<u64>,
         page: u64,
         pages: u64,

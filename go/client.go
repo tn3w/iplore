@@ -10,14 +10,16 @@ import (
 	"iter"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
 const (
+	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
-	userAgent      = "iplore-go/0.2.0"
+	userAgent      = "iplore-go/0.3.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
@@ -89,9 +91,19 @@ func (c *Client) Search(ctx context.Context, name string) ([]Link, error) {
 	return get[[]Link](ctx, c, url.Values{"q": {name}}, "api", "search")
 }
 
-// Batch returns the main facts of up to 1,000 things of any kind.
+// Batch returns the main facts of any number of things of any kind. It sends 1,000 at a
+// time and stops at the first error.
 func (c *Client) Batch(ctx context.Context, things []string) ([]BatchEntry, error) {
-	return post[[]BatchEntry](ctx, c, strings.Join(things, "\n"), "api", "batch")
+	var answers []BatchEntry
+	for part := range slices.Chunk(things, mostAtOnce) {
+		text := strings.Join(part, "\n")
+		answer, err := post[[]BatchEntry](ctx, c, text, "api", "batch")
+		if err != nil {
+			return answers, err
+		}
+		answers = append(answers, answer...)
+	}
+	return answers, nil
 }
 
 // Shared returns what 2 to 10 things have in common.
@@ -221,6 +233,12 @@ func (c *Client) Entries(
 ) (ListPage, error) {
 	query := url.Values{"page": {strconv.Itoa(page)}}
 	return get[ListPage](ctx, c, query, "api", kind, id, list)
+}
+
+// EntryIDs returns the ids of up to 50,000 entries of a list, such as all "prefixes" of
+// a network.
+func (c *Client) EntryIDs(ctx context.Context, kind, id, list string) ([]string, error) {
+	return c.lines(ctx, "api", kind, id, list+".txt")
 }
 
 // Items goes through every entry of a list and asks for its next pages when they are

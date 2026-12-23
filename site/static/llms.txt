@@ -8,7 +8,9 @@
 `GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
 to whatever it belongs to. Fields without a value are null or missing. `?fields=network.asn,ptr` picks
 parts of any JSON answer. `?format=csv` answers lists as a table, `next` in a list is the path of its next page.
-Errors are JSON with a stable code in `error`. Answers have an `ETag`.
+`GET /api/{kind}/{id}/{list}.txt` is a whole
+list as text, such as all blocks of a network at `/api/asn/3320/prefixes.txt`. Errors are JSON with a stable
+code in `error`. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
 
 `GET /api/websites?service=stripe&ending=de` and `GET /api/networks?category=hosting&country=DE` find what
 matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of

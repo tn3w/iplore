@@ -67,6 +67,16 @@ fn calls_build_the_documented_url() {
 }
 
 #[test]
+fn large_batches_are_split() {
+    let (client, requests) = serve(vec![reply(200, r#"[{"kind": "ip"}]"#); 3]);
+
+    let answers = client.batch(&["1.1.1.1"; 2500]).unwrap();
+
+    assert_eq!(answers.len(), 3);
+    assert_eq!(requests.lock().unwrap().len(), 3);
+}
+
+#[test]
 fn items_go_through_all_pages() {
     let first = r#"{"next": "/api/websites?page=1", "items": [{"id": "a"}]}"#;
     let last = r#"{"next": null, "items": [{"id": "b"}]}"#;

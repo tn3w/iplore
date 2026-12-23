@@ -38,9 +38,10 @@ for (const website of websites.items) console.log(website.id);
 | --- | --- |
 | `lookup`, `country`, `ptr`, `myAddress` | Main facts of an address |
 | `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
-| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for up to 1,000 at once, find what they share |
+| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for thousands at once, find what they share |
 | `websites`, `networks` | Lists by category, service, operator or country |
 | `items` | All entries of such a list, page after page: `for await (const item of client.items(websites))` |
+| `entryIds` | All ids of a list at once: `await client.entryIds("asn", "3320", "prefixes")` for a firewall |
 | `downloads` | Databases and lists for offline use, with size, date and checksum |
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |

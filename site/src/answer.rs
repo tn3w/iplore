@@ -25,6 +25,7 @@ const DAY: u64 = 86400;
 const NEW_DATA_IS_LOADED: u64 = 23 * 3600 + 30 * 60;
 const SHORTEST: u64 = 300;
 const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
+const JSON: HeaderValue = HeaderValue::from_static("application/json");
 const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
 const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
@@ -111,6 +112,9 @@ pub async fn finish(request: Request, next: Next) -> Response {
     response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
     let is_kept =
         response.headers().get(CACHE_CONTROL).is_some_and(|it| it != "no-store");
+    if response.status().is_client_error() && !is_json(response.headers()) {
+        return explained(response).await;
+    }
     if response.status() != StatusCode::OK || !is_kept && fields.is_none() && !is_table {
         return response;
     }
@@ -146,6 +150,25 @@ pub async fn finish(request: Request, next: Next) -> Response {
         return Response::from_parts(parts, Body::empty());
     }
     Response::from_parts(parts, Body::from(body))
+}
+
+async fn explained(response: Response) -> Response {
+    let (mut parts, body) = response.into_parts();
+    let code = match parts.status {
+        StatusCode::METHOD_NOT_ALLOWED => "method_not_allowed",
+        StatusCode::PAYLOAD_TOO_LARGE => "too_large",
+        _ => "invalid_request",
+    };
+    let body = to_bytes(body, usize::MAX).await.unwrap_or_default();
+    let reason = String::from_utf8_lossy(&body);
+    let message = match reason.trim() {
+        "" => "this does not work here, see https://ip.tn3w.dev/docs",
+        reason => reason,
+    };
+    let body = json!({ "error": code, "message": message }).to_string();
+    parts.headers.remove(CONTENT_LENGTH);
+    parts.headers.insert(CONTENT_TYPE, JSON);
+    Response::from_parts(parts, body.into())
 }
 
 fn is_json(headers: &HeaderMap) -> bool {

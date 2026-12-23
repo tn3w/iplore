@@ -116,12 +116,13 @@ type LinkList struct {
 }
 
 type ListPage struct {
-	Total  int    `json:"total"`
-	Listed int    `json:"listed"`
-	Page   int    `json:"page"`
-	Pages  int    `json:"pages"`
-	Next   string `json:"next"`
-	Items  []Link `json:"items"`
+	Total   int      `json:"total"`
+	Unknown []string `json:"unknown"` // what the filters misspelled
+	Listed  int      `json:"listed"`
+	Page    int      `json:"page"`
+	Pages   int      `json:"pages"`
+	Next    string   `json:"next"`
+	Items   []Link   `json:"items"`
 }
 
 type Page struct {

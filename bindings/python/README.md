@@ -24,9 +24,9 @@ for website in iplore.websites(category="ipv6", ending="de")["items"]:
 | --- | --- |
 | `lookup`, `country`, `ptr`, `my_address` | Main facts of an address |
 | `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
-| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for up to 1,000 at once, find what they share |
+| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for thousands at once, find what they share |
 | `websites`, `networks` | Lists by category, service, operator or country |
-| `items` | All entries of such a list, page after page |
+| `items`, `entry_ids` | All entries of a list page after page, or all their ids at once |
 | `downloads`, `download` | Databases and lists for offline use |
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |
@@ -48,6 +48,13 @@ import itertools
 websites = iplore.items(iplore.websites(category="ipv6", ending="de"))
 for website in itertools.islice(websites, 200):
     print(website["id"])
+```
+
+A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, such as
+all blocks of a network for a firewall:
+
+```python
+iplore.entry_ids("asn", "3320", "prefixes")  # ["2.58.100.0/24", ...]
 ```
 
 ## Offline

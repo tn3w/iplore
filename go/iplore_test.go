@@ -160,6 +160,16 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	}
 }
 
+func TestLargeBatchesAreSplit(t *testing.T) {
+	client, requests := serve(t, reply{status: 200, body: `[{"kind": "ip"}]`})
+
+	answers, err := client.Batch(t.Context(), slices.Repeat([]string{"1.1.1.1"}, 2500))
+
+	if err != nil || len(answers) != 3 || len(*requests) != 3 {
+		t.Errorf("got %d answers, %v after %d requests", len(answers), err, len(*requests))
+	}
+}
+
 func TestItemsGoThroughAllPages(t *testing.T) {
 	client, requests := serve(t,
 		reply{status: 200, body: `{"next": "/api/websites?page=1", "items": [{"id": "a"}]}`},

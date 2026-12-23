@@ -1622,6 +1622,75 @@
           "protocolProfileBehavior": {
             "disableBodyPruning": true
           }
+        },
+        {
+          "id": "896f15c5-e186-47d4-b429-7e23a57a393a",
+          "name": "A whole list as text",
+          "request": {
+            "name": "A whole list as text",
+            "description": {
+              "content": "The ids of up to 50,000 entries of a list, one per line. All blocks of a network are ready for a firewall: `/api/asn/3320/prefixes.txt`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                ":kind",
+                ":id",
+                ":file"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,provider,tld,service,category)",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "13335",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Its id",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "prefixes.txt",
+                  "key": "file",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Name of the list with .txt",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/plain"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
         }
       ]
     },

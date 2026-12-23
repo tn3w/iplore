@@ -23,6 +23,7 @@ import type {
 
 const retryStatuses = new Set([0, 429, 502, 503, 504]);
 const maxRetrySeconds = 30;
+const mostAtOnce = 1000;
 
 export interface ClientOptions {
   baseUrl?: string;
@@ -141,9 +142,14 @@ export class Client {
     return this.#get(["api", "search"], { q: name });
   }
 
-  /** Main facts of up to 1,000 things of any kind. */
-  batch(things: string[]): Promise<BatchEntry[]> {
-    return this.#post(["api", "batch"], things.join("\n"));
+  /** Main facts of any number of things of any kind, sent 1,000 at a time. */
+  async batch(things: string[]): Promise<BatchEntry[]> {
+    const answers: BatchEntry[] = [];
+    for (let start = 0; start < things.length; start += mostAtOnce) {
+      const part = things.slice(start, start + mostAtOnce);
+      answers.push(...(await this.#post<BatchEntry[]>(["api", "batch"], part.join("\n"))));
+    }
+    return answers;
   }
 
   /** What 2 to 10 things have in common. */
@@ -249,6 +255,11 @@ export class Client {
   /** 50 entries of a list of a page. The first page is 0. */
   entries(kind: string, id: string, list: string, page = 0): Promise<ListPage> {
     return this.#get(["api", kind, id, list], { page });
+  }
+
+  /** Ids of up to 50,000 entries of a list, such as all `prefixes` of a network. */
+  async entryIds(kind: string, id: string, list: string): Promise<string[]> {
+    return lines(await this.#text(["api", kind, id, `${list}.txt`]));
   }
 
   /** Every entry of a list, asking for its next pages when they are needed. */
