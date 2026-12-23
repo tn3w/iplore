@@ -1,5 +1,5 @@
 {
-  "name": "iplore",
+  "name": "iplore-js",
   "version": "0.1.0",
   "description": "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor",
   "keywords": [

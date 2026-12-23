@@ -43,7 +43,7 @@ The address grammar is `reader/tests/addresses.json`, shared with the Go reader.
 | path | what |
 | --- | --- |
 | `bindings/wasm` | `cdylib`: `allocate`, `load`, `lookup`, `about`, `output`, `output_length`; they return a status (0 ok, 1 invalid address, 2 corrupt database, 3 not loaded, 4 already loaded), one database per instance |
-| `bindings/js` | `iplore` npm package: TypeScript wrapper, `dist/iplore.wasm` (`wasm` profile, `wasm-opt -Oz`), tests |
+| `bindings/js` | `iplore-js` npm package: TypeScript wrapper, `dist/iplore.wasm` (`wasm` profile, `wasm-opt -Oz`), tests |
 | `bindings/python` | PyO3 abi3 wheel (`iplore.open(...)`), `.pyi` stubs, pytest |
 | `bindings/data` | gitignored release databases the tests read |
 
@@ -75,14 +75,14 @@ so `releases/latest` stays the database. CI tests against one pinned database re
 checksums it verifies.
 
 `.github/workflows/publish.yml` publishes to PyPI (the tested wheels of the `bindings` release and the
-source) or to crates.io. Start it by hand after raising the version and a green `Bindings` run. Both
-trust the workflow itself, no token is stored.
+source), to crates.io or to npm (the tested package of that release). Start it by hand after raising
+the version and a green `Bindings` run. All three trust the workflow itself, no token is stored.
 
 | package | version in | publish |
 | --- | --- | --- |
 | PyPI | `bindings/python/Cargo.toml` | `gh workflow run publish.yml -f registry=pypi` |
 | crates.io | `reader/Cargo.toml` | `gh workflow run publish.yml -f registry=crates-io` |
-| npm | `bindings/js/package.json` | by hand, as npm wants a second factor: `gh release download bindings -p iplore.tgz && npm publish ./iplore.tgz` |
+| npm | `bindings/js/package.json` | `gh workflow run publish.yml -f registry=npm` |
 | Go | `userAgent` in `go/client.go` | `git tag -s go/v<version> && git push origin go/v<version>` |
 
 All four have the same calls and types: a new request of the API needs a method in `reader/src/api`,
@@ -95,8 +95,8 @@ Cloudflare Workers and Vercel Edge forbid compiling WebAssembly at runtime, so i
 (`iplore/iplore.wasm`, on Vercel `iplore/iplore.wasm?module`) and pass it as second argument:
 
 ```ts
-import { open } from "iplore";
-import wasm from "iplore/iplore.wasm";
+import { open } from "iplore-js";
+import wasm from "iplore-js/iplore.wasm";
 import country from "./iplore-country.ipl";  // bundled as ArrayBuffer
 
 const database = await open(country, wasm);

@@ -5,14 +5,14 @@ and past attacks. Offline from one file, or online by a free API without a key. 
 Bun, Deno and Workers, without dependencies.
 
 ```sh
-npm install iplore
+npm install iplore-js
 ```
 
 In a web page without a bundler:
 
 ```html
 <script type="module">
-  import { Client } from "https://cdn.jsdelivr.net/npm/iplore/dist/index.js";
+  import { Client } from "https://cdn.jsdelivr.net/npm/iplore-js/dist/index.js";
 
   const client = new Client();
   const answer = await client.lookup(await client.myAddress());
@@ -23,7 +23,7 @@ In a web page without a bundler:
 ## Online
 
 ```ts
-import { ApiError, Client } from "iplore";
+import { ApiError, Client } from "iplore-js";
 
 const client = new Client();
 
@@ -54,7 +54,7 @@ failures are retried first. `new Client({ timeout: 5000, retries: 0 })` changes 
 `open` downloads a database and answers from memory. No address leaves the machine.
 
 ```ts
-import { open } from "iplore";
+import { open } from "iplore-js";
 
 const database = await open("https://ip.tn3w.dev/downloads/iplore-country.ipl");
 database.lookup("8.8.8.8").place?.country?.code; // "US"

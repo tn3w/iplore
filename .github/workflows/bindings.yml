@@ -131,7 +131,7 @@ jobs:
 
       - name: Checksums
         run: |
-          mv release/iplore-*.tgz release/iplore.tgz
+          mv release/iplore-js-*.tgz release/iplore.tgz
           cd release
           sha256sum * > SHA256SUMS
 

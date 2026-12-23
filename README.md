@@ -101,7 +101,7 @@ Every package reads the file offline and also asks the free API online, without 
 | Language | Install | Guide |
 | --- | --- | --- |
 | Python | `pip install iplore` | [bindings/python](bindings/python) |
-| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore` | [bindings/js](bindings/js) |
+| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore-js` | [bindings/js](bindings/js) |
 | Rust, command line | `cargo add iplore`, `cargo install iplore` | [reader](reader) |
 | Go | `go get github.com/tn3w/iplore/go` | [go](go) |
 
