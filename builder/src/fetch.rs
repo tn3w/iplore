@@ -60,6 +60,7 @@ struct FeedSource {
     name: String,
     url: Option<String>,
     hosts: Option<String>,
+    reject: Option<String>,
 }
 
 const DEFAULT_MAX_BYTES: u64 = 2 << 30;
@@ -86,6 +87,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
         name: format!("feeds/{}", feed.name),
         url: feed.url,
         hosts: feed.hosts,
+        reject: feed.reject,
         max_age_hours: Some(settings.feed_max_age_hours),
         ..Source::default()
     }));

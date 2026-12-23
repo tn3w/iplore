@@ -118,8 +118,8 @@ within 15% of the previous release (or `accept_blocklist_change` is set by hand)
 at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUMS`,
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest three. Wikidata often refuses GitHub's
-servers, so its files and GitHub's ranges are kept between runs, and a build without any copy of a `core`
-source stops. Required repository secrets: `MAXMIND_LICENSE_KEY`,
+servers and IP2Location allows few downloads a day, so their files, GitHub's ranges and the
+bgp.tools list are kept between runs, and a build without any copy of a `core` source stops. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `IP2LOCATION_TOKEN`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
 `max_bytes` (optional in `sources.json`, default 2 GiB) and 4x that unpacked; sources are
 fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128

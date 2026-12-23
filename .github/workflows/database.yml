@@ -40,6 +40,7 @@ jobs:
             inputs/bgptools_asns
             inputs/wikidata_*
             inputs/feeds/github*
+            inputs/feeds/ip2proxy_*
           key: sources-${{ github.run_id }}
           restore-keys: sources-
 
@@ -64,6 +65,7 @@ jobs:
             inputs/bgptools_asns
             inputs/wikidata_*
             inputs/feeds/github*
+            inputs/feeds/ip2proxy_*
           key: sources-${{ github.run_id }}
 
       - name: Test locations
