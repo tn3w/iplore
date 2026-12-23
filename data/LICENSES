@@ -21,11 +21,16 @@ Credits to pass on with the data
   OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0
   KubeHive (https://kubehive.net), CC BY 4.0
   CyberSPF (https://cyberspf.com), CC BY 4.0
+  ReportedIP (https://reportedip.com), CC BY 4.0
+  Decoyra (https://github.com/olizimmermann/decoyra-threatfeed), CC BY 4.0
+  Fontaine Cloud threat intelligence (https://fontaine.host/threat-intelligence/), CC BY 4.0
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
   https://github.com/dprosper/cidr-calculator/blob/main/LICENSE
     ibm_cloud
+  https://github.com/ramit-mitra/blocklist-ipsets/blob/main/LICENSE
+    rotten_ips
   https://github.com/tmobile/tmus-geofeed/blob/main/LICENSE
     tmobile_us_geofeed
   https://github.com/tn3w/ProtonVPN-IPs/blob/master/LICENSE
@@ -49,12 +54,18 @@ CC-BY-4.0 (commercial use: yes)
 Name the source.
   https://db-ip.com/db/lite.php
     dbip_city
+  https://github.com/Fontaine-Cloud/threat-intel/blob/main/LICENSE
+    fontaine_attackers
   https://github.com/Trontech-Inc/cyberspf-blocklists/blob/HEAD/LICENSE
     cyberspf_honeypot
   https://github.com/kubehive-net/blocklists
     kubehive_honeypot
   https://github.com/offseq/mirage-feed
     mirage_7d, mirage_30d
+  https://github.com/olizimmermann/decoyra-threatfeed/blob/main/LICENSE
+    decoyra_honeypot
+  https://github.com/reportedip/reportedip-blacklist/blob/main/LICENSE
+    reportedip_attackers
   https://netapi.com/compromised-ips/
     netapi_2d, netapi_30d, netapi_bruteforce, netapi_botnet
   https://www.geonames.org/about.html
@@ -74,6 +85,8 @@ Name the source and share adapted data under the same license.
 CC0-1.0 (commercial use: yes)
   https://abuse.ch/terms-of-use/
     feodotracker, feodotracker_aggressive
+  https://github.com/0xDanielLopez/TweetFeed/blob/master/LICENSE
+    tweetfeed_malware, tweetfeed_phishing
   https://github.com/MISP/misp-warninglists#license
     shodan_scanner, shadowserver_scanner, binaryedge_scanner, rapid7_scanner, onyphe_scanner, criminalip_scanner, netlas_scanner, leakix_scanner, zoomeye_scanner, fofa_scanner, quake_scanner, hunter_scanner, driftnet_scanner, stretchoid_scanner, internet_census_scanner, recordedfuture_scanner, tenableasm_scanner, bitsight_scanner, netscout_scanner, cybergreen_scanner, ipinfo_scanner, intruder_scanner, detectify_scanner, alphastrike_scanner, internettl_scanner, a10networks_scanner, academyforinternetresearch_scanner, palo_alto_networks_cortex_xpanse_scanner, mandiantasm_scanner, crowdstrikefalconsurface_scanner, umich_cse_connection_attempts_scanner, dataplane_scanner, researchscanner_scanner, shadowforce_scanner, internetmeasurementresearch_scanner, securityresearch_scanner, onlyscans_scanner, probethenet_scanner, xmco_scanner, zern_scanner, odin_scanner, edgewatch_scanner, knoq_scanner, ki3_scanner, hackertarget_scanner, hadrian_scanner, infrawatch_scanner, netsecscan_scanner, visionheight_scanner, cyberok_scanner, cypex_scanner, groupib_scanner, eset_scanner, cybcube_scanner, intrinsec_scanner, pocnroll_scanner, recyber_scanner, rootevidence_scanner, deepfield_scanner, coalition_signals_intelligence_scanner, cyberresilience_scanner, internetresearchproject_scanner, internetcleanup_scanner, circl_security_scanner, circl_ssh_scanner, bufferoverrun_scanner, alphastrike_research_scanner, cdn77, coreweave, godaddy, wikimedia, tenable_cloud_ipv4, tenable_cloud_ipv6, palo_alto_networks_cortex_cloud, microsoft_azure_china, microsoft_azure_us_gov, check_host_net, datacenter_v4, datacenter_v6, censys_misp_scanner, adscore_scanner, f6_scanner, internetmetrics_scanner, ipip_scanner, skipa_scanner, university_scanner, modat_misp_scanner
   https://github.com/MuteBefehl/honeypot-blocklist/blob/main/LICENSE
@@ -96,6 +109,8 @@ CC0-1.0 (commercial use: yes)
     iana_special_v4, iana_special_v6
   https://www.wikidata.org/wiki/Wikidata:Licensing
     wikidata_iso_3166_2, wikidata_companies, wikidata_networks, wikidata_entities, wikidata_categories, wikidata_addresses
+  https://zenodo.org/records/6347574
+    research_organizations
 
 CDLA-Permissive-2.0 (commercial use: yes)
 Pass on the license text.
@@ -110,6 +125,8 @@ GPL-3.0 (commercial use: yes)
 Share adapted lists under the same license.
   https://github.com/az0/vpn_ip/blob/main/LICENSE
     hola, az0_vpn
+  https://github.com/cypher139/ipblacklist/blob/main/LICENSE
+    cypher_attackers, cypher_attackers_v6
   https://github.com/duggytuxy/Data-Shield_IPv4_Blocklist/blob/main/LICENSE
     datashield
   https://github.com/hagezi/dns-blocklists/blob/main/LICENSE
@@ -164,6 +181,8 @@ Keep the copyright notice.
     monosans_http, monosans_socks5, monosans_socks4
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
     mcc_mnc
+  https://github.com/psydrmic/Compilation-Blacklist-IP/blob/main/LICENSE
+    psydrmic_attackers
   https://github.com/qdm12/gluetun-servers/blob/main/LICENSE
     gluetun_torguard, gluetun_cyberghost, gluetun_expressvpn, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
   https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
@@ -176,6 +195,8 @@ Keep the copyright notice.
     abuse_contacts
   https://github.com/tn3w/iplore/blob/master/LICENSE
     previous_iplore
+  https://github.com/tobilg/public-cloud-provider-ip-ranges/blob/main/LICENSE
+    azure_regions
   https://github.com/vakhov/fresh-proxy-list/blob/master/LICENSE
     vakhov_proxy
   https://github.com/yuexuan521/honeypot-blocklist/blob/main/LICENSE
@@ -193,8 +214,10 @@ Name the source.
     spamhaus_asndrop, spamhaus_drop, spamhaus_dropv6
 
 Unlicense (commercial use: yes)
+  https://github.com/OpenFilters/internet-scanners/blob/main/LICENSE
+    openfilters_scanners_v6
   https://github.com/ShadowWhisperer/IPs/blob/master/LICENSE
-    checkpoint_sase, shadowwhisperer_vpn, shadowwhisperer_scanners, shadowwhisperer_probes, shadowwhisperer_botnet, shadowwhisperer_dropper, shadowwhisperer_recon, shadowwhisperer_intrusion, shadowwhisperer_abuse
+    checkpoint_sase, shadowwhisperer_vpn, shadowwhisperer_scanners, shadowwhisperer_probes, shadowwhisperer_botnet, shadowwhisperer_dropper, shadowwhisperer_recon, shadowwhisperer_intrusion, shadowwhisperer_abuse, shadowwhisperer_threats
   https://github.com/StasonJatham/blocklist-hub/blob/main/LICENSE
     jatham_attackers
 

@@ -242,12 +242,13 @@ cargo build --release
       "address": "101 Townsend St, San Francisco, CA 94107-1934", "country": "US",
       "abuse_email": "abuse@cloudflare.com", "since": 2010, "tier": 2, "cone": 1033}},
   "abuse": {"risk": null, "threat": null, "reports": null, "last_seen_days": null,
-    "service": null, "evidence": null, "provider": null, "user_type": "hosting",
+    "service": null, "evidence": null, "provider": null,
+    "cloud_region": null, "user_type": "hosting",
     "flags": ["anycast"]}
 }
 ```
 
-49 fields (was 102); missing = `null`. Field names come from `data/schema.json` (table columns,
+50 fields (was 102); missing = `null`. Field names come from `data/schema.json` (table columns,
 links followed from `spine`).
 
 | field | meaning |
@@ -259,11 +260,12 @@ links followed from `spine`).
 | `network.users` | APNIC estimated users of the ASN |
 | `network.mobile_code` | `MCC-MNC` of the carrier matched by name (`310-160`) |
 | `operator.website` | IPinfo AS domain, else the website of the Wikidata item |
-| `operator.address` | registered seat from GLEIF, else the headquarters in Wikidata, else the city in LACNIC |
+| `operator.address` | registered seat from GLEIF, else the headquarters in Wikidata, else the city in LACNIC or ROR |
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
 | `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
 | `abuse.last_seen_days` | tightest listing window that hit |
+| `abuse.cloud_region` | region as the cloud names it (`us-east-1`): Amazon, Google, Oracle, Azure over IPv4 |
 | `abuse.user_type` | category of this range: named feed, else the words in its reverse names (`adsl`, `gprs`, `vps`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
 
@@ -385,7 +387,10 @@ is the only one with the operator's website and shares its name, or when name an
 unique. An item that only shares website and country is the `group`: it lends website and
 category, never name, country or address. A GLEIF company counts when Wikidata states its LEI, when
 full name and country are equal, or when a name without its legal form is unique in the country. An
-address is used only in the operator's own country, and networks of one company share it.
+address is used only in the operator's own country, and networks of one company share it. The only
+research organization in ROR with the operator's website and country adds its category where
+Wikidata has none, and its city unless it is a company (a quarter of those name another city
+than GLEIF).
 
 Category per ASN: first the few large networks every list disagrees on, named in
 `network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
@@ -540,14 +545,14 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 430 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 442 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
 | `network.json` | route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
 | `companies.json` | legal forms, words too common to match a company, GLEIF kinds left out |
-| `place.json` | snap radii, confidence, votes, postal, region fixes, EU, US DMA labels |
+| `place.json` | snap radii, confidence, votes, postal, region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
 ## Results (2026-11-06)
@@ -566,6 +571,11 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
   hosting 70, transit 20, none 22 (before: transit 267, cellular 202); `mobile_code` on 29% of
   sampled addresses (was `mnc` 6%), `website` 88% (was 63%).
 
+- 2026-12-23, same inputs before → after, 20,000 random v4 / 5,000 v6 addresses:
+  `operator.address` 59.8 → 80.3% / 46.8 → 56.6% (GLEIF names without legal form, wider Wikidata
+  seats, ROR, shared by networks of one company), `region.iso` 95.8 → 97.2% / 92.6 → 94.2%,
+  `cloud_region` on 5.3% / 1.5%. Any risk: ThreatFox 32.9 → 37.1%, AbuseIPDB 78.7 → 80.5%, forum
+  spam 36.6 → 37.0%; large websites stay below 0.4. Full file +362 KB, blocklist +5,532 CIDRs.
 - `geolocatemuch_geofeeds` (2026-12-22) collects the geofeeds of thousands of operators and replaces those
   found through the closed registry databases. It makes the held-out test harder: city
   v4 82.5 → 77.1%, v6 94.0 → 74.1%, because ranges of few large operators no longer dominate it.
@@ -604,7 +614,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 464 sources and feeds (~5 KB).
+- Every header carries the license list of all 477 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -660,10 +670,18 @@ solved):
 | Threatview Cobalt Strike C2, Perfect Privacy (gluetun), New Relic synthetics, SparkPost SPF | `threatview.io/Downloads/High-Confidence-CobaltStrike-C2 -Feeds.txt`, `gluetun-servers` `perfect privacy.json`, `nr-synthetics-assets` `ip.json`, `_spf.sparkpostmail.com` | last generated 2026-02 / 404 / 403 / SPF `exists:` macro, no list |
 | LittleJake, GoodBots `semrushbot`, rezmoss and lord-alfred mirrors | `LittleJake/ip-blacklist`, `AnTheMaker/GoodBots`, `rezmoss/cloud-provider-ip-addresses`, `lord-alfred/ipranges` | aggregate of listed feeds / one IP / mirror official lists already fetched |
 | SSLBL IPs, darklist.de, CruzIT, C2-Tracker | `sslbl.abuse.ch/blacklist/sslipblacklist.txt`, `darklist.de/raw.php`, `cruzit.com/xwbl2txt.php`, `montysecurity/C2-Tracker` | deprecated 2025 / empty / parked / 404 |
+| Turkish Cyber Security Directorate (USOM) and its mirrors | `siberguvenlik.gov.tr` API, `Tagoletta`, `elliotwutingfeng` | site terms forbid passing the data on without written permission |
+| CriticalPathSecurity | `CriticalPathSecurity/Public-Intelligence-Feeds` | origin of 18,878 "C2" addresses not named, contains Cloudflare / 2.4% confirmed by other lists |
+| ISX DNSBL, CaptSpify, MagicTeaMC, scriptzteam | `bl.isx.fr`, `CaptSpify/abusive_ips`, `MagicTeaMC/bad-ips`, `scriptzteam/badIPS` | no license / spoofed addresses, never expires / 1.6M without origin / copy of IPsum |
+| Criminal IP, Adversary-Hunter, NDY-A, CrowdSec copies | `criminalip/C2-Daily-Feed`, `NDY-A/malware-egress-blocklist` | no license / Shodan data / AlienVault OTX data / copy of a closed list |
+| Stratosphere AIP, The Hateful List, NERD, honeynet.asia | `mcfp.felk.cvut.cz`, `Luccifer/The-Hateful-List`, `nerd.cesnet.cz`, `honeynet.asia` | last update 2026-08 / one day old, blocks unexplained / 1.5% and 4.2% new |
+| Ultimate Hosts, mastodon spam ranges, `tyabus/banned_ips` | GitHub | no confirmed address / 34 ranges / hosting ranges chosen by hand |
+| Local blocks of Wikipedia | `en.wikipedia.org/w/api.php?list=blocks` | pages of 500 only, then no answer; global blocks are read already |
+| FCC Form 499 filers, NIC.br owners | `apps.fcc.gov/cgb/form499`, `ftp.registro.br` | refuses automated access / no terms |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
-IANA special registries, RouteViews, GLEIF, iptoasn, rpki-client VRPs,
+IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 430 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 442 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.

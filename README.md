@@ -58,7 +58,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 464 sources, 275 allow commercial use in their license. The other 189 state no license, mostly
+Of 477 sources, 289 allow commercial use in their license. The other 188 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -211,9 +211,9 @@ Rules: `block_risk`, `block_service`, `block_country`, `allow_country`, `block_c
 | --- | --- |
 | `place` | `lat` `lon` `accuracy` (km) `confidence` (0–100) `city` `region` `country` |
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
-| `abuse` | `risk` `threat` `reports` `last_seen_days` `service` `evidence` `provider` `user_type` `flags` |
+| `abuse` | `risk` `threat` `reports` `last_seen_days` `service` `evidence` `provider` `cloud_region` `user_type` `flags` |
 
-49 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. Private
+50 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. Private
 and reserved addresses have no answer.
 
 ## Accuracy
@@ -221,7 +221,7 @@ and reserved addresses have no answer.
 - **Places** are tested daily against ranges that operators located themselves and that the build did
   not see: the right city for 80% of IPv4 and 78% of IPv6 ranges, the right country for 98%. Every
   answer has its own `confidence`.
-- **Risk** comes from 430 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 442 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Speed**: about 150,000 lookups per second on one core with the full file.
 
