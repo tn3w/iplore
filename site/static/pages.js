@@ -7,7 +7,7 @@ const SECTIONS = [
     id: "overview",
     title: "Overview",
     fields: ["description", "purpose", "service", "asn", "handle",
-      "operator", "company", "provider", "user_type", "category",
+      "operator", "company", "provider", "cloud_region", "user_type", "category",
       "operator_category", "flags",
       "first", "last", "addresses", "anycast_addresses", "named_addresses", "users",
       "country_share_percent", "world_share_percent", "mobile_code", "networks", "asns",
@@ -100,7 +100,7 @@ const LABELS = {
   authorised_upstreams: "Authorised upstreams", block: "Announced block",
   block_websites: "Websites",
   blocked_by: "Blocked by",
-  clouds: "Cloud ranges",
+  cloud_region: "Cloud region", clouds: "Cloud ranges",
   changed: "Last change", clouds_inside: "Cloud ranges inside",
   cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
@@ -431,7 +431,7 @@ function networkPage(id, data) {
   const { asn, ...located } = {
     ...operatorFacts(start?.network), ...placeFacts(start?.place),
   };
-  const { user_type: use, provider } = abuseFacts(start?.abuse);
+  const { user_type: use, provider, cloud_region } = abuseFacts(start?.abuse);
   const first = address(prefix.split("/")[0]);
   const covering = routes.filter((other) => other.prefix !== prefix);
   const isGrid = prefix.endsWith("/24") && !prefix.includes(":");
@@ -439,7 +439,7 @@ function networkPage(id, data) {
   return {
     title: prefix,
     facts: {
-      ...located, ...blockFacts(route), user_type: use, provider, first,
+      ...located, ...blockFacts(route), user_type: use, provider, cloud_region, first,
       addresses, last: address(last), websites: lists.websites?.total,
     },
     lists: {

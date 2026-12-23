@@ -121,6 +121,7 @@ group!(Abuse {
     service: String,
     evidence: String,
     provider: String,
+    cloud_region: String,
     user_type: String,
     flags: Vec<String>,
 });

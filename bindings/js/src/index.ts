@@ -66,6 +66,7 @@ export type Abuse = Group<{
   service: string;
   evidence: string;
   provider: string;
+  cloud_region: string;
   user_type: string;
   flags: string[];
 }>;

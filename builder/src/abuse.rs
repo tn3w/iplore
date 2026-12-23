@@ -81,6 +81,7 @@ pub struct Record {
     pub service: Option<String>,
     pub evidence: Option<String>,
     pub provider: Option<String>,
+    pub cloud_region: Option<String>,
     pub user_type: Option<String>,
     pub flags: u64,
 }
@@ -164,10 +165,13 @@ impl Rater<'_> {
             .min_by_key(|claim| {
                 (claim.meaning.weak, claim.meaning.provider.is_none(), claim.size)
             });
+        let located = claims.iter().filter(|claim| claim.meaning.cloud_region.is_some());
+        let located = located.min_by_key(|claim| claim.size);
         let mut record = Record {
             service: service.and_then(|claim| claim.meaning.service.clone()),
             evidence: service.and_then(|claim| claim.meaning.evidence.clone()),
             provider: provider.and_then(|claim| claim.meaning.provider.clone()),
+            cloud_region: located.and_then(|claim| claim.meaning.cloud_region.clone()),
             user_type: user
                 .and_then(|claim| claim.meaning.user.clone())
                 .or_else(|| category.cloned()),

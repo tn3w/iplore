@@ -40,6 +40,7 @@ pub struct Feed {
 pub struct Meaning {
     pub feed: String,
     pub provider: Option<String>,
+    pub cloud_region: Option<String>,
     pub user: Option<String>,
     pub service: Option<String>,
     pub evidence: Option<String>,
@@ -127,6 +128,7 @@ impl Feed {
             weak: self.weak,
             trusted: self.trusted,
             yields_to: self.yields_to.clone(),
+            ..Meaning::default()
         }
     }
 }
@@ -229,7 +231,7 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
         feed.ranges.join("\n")
     };
     let mut parsed = Parsed::default();
-    let meaning = feed.meaning(&scoring.ratings);
+    let mut meaning = feed.meaning(&scoring.ratings);
     let custom = feed.regex.as_deref().map(multiline);
     if feed.scope.as_deref() == Some("asn") {
         let pattern = custom.unwrap_or_else(|| Regex::new(&patterns.asn).expect("regex"));
@@ -248,15 +250,13 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
         parsed.geofeed_rows = parse_geofeed(&text);
     }
     let default = Regex::new(&patterns.address).expect("address regex");
-    let tokens: Vec<&str> = match &custom {
-        Some(pattern) => pattern
-            .captures_iter(&text)
-            .filter_map(|captures| captures.get(1).map(|token| token.as_str()))
-            .collect(),
-        None => default.find_iter(&text).map(|token| token.as_str()).collect(),
-    };
-    for token in tokens {
-        let Some((family, mut first, mut last)) = parse_range(token) else {
+    for captures in custom.as_ref().unwrap_or(&default).captures_iter(&text) {
+        if let Some(region) = captures.name("region") {
+            meaning.cloud_region = Some(region.as_str().to_lowercase());
+        }
+        let token = captures.get(1).or(captures.get(0));
+        let range = token.and_then(|token| parse_range(token.as_str()));
+        let Some((family, mut first, mut last)) = range else {
             continue;
         };
         if let Some(suffix) = feed.suffix.filter(|_| family == 4) {
@@ -310,4 +310,33 @@ fn parse_named(text: &str, meaning: &Meaning) -> Parsed {
         }
     }
     parsed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cloud_region_holds_until_the_next_one() {
+        let scoring = serde_json::from_str(include_str!("../../data/scoring.json"));
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let lines = [
+            r#""region": "eu-one-1""#,
+            r#""cidr": "192.0.2.0/24""#,
+            r#""cidr": "198.51.100.0/24""#,
+            r#""region": "US-two-1""#,
+            r#""cidr": "203.0.113.0/24""#,
+        ];
+        let feed = Feed {
+            regex: Some(r#""cidr": "([^"]+)"|"region": "(?<region>[^"]+)""#.into()),
+            ranges: lines.map(String::from).to_vec(),
+            ..Feed::default()
+        };
+
+        let parsed = parse_feed(&feed, &scoring.unwrap(), text.patterns());
+
+        let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
+        let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
+        assert_eq!(regions, [Some("eu-one-1"), Some("eu-one-1"), Some("us-two-1")]);
+    }
 }

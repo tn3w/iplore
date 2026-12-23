@@ -85,6 +85,7 @@
       "service": {"vocab": "service"},
       "evidence": {"vocab": "evidence"},
       "provider": {"kind": "string"},
+      "cloud_region": {"kind": "string"},
       "user_type": {"vocab": "category"},
       "flags": {"flags": "flag"}
     }

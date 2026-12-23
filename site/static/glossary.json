@@ -26,6 +26,7 @@
     "services": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used.",
     "evidence": "How the service was found.",
     "provider": "The VPN, proxy, cloud or other provider the address belongs to.",
+    "cloud_region": "Region of the cloud, as its provider names it.",
     "user_type": "Who typically uses the address: homes, phones, offices, servers.",
     "user_types": "Addresses by who typically uses them.",
     "flags": "Special properties, such as anycast.",

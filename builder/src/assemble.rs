@@ -415,6 +415,7 @@ fn abuse_row(builder: &mut Builder, record: &Record) -> u64 {
         ("service", Cell::Vocab("service", record.service.as_deref())),
         ("evidence", Cell::Vocab("evidence", record.evidence.as_deref())),
         ("provider", Cell::Text(record.provider.as_deref())),
+        ("cloud_region", Cell::Text(record.cloud_region.as_deref())),
         ("user_type", Cell::Vocab("category", record.user_type.as_deref())),
         ("flags", Cell::Int((record.flags > 0).then_some(record.flags))),
     ];

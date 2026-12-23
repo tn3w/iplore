@@ -2192,6 +2192,16 @@
               "Cloudflare DNS"
             ]
           },
+          "cloud_region": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Region of the cloud, as its provider names it",
+            "examples": [
+              "us-east-1"
+            ]
+          },
           "user_type": {
             "type": [
               "string",
@@ -2239,6 +2249,7 @@
           "service",
           "evidence",
           "provider",
+          "cloud_region",
           "user_type",
           "flags"
         ],
