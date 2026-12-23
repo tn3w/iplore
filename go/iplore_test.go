@@ -18,7 +18,7 @@ import (
 
 func database(t *testing.T, name string) []byte {
 	t.Helper()
-	content, err := os.ReadFile("../data/iplore-" + name + ".ipl")
+	content, err := os.ReadFile("../bindings/data/iplore-" + name + ".ipl")
 	if err != nil {
 		t.Skip(err)
 	}
@@ -41,7 +41,7 @@ func randomAddresses(count int) []string {
 }
 
 func TestMatchesNativeReader(t *testing.T) {
-	const binary = "../../target/release/iplore"
+	const binary = "../target/release/iplore"
 	if _, err := os.Stat(binary); err != nil {
 		t.Skip(err)
 	}
@@ -51,7 +51,7 @@ func TestMatchesNativeReader(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, address := range randomAddresses(100) {
-			output, err := exec.Command(binary, "../data/iplore-"+name+".ipl", address).Output()
+			output, err := exec.Command(binary, "../bindings/data/iplore-"+name+".ipl", address).Output()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -68,7 +68,7 @@ func TestMatchesNativeReader(t *testing.T) {
 }
 
 func TestAddressGrammarMatchesTheSharedCases(t *testing.T) {
-	content, err := os.ReadFile("../../reader/tests/addresses.json")
+	content, err := os.ReadFile("../reader/tests/addresses.json")
 	if err != nil {
 		t.Skip(err)
 	}

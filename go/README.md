@@ -1,12 +1,12 @@
 # iplore for Go
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/tn3w/iplore/bindings/go.svg)](https://pkg.go.dev/github.com/tn3w/iplore/bindings/go)
+[![Go Reference](https://pkg.go.dev/badge/github.com/tn3w/iplore/go.svg)](https://pkg.go.dev/github.com/tn3w/iplore/go)
 
 Look up any IP address from Go: country and city, network and company, VPN, proxy, Tor, hosting and
 past attacks. Offline from one file, or online by a free API without a key. No dependencies.
 
 ```sh
-go get github.com/tn3w/iplore/bindings/go
+go get github.com/tn3w/iplore/go
 ```
 
 ## Online
@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"log"
 
-	iplore "github.com/tn3w/iplore/bindings/go"
+	iplore "github.com/tn3w/iplore/go"
 )
 
 func main() {
@@ -45,7 +45,7 @@ func main() {
 
 There are calls for domains, networks, companies and places, DNS records and mail settings, similar
 names, registrations, logs and abuse contacts, see the
-[reference](https://pkg.go.dev/github.com/tn3w/iplore/bindings/go).
+[reference](https://pkg.go.dev/github.com/tn3w/iplore/go).
 
 ```go
 var failure *iplore.Error
