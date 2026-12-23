@@ -34,18 +34,35 @@ jobs:
 
       - run: cargo build --release --locked
 
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            inputs/wikidata_*
+            inputs/feeds/github*
+          key: sources-${{ github.run_id }}
+          restore-keys: sources-
+
       - name: Fetch sources
         env:
           MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
           IP2LOCATION_TOKEN: ${{ secrets.IP2LOCATION_TOKEN }}
           BGPTOOLS_USER_AGENT: ${{ secrets.BGPTOOLS_USER_AGENT }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           target/release/builder fetch
           target/release/builder curate
           target/release/builder crawlers
           target/release/builder relations
           target/release/builder wikimedia || echo "no blocks of Wikimedia today"
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: |
+            inputs/wikidata_*
+            inputs/feeds/github*
+          key: sources-${{ github.run_id }}
 
       - name: Test locations
         run: target/release/builder bench-place
@@ -131,7 +148,7 @@ jobs:
 
           networks = blocklist("release/blocklist.netset")
           failures = []
-          for text in ["1.1.1.1", "8.8.8.8", "9.9.9.9"]:
+          for text in ["1.1.1.1", "8.8.8.8", "9.9.9.9", "142.251.154.4", "185.199.108.153"]:
               address = ipaddress.ip_address(text)
               output = subprocess.run(
                   ["target/release/iplore", "release/iplore-full.ipl", text],

@@ -102,10 +102,12 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     let failed_core = AtomicUsize::new(0);
     parallel(&lanes, settings.concurrency, |lane| {
         for (index, source) in lane.iter().enumerate() {
-            if index > 0 && !fresh(&input_path(&source.name), source.max_age_hours) {
+            let path = input_path(&source.name);
+            if index > 0 && !fresh(&path, source.max_age_hours) {
                 std::thread::sleep(Duration::from_secs(source.delay_seconds));
             }
-            if !fetch_source(&client, source) && source.core {
+            let is_there = fetch_source(&client, source) || path.exists();
+            if source.core && !is_there {
                 failed_core.fetch_add(1, Ordering::Relaxed);
             }
         }
@@ -338,8 +340,9 @@ impl Client {
         let headers =
             host.and_then(|host| self.host_headers.get(host)).into_iter().flatten();
         for (name, value) in headers {
-            let value = expand(value, &self.environment, 0).map_err(io::Error::other)?;
-            request = request.header(name, value);
+            if let Ok(value) = expand(value, &self.environment, 0) {
+                request = request.header(name, value);
+            }
         }
         let mut response = request.call().map_err(io::Error::other)?;
         copy_capped(response.body_mut().as_reader(), output, self.max_bytes)?;

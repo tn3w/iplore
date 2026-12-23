@@ -511,6 +511,8 @@ Operators publish their own addresses for others to use, without a license.
     stripe_webhooks
   https://support.apple.com/en-us/101555
     apple
+  https://support.google.com/a/answer/10026322
+    google_frontends
   https://upcloud.com/geofeed.csv
     upcloud
   https://updown.io/api/nodes/ipv4
