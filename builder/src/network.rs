@@ -701,8 +701,24 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
     });
     let seat = certain.filter(|item| item.country == *country);
     let seat = seat.and_then(|item| item.address.clone());
-    let address = operator.address.take().or(headquarters).or(seat);
+    let address = headquarters.or(seat).or(operator.address.take());
     operator.address = address.and_then(|address| text.clean(&address));
+}
+
+fn share_addresses(rows: &mut [NetworkRow], text: &Text) {
+    let owner = |operator: &Operator| {
+        Some((operator.country.clone()?, text.fold(operator.company.as_ref()?)))
+    };
+    let known = rows
+        .iter()
+        .filter_map(|row| Some((owner(&row.operator)?, row.operator.address.clone()?)));
+    let known: HashMap<_, _> = known.collect();
+    for operator in rows.iter_mut().map(|row| &mut row.operator) {
+        if operator.address.is_none() {
+            operator.address =
+                owner(operator).and_then(|owner| known.get(&owner).cloned());
+        }
+    }
 }
 
 fn strongest_category(
@@ -1054,6 +1070,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         asn_rows.insert(asn, rows.len() as u32);
         rows.push(row);
     }
+    share_addresses(&mut rows, text);
     let share = rules.holder_company_share;
     let holder_spans = holder_spans(&registry, &mut rows, &asn_rows, &routes, share);
     let mut spans: Families<NetworkSpan> = Default::default();

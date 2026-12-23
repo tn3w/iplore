@@ -115,6 +115,9 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
     let companies = subjects.iter().map(|subject| {
         let mut wikidata = items.get(&subject.asn).cloned();
         if let Some(item) = &mut wikidata {
+            if item.country.is_empty() {
+                item.country = subject.country.clone();
+            }
             let place = (item.id.clone(), item.country.clone());
             item.address = addresses.get(&place).cloned();
         }
@@ -131,7 +134,7 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
 
 impl Names<'_> {
     fn words(&self, name: &str) -> Vec<String> {
-        let folded = self.text.fold(name);
+        let folded = self.text.fold(without_note(name));
         let words = folded.split(' ').filter(|word| !word.is_empty());
         words
             .map(|word| self.rules.same_words.get(word).map_or(word, String::as_str))
@@ -319,6 +322,11 @@ fn rows<Row: DeserializeOwned>(
     Ok(csv::Reader::from_path(input_path(name))?.into_deserialize())
 }
 
+fn without_note(name: &str) -> &str {
+    let note = name.strip_suffix(')').and_then(|name| name.rsplit_once(" ("));
+    note.map_or(name, |(name, _)| name)
+}
+
 fn id(item: &str) -> &str {
     item.rsplit('/').next().unwrap_or(item)
 }
@@ -371,10 +379,11 @@ impl Columns<'_> {
 struct Wanted {
     entities: HashMap<String, Vec<u32>>,
     names: HashMap<(String, String), Vec<u32>>,
+    short_names: HashMap<(String, String), Vec<u32>>,
 }
 
 #[derive(Default)]
-struct Found([Vec<LegalEntity>; 3]);
+struct Found([Vec<LegalEntity>; 4]);
 
 impl Found {
     fn best(self) -> Option<LegalEntity> {
@@ -427,7 +436,9 @@ fn legal_entities(
                 is_known
                     .then(|| wanted.names.get(&(country.into(), names.full(alias))))?
             });
-            let matches = [same_entity, same_name, same_alias];
+            let short_name = (country.into(), names.short(&row[name]));
+            let same_short_name = wanted.short_names.get(&short_name);
+            let matches = [same_entity, same_name, same_alias, same_short_name];
             if matches.iter().all(Option::is_none) {
                 continue;
             }
@@ -486,6 +497,12 @@ fn wanted(
         for name in full.into_iter().filter(|name| !name.is_empty()) {
             let key = (subject.country.clone(), name);
             wanted.names.entry(key).or_default().push(subject.asn);
+        }
+        let telling = subject.names.iter().filter(|name| !names.telling(name).is_empty());
+        let short: HashSet<String> = telling.map(|name| names.short(name)).collect();
+        for name in short {
+            let key = (subject.country.clone(), name);
+            wanted.short_names.entry(key).or_default().push(subject.asn);
         }
     }
     Ok(wanted)
@@ -588,6 +605,7 @@ mod tests {
         assert!(!names.agree("R7 Telecom", "Metro Telecom"));
         assert_eq!(names.full("Example Limited"), names.full("EXAMPLE LTD."));
         assert_ne!(names.full("Example Limited"), names.full("Example LLP"));
+        assert_eq!(names.short("Department (DoD)"), names.short("Department"));
     }
 
     #[test]
@@ -640,9 +658,12 @@ mod tests {
         let entity =
             |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
         let (a, b) = (entity("A"), entity("B"));
-        assert_eq!(Found([vec![], vec![a.clone(), b.clone()], vec![]]).best(), None);
         assert_eq!(
-            Found([vec![], vec![a], vec![b.clone(), b]]).best(),
+            Found([vec![], vec![a.clone(), b.clone()], vec![], vec![]]).best(),
+            None
+        );
+        assert_eq!(
+            Found([vec![], vec![a], vec![b.clone(), b], vec![]]).best(),
             Some(entity("A"))
         );
     }

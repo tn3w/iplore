@@ -383,8 +383,9 @@ The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) a
 Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number, when it
 is the only one with the operator's website and shares its name, or when name and country are
 unique. An item that only shares website and country is the `group`: it lends website and
-category, never name, country or address. A GLEIF company counts when Wikidata states its LEI or
-when full name and country are equal. An address is used only in the operator's own country.
+category, never name, country or address. A GLEIF company counts when Wikidata states its LEI, when
+full name and country are equal, or when a name without its legal form is unique in the country. An
+address is used only in the operator's own country, and networks of one company share it.
 
 Category per ASN: first the few large networks every list disagrees on, named in
 `network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
