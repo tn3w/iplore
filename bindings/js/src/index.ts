@@ -1,3 +1,7 @@
+export { ApiError, Client } from "./client.js";
+export type { ClientOptions, NetworkFilters, WebsiteFilters } from "./client.js";
+export type * from "./models.js";
+
 type Group<Fields> = { [Name in keyof Fields]: Fields[Name] | null };
 
 export type City = Group<{
@@ -78,7 +82,8 @@ export interface Database {
   about(): Record<string, unknown>;
 }
 
-export type Source = Response | ArrayBuffer | ArrayBufferView;
+/** An address to download the file from, or its content. */
+export type Source = string | URL | Response | ArrayBuffer | ArrayBufferView;
 
 export class DatabaseError extends Error {
   override name = "DatabaseError";
@@ -101,14 +106,9 @@ interface Exports {
 let defaultModule: Promise<WebAssembly.Module> | undefined;
 
 async function loadDefaultModule(): Promise<WebAssembly.Module> {
-  const url = new URL("iplore.wasm", import.meta.url);
-  if (url.protocol !== "file:") {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`wasm download failed: ${response.status}`);
-    return WebAssembly.compile(await response.arrayBuffer());
-  }
-  const files = "node:fs/promises";
-  return WebAssembly.compile(await (await import(files)).readFile(url));
+  const { default: base64 } = await import("./wasm.js");
+  const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
+  return WebAssembly.compile(bytes);
 }
 
 function getDefaultModule(): Promise<WebAssembly.Module> {
@@ -127,9 +127,10 @@ async function toBytes(source: Source): Promise<Uint8Array> {
     return new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
   }
   if (isArrayBuffer(source)) return new Uint8Array(source);
-  const response = source as Response;
+  const isAddress = typeof source === "string" || source instanceof URL;
+  const response = isAddress ? await fetch(source) : (source as Response);
   if (typeof response?.arrayBuffer !== "function") {
-    throw new TypeError("source must be a Response, ArrayBuffer or typed array");
+    throw new TypeError("source must be a URL, Response, ArrayBuffer or typed array");
   }
   if (response.ok === false) throw new Error(`download failed: ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
@@ -146,6 +147,7 @@ function read(wasm: Exports): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** Reads an `.ipl` file, such as `https://ip.tn3w.dev/downloads/iplore-country.ipl`. */
 export async function open(
   source: Source,
   module?: WebAssembly.Module,

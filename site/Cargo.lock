@@ -587,12 +587,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "iplore"
+version = "0.1.0"
+dependencies = [
+ "lzma-rust2",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "iplore-site"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "iplore",
  "memory-serve",
- "reader",
  "rmcp",
  "serde",
  "serde_json",
@@ -858,15 +867,6 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "reader"
-version = "0.1.0"
-dependencies = [
- "lzma-rust2",
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "ref-cast"

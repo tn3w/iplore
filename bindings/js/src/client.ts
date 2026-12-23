@@ -1,0 +1,299 @@
+import type {
+  AddressPage,
+  BatchEntry,
+  Detection,
+  DnsRecords,
+  DomainCheck,
+  Link,
+  ListPage,
+  Listings,
+  Lookup,
+  Match,
+  NetworkPage,
+  NetworkPath,
+  Page,
+  Registration,
+  Report,
+  Shared,
+  SimilarDomains,
+  Sources,
+  Summary,
+} from "./models.js";
+
+const retryStatuses = new Set([0, 429, 502, 503, 504]);
+const maxRetrySeconds = 30;
+
+export interface ClientOptions {
+  baseUrl?: string;
+  /** Milliseconds one attempt may take. */
+  timeout?: number;
+  /** Extra attempts after rate limits, outages and network failures. */
+  retries?: number;
+}
+
+/** Several values are separated by commas and all of them must match. */
+export interface WebsiteFilters {
+  /** Like `ipv6` or `strict_sender_policy`. */
+  category?: string;
+  /** Services the website proved its domain to, like `openai`. */
+  service?: string;
+  /** Domain of the company that runs the name servers. */
+  dns?: string;
+  /** Domain of the company that receives the mail. */
+  mail?: string;
+  /** Domain of a company that may send mail for the website. */
+  sender?: string;
+  /** Domain of a certificate authority that may issue for the website. */
+  issuer?: string;
+  /** Categories to leave out. */
+  not?: string;
+  /** Last part of the name, like `de`. */
+  ending?: string;
+  /** Page of 50 entries, the first is 0. */
+  page?: number;
+}
+
+export interface NetworkFilters {
+  /** Like `hosting` or `tier_1`, separated by commas. All of them must match. */
+  category?: string;
+  /** Two-letter codes, separated by commas. One of them must match. */
+  country?: string;
+  /** Categories to leave out. */
+  not?: string;
+  /** Page of 50 entries, the first is 0. */
+  page?: number;
+}
+
+export class ApiError extends Error {
+  override name = "ApiError";
+
+  constructor(
+    /** HTTP status, 0 when the server could not be reached. */
+    readonly status: number,
+    /** Like `unknown` or `invalid_address`. */
+    readonly code: string,
+    message: string,
+    /** Seconds the server asked to wait. */
+    readonly retryAfter?: number,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
+}
+
+const sleep = (seconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
+const lines = (text: string) => text.split("\n").filter(Boolean);
+
+function errorOf(response: Response, body: string): ApiError {
+  const { status, headers } = response;
+  const seconds = Number.parseFloat(headers.get("retry-after") ?? "");
+  const retryAfter = Number.isNaN(seconds) ? undefined : Math.max(seconds, 0);
+  try {
+    const { error, message } = JSON.parse(body);
+    return new ApiError(status, error, message, retryAfter);
+  } catch {
+    return new ApiError(status, "http_error", `HTTP ${status}`, retryAfter);
+  }
+}
+
+/** Asks the free API of ip.tn3w.dev, which needs no key. */
+export class Client {
+  readonly #baseUrl: string;
+  readonly #timeout: number;
+  readonly #retries: number;
+
+  constructor(options: ClientOptions = {}) {
+    this.#baseUrl = (options.baseUrl ?? "https://ip.tn3w.dev").replace(/\/+$/, "");
+    this.#timeout = options.timeout ?? 10_000;
+    this.#retries = options.retries ?? 2;
+  }
+
+  /** Place, network, abuse and reverse DNS names of an address. */
+  lookup(address: string): Promise<Lookup> {
+    return this.#get(["lookup", address]);
+  }
+
+  /** Two-letter country code of an address, empty if it is unknown. */
+  async country(address: string): Promise<string> {
+    return (await this.#text(["country", address])).trim();
+  }
+
+  /** Reverse DNS names of an address. */
+  async ptr(address: string): Promise<string[]> {
+    return lines(await this.#text(["ptr", address]));
+  }
+
+  /** The address this client connects from. */
+  async myAddress(): Promise<string> {
+    return (await this.#text(["ip"])).trim();
+  }
+
+  /** Recognizes an address, network, AS number, domain, URL, email address or name. */
+  resolve(thing: string): Promise<Match> {
+    return this.#get(["api", "resolve"], { q: thing });
+  }
+
+  /** Finds networks, companies, places, services and websites by their name. */
+  search(name: string): Promise<Link[]> {
+    return this.#get(["api", "search"], { q: name });
+  }
+
+  /** Main facts of up to 1,000 things of any kind. */
+  batch(things: string[]): Promise<BatchEntry[]> {
+    return this.#post(["api", "batch"], things.join("\n"));
+  }
+
+  /** What 2 to 10 things have in common. */
+  shared(things: string[]): Promise<Shared> {
+    return this.#get(["api", "shared"], { q: things.join(",") });
+  }
+
+  /** Websites that match all filters, the most popular first. */
+  websites(filters: WebsiteFilters): Promise<ListPage> {
+    return this.#get(["api", "websites"], filters);
+  }
+
+  /** Networks that match all filters, the largest first. */
+  networks(filters: NetworkFilters): Promise<ListPage> {
+    return this.#get(["api", "networks"], filters);
+  }
+
+  /** Estimates how data gets from one network to another. */
+  path(from: string, to: string): Promise<NetworkPath> {
+    return this.#get(["api", "path"], { q: `${from},${to}` });
+  }
+
+  /** Sums up who the addresses in a text of up to 1 MB are, such as a server log. */
+  summary(text: string): Promise<Summary> {
+    return this.#post(["api", "summary"], text);
+  }
+
+  /** Where to report a phishing, scam or malware website. */
+  report(website: string): Promise<Report> {
+    return this.#get(["api", "report"], { q: website });
+  }
+
+  /** Counts and rankings of all data. */
+  overview(): Promise<Page> {
+    return this.#get(["api", "overview"]);
+  }
+
+  /** Age, license and accuracy of the data. */
+  sources(): Promise<Sources> {
+    return this.#get(["api", "sources"]);
+  }
+
+  /** An address with its routes, registrations, clouds, relays and websites. */
+  address(address: string): Promise<AddressPage> {
+    return this.#get(["api", "ip", address]);
+  }
+
+  /** Which public blocklists list an IPv4 address right now. */
+  listings(address: string): Promise<Listings> {
+    return this.#get(["api", "ip", address, "detection"]);
+  }
+
+  /** A block of addresses, such as `1.1.1.0` with the length 24. */
+  network(address: string, length: number): Promise<NetworkPage> {
+    return this.#get(["api", "network", address, String(length)]);
+  }
+
+  /** Hosting, DNS, mail, services and popularity of a domain. */
+  domain(name: string): Promise<Page> {
+    return this.page("domain", name);
+  }
+
+  /** Every IPv4 address or range whose reverse DNS name ends in the domain. */
+  async domainAddresses(name: string): Promise<string[]> {
+    return lines(await this.#text(["api", "domain", name, "addresses.txt"]));
+  }
+
+  /** Who registered a domain, asked right now. */
+  registration(name: string): Promise<Registration> {
+    return this.#get(["api", "domain", name, "registration"]);
+  }
+
+  /** How many security filters block a domain right now. */
+  detection(name: string): Promise<Detection> {
+    return this.#get(["api", "domain", name, "detection"]);
+  }
+
+  /** Existing names that can be mistaken for a domain. */
+  similar(name: string): Promise<SimilarDomains> {
+    return this.#get(["api", "domain", name, "similar"]);
+  }
+
+  /** Checks the DNS and mail settings of a domain right now. */
+  check(name: string): Promise<DomainCheck> {
+    return this.#get(["api", "domain", name, "check"]);
+  }
+
+  /** DNS records of a host name, asked right now. */
+  dns(host: string): Promise<DnsRecords> {
+    return this.#get(["api", "dns", host]);
+  }
+
+  /** Anything a link leads to, by its `kind` and `id`. */
+  page(kind: string, id: string): Promise<Page> {
+    return this.#get(["api", kind, id]);
+  }
+
+  /** 50 entries of a list of a page. The first page is 0. */
+  entries(kind: string, id: string, list: string, page = 0): Promise<ListPage> {
+    return this.#get(["api", kind, id, list], { page });
+  }
+
+  async #get<Answer>(path: string[], query: object = {}): Promise<Answer> {
+    return this.#parse(await this.#text(path, query));
+  }
+
+  async #post<Answer>(path: string[], body: string): Promise<Answer> {
+    return this.#parse(await this.#text(path, {}, { method: "POST", body }));
+  }
+
+  #parse<Answer>(body: string): Answer {
+    try {
+      return JSON.parse(body);
+    } catch (cause) {
+      const message = String(cause);
+      throw new ApiError(200, "invalid_response", message, undefined, { cause });
+    }
+  }
+
+  async #text(
+    path: string[],
+    query: object = {},
+    request?: RequestInit,
+  ): Promise<string> {
+    const given = Object.entries(query).filter(([, value]) => value !== undefined);
+    const parameters = new URLSearchParams(given);
+    const address = [this.#baseUrl, ...path.map(encodeURIComponent)].join("/");
+    const url = given.length ? `${address}?${parameters}` : address;
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.#send(url, request);
+      } catch (error) {
+        const isTemporary = error instanceof ApiError && retryStatuses.has(error.status);
+        if (!isTemporary || attempt >= this.#retries) throw error;
+        await sleep(Math.min(error.retryAfter ?? 2 ** attempt, maxRetrySeconds));
+      }
+    }
+  }
+
+  async #send(url: string, request?: RequestInit): Promise<string> {
+    const signal = AbortSignal.timeout(this.#timeout);
+    let response: Response;
+    let body: string;
+    try {
+      response = await fetch(url, { ...request, signal });
+      body = await response.text();
+    } catch (cause) {
+      throw new ApiError(0, "network_error", String(cause), undefined, { cause });
+    }
+    if (!response.ok) throw errorOf(response, body);
+    return body;
+  }
+}

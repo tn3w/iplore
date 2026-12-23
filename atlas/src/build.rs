@@ -63,7 +63,8 @@ impl World {
         let websites = self.websites_by_category();
         let services = self.service_users();
 
-        self.add_networks(&mut entities, &mut search, &mut categories);
+        let networks = self.add_networks(&mut entities, &mut search, &mut categories);
+        write_table(&mut writer, "networks", "networks with categories", networks)?;
         self.add_companies(&mut entities, &mut search, &mut categories);
         let categories =
             self.add_categories(&mut entities, &mut search, categories, &websites);
@@ -242,7 +243,8 @@ impl World {
         entities: &mut Entities,
         search: &mut Search,
         categories: &mut Categories,
-    ) {
+    ) -> Vec<([u8; 4], String)> {
+        let mut listed = Vec::new();
         let relays = self.relays.iter();
         let relays: HashMap<u32, Vec<&Fact>> =
             grouped(relays.filter_map(|it| Some((self.routes.origin(it.first)?, it))));
@@ -268,7 +270,11 @@ impl World {
             let users = self.users.get(&asn);
 
             let found = self.network_categories(asn, network);
-            categories.add_network(&found, asn, network.summary.addresses);
+            let addresses = network.summary.addresses;
+            categories.add_network(&found, asn, addresses);
+            let mut entry = json!(self.network_link(asn).count(addresses));
+            entry["categories"] = json!(found);
+            listed.push((Reverse(addresses), asn, entry.to_string()));
 
             let mut facts = network.summary.facts();
             extend(
@@ -327,6 +333,9 @@ impl World {
             let size = network.summary.addresses / 256 + network.users / 64 + 1;
             search.add(self.network_link(asn).note(&network.handle), weight(size));
         }
+        listed.sort_unstable();
+        let listed = (0u32..).zip(listed);
+        listed.map(|(position, (_, _, entry))| (position.to_be_bytes(), entry)).collect()
     }
 
     fn siblings(&self, company: &str, asn: u32) -> List {

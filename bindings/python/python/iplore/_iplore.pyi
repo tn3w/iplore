@@ -1,9 +1,9 @@
 import os
-from typing import Any, TypeAlias
+from typing import Any
+
+from iplore.models import Answer
 
 class DatabaseError(Exception): ...
-
-Answer: TypeAlias = dict[str, dict[str, Any] | None]
 
 class Database:
     def lookup(self, address: str) -> Answer: ...

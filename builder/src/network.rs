@@ -144,6 +144,7 @@ pub struct NetworkRow {
 pub struct Networks {
     pub rows: Vec<NetworkRow>,
     pub spans: Families<NetworkSpan>,
+    pub announced: Families<Route>,
     pub registry: Families<Registration>,
     pub asn_rows: HashMap<u32, u32>,
     pub companies: HashMap<u32, Company>,
@@ -363,13 +364,18 @@ fn validate(vrps: &Vrps, family: usize, network: Address, length: u32, asn: u32)
 }
 
 #[derive(Clone, Copy)]
-struct Route {
-    asn: u32,
-    prefix: u8,
-    rpki: u8,
+pub struct Route {
+    pub asn: u32,
+    pub prefix: u8,
+    pub rpki: u8,
 }
 
-fn routes(rules: &NetworkRules) -> Families<Route> {
+struct Routes {
+    announced: Families<Route>,
+    picked: Families<Route>,
+}
+
+fn routes(rules: &NetworkRules) -> Routes {
     let vrps = load_vrps();
     let mut candidates: Families<(u8, Route)> = Default::default();
     for (name, family) in [("routes_v4", 4), ("routes_v6", 6)] {
@@ -417,10 +423,15 @@ fn routes(rules: &NetworkRules) -> Families<Route> {
             candidates[slot(family)].push(Span { first, last, value: (1, route) });
         }
     }
-    candidates.map(|family| {
-        let picked = pick(&family, |span| (span.value.0, span.last - span.first));
+    let picked = candidates.each_ref().map(|family| {
+        let picked = pick(family, |span| (span.value.0, span.last - span.first));
         picked.iter().map(|span| span.with(family[span.value].value.1)).collect()
-    })
+    });
+    let announced = candidates.map(|family| {
+        let announced = family.iter().filter(|span| span.value.0 == 0);
+        announced.map(|span| span.with(span.value.1)).collect()
+    });
+    Routes { announced, picked }
 }
 
 #[derive(Default)]
@@ -1028,7 +1039,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let rules = NetworkRules::load();
     let rirs = rir_list();
     let registry = registry(&rirs, &rules, rules.minimum_year);
-    let routes = routes(&rules);
+    let Routes { announced, picked: routes } = routes(&rules);
     log(&format!("routes: v4 {} v6 {}", routes[0].len(), routes[1].len()));
     let sources = load_sources(&rules);
     let mut asn_users: HashMap<u32, Vec<String>> = HashMap::new();
@@ -1120,6 +1131,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     Networks {
         rows,
         spans,
+        announced,
         registry: registry.spans,
         asn_rows,
         companies,

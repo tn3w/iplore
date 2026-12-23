@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use reader::parse_address;
+use iplore::parse_address;
 use serde::Deserialize;
 
 #[derive(Deserialize)]

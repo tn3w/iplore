@@ -213,6 +213,14 @@ pub fn merged_intervals(
     merged
 }
 
+pub fn merged_families(ranges: Vec<(usize, Address, Address)>) -> Families<()> {
+    let mut spans = Families::default();
+    for (family, first, last) in merged_intervals(ranges) {
+        spans[slot(family)].push(Span { first, last, value: () });
+    }
+    spans
+}
+
 pub fn minus<T: Clone, U>(spans: &[Span<T>], cover: &[Span<U>]) -> Vec<Span<T>> {
     let mut output = Vec::new();
     let mut cursor = 0;

@@ -36,7 +36,7 @@ report() {
 }
 
 decoder_tests() {
-    cargo build --release -q -p reader --manifest-path "$ROOT/Cargo.toml" || exit 1
+    cargo build --release -q -p iplore --manifest-path "$ROOT/Cargo.toml" || exit 1
     gofmt -l . | grep -q . && report fail "gofmt"
     go vet ./... && go test -count=1 ./... && report ok "go unit tests" \
         || report fail "go unit tests"

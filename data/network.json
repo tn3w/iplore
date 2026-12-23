@@ -46,7 +46,7 @@
     "registries": ["iana_special_v4", "iana_special_v6"],
     "reachable_column": 8,
     "unreachable": ["False", "N/A"],
-    "extra": ["224.0.0.0/4", "ff00::/8", "fec0::/10"]
+    "extra": ["224.0.0.0/4", "::/3", "4000::/2", "8000::/1"]
   },
   "unassigned": ["-Reserved AS-", "APNIC ASN block", "UNSPECIFIED"],
   "minimum_year": 1980,

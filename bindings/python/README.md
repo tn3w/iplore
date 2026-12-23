@@ -1,33 +1,60 @@
 # iplore
 
-Look up any IP address offline: country and city, network and company, VPN, proxy, Tor, hosting and
-past attacks. One file on your own machine answers, no request leaves it.
+Look up any IP address from Python: country and city, network and company, VPN, proxy, Tor, hosting
+and past attacks. Offline from one file, or online by a free API without a key.
 
 ```sh
 pip install iplore
-curl -LO https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl
 ```
+
+## Online
 
 ```python
 import iplore
 
-database = iplore.open("iplore-full.ipl")
-answer = database.lookup("1.1.1.1")
-
+answer = iplore.lookup("1.1.1.1")
 answer["network"]["asn"]  # 13335
+answer["ptr"]  # ["one.one.one.one"]
+
+for website in iplore.websites(category="ipv6", ending="de")["items"]:
+    print(website["id"])
 ```
 
-- `iplore.open` takes a path or the bytes of an `.ipl` file. Open it once and keep it.
-- `lookup` answers a dictionary of dictionaries. A part without data is `None`. An invalid address
-  raises `ValueError`.
-- `about` tells when the database was built and what it holds.
-- A broken file raises `iplore.DatabaseError`.
+| Call | Answer |
+| --- | --- |
+| `lookup`, `country`, `ptr`, `my_address` | Main facts of an address |
+| `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
+| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for up to 1,000 at once, find what they share |
+| `websites`, `networks` | Lists by category, service, operator or country |
+| `path` | How data gets from one network to another |
+| `summary` | Who the addresses in a log are |
+| `check`, `dns`, `registration`, `similar`, `domain_addresses` | DNS and mail settings, records, owner, lookalikes and hosts of a domain |
+| `detection`, `listings`, `report` | Whether security filters and blocklists know it, and where to report it |
+| `overview`, `sources` | Rankings, age and accuracy of the data |
 
-The database is new every day and comes in
-[smaller files](https://github.com/tn3w/iplore#readme) too, for example 0.5 MB with only countries.
-Locations are estimates.
+Answers are typed dictionaries, exactly as in the [API](https://ip.tn3w.dev/openapi.json).
 
-[Every field](https://github.com/tn3w/iplore#what-it-knows) ·
-[Try it in the browser](https://ip.tn3w.dev) ·
-[Source code](https://github.com/tn3w/iplore) ·
+Failed requests raise `iplore.ApiError` with `status`, `code` and `message`, more precisely
+`NotFoundError`, `InvalidParameterError`, `RateLimitError`, `UnavailableError` or `NetworkError`.
+The last three are retried first. `iplore.Client(timeout=5, retries=0)` changes that.
+
+## Offline
+
+Get the [newest database](https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl),
+built every day. No request leaves your machine.
+
+```python
+database = iplore.open("iplore-full.ipl")
+database.lookup("1.1.1.1")["network"]["asn"]  # 13335
+```
+
+`open` takes a path or bytes. Open it once and keep it. A part without data is `None`. An invalid
+address raises `ValueError`, a broken file `iplore.DatabaseError`.
+
+[Smaller files](https://github.com/tn3w/iplore#download) hold only a part, for example 0.5 MB with
+countries. Locations are estimates. [Every field](https://github.com/tn3w/iplore#what-it-knows) ·
 [Licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
+
+## License
+
+MIT

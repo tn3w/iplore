@@ -1,0 +1,404 @@
+use std::collections::{BTreeMap, HashMap};
+use std::fs::File;
+use std::io::{self, BufWriter, Write};
+
+use chrono::Utc;
+use flate2::Compression;
+use flate2::write::GzEncoder;
+use serde::Serialize;
+
+use crate::Inputs;
+use crate::abuse::{Abuse, Record};
+use crate::assemble::reserved_spans;
+use crate::feeds::{Claims, Meaning};
+use crate::geo::{Geography, Places};
+use crate::network::{NetworkRow, Route};
+use crate::spans::{
+    Address, Families, Span, aligned_blocks, merged_families, minus, pick, push_merged,
+    to_ip,
+};
+use crate::write::{Schema, netset, write_netset};
+
+const FAMILIES: [usize; 2] = [4, 6];
+const CRAWLER: &str = "search_engine_spider";
+
+type Ranges = Vec<(usize, Address, Address)>;
+
+struct List {
+    name: &'static str,
+    description: &'static str,
+    holds: fn(&Record) -> bool,
+}
+
+const LISTS: [List; 6] = [
+    List {
+        name: "tor",
+        description: "Exit nodes of the Tor network.",
+        holds: |record| is_service(record, &["tor_exit_node"]),
+    },
+    List {
+        name: "vpn",
+        description: "Exit addresses and networks of VPN providers.",
+        holds: |record| is_service(record, &["anonymous_vpn"]),
+    },
+    List {
+        name: "proxies",
+        description: "Public and residential proxies.",
+        holds: |record| is_service(record, &["public_proxy", "residential_proxy"]),
+    },
+    List {
+        name: "relays",
+        description: "Private relays such as iCloud Private Relay and Cloudflare WARP.",
+        holds: |record| is_service(record, &["private_relay"]),
+    },
+    List {
+        name: "hosting",
+        description: "Addresses of servers, clouds and data centres.",
+        holds: |record| record.user_type.as_deref() == Some("hosting"),
+    },
+    List {
+        name: "scanners",
+        description: "Addresses that scan the internet.",
+        holds: |record| record.threat.as_deref() == Some("scanner"),
+    },
+];
+
+#[derive(Serialize)]
+struct NetworkLine<'a> {
+    asn: u32,
+    handle: Option<&'a str>,
+    company: Option<&'a str>,
+    category: Option<&'a str>,
+    country: Option<&'a str>,
+    website: Option<&'a str>,
+    abuse_email: Option<&'a str>,
+    since: Option<u64>,
+    tier: Option<u64>,
+    cone: Option<u64>,
+    users: Option<u64>,
+    risk: Option<f64>,
+}
+
+pub fn write(
+    inputs: &Inputs,
+    places: &Places,
+    abuse: &Abuse,
+    schema: &Schema,
+) -> io::Result<()> {
+    let Inputs { networks, claims, geography, .. } = inputs;
+    let reserved = reserved_spans(&networks.rules);
+
+    let table = File::create("dist/networks.csv")?;
+    write_networks(&networks.rows, &networks.asn_rows, &abuse.network_risk, table)?;
+    let routes = GzEncoder::new(create("dist/routes.csv.gz")?, Compression::best());
+    let rpki_names = &schema.vocabularies["rpki"];
+    write_routes(&networks.announced, &reserved, rpki_names, routes)?.finish()?;
+    write_clouds(claims, &reserved, File::create("dist/clouds.csv")?)?;
+    write_countries(geography, places, &reserved, "dist/countries.tar.gz")?;
+
+    let crawlers = selected(&claims.ranges, |&id| is_crawler(claims.meaning(id)));
+    let description = "Crawlers whose addresses are published by their operator or\n\
+                       verified by reverse DNS.";
+    let blocks = public_blocks(crawlers, &reserved);
+    write_netset("dist/crawlers.netset", "crawlers", description, &blocks)?;
+
+    let answers = answers(abuse);
+    for List { name, description, holds } in &LISTS {
+        let ranges = selected(&answers, |&id| holds(&abuse.records[id as usize]));
+        let blocks = public_blocks(ranges, &reserved);
+        write_netset(&format!("dist/{name}.netset"), name, description, &blocks)?;
+    }
+    Ok(())
+}
+
+fn create(path: &str) -> io::Result<BufWriter<File>> {
+    Ok(BufWriter::new(File::create(path)?))
+}
+
+fn is_service(record: &Record, services: &[&str]) -> bool {
+    record.service.as_deref().is_some_and(|service| services.contains(&service))
+}
+
+fn is_crawler(meaning: &Meaning) -> bool {
+    meaning.trusted && meaning.user.as_deref() == Some(CRAWLER)
+}
+
+fn is_cloud(meaning: &Meaning) -> bool {
+    let is_server = matches!(meaning.user.as_deref(), Some("hosting" | "cdn"));
+    is_server && !meaning.weak && meaning.provider.is_some()
+}
+
+fn answers(abuse: &Abuse) -> Families<u32> {
+    [0, 1].map(|family_slot| {
+        let hosts = abuse.hosts[family_slot].iter();
+        let hosts: Vec<Span<u32>> =
+            hosts.map(|&(first, value)| Span { first, last: first, value }).collect();
+        let mut answers = minus(&abuse.spans[family_slot], &hosts);
+        answers.extend(hosts);
+        answers
+    })
+}
+
+fn selected<T>(families: &Families<T>, holds: impl Fn(&T) -> bool) -> Ranges {
+    let mut ranges = Vec::new();
+    for (family, spans) in FAMILIES.into_iter().zip(families) {
+        let held = spans.iter().filter(|span| holds(&span.value));
+        ranges.extend(held.map(|span| (family, span.first, span.last)));
+    }
+    ranges
+}
+
+fn public_blocks(ranges: Ranges, reserved: &Families<()>) -> Families<()> {
+    let merged = merged_families(ranges);
+    [0, 1].map(|family_slot| minus(&merged[family_slot], &reserved[family_slot]))
+}
+
+fn write_networks(
+    rows: &[NetworkRow],
+    asn_rows: &HashMap<u32, u32>,
+    risks: &HashMap<u32, u32>,
+    output: impl Write,
+) -> io::Result<()> {
+    let mut table = csv::Writer::from_writer(output);
+    let mut asns: Vec<(u32, u32)> =
+        asn_rows.iter().map(|(&asn, &row)| (asn, row)).collect();
+    asns.sort_unstable();
+    for (asn, index) in asns {
+        let row = &rows[index as usize];
+        let operator = &row.operator;
+        table.serialize(NetworkLine {
+            asn,
+            handle: row.handle.as_deref(),
+            company: operator.company.as_deref(),
+            category: operator.category.as_deref(),
+            country: operator.country.as_deref(),
+            website: operator.website.as_deref(),
+            abuse_email: operator.abuse_email.as_deref(),
+            since: operator.since,
+            tier: operator.tier,
+            cone: operator.cone,
+            users: row.users,
+            risk: risks.get(&index).map(|&percent| f64::from(percent) / 100.0),
+        })?;
+    }
+    table.flush()
+}
+
+fn write_routes<W: Write>(
+    announced: &Families<Route>,
+    reserved: &Families<()>,
+    rpki_names: &[String],
+    mut output: W,
+) -> io::Result<W> {
+    writeln!(output, "network,asn,rpki")?;
+    for (family_slot, family) in FAMILIES.into_iter().enumerate() {
+        let is_public = |route: &&Span<Route>| {
+            !reserved[family_slot]
+                .iter()
+                .any(|block| block.first <= route.last && route.first <= block.last)
+        };
+        let mut routes: Vec<_> =
+            announced[family_slot].iter().filter(is_public).collect();
+        routes.sort_by_key(|route| (route.first, route.value.prefix, route.value.asn));
+        for route in routes {
+            let Route { asn, prefix, rpki } = route.value;
+            let network = to_ip(family, route.first);
+            writeln!(output, "{network}/{prefix},{asn},{}", rpki_names[rpki as usize])?;
+        }
+    }
+    Ok(output)
+}
+
+fn write_clouds(
+    claims: &Claims,
+    reserved: &Families<()>,
+    output: impl Write,
+) -> io::Result<()> {
+    let mut table = csv::Writer::from_writer(output);
+    table.write_record(["network", "provider", "region"])?;
+    for (family_slot, family) in FAMILIES.into_iter().enumerate() {
+        let ranges = claims.ranges[family_slot].iter();
+        let clouds: Vec<Span<&Meaning>> = ranges
+            .map(|span| span.with(claims.meaning(span.value)))
+            .filter(|span| is_cloud(span.value))
+            .collect();
+        let picked = pick(&clouds, |span| {
+            let meaning = span.value;
+            let size = span.last - span.first;
+            (meaning.cloud_region.is_none(), meaning.yields_to.is_some(), size)
+        });
+        let mut named = Vec::new();
+        for span in picked {
+            let meaning = clouds[span.value].value;
+            let value = (meaning.provider.as_deref(), meaning.cloud_region.as_deref());
+            push_merged(&mut named, span.first, span.last, value);
+        }
+        for span in minus(&named, &reserved[family_slot]) {
+            let (provider, region) = span.value;
+            for (start, length) in aligned_blocks(family, span.first, span.last) {
+                let network = format!("{}/{length}", to_ip(family, start));
+                table.write_record([
+                    &network,
+                    provider.unwrap_or_default(),
+                    region.unwrap_or_default(),
+                ])?;
+            }
+        }
+    }
+    table.flush()
+}
+
+fn write_countries(
+    geography: &Geography,
+    places: &Places,
+    reserved: &Families<()>,
+    path: &str,
+) -> io::Result<()> {
+    let mut countries: BTreeMap<&str, Ranges> = BTreeMap::new();
+    for (family, spans) in FAMILIES.into_iter().zip(&places.exact) {
+        for span in spans {
+            let country = places.points[span.value as usize].country;
+            let code = places.country_codes[country as usize].as_str();
+            let ranges = countries.entry(code).or_default();
+            ranges.push((family, span.first, span.last));
+        }
+    }
+
+    let output = GzEncoder::new(create(path)?, Compression::best());
+    let mut archive = tar::Builder::new(output);
+    for (code, ranges) in countries {
+        let Some(country) = geography.countries.get(code) else {
+            continue;
+        };
+        let blocks = public_blocks(ranges, reserved);
+        if blocks.iter().all(Vec::is_empty) {
+            continue;
+        }
+        let title = format!("country {code}");
+        let text = netset(&title, &format!("Addresses in {}.", country.name), &blocks);
+        let mut header = tar::Header::new_gnu();
+        header.set_size(text.len() as u64);
+        header.set_mode(0o644);
+        header.set_mtime(Utc::now().timestamp() as u64);
+        let name = format!("{}.netset", code.to_lowercase());
+        archive.append_data(&mut header, name, text.as_bytes())?;
+    }
+    archive.into_inner()?.finish()?.flush()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::network::Operator;
+    use crate::spans::parse_range;
+
+    fn blocks(ranges: &[&str]) -> Families<()> {
+        merged_families(ranges.iter().filter_map(|range| parse_range(range)).collect())
+    }
+
+    fn entries(text: &str) -> Vec<&str> {
+        text.lines().filter(|line| !line.starts_with('#')).collect()
+    }
+
+    #[test]
+    fn neighbours_become_one_block_without_reserved_space() {
+        let ranges = ["2a00::/33", "8.0.0.0/24", "2a00:0:8000::/33", "8.0.1.0/24"];
+        let ranges = [&ranges[..], &["9.255.255.254-10.0.0.9"]].concat();
+        let ranges = ranges.iter().filter_map(|range| parse_range(range)).collect();
+
+        let public = public_blocks(ranges, &blocks(&["10.0.0.0/8"]));
+
+        let text = netset("test", "First line.\nSecond line.", &public);
+        assert_eq!(entries(&text), ["8.0.0.0/23", "9.255.255.254/31", "2a00::/32"]);
+        assert!(text.starts_with("#\n# iplore test\n#\n# First line.\n# Second line.\n"));
+        assert!(text.contains("# Entries: 3\n# IPv4 addresses: 514\n"));
+    }
+
+    #[test]
+    fn a_host_replaces_the_answer_of_its_range() {
+        let range = Span { first: 0, last: 3, value: 0 };
+        let abuse = Abuse {
+            records: Vec::new(),
+            spans: [vec![range.clone()], vec![range]],
+            hosts: [vec![(1, 7)], Vec::new()],
+            network_risk: HashMap::new(),
+            blocklist: Families::default(),
+        };
+        let answers = answers(&abuse);
+
+        assert_eq!(selected(&answers, |&id| id == 7), [(4, 1, 1)]);
+        assert_eq!(selected(&answers, |&id| id == 0), [(4, 0, 0), (4, 2, 3), (6, 0, 3)]);
+    }
+
+    #[test]
+    fn network_cells_are_quoted() {
+        let operator = Operator {
+            company: Some("Example \"Net\", Inc.".into()),
+            ..Operator::default()
+        };
+        let row = NetworkRow { asn: Some(9), operator, ..NetworkRow::default() };
+        let networks = [(9, 0), (10, 1)].into();
+        let rows = [row, NetworkRow { asn: Some(10), ..NetworkRow::default() }];
+        let mut output = Vec::new();
+
+        write_networks(&rows, &networks, &HashMap::from([(0, 17)]), &mut output).unwrap();
+
+        let expected = "asn,handle,company,category,country,website,abuse_email,since,\
+                        tier,cone,users,risk\n\
+                        9,,\"Example \"\"Net\"\", Inc.\",,,,,,,,,0.17\n\
+                        10,,,,,,,,,,,\n";
+        assert_eq!(String::from_utf8(output).unwrap(), expected);
+    }
+
+    #[test]
+    fn routes_are_sorted_with_every_origin() {
+        let route = |cidr: &str, asn, rpki| {
+            let (_, first, last) = parse_range(cidr).unwrap();
+            let prefix = cidr.split_once('/').unwrap().1.parse().unwrap();
+            Span { first, last, value: Route { asn, prefix, rpki } }
+        };
+        let announced = [
+            vec![
+                route("9.0.0.0/24", 2, 0),
+                route("9.0.0.0/24", 1, 1),
+                route("9.0.0.0/16", 3, 2),
+                route("10.1.0.0/16", 4, 0),
+            ],
+            vec![route("2a00::/32", 5, 1)],
+        ];
+        let names = ["unknown", "valid", "invalid"].map(String::from);
+        let reserved = blocks(&["10.0.0.0/8"]);
+
+        let output = write_routes(&announced, &reserved, &names, Vec::new()).unwrap();
+
+        let expected = "network,asn,rpki\n9.0.0.0/16,3,invalid\n9.0.0.0/24,1,valid\n\
+                        9.0.0.0/24,2,unknown\n2a00::/32,5,valid\n";
+        assert_eq!(String::from_utf8(output).unwrap(), expected);
+    }
+
+    #[test]
+    fn a_cloud_range_with_a_region_comes_first() {
+        let mut claims = Claims::default();
+        let mut claim = |cidr: &str, region: Option<&str>, user: &str| {
+            let (_, first, last) = parse_range(cidr).unwrap();
+            let value = claims.meanings.id(&Meaning {
+                provider: Some("Cloud, Inc.".into()),
+                cloud_region: region.map(str::to_string),
+                user: Some(user.into()),
+                ..Meaning::default()
+            });
+            claims.ranges[0].push(Span { first, last, value });
+        };
+        claim("9.0.0.0/23", Some("one"), "hosting");
+        claim("9.0.0.0/24", None, "hosting");
+        claim("9.0.2.0/24", None, "cdn");
+        claim("9.0.3.0/24", None, "content");
+        let mut output = Vec::new();
+
+        write_clouds(&claims, &Families::default(), &mut output).unwrap();
+
+        let expected = "network,provider,region\n9.0.0.0/23,\"Cloud, Inc.\",one\n\
+                        9.0.2.0/24,\"Cloud, Inc.\",\n";
+        assert_eq!(String::from_utf8(output).unwrap(), expected);
+    }
+}

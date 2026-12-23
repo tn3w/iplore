@@ -60,7 +60,7 @@ fn open(source: &Bound<PyAny>) -> PyResult<Database> {
 }
 
 #[pymodule]
-mod iplore {
+mod _iplore {
     #[pymodule_export]
     use super::{Database, DatabaseError, open};
 }

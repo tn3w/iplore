@@ -1,0 +1,70 @@
+# iplore
+
+Look up any IP address from Rust: country and city, network and company, VPN, proxy, Tor, hosting and
+past attacks. Offline from one file, or online by a free API without a key.
+
+```sh
+cargo add iplore
+```
+
+## Online
+
+```rust,no_run
+use iplore::Client;
+use iplore::api::Websites;
+
+fn main() -> iplore::api::Result<()> {
+    let client = Client::new();
+
+    let answer = client.lookup("1.1.1.1")?;
+    println!("{:?} {:?}", answer.network, answer.ptr);
+
+    let filters = Websites { category: "ipv6", ending: "de", ..Default::default() };
+    for website in client.websites(filters)?.items {
+        println!("{}", website.id);
+    }
+    Ok(())
+}
+```
+
+There are calls for domains, networks, companies and places, DNS records and mail settings, similar
+names, registrations, logs and abuse contacts, see the [reference](https://docs.rs/iplore). The client
+blocks and needs no async runtime. From async code, call it in `tokio::task::spawn_blocking`.
+
+Rate limits, outages and network failures are retried first. `Client::with_retries` and
+`Client::with_timeout` change the defaults. `api::Error::Api` holds the status, code and message of the
+API.
+
+## Offline
+
+Get the [newest database](https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl),
+built every day. No request leaves your machine.
+
+```rust,no_run
+use iplore::Reader;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let database = Reader::open("iplore-full.ipl")?;
+    let network = database.lookup("1.1.1.1")?.network.unwrap_or_default();
+    println!("{:?}", network.asn); // Some(13335)
+    Ok(())
+}
+```
+
+Open it once and keep it. Without the online part there is no HTTP client to compile:
+`cargo add iplore --no-default-features`.
+
+## Command line
+
+```sh
+cargo install iplore
+iplore 1.1.1.1
+iplore iplore-full.ipl 1.1.1.1
+```
+
+Locations are estimates. [Every field](https://github.com/tn3w/iplore#what-it-knows) ·
+[Licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
+
+## License
+
+MIT

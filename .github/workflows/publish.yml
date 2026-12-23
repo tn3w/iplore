@@ -2,6 +2,11 @@ name: Publish
 
 on:
   workflow_dispatch:
+    inputs:
+      registry:
+        type: choice
+        required: true
+        options: [pypi, crates-io]
 
 permissions:
   contents: read
@@ -11,7 +16,7 @@ concurrency:
 
 jobs:
   pypi:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && inputs.registry == 'pypi'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -40,3 +45,26 @@ jobs:
           args: --out dist --manifest-path bindings/python/Cargo.toml
 
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  crates-io:
+    if: github.ref == 'refs/heads/master' && inputs.registry == 'crates-io'
+    runs-on: ubuntu-latest
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/iplore
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: cargo test --locked -p iplore
+
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+
+      - run: cargo publish --locked -p iplore
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

@@ -1,0 +1,129 @@
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+
+use iplore::Client;
+use iplore::api::{Error, Websites};
+
+type Requests = Arc<Mutex<Vec<String>>>;
+
+fn reply(status: u16, body: &str) -> String {
+    let length = body.len();
+    format!(
+        "HTTP/1.1 {status} Reply\r\nRetry-After: 0\r\nConnection: close\r\n\
+         Content-Length: {length}\r\n\r\n{body}"
+    )
+}
+
+fn serve(replies: Vec<String>) -> (Client, Requests) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let requests = Requests::default();
+    let seen = requests.clone();
+    std::thread::spawn(move || {
+        for reply in replies {
+            let mut stream = listener.accept().unwrap().0;
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut head = Vec::new();
+            for line in reader.by_ref().lines().map_while(Result::ok) {
+                if line.is_empty() {
+                    break;
+                }
+                head.push(line.to_lowercase());
+            }
+            let length =
+                head.iter().find_map(|line| line.strip_prefix("content-length: "));
+            let mut body = vec![0; length.map_or(0, |length| length.parse().unwrap())];
+            reader.read_exact(&mut body).unwrap();
+            let path = head[0].split(' ').nth(1).unwrap();
+            let body = String::from_utf8(body).unwrap();
+            seen.lock().unwrap().push(format!("{path}{body}"));
+            stream.write_all(reply.as_bytes()).unwrap();
+        }
+    });
+    (Client::new().with_base_url(&address), requests)
+}
+
+#[test]
+fn calls_build_the_documented_url() {
+    let page = reply(200, r#"{"total": 0, "page": 2, "pages": 0, "items": []}"#);
+    let (client, requests) =
+        serve(vec![reply(200, "{}"), page, reply(200, "[]"), reply(404, "")]);
+
+    client.lookup("2606:4700::1").unwrap();
+    let filters =
+        Websites { category: "ipv6", not: "no_mail", page: 2, ..<_>::default() };
+    client.websites(filters).unwrap();
+    client.batch(&["1.1.1.1", "AS3320"]).unwrap();
+    client.page("company", "a/b c").unwrap_err();
+
+    let expected = [
+        "/lookup/2606%3a4700%3a%3a1",
+        "/api/websites?category=ipv6&not=no_mail&page=2",
+        "/api/batch1.1.1.1\nAS3320",
+        "/api/company/a%2fb%20c",
+    ];
+    assert_eq!(*requests.lock().unwrap(), expected);
+}
+
+#[test]
+fn temporary_failures_are_retried() {
+    let answer = r#"{"network": {"asn": 13335}, "ptr": ["one.one.one.one"]}"#;
+    let (client, requests) = serve(vec![reply(503, "busy"), reply(200, answer)]);
+
+    let answer = client.lookup("1.1.1.1").unwrap();
+
+    assert_eq!(answer.network.unwrap().asn, Some(13335));
+    assert_eq!(answer.ptr, ["one.one.one.one"]);
+    assert_eq!(requests.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn errors_tell_the_code() {
+    let body = r#"{"error": "unknown", "message": "nothing known about this"}"#;
+    let (client, _) = serve(vec![reply(404, body)]);
+
+    let error = client.domain("example.invalid").unwrap_err();
+
+    assert_eq!(error.to_string(), "unknown: nothing known about this");
+    assert!(matches!(error, Error::Api { status: 404, .. }));
+}
+
+#[test]
+fn live_answers_fit_the_types() {
+    let Ok(address) = std::env::var("IPLORE_LIVE") else { return };
+    let client = Client::new().with_base_url(&address);
+
+    assert!(client.lookup("185.220.101.1").unwrap().network.is_some());
+    assert_eq!(client.country("8.8.8.8").unwrap(), "US");
+    assert_eq!(client.ptr("8.8.8.8").unwrap(), ["dns.google"]);
+    client.my_address().unwrap();
+    assert_eq!(client.resolve("https://github.com/tn3w").unwrap().id, "github.com");
+    assert!(!client.search("cloudflare").unwrap().is_empty());
+    assert_eq!(client.batch(&["1.1.1.1", "AS3320"]).unwrap().len(), 2);
+    assert!(client.shared(&["github.com", "npmjs.com"]).unwrap().total > 0);
+    let filters = Websites { category: "ipv6", ending: "de", ..<_>::default() };
+    assert_eq!(client.websites(filters).unwrap().items.len(), 50);
+    assert!(client.path("AS3320", "github.com").unwrap().hops.len() > 1);
+    assert_eq!(client.summary("1.1.1.1 GET /\n8.8.8.8").unwrap().addresses, 2);
+    client.report("https://example.pages.dev/login").unwrap();
+    assert!(!client.overview().unwrap().lists.is_empty());
+    assert!(!client.sources().unwrap().sources.is_empty());
+    client.address("185.220.101.1").unwrap();
+    client.address("8.8.8.8").unwrap();
+    client.listings("1.1.1.1").unwrap();
+    assert!(!client.network("140.82.121.0", 24).unwrap().routes.is_empty());
+    client.network("8.0.0.0", 9).unwrap();
+    client.domain("github.com").unwrap();
+    assert!(!client.domain_addresses("github.com").unwrap().is_empty());
+    assert!(client.registration("github.com").unwrap().registrar.is_some());
+    client.detection("github.com").unwrap();
+    assert!(!client.similar("paypal.com").unwrap().items.is_empty());
+    assert_eq!(client.check("github.com").unwrap().checks.len(), 10);
+    assert!(!client.dns("github.com").unwrap().records.is_empty());
+    let kinds = [("asn", "3320"), ("country", "de"), ("tld", "de"), ("category", "ipv6")];
+    for (kind, id) in kinds {
+        assert!(!client.page(kind, id).unwrap().lists.is_empty());
+    }
+    assert_eq!(client.entries("asn", "3320", "prefixes", 1).unwrap().page, 1);
+}

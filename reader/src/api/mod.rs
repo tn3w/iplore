@@ -1,0 +1,310 @@
+//! Asks the free API of [ip.tn3w.dev](https://ip.tn3w.dev), which needs no key.
+
+mod error;
+mod http;
+mod models;
+
+use std::time::Duration;
+
+use serde::de::DeserializeOwned;
+use ureq::Agent;
+
+pub use error::Error;
+use http::{Attempt, USER_AGENT, send};
+pub use models::*;
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+const BASE_URL: &str = "https://ip.tn3w.dev";
+const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// What the websites of [`Client::websites`] must have. Several values are separated
+/// by commas and all of them must match.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Websites<'a> {
+    /// Like `ipv6` or `strict_sender_policy`.
+    pub category: &'a str,
+    /// Services the website proved its domain to, like `openai`.
+    pub service: &'a str,
+    /// Domain of the company that runs the name servers.
+    pub dns: &'a str,
+    /// Domain of the company that receives the mail.
+    pub mail: &'a str,
+    /// Domain of a company that may send mail for the website.
+    pub sender: &'a str,
+    /// Domain of a certificate authority that may issue for the website.
+    pub issuer: &'a str,
+    /// Categories to leave out.
+    pub not: &'a str,
+    /// Last part of the name, like `de`.
+    pub ending: &'a str,
+    /// Page of 50 entries, the first is 0.
+    pub page: u32,
+}
+
+/// What the networks of [`Client::networks`] must have, separated by commas.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Networks<'a> {
+    /// Like `hosting` or `tier_1`. All of them must match.
+    pub category: &'a str,
+    /// Two-letter codes. One of them must match.
+    pub country: &'a str,
+    /// Categories to leave out.
+    pub not: &'a str,
+    /// Page of 50 entries, the first is 0.
+    pub page: u32,
+}
+
+/// Asks the API and blocks until it answers. Cheap to clone, and clones share their
+/// connections.
+#[derive(Clone, Debug)]
+pub struct Client {
+    agent: Agent,
+    base_url: String,
+    retries: u32,
+}
+
+impl Default for Client {
+    fn default() -> Self {
+        Client { agent: agent(TIMEOUT), base_url: BASE_URL.into(), retries: 2 }
+    }
+}
+
+impl Client {
+    /// A client with a timeout of 10 seconds and 2 retries.
+    pub fn new() -> Self {
+        Client::default()
+    }
+
+    pub fn with_base_url(self, base_url: &str) -> Self {
+        Client { base_url: base_url.trim_end_matches('/').into(), ..self }
+    }
+
+    /// The time one attempt may take.
+    pub fn with_timeout(self, timeout: Duration) -> Self {
+        Client { agent: agent(timeout), ..self }
+    }
+
+    /// Extra attempts after rate limits, outages and network failures.
+    pub fn with_retries(self, retries: u32) -> Self {
+        Client { retries, ..self }
+    }
+
+    /// Place, network, abuse and reverse DNS names of an address.
+    pub fn lookup(&self, address: &str) -> Result<Lookup> {
+        self.get(&["lookup", address], &[])
+    }
+
+    /// Two-letter country code of an address, empty if it is unknown.
+    pub fn country(&self, address: &str) -> Result<String> {
+        self.text(&["country", address])
+    }
+
+    /// Reverse DNS names of an address.
+    pub fn ptr(&self, address: &str) -> Result<Vec<String>> {
+        self.lines(&["ptr", address])
+    }
+
+    /// The address this client connects from.
+    pub fn my_address(&self) -> Result<String> {
+        self.text(&["ip"])
+    }
+
+    /// Recognizes an address, network, AS number, domain, URL, email address or name.
+    pub fn resolve(&self, thing: &str) -> Result<Match> {
+        self.get(&["api", "resolve"], &[("q", thing)])
+    }
+
+    /// Finds networks, companies, places, services and websites by their name.
+    pub fn search(&self, name: &str) -> Result<Vec<Link>> {
+        self.get(&["api", "search"], &[("q", name)])
+    }
+
+    /// Main facts of up to 1,000 things of any kind.
+    pub fn batch(&self, things: &[&str]) -> Result<Vec<BatchEntry>> {
+        self.post(&["api", "batch"], &things.join("\n"))
+    }
+
+    /// What 2 to 10 things have in common.
+    pub fn shared(&self, things: &[&str]) -> Result<Shared> {
+        self.get(&["api", "shared"], &[("q", &things.join(","))])
+    }
+
+    /// Websites that match all filters, the most popular first.
+    pub fn websites(&self, filters: Websites<'_>) -> Result<ListPage> {
+        let query = [
+            ("category", filters.category),
+            ("service", filters.service),
+            ("dns", filters.dns),
+            ("mail", filters.mail),
+            ("sender", filters.sender),
+            ("issuer", filters.issuer),
+            ("not", filters.not),
+            ("ending", filters.ending),
+            ("page", &filters.page.to_string()),
+        ];
+        self.get(&["api", "websites"], &query)
+    }
+
+    /// Networks that match all filters, the largest first.
+    pub fn networks(&self, filters: Networks<'_>) -> Result<ListPage> {
+        let query = [
+            ("category", filters.category),
+            ("country", filters.country),
+            ("not", filters.not),
+            ("page", &filters.page.to_string()),
+        ];
+        self.get(&["api", "networks"], &query)
+    }
+
+    /// Estimates how data gets from one network to another.
+    pub fn path(&self, from: &str, to: &str) -> Result<NetworkPath> {
+        self.get(&["api", "path"], &[("q", &format!("{from},{to}"))])
+    }
+
+    /// Sums up who the addresses in a text of up to 1 MB are, such as a server log.
+    pub fn summary(&self, text: &str) -> Result<Summary> {
+        self.post(&["api", "summary"], text)
+    }
+
+    /// Where to report a phishing, scam or malware website.
+    pub fn report(&self, website: &str) -> Result<Report> {
+        self.get(&["api", "report"], &[("q", website)])
+    }
+
+    /// Counts and rankings of all data.
+    pub fn overview(&self) -> Result<Page> {
+        self.get(&["api", "overview"], &[])
+    }
+
+    /// Age, license and accuracy of the data.
+    pub fn sources(&self) -> Result<Sources> {
+        self.get(&["api", "sources"], &[])
+    }
+
+    /// An address with its routes, registrations, clouds, relays and websites.
+    pub fn address(&self, address: &str) -> Result<AddressPage> {
+        self.get(&["api", "ip", address], &[])
+    }
+
+    /// Which public blocklists list an IPv4 address right now.
+    pub fn listings(&self, address: &str) -> Result<Listings> {
+        self.get(&["api", "ip", address, "detection"], &[])
+    }
+
+    /// A block of addresses, such as `1.1.1.0` with the length 24.
+    pub fn network(&self, address: &str, length: u8) -> Result<NetworkPage> {
+        self.get(&["api", "network", address, &length.to_string()], &[])
+    }
+
+    /// Hosting, DNS, mail, services and popularity of a domain.
+    pub fn domain(&self, name: &str) -> Result<Page> {
+        self.page("domain", name)
+    }
+
+    /// Every IPv4 address or range whose reverse DNS name ends in the domain.
+    pub fn domain_addresses(&self, name: &str) -> Result<Vec<String>> {
+        self.lines(&["api", "domain", name, "addresses.txt"])
+    }
+
+    /// Who registered a domain, asked right now.
+    pub fn registration(&self, name: &str) -> Result<Registration> {
+        self.get(&["api", "domain", name, "registration"], &[])
+    }
+
+    /// How many security filters block a domain right now.
+    pub fn detection(&self, name: &str) -> Result<Detection> {
+        self.get(&["api", "domain", name, "detection"], &[])
+    }
+
+    /// Existing names that can be mistaken for a domain.
+    pub fn similar(&self, name: &str) -> Result<SimilarDomains> {
+        self.get(&["api", "domain", name, "similar"], &[])
+    }
+
+    /// Checks the DNS and mail settings of a domain right now.
+    pub fn check(&self, name: &str) -> Result<DomainCheck> {
+        self.get(&["api", "domain", name, "check"], &[])
+    }
+
+    /// DNS records of a host name, asked right now.
+    pub fn dns(&self, host: &str) -> Result<DnsRecords> {
+        self.get(&["api", "dns", host], &[])
+    }
+
+    /// Anything a [`Link`] leads to, by its `kind` and `id`.
+    pub fn page(&self, kind: &str, id: &str) -> Result<Page> {
+        self.get(&["api", kind, id], &[])
+    }
+
+    /// 50 entries of a list of a [`Page`]. The first page is 0.
+    pub fn entries(
+        &self,
+        kind: &str,
+        id: &str,
+        list: &str,
+        page: u32,
+    ) -> Result<ListPage> {
+        self.get(&["api", kind, id, list], &[("page", &page.to_string())])
+    }
+
+    fn address_of(&self, path: &[&str]) -> String {
+        let path: Vec<String> = path.iter().map(|part| segment(part)).collect();
+        format!("{}/{}", self.base_url, path.join("/"))
+    }
+
+    fn get<T: DeserializeOwned>(
+        &self,
+        path: &[&str],
+        query: &[(&str, &str)],
+    ) -> Result<T> {
+        let query = query.iter().copied().filter(|(_, value)| !value.is_empty());
+        let request = || {
+            send(self.agent.get(self.address_of(path)).query_pairs(query.clone()).call())
+        };
+        decode(&self.retried(request)?)
+    }
+
+    fn post<T: DeserializeOwned>(&self, path: &[&str], text: &str) -> Result<T> {
+        let request = || {
+            let request = self.agent.post(self.address_of(path));
+            send(request.content_type("text/plain").send(text))
+        };
+        decode(&self.retried(request)?)
+    }
+
+    fn text(&self, path: &[&str]) -> Result<String> {
+        let text = self.retried(|| send(self.agent.get(self.address_of(path)).call()))?;
+        Ok(text.trim_end().into())
+    }
+
+    fn lines(&self, path: &[&str]) -> Result<Vec<String>> {
+        Ok(self.text(path)?.lines().map(String::from).collect())
+    }
+
+    fn retried(&self, attempt: impl FnMut() -> Attempt<String>) -> Result<String> {
+        http::retry(self.retries, attempt)
+    }
+}
+
+fn agent(timeout: Duration) -> Agent {
+    let config = Agent::config_builder()
+        .user_agent(USER_AGENT)
+        .timeout_global(Some(timeout))
+        .http_status_as_error(false);
+    config.build().into()
+}
+
+fn decode<T: DeserializeOwned>(body: &str) -> Result<T> {
+    serde_json::from_str(body).map_err(Error::Decode)
+}
+
+fn segment(text: &str) -> String {
+    let encode = |byte: u8| match byte {
+        b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+            char::from(byte).to_string()
+        }
+        _ => format!("%{byte:02X}"),
+    };
+    text.bytes().map(encode).collect()
+}

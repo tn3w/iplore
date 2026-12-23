@@ -1,0 +1,131 @@
+import io
+import json
+import os
+from email.message import Message
+from urllib.error import HTTPError, URLError
+
+import pytest
+
+import iplore
+from iplore import client as client_module
+
+
+def http_error(status, body, retry_after=None):
+    headers = Message()
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+    return HTTPError("url", status, "Bad Gateway", headers, io.BytesIO(body))
+
+
+class FakeServer:
+    def __init__(self):
+        self.requests = []
+        self.replies = [{}]
+
+    def __call__(self, request, timeout):
+        self.requests.append(request)
+        reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return io.BytesIO(json.dumps(reply).encode())
+
+
+@pytest.fixture
+def server(monkeypatch):
+    fake = FakeServer()
+    monkeypatch.setattr(client_module, "urlopen", fake)
+    return fake
+
+
+@pytest.fixture
+def delays(monkeypatch):
+    recorded = []
+    monkeypatch.setattr(client_module, "sleep", recorded.append)
+    return recorded
+
+
+@pytest.mark.parametrize(
+    ("call", "path"),
+    [
+        (lambda: iplore.lookup("2606:4700::1"), "/lookup/2606%3A4700%3A%3A1"),
+        (lambda: iplore.page("company", "a/b c"), "/api/company/a%2Fb%20c"),
+        (lambda: iplore.path("AS3320", "x.org"), "/api/path?q=AS3320%2Cx.org"),
+        (
+            lambda: iplore.websites(category="ipv6", page=2, exclude="no_mail"),
+            "/api/websites?category=ipv6&page=2&not=no_mail",
+        ),
+    ],
+)
+def test_calls_build_the_documented_url(server, call, path):
+    call()
+    assert server.requests[0].full_url == "https://ip.tn3w.dev" + path
+    assert server.requests[0].get_method() == "GET"
+
+
+def test_batch_sends_the_things_as_text(server):
+    iplore.batch(["1.1.1.1", "AS3320"])
+    assert server.requests[0].get_method() == "POST"
+    assert server.requests[0].data == b"1.1.1.1\nAS3320"
+
+
+def test_temporary_failures_are_retried(server, delays):
+    server.replies = [http_error(503, b"", "7"), URLError("down"), {"ptr": ["one"]}]
+    assert iplore.lookup("1.1.1.1") == {"ptr": ["one"]}
+    assert delays == [7, 2]
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (400, iplore.InvalidParameterError),
+        (404, iplore.NotFoundError),
+        (429, iplore.RateLimitError),
+        (500, iplore.ApiError),
+    ],
+)
+def test_errors_tell_the_code(server, delays, status, error):
+    body = b'{"error": "unknown", "message": "nothing known about this"}'
+    server.replies = [http_error(status, body) for _ in range(3)]
+    with pytest.raises(error, match="unknown: nothing known") as caught:
+        iplore.domain("example.invalid")
+    assert (caught.value.status, caught.value.code) == (status, "unknown")
+
+
+def test_every_call_of_the_client_is_exported():
+    calls = {name for name in vars(iplore.Client) if not name.startswith("_")}
+    assert calls <= set(iplore.__all__)
+
+
+@pytest.mark.skipif("IPLORE_LIVE" not in os.environ, reason="IPLORE_LIVE is not set")
+def test_live_answers_have_the_documented_keys():
+    client = iplore.Client(os.environ["IPLORE_LIVE"])
+    answers = {
+        "Lookup": client.lookup("185.220.101.1"),
+        "Match": client.resolve("https://github.com/tn3w"),
+        "Shared": client.shared(["github.com", "npmjs.com"]),
+        "NetworkPath": client.path("AS3320", "github.com"),
+        "Summary": client.summary("1.1.1.1 GET /\n8.8.8.8 GET /"),
+        "Report": client.report("https://example.pages.dev/login"),
+        "Sources": client.sources(),
+        "AddressPage": client.address("185.220.101.1"),
+        "Listings": client.listings("1.1.1.1"),
+        "NetworkPage": client.network("140.82.121.0", 24),
+        "Registration": client.registration("github.com"),
+        "Detection": client.detection("github.com"),
+        "SimilarDomains": client.similar("paypal.com"),
+        "DomainCheck": client.check("github.com"),
+        "DnsRecords": client.dns("github.com"),
+    }
+    for name, answer in answers.items():
+        assert set(answer) == set(getattr(iplore.models, name).__annotations__), name
+
+    assert client.country("8.8.8.8") == "US"
+    assert client.ptr("8.8.8.8") == ["dns.google"]
+    assert client.my_address()
+    assert client.search("cloudflare")
+    assert len(client.batch(["1.1.1.1", "AS3320"])) == 2
+    assert len(client.websites(category="ipv6", ending="de")["items"]) == 50
+    assert client.overview()["lists"]
+    assert client.domain("github.com")["lists"]
+    assert client.domain_addresses("github.com")
+    assert client.entries("asn", "3320", "prefixes", 1)["page"] == 1

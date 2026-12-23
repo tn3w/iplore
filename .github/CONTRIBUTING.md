@@ -48,7 +48,7 @@ The address grammar is `reader/tests/addresses.json`, shared with the Go reader.
 | `bindings/data` | gitignored release databases the tests read |
 
 ```sh
-cargo build --release -p reader
+cargo build --release -p iplore
 mkdir -p bindings/data && cd bindings/data
 gh release download --repo tn3w/iplore --pattern 'iplore-*.ipl' --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS && cd ../..
@@ -58,6 +58,7 @@ cd bindings/js && npm install && npm run build
 npm test && npm run test:deno && npm run test:bun && npm run test:workers
 
 pip install pytest ./bindings/python && pytest bindings/python/tests
+(cd bindings/go && go test ./...)
 ```
 
 Tests assert known answers (1.1.1.1, Tor exit, reserved space, v6, v4-mapped, ports),
@@ -71,9 +72,22 @@ needs it present, otherwise it is skipped; CI downloads and checksums it first.
 updates the `bindings` pre-release in place (wheels for Linux x86_64/aarch64, macOS,
 Windows, `iplore.tgz` and `SHA256SUMS`; stale assets are removed); it is never marked latest,
 so `releases/latest` stays the database. CI tests against one pinned database release whose
-checksums it verifies. Nothing
-goes to PyPI or npm, no tokens are stored. From source (needs Rust):
-`pip install "git+https://github.com/tn3w/iplore#subdirectory=bindings/python"`.
+checksums it verifies.
+
+`.github/workflows/publish.yml` publishes to PyPI (the tested wheels of the `bindings` release and the
+source) or to crates.io. Start it by hand after raising the version and a green `Bindings` run. Both
+trust the workflow itself, no token is stored.
+
+| package | version in | publish |
+| --- | --- | --- |
+| PyPI | `bindings/python/Cargo.toml` | `gh workflow run publish.yml -f registry=pypi` |
+| crates.io | `reader/Cargo.toml` | `gh workflow run publish.yml -f registry=crates-io` |
+| npm | `bindings/js/package.json` | by hand, as npm wants a second factor: `gh release download bindings -p iplore.tgz && npm publish ./iplore.tgz` |
+| Go | `userAgent` in `bindings/go/client.go` | `git tag -s bindings/go/v<version> && git push origin bindings/go/v<version>` |
+
+All four have the same calls and types: a new request of the API needs a method in `reader/src/api`,
+`bindings/python/python/iplore`, `bindings/js/src` and `bindings/go`. `IPLORE_LIVE=https://ip.tn3w.dev`
+runs their tests against the real API too.
 
 ### Edge workers
 
@@ -136,6 +150,14 @@ characters.
 | `iplore-traffic.ipl` | `network.asn+network.operator.category+abuse.user_type` |
 | `iplore-*.mmdb` | same selections as MaxMind DB |
 | `blocklist.netset` | `blocklist` |
+| `networks.csv` | `bulk`: every AS number with its operator, users and risk |
+| `routes.csv.gz` | `bulk`: every announced block with its AS number and RPKI state, one row per origin |
+| `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the cloud region where it is known |
+| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.service` |
+| `hosting.netset` | `bulk`: addresses with the `abuse.user_type` hosting |
+| `scanners.netset` | `bulk`: addresses with the `abuse.threat` scanner |
+| `crawlers.netset` | `bulk`: crawlers published by their operator or verified by reverse DNS |
+| `countries.tar.gz` | `bulk`: one `<code>.netset` for every country |
 | `atlas-sources.tar.zst` | `operators.jsonl.zst`, `routes_v4`, `routes_v6` and `relations` for the atlas |
 | `sources.json` | age of every source and the result of the location benchmark, shown on `/sources` |
 | `SHA256SUMS` | checksums of all of the above |
@@ -184,6 +206,17 @@ A block of the database can lie in several routes, so `routes_of` splits it wher
 begins. IPv6 is counted in networks of 64 bits: an address count would exceed every number.
 
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
+A new request usually also becomes a tool in `mcp.rs`.
+
+| file | answers |
+| --- | --- |
+| `site/src/filter.rs` | `/api/websites` intersects the sorted website ranks of categories, services and operators; `/api/networks` reads the atlas table `networks` |
+| `site/src/similar.rs` | `/api/domain/{name}/similar`: about 2,000 changed names, looked up in the atlas |
+| `site/src/check.rs` | `/api/domain/{name}/check`: judges DNS and mail settings asked right now |
+| `site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |
+| `site/src/summary.rs` | `/api/summary` and `contents` of a network: counts who many addresses are |
+| `site/src/sentence.rs`, `table.rs` | `summary` of an answer, `?format=csv` of a list |
+| `site/src/prompts.rs` | Prompts of the MCP server |
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6
 million websites, one builds the file. Routes, relations and operators come from

@@ -3,21 +3,29 @@ awsdns-*.net	amazonaws.com	Amazon Web Services
 awsdns-*.org	amazonaws.com	Amazon Web Services
 awsdns-*.co.uk	amazonaws.com	Amazon Web Services
 amazonaws.com	amazonaws.com	Amazon Web Services
+amazonses.com	amazonaws.com	Amazon Web Services
 azure-dns.com	azure.com	Microsoft Azure
 azure-dns.net	azure.com	Microsoft Azure
 azure-dns.org	azure.com	Microsoft Azure
 azure-dns.info	azure.com	Microsoft Azure
 outlook.com	outlook.com	Microsoft 365
 mx.microsoft	outlook.com	Microsoft 365
+microsoftonline.com	outlook.com	Microsoft 365
+hotmail.com	outlook.com	Microsoft 365
+office365.us	outlook.com	Microsoft 365
 google.com	google.com	Google
 googlemail.com	google.com	Google
 googledomains.com	google.com	Google
 smtp.goog	google.com	Google
+psmtp.com	google.com	Google
 cloudflare.com	cloudflare.com	Cloudflare
 cloudflare.net	cloudflare.com	Cloudflare
 foundationdns.com	cloudflare.com	Cloudflare
 foundationdns.net	cloudflare.com	Cloudflare
 foundationdns.org	cloudflare.com	Cloudflare
+mxrecord.io	cloudflare.com	Cloudflare
+mxrecord.mx	cloudflare.com	Cloudflare
+cf-emailsecurity.net	cloudflare.com	Cloudflare
 ultradns.com	ultradns.com	UltraDNS
 ultradns.net	ultradns.com	UltraDNS
 ultradns.org	ultradns.com	UltraDNS
@@ -39,6 +47,7 @@ dnsimple-edge.org	dnsimple.com	DNSimple
 dnsimple-edge.io	dnsimple.com	DNSimple
 cloudns.net	cloudns.net	ClouDNS
 cloudns.uk	cloudns.net	ClouDNS
+cloudns.com	cloudns.net	ClouDNS
 huaweicloud-dns.com	huaweicloud.com	Huawei Cloud
 huaweicloud-dns.cn	huaweicloud.com	Huawei Cloud
 huaweicloud-dns.net	huaweicloud.com	Huawei Cloud
@@ -49,18 +58,47 @@ hwclouds-dns.net	huaweicloud.com	Huawei Cloud
 dnspod.net	dnspod.net	DNSPod
 dnsv2.com	dnspod.net	DNSPod
 dnsv2.net	dnspod.net	DNSPod
+dnspod.com	dnspod.net	DNSPod
+dnsv4.com	dnspod.net	DNSPod
 ui-dns.com	ionos.com	IONOS
 ui-dns.org	ionos.com	IONOS
 ui-dns.de	ionos.com	IONOS
 ui-dns.biz	ionos.com	IONOS
+1and1-dns.com	ionos.com	IONOS
+1and1-dns.org	ionos.com	IONOS
+1and1-dns.biz	ionos.com	IONOS
+1and1-dns.de	ionos.com	IONOS
+1and1-dns.us	ionos.com	IONOS
+ui-global-dns.com	ionos.com	IONOS
+ui-global-dns.org	ionos.com	IONOS
+ui-global-dns.biz	ionos.com	IONOS
+ui-global-dns.de	ionos.com	IONOS
+1and1.com	ionos.com	IONOS
+1and1.co.uk	ionos.com	IONOS
+1and1.es	ionos.com	IONOS
+1and1.fr	ionos.com	IONOS
+ionos.com	ionos.com	IONOS
+ionos.de	ionos.com	IONOS
+ionos.co.uk	ionos.com	IONOS
+ionos.es	ionos.com	IONOS
+ionos.fr	ionos.com	IONOS
+ionos.it	ionos.com	IONOS
+ionos.mx	ionos.com	IONOS
+kundenserver.de	ionos.com	IONOS
+schlund.de	ionos.com	IONOS
 hetzner.com	hetzner.com	Hetzner
 hetzner.de	hetzner.com	Hetzner
 your-server.de	hetzner.com	Hetzner
 second-ns.com	hetzner.com	Hetzner
 second-ns.de	hetzner.com	Hetzner
+first-ns.de	hetzner.com	Hetzner
 gandi.net	gandi.net	Gandi
 gandi-ns.fr	gandi.net	Gandi
 registrar-servers.com	namecheap.com	Namecheap
+namecheaphosting.com	namecheap.com	Namecheap
+jellyfish.systems	namecheap.com	Namecheap
+privateemail.com	namecheap.com	Namecheap
+web-hosting.com	namecheap.com	Namecheap
 ovh.net	ovh.com	OVHcloud
 anycast.me	ovh.com	OVHcloud
 wedos.com	wedos.com	WEDOS
@@ -70,6 +108,7 @@ wedos.cz	wedos.com	WEDOS
 forpsi.net	forpsi.com	Forpsi
 forpsi.cz	forpsi.com	Forpsi
 forpsi.us	forpsi.com	Forpsi
+forpsi.it	forpsi.com	Forpsi
 active24.cz	active24.cz	Active 24
 active24.eu	active24.cz	Active 24
 timeweb.ru	timeweb.ru	Timeweb
@@ -89,7 +128,9 @@ gcdn.services	gcore.com	Gcore
 transip.nl	transip.nl	TransIP
 transip.net	transip.nl	TransIP
 transip.eu	transip.nl	TransIP
+transip.email	transip.nl	TransIP
 infomaniak.ch	infomaniak.com	Infomaniak
+infomaniak.com	infomaniak.com	Infomaniak
 excedodns.com	excedo.se	Excedo
 excedodns.eu	excedo.se	Excedo
 excedodns.net	excedo.se	Excedo
@@ -106,14 +147,709 @@ zoho.in	zoho.com	Zoho
 zohocorp.com	zoho.com	Zoho
 zns-53.com	zoho.com	Zoho
 zns-53.net	zoho.com	Zoho
+zohomail.com	zoho.com	Zoho
+zoho.com.au	zoho.com	Zoho
+zohocloud.ca	zoho.com	Zoho
 yandex.ru	yandex.ru	Yandex
 yandex.net	yandex.ru	Yandex
 pphosted.com	proofpoint.com	Proofpoint
+ppe-hosted.com	proofpoint.com	Proofpoint
+gpphosted.com	proofpoint.com	Proofpoint
 protonmail.ch	proton.me	Proton
 tutanota.de	tuta.com	Tuta
 messagingengine.com	fastmail.com	Fastmail
 spamexperts.com	spamexperts.com	SpamExperts
 spamexperts.eu	spamexperts.com	SpamExperts
 spamexperts.net	spamexperts.com	SpamExperts
+antispamcloud.com	spamexperts.com	SpamExperts
 domaincontrol.com	godaddy.com	GoDaddy
+secureserver.net	godaddy.com	GoDaddy
+gcd-dns.com	godaddy.com	GoDaddy
 dns-parking.com	hostinger.com	Hostinger
+hostinger.com	hostinger.com	Hostinger
+hostinger.in	hostinger.com	Hostinger
+hostinger.com.br	hostinger.com	Hostinger
+hostinger.es	hostinger.com	Hostinger
+hostinger.co.uk	hostinger.com	Hostinger
+hostinger.com.ar	hostinger.com	Hostinger
+hostinger.fr	hostinger.com	Hostinger
+hostinger.pk	hostinger.com	Hostinger
+hostinger.co.id	hostinger.com	Hostinger
+hostinger.lt	hostinger.com	Hostinger
+hostinger.mx	hostinger.com	Hostinger
+hostinger.ae	hostinger.com	Hostinger
+hostinger.com.ua	hostinger.com	Hostinger
+hostinger.it	hostinger.com	Hostinger
+afternic.com	afternic.com	Afternic
+namefind.com	namefind.com	NameFind
+dan.com	dan.com	Dan.com
+mediatemple.net	mediatemple.net	Media Temple
+123-reg.co.uk	123-reg.co.uk	123 Reg
+hosteurope.de	hosteurope.de	Host Europe
+heartinternet.uk	heartinternet.uk	Heart Internet
+mainnameserver.com	heartinternet.uk	Heart Internet
+ispgateway.de	df.eu	domainfactory
+rzone.de	strato.de	STRATO
+stratoserver.net	strato.de	STRATO
+livedns.co.uk	fasthosts.co.uk	Fasthosts
+livemail.co.uk	fasthosts.co.uk	Fasthosts
+servidoresdns.net	arsys.es	Arsys
+serviciodecorreo.es	arsys.es	Arsys
+buzondecorreo.com	arsys.es	Arsys
+piensasolutions.com	piensasolutions.com	Piensa Solutions
+world4you.at	world4you.com	world4you
+home.pl	home.pl	home.pl
+yahoodns.net	yahoo.com	Yahoo
+yahoo.com	yahoo.com	Yahoo
+turbify.com	turbify.com	Turbify
+wixdns.net	wix.com	Wix
+wix.com	wix.com	Wix
+wordpress.com	wordpress.com	WordPress.com
+bigcommerce.com	bigcommerce.com	BigCommerce
+volusion.com	volusion.com	Volusion
+jimdo.com	jimdo.com	Jimdo
+webnode.com	webnode.com	Webnode
+cargo.site	cargo.site	Cargo
+cargocollective.com	cargo.site	Cargo
+sitezoogle.com	sitezoogle.com	Sitezoogle
+worldnic.com	networksolutions.com	Network Solutions
+netsolmail.net	networksolutions.com	Network Solutions
+registeredsite.com	web.com	Web.com
+myregisteredsite.com	web.com	Web.com
+register.com	register.com	Register.com
+domain.com	domain.com	Domain.com
+bluehost.com	bluehost.com	Bluehost
+hostmonster.com	hostmonster.com	HostMonster
+justhost.com	justhost.com	Just Host
+hostgator.com	hostgator.com	HostGator
+hostgator.com.br	hostgator.com	HostGator
+websitewelcome.com	hostgator.com	HostGator
+ipage.com	ipage.com	iPage
+ipower.com	ipower.com	IPOWER
+fatcow.com	fatcow.com	FatCow
+powweb.com	powweb.com	PowWeb
+netfirms.com	netfirms.com	Netfirms
+dotster.com	dotster.com	Dotster
+site5.com	site5.com	Site5
+bigrock.in	bigrock.in	BigRock
+orderbox-dns.com	resellerclub.com	ResellerClub
+mailhostbox.com	resellerclub.com	ResellerClub
+crazydomains.com	crazydomains.com	Crazy Domains
+siteground.net	siteground.com	SiteGround
+mailspamprotection.com	siteground.com	SiteGround
+dreamhost.com	dreamhost.com	DreamHost
+namebrightdns.com	namebright.com	NameBright
+namebrightmail.com	namebright.com	NameBright
+dropcatch.com	dropcatch.com	DropCatch
+technorail.com	aruba.it	Aruba
+arubadns.cz	aruba.it	Aruba
+arubadns.net	aruba.it	Aruba
+abdns.eu	aruba.it	Aruba
+abdns.biz	aruba.it	Aruba
+abdns.info	aruba.it	Aruba
+arubabusiness.it	aruba.it	Aruba
+widhost.net	aruba.it	Aruba
+widestore.net	aruba.it	Aruba
+parkingcrew.net	parkingcrew.net	ParkingCrew
+dyna-ns.net	bodis.com	Bodis
+parklogic.com	parklogic.com	ParkLogic
+abovedomains.com	above.com	Above.com
+above.com	above.com	Above.com
+sedoparking.com	sedo.com	Sedo
+giantpanda.com	giantpanda.com	GiANT PANDA
+ztomy.com	confluence-networks.com	Confluence Networks
+nicsell.com	nicsell.com	nicsell
+snparking.ru	snparking.ru	SNPARKING.RU
+domainmarket.com	domainmarket.com	DomainMarket
+domain-is-4-sale-at-domainmarket.com	domainmarket.com	DomainMarket
+atom.com	atom.com	Atom
+nameshift.com	nameshift.com	Nameshift
+eftydns.com	efty.com	Efty
+namepros-dns.com	namepros.com	NamePros
+namepros-dns.is	namepros.com	NamePros
+aftermarket.pl	aftermarket.pl	AfterMarket.pl
+domainlore.co.uk	domainlore.uk	DomainLore
+share-dns.com	gname.com	Gname
+share-dns.net	gname.com	Gname
+gname-dns.com	gname.com	Gname
+kasserver.com	all-inkl.com	ALL-INKL.COM
+a-dns-service.de	all-inkl.com	ALL-INKL.COM
+kas-dns-server.de	all-inkl.com	ALL-INKL.COM
+ai-dns.de	all-inkl.com	ALL-INKL.COM
+name-server-kas.de	all-inkl.com	ALL-INKL.COM
+hichina.com	aliyun.com	Alibaba Cloud
+alidns.com	aliyun.com	Alibaba Cloud
+mxhichina.com	aliyun.com	Alibaba Cloud
+aliyun.com	aliyun.com	Alibaba Cloud
+spaceship.net	spaceship.com	Spaceship
+spacemail.com	spaceship.com	Spaceship
+digitalocean.com	digitalocean.com	DigitalOcean
+linode.com	linode.com	Linode
+vultr.com	vultr.com	Vultr
+reg.ru	reg.ru	REG.RU
+nic.ru	nic.ru	RU-CENTER
+nicmail.ru	nic.ru	RU-CENTER
+r01.ru	r01.ru	R01
+xserver.jp	xserver.ne.jp	XServer
+xbiz.ne.jp	xserver.ne.jp	XServer
+dns.ne.jp	sakura.ad.jp	SAKURA internet
+sakura.ne.jp	sakura.ad.jp	SAKURA internet
+dnsv.jp	onamae.com	Onamae.com
+gmoserver.jp	onamae.com	Onamae.com
+onamae.ne.jp	onamae.com	Onamae.com
+namedserver.net	gmocloud.com	GMO Cloud
+conoha.io	conoha.jp	ConoHa
+conoha.ne.jp	conoha.jp	ConoHa
+muumuu-domain.com	muumuu-domain.com	Muumuu Domain
+muumuu-mail.com	muumuu-domain.com	Muumuu Domain
+lolipop.jp	lolipop.jp	Lolipop
+heteml.jp	heteml.jp	heteml
+hetemail.jp	heteml.jp	heteml
+shop-pro.jp	shop-pro.jp	Color Me Shop
+value-domain.com	value-domain.com	Value Domain
+d-53.jp	iij.ad.jp	IIJ
+d-53.info	iij.ad.jp	IIJ
+d-53.net	iij.ad.jp	IIJ
+securemx.jp	iij.ad.jp	IIJ
+cpi.ad.jp	cpi.ad.jp	CPI
+secure.ne.jp	cpi.ad.jp	CPI
+kagoya.net	kagoya.jp	KAGOYA
+ocn.ad.jp	ocn.ad.jp	OCN
+alpha-prm.jp	alpha-prm.jp	Alpha Mail
+fsi.ne.jp	future-s.com	Future Spirits
+cscdns.net	cscdbs.com	CSC
+cscdns.uk	cscdbs.com	CSC
+netnames.net	cscdbs.com	CSC
+markmonitor.com	markmonitor.com	MarkMonitor
+perf1.com	nameshield.com	Nameshield
+perf1.fr	nameshield.com	Nameshield
+nameshield.net	nameshield.com	Nameshield
+nameshield.com	nameshield.com	Nameshield
+ns1.fr	nameshield.com	Nameshield
+observatoiredesmarques.fr	nameshield.com	Nameshield
+safebrands.com	safebrands.com	SafeBrands
+safebrands.eu	safebrands.com	SafeBrands
+safebrands.fr	safebrands.com	SafeBrands
+safebrands.org	safebrands.com	SafeBrands
+safebrands.tech	safebrands.com	SafeBrands
+brandshelter.com	brandshelter.com	BrandShelter
+brandshelter.net	brandshelter.com	BrandShelter
+brandshelter.de	brandshelter.com	BrandShelter
+brandshelter.info	brandshelter.com	BrandShelter
+brandshelter.us	brandshelter.com	BrandShelter
+comlaude-dns.com	comlaude.com	Com Laude
+comlaude-dns.net	comlaude.com	Com Laude
+comlaude-dns.eu	comlaude.com	Com Laude
+comlaude-dns.co.uk	comlaude.com	Com Laude
+idp365.net	safenames.net	Safenames
+safenames.net	safenames.net	Safenames
+safenames.com	safenames.net	Safenames
+safenames.org	safenames.net	Safenames
+ports.se	abion.com	Abion
+ports.net	abion.com	Abion
+dipcon.com	abion.com	Abion
+portsdns.se	abion.com	Abion
+portsdns.net	abion.com	Abion
+name-services.com	enom.com	Enom
+systemdns.com	opensrs.com	OpenSRS
+hostedemail.com	opensrs.com	OpenSRS
+hover.com	hover.com	Hover
+porkbun.com	porkbun.com	Porkbun
+name.com	name.com	Name.com
+dnsowl.com	namesilo.com	NameSilo
+emailowl.com	namesilo.com	NameSilo
+dynadot.com	dynadot.com	Dynadot
+epik.com	epik.com	Epik
+101domain.com	101domain.com	101domain
+iwantmyname.com	iwantmyname.com	iwantmyname
+directnic.com	directnic.com	Directnic
+dnchosting.com	directnic.com	Directnic
+monikerdns.net	moniker.com	Moniker
+topdns.com	internetbs.net	Internet.bs
+domaindiscount24.net	domaindiscount24.com	domaindiscount24
+mail-forwarder.io	key-systems.net	Key-Systems
+joker.com	joker.com	Joker.com
+eurodns.com	eurodns.com	EuroDNS
+netim.net	netim.com	Netim
+inwx.de	inwx.de	INWX
+inwx.eu	inwx.de	INWX
+openprovider.nl	openprovider.com	Openprovider
+openprovider.eu	openprovider.com	Openprovider
+openprovider.be	openprovider.com	Openprovider
+ns14.net	internetx.com	InterNetX
+schlundtech.de	schlundtech.de	SchlundTech
+easydns.com	easydns.com	easyDNS
+easydns.net	easydns.com	easyDNS
+easydns.org	easydns.com	easyDNS
+easydns.ca	easydns.com	easyDNS
+easymail.ca	easydns.com	easyDNS
+zoneedit.com	zoneedit.com	ZoneEdit
+dnsmadeeasy.com	dnsmadeeasy.com	DNS Made Easy
+dyn.com	dyn.com	Dyn
+oraclecloud.net	oracle.com	Oracle Cloud
+afraid.org	afraid.org	FreeDNS
+he.net	he.net	Hurricane Electric
+bunny.net	bunny.net	bunny.net
+arvancdn.ir	arvancloud.ir	ArvanCloud
+xundns.com	dns.la	DNS.LA
+xincache.com	xinnet.com	Xinnet
+myhostadmin.net	west.cn	West.cn
+taoa.com	taoa.com	TAOA.COM
+gabia.co.kr	gabia.com	Gabia
+gabia.net	gabia.com	Gabia
+hiworks.co.kr	hiworks.com	Hiworks
+cafe24.com	cafe24.com	Cafe24
+cafe24.co.kr	cafe24.com	Cafe24
+mailplug.com	mailplug.com	Mailplug
+daum.net	daum.net	Daum
+hinet.net	hinet.net	HiNet
+register.it	register.it	Register.it
+securemail.pro	register.it	Register.it
+nominalia.com	nominalia.com	Nominalia
+amenworld.com	amen.fr	Amen
+o2switch.net	o2switch.fr	o2switch
+dns.br	registro.br	Registro.br
+ns*.nic.in	nic.in	National Informatics Centre
+inmotionhosting.com	inmotionhosting.com	InMotion Hosting
+loopia.se	loopia.se	Loopia
+loopiagroup.com	loopia.se	Loopia
+stackdns.com	20i.com	20i
+stackmail.com	20i.com	20i
+simply.com	simply.com	Simply.com
+hyp.net	domeneshop.no	Domeneshop
+domeneshop.no	domeneshop.no	Domeneshop
+cdmon.net	cdmon.com	cdmon
+cdmondns-01.org	cdmon.com	cdmon
+cdmondns-01.com	cdmon.com	cdmon
+mysecurecloudhost.com	webcentral.au	Webcentral
+netregistry.net	webcentral.au	Webcentral
+melbourneit.net	melbourneit.au	Melbourne IT
+partnerconsole.net	tppwholesale.com.au	TPP Wholesale
+nameserver.net.au	ventraip.com.au	VentraIP
+hostingplatform.net.au	ventraip.com.au	VentraIP
+mailcluster.com.au	digitalpacific.com.au	Digital Pacific
+dinahosting.com	dinahosting.com	dinahosting
+gestiondecuenta.com	dinahosting.com	dinahosting
+locaweb.com.br	locaweb.com.br	Locaweb
+a2hosting.com	a2hosting.com	A2 Hosting
+phase8.net	names.co.uk	names.co.uk
+hosts.co.uk	names.co.uk	names.co.uk
+reg365.net	register365.com	Register365
+hostpapa.com	hostpapa.com	HostPapa
+greengeeks.net	greengeeks.com	GreenGeeks
+hostpoint.ch	hostpoint.ch	Hostpoint
+cloudpit.de	dogado.de	dogado
+cloudpit.com	dogado.de	dogado
+cloudpit.io	dogado.de	dogado
+secure-mailgate.com	dogado.de	dogado
+alfahosting.info	alfahosting.de	Alfahosting
+easyname.eu	easyname.com	easyname
+websupport.sk	websupport.sk	Websupport
+websupport.cz	websupport.sk	Websupport
+websupport.eu	websupport.sk	Websupport
+websupport.se	websupport.sk	Websupport
+stabletransit.com	rackspace.com	Rackspace
+rackspace.com	rackspace.com	Rackspace
+emailsrvr.com	rackspace.com	Rackspace
+combell.net	combell.com	Combell
+combell.eu	combell.com	Combell
+mailprotect.be	combell.com	Combell
+european-server.com	team.blue	team.blue
+european-server.eu	team.blue	team.blue
+spamfilter.io	team.blue	team.blue
+ns0.com	pair.com	pair Networks
+pair.com	pair.com	pair Networks
+pairnic.com	pair.com	pair Networks
+webempresa.eu	webempresa.com	Webempresa
+zone.eu	zone.eu	Zone
+zone.ee	zone.eu	Zone
+zonedata.net	zone.eu	Zone
+zonemx.eu	zone.eu	Zone
+dondominio.com	dondominio.com	DonDominio
+host-h.net	xneelo.co.za	xneelo
+dns-h.com	xneelo.co.za	xneelo
+dns1.co.za	afrihost.com	Afrihost
+dns2.co.za	afrihost.com	Afrihost
+otherdns.com	afrihost.com	Afrihost
+otherdns.net	afrihost.com	Afrihost
+ucebox.co.za	afrihost.com	Afrihost
+1-grid-mx*.co.za	1-grid.com	1-grid
+1-grid-mx*.com	1-grid.com	1-grid
+tld-mx.com	domains.co.za	Domains.co.za
+agenturserver.de	mittwald.de	mittwald
+agenturserver.co	mittwald.de	mittwald
+agenturserver.it	mittwald.de	mittwald
+inhostedns.com	ukraine.com.ua	Hosting Ukraine
+inhostedns.net	ukraine.com.ua	Hosting Ukraine
+inhostedns.org	ukraine.com.ua	Hosting Ukraine
+ukraine.com.ua	ukraine.com.ua	Hosting Ukraine
+mx.services	ukraine.com.ua	Hosting Ukraine
+srv53.com	imena.ua	Imena.UA
+srv53.net	imena.ua	Imena.UA
+srv53.org	imena.ua	Imena.UA
+imena.com.ua	imena.ua	Imena.UA
+mirohost.net	mirohost.net	MiroHost
+zxcs.nl	vimexx.nl	Vimexx
+zxcs.be	vimexx.nl	Vimexx
+zxcs.eu	vimexx.nl	Vimexx
+liquidweb.com	liquidweb.com	Liquid Web
+nexcess.net	nexcess.net	Nexcess
+selectel.ru	selectel.ru	Selectel
+cyberfolks.pl	cyberfolks.pl	cyber_Folks
+netcup.net	netcup.com	netcup
+krystal.uk	krystal.io	Krystal
+krystal.io	krystal.io	Krystal
+cloudhosting.uk	krystal.io	Krystal
+hawkhost.com	hawkhost.com	Hawk Host
+seeweb.it	seeweb.it	Seeweb
+nazwa.pl	nazwa.pl	nazwa.pl
+netsons.net	netsons.com	Netsons
+papaki.gr	papaki.com	Papaki
+grserver.gr	top.host	Top.Host
+spaceweb.ru	sweb.ru	SpaceWeb
+spaceweb.pro	sweb.ru	SpaceWeb
+redirectdom.com	webagentur.at	Webagentur.at
+hostnet.nl	hostnet.nl	Hostnet
+mijndomein.nl	mijndomein.nl	Mijndomein
+yourhosting.nl	yourhosting.nl	Yourhosting
+yourhosting.eu	yourhosting.nl	Yourhosting
+yourhosting.nu	yourhosting.nl	Yourhosting
+vevida.com	vevida.com	Vevida
+argewebhosting.nl	argeweb.nl	Argeweb
+argewebhosting.com	argeweb.nl	Argeweb
+argewebhosting.eu	argeweb.nl	Argeweb
+mijn.host	mijn.host	mijn.host
+cloud86.nl	cloud86.io	Cloud86
+cloud86.eu	cloud86.io	Cloud86
+webreus.nl	webreus.nl	WebReus
+greenhost.nl	greenhost.nl	Greenhost
+bhosted.nl	bhosted.nl	bHosted
+axc.eu	axc.nl	AXC
+jouwweb.nl	jouwweb.nl	JouwWeb
+webador.com	webador.com	Webador
+whc.ca	whc.ca	Web Hosting Canada
+webnames.ca	webnames.ca	Webnames.ca
+namespro.ca	namespro.ca	Namespro
+doteasy.com	doteasy.com	Doteasy
+d-zone.ca	cira.ca	CIRA
+masterhost.ru	masterhost.ru	Masterhost
+jino.ru	jino.ru	Jino
+netangels.ru	netangels.ru	NetAngels
+firstvds.ru	firstvds.ru	FirstVDS
+ihc.ru	ihc.ru	IHC
+sprinthost.ru	sprinthost.ru	Sprinthost
+sprinthost.net	sprinthost.ru	Sprinthost
+1gb.ru	1gb.ru	1Gb.ru
+majordomo.ru	majordomo.ru	Majordomo
+nameself.com	webnames.ru	Webnames.ru
+fastdns24.com	fastvps.ru	FastVPS
+fastdns24.eu	fastvps.ru	FastVPS
+fastdns24.link	fastvps.ru	FastVPS
+fastdns24.org	fastvps.ru	FastVPS
+yandexcloud.net	yandex.cloud	Yandex Cloud
+mail.ru	mail.ru	Mail.ru
+raiolanetworks.es	raiolanetworks.com	Raiola Networks
+loading.es	loading.es	Loading
+grupoloading.com	loading.es	Loading
+servicio-online.net	acens.com	acens
+hostway.net	hostway.com	Hostway
+siteprotect.com	hostway.com	Hostway
+serveriai.lt	iv.lt	Interneto vizija
+namecity.com	iomart.com	iomart
+iomartmail.com	iomart.com	iomart
+netintelligence.com	iomart.com	iomart
+hostmar.com	donweb.com	DonWeb
+cyon.ch	cyon.ch	cyon
+hoststar.hosting	hoststar.ch	Hoststar
+servicehoster.ch	green.ch	green.ch
+tophost.ch	tophost.ch	Tophost
+hosttech.eu	hosttech.ch	hosttech
+banahosting.com	banahosting.com	BanaHosting
+blacknight.com	blacknight.com	Blacknight
+dtag.de	telekom.de	Deutsche Telekom
+dtag.net	telekom.de	Deutsche Telekom
+telekom.net	telekom.de	Deutsche Telekom
+t-online.de	t-online.de	T-Online
+mymagenta.business	magenta.at	Magenta
+superhosting.bg	superhosting.bg	SuperHosting.BG
+host.bg	superhosting.bg	SuperHosting.BG
+romarg.com	romarg.com	Romarg
+whmpanels.com	romarg.com	Romarg
+clausweb.ro	clausweb.ro	Claus Web
+romania-webhosting.com	clausweb.ro	Claus Web
+registar.ro	clausweb.ro	Claus Web
+mydnspt.net	ptisp.pt	PTisp
+cleanmx.pt	ptisp.pt	PTisp
+oderland.com	oderland.com	Oderland
+namesystem.se	glesys.com	Glesys
+glesys.se	glesys.com	Glesys
+inleed.net	inleed.se	Inleed
+hoster.by	hoster.by	hoster.by
+g-cloud.by	becloud.by	beCloud
+dnshigh.com	serverplan.com	Serverplan
+dnsitalia.net	interhost.it	Interhost
+host-anycast.it	host.it	Host.it
+host-anycast.com	host.it	Host.it
+host.it	host.it	Host.it
+ergonet.it	ergonet.it	Ergonet
+vhosting-it.com	vhosting.com	VHosting
+mvmnet.com	mvmnet.com	mvmnet
+qboxmail.com	qboxmail.com	Qboxmail
+serverlet.com	serverlet.com	Serverlet
+rumahweb.com	rumahweb.com	Rumahweb
+rumahweb.net	rumahweb.com	Rumahweb
+rumahweb.biz	rumahweb.com	Rumahweb
+rumahweb.org	rumahweb.com	Rumahweb
+niagahoster.com	niagahoster.com	Niagahoster
+n0c.com	planethoster.com	PlanetHoster
+lwsdns.com	lws.fr	LWS
+modns.fr	nuxit.com	Nuxit
+webmo.fr	nuxit.com	Nuxit
+online.net	online.net	Online.net
+bookmyname.com	bookmyname.com	BookMyName
+alwaysdata.com	alwaysdata.com	alwaysdata
+dynamixhost.com	dynamixhost.com	DynamixHost
+eolas.fr	eolas.fr	Eolas
+eolas-dns.eu	eolas.fr	Eolas
+inforoutes.fr	numerian.fr	Numérian
+lerelaisinternet.com	nordnet.com	Nordnet
+renater.fr	renater.fr	RENATER
+lcn.com	lcn.com	LCN
+34sp.com	34sp.com	34SP.com
+mythic-beasts.com	mythic-beasts.com	Mythic Beasts
+uk2.net	uk2.net	UK2.NET
+freeola.com	freeola.com	Freeola
+zen.co.uk	zen.co.uk	Zen Internet
+hostinguk.net	hostinguk.net	Hosting UK
+ukfast.net	ans.co.uk	ANS
+clara.net	clara.net	Claranet
+filteredmx.net	kualo.com	Kualo
+webgo.de	webgo.de	webgo
+goserver.host	webgo.de	webgo
+contabo.net	contabo.com	Contabo
+hosting.de	hosting.de	hosting.de
+routing.net	hosting.de	hosting.de
+1blu.de	1blu.de	1blu
+manitu.net	manitu.de	manitu
+goneo.de	goneo.de	goneo
+uberspace.de	uberspace.de	Uberspace
+variomedia.de	variomedia.de	Variomedia
+lima-city.de	lima-city.de	lima-city
+netbeat.de	netbeat.de	netbeat
+udmedia.de	udmedia.de	UD Media
+webhoster.de	webhoster.de	webhoster.de
+verwaltungsportal.de	verwaltungsportal.de	verwaltungsPORTAL
+iserv.eu	iserv.de	IServ
+dfn.de	dfn.de	DFN
+kvnbw.de	komm.one	Komm.ONE
+s-web.de	f-i.de	Finanz Informatik
+bayern.de	bayern.de	Free State of Bavaria
+firstns.cc	anexia.com	Anexia
+secondns.at	anexia.com	Anexia
+thirdns.de	anexia.com	Anexia
+fourthns.systems	anexia.com	Anexia
+fifthns.com	anexia.com	Anexia
+a1.net	a1.net	A1
+trouble-free.net	interserver.net	InterServer
+sureserver.com	icdsoft.com	ICDSoft
+meganameservers.eu	hostopia.com	Hostopia
+megamailservers.com	hostopia.com	Hostopia
+megamailservers.eu	hostopia.com	Hostopia
+aplus.net	aplus.net	Aplus.net
+domaindiscover.com	tierra.net	TierraNet
+daemonmail.net	tierra.net	TierraNet
+tigertech.net	tigertech.net	Tiger Technologies
+tigertech.biz	tigertech.net	Tiger Technologies
+tigertech.org	tigertech.net	Tiger Technologies
+mojohost.com	mojohost.com	MojoHost
+nearlyfreespeech.net	nearlyfreespeech.net	NearlyFreeSpeech.NET
+opalstack.com	opalstack.com	Opalstack
+reclaimhosting.com	reclaimhosting.com	Reclaim Hosting
+sitesell.com	sitesell.com	Solo Build It!
+sitebuildit.com	sitesell.com	Solo Build It!
+bravehost.com	bravenet.com	Bravenet
+freehostia.com	freehostia.com	Freehostia
+site4now.net	smarterasp.net	SmarterASP.NET
+fcomet.com	fastcomet.com	FastComet
+svrsh.com	supporthost.com	SupportHost
+wpx.net	wpx.net	WPX
+civicplus.com	civicplus.com	CivicPlus
+ezoicns.com	ezoic.com	Ezoic
+earthlink.net	earthlink.net	EarthLink
+sonic.net	sonic.net	Sonic
+icompendium.com	icompendium.com	Icompendium
+webglobe.cz	webglobe.cz	Webglobe
+mx-hub.cz	webglobe.cz	Webglobe
+mx-hub.sk	webglobe.cz	Webglobe
+mx-hub.eu	webglobe.cz	Webglobe
+mx-hub.net	webglobe.cz	Webglobe
+ignum.cz	ignum.cz	Ignum
+ignum.com	ignum.cz	Ignum
+savana.cz	savana.cz	Savana
+zoner.com	zoner.com	ZONER
+regzone.cz	zoner.com	ZONER
+regzone.de	zoner.com	ZONER
+regzone.info	zoner.com	ZONER
+zoner.fi	zoner.fi	Zoner
+cesky-hosting.eu	cesky-hosting.cz	Český hosting
+thinline.cz	cesky-hosting.cz	Český hosting
+gransy.com	gransy.com	Gransy
+vshosting.cloud	vshosting.cz	vshosting
+vshosting.eu	vshosting.cz	vshosting
+myshoptet.com	shoptet.cz	Shoptet
+vas-server.cz	vas-hosting.cz	Váš Hosting
+blueboard.cz	blueboard.cz	Blueboard
+gigaserver.cz	gigaserver.cz	GIGASERVER.CZ
+antee.cz	antee.cz	ANTEE
+gc-system.cz	igalileo.cz	Galileo Corporation
+seznam.cz	seznam.cz	Seznam.cz
+webhouse.sk	webhouse.sk	WebHouse
+exohosting.sk	exohosting.sk	EXOHOSTING
+dnsserver.eu	exohosting.sk	EXOHOSTING
+hostcreators.sk	hostcreators.sk	HostCreators
+webygroup.sk	webygroup.sk	WEBY GROUP
+seohost.pl	seohost.pl	SEOHOST
+lh.pl	lh.pl	LH.pl
+lighthosting.net	lh.pl	LH.pl
+zenbox.pl	zenbox.pl	Zenbox
+dhosting.pl	dhosting.pl	dhosting.pl
+dpoczta.pl	dhosting.pl	dhosting.pl
+hostido.net.pl	hostido.pl	Hostido
+mydevil.net	mydevil.net	MyDevil
+iq.pl	iq.pl	IQ PL
+agnat.pl	domena.pl	Domena.pl
+ogicom.pl	ogicom.pl	Ogicom
+dcsaas.net	shoper.pl	Shoper
+louhi.fi	louhi.fi	Louhi
+louhi.net	louhi.fi	Louhi
+hostingpalvelu.fi	hostingpalvelu.fi	Hostingpalvelu.fi
+hostingservice.fi	hostingpalvelu.fi	Hostingpalvelu.fi
+euronic.fi	euronic.fi	Euronic
+domainhotelli.fi	domainhotelli.fi	Domainhotelli
+shellit.org	shellit.org	Shellit
+elisa.net	elisa.fi	Elisa
+dandomain.dk	dandomain.dk	Dandomain
+curanet.dk	curanet.dk	Curanet
+onlinemail.io	curanet.dk	Curanet
+gigahost.dk	gigahost.dk	Gigahost
+proisp.no	proisp.no	PRO ISP
+uniweb.no	uniweb.no	Uniweb
+webhuset.no	webhuset.no	Webhuset
+elkdata.ee	domeen.ee	Domeen.ee
+1984.is	1984.is	1984 Hosting
+netafraz.com	netafraz.com	NetAfraz
+kinghost.com.br	kinghost.com.br	KingHost
+kinghost.net	kinghost.com.br	KingHost
+uol.com.br	uol.com.br	UOL
+uhserver.com	uol.com.br	UOL
+umbler.com	umbler.com	Umbler
+umbler.com.br	umbler.com	Umbler
+umbler.in	umbler.com	Umbler
+umbler.co.uk	umbler.com	Umbler
+skymail.net.br	skymail.net.br	Skymail
+pavietnam.vn	pavietnam.vn	P.A Vietnam
+pavietnam.net	pavietnam.vn	P.A Vietnam
+natrohost.com	natro.com	Natro
+kurumsaleposta.com	natro.com	Natro
+guzelhosting.com	guzel.net.tr	Güzel Hosting
+ihs.com.tr	ihs.com.tr	IHS
+uzmanposta.com	uzmanposta.com	Uzman Posta
+muhtar.gov.tr	icisleri.gov.tr	Turkish Ministry of the Interior
+mschosting.com	mschosting.com	MSCHosting
+mediacenter.hu	mediacenter.hu	MediaCenter
+mc-int-dns.org	mediacenter.hu	MediaCenter
+postmaster.hu	ezit.hu	EZIT
+rackhost.hu	rackhost.hu	Rackhost
+mojsite.com	plus.hr	Plus Hosting
+spatiul.ro	spatiul.ro	Spatiul.Ro
+freehost.com.ua	freehost.com.ua	FREEhost.UA
+1stdomains.net.nz	1stdomains.net.nz	1st Domains
+neodigit.net	neodigit.net	Neodigit
+otenet.gr	otenet.gr	Otenet
+njalla.in	njal.la	Njalla
+njalla.no	njal.la	Njalla
+njalla.fo	njal.la	Njalla
+rijksoverheidnl.com	rijksoverheid.nl	Government of the Netherlands
+rijksoverheidnl.eu	rijksoverheid.nl	Government of the Netherlands
+rijksoverheidnl.org	rijksoverheid.nl	Government of the Netherlands
+rijksoverheidnl.nl	rijksoverheid.nl	Government of the Netherlands
+nepal.gov.np	nepal.gov.np	Government of Nepal
+everyone.net	everyone.net	Everyone.net
+mimecast.com	mimecast.com	Mimecast
+mimecast.co.za	mimecast.com	Mimecast
+mailchannels.net	mailchannels.com	MailChannels
+mailgun.org	mailgun.com	Mailgun
+sendgrid.net	sendgrid.com	Twilio SendGrid
+barracudanetworks.com	barracuda.com	Barracuda
+hornetsecurity.com	hornetsecurity.com	Hornetsecurity
+antispameurope.com	hornetsecurity.com	Hornetsecurity
+iphmx.com	cisco.com	Cisco
+sophos.com	sophos.com	Sophos
+trendmicro.com	trendmicro.com	Trend Micro
+trendmicro.eu	trendmicro.com	Trend Micro
+messagelabs.com	broadcom.com	Symantec
+mailcontrol.com	forcepoint.com	Forcepoint
+fireeyecloud.com	trellix.com	Trellix
+fortimailcloud.com	fortinet.com	Fortinet
+fortimail.com	fortinet.com	Fortinet
+esvacloud.com	libraesva.com	Libraesva
+titanhq.com	titanhq.com	TitanHQ
+spamtitan.com	titanhq.com	TitanHQ
+arsmtp.com	appriver.com	AppRiver
+mailanyone.net	vipre.com	VIPRE
+mx25.net	vipre.com	VIPRE
+fusemail.net	fusemail.com	FuseMail
+spamhero.com	spamhero.com	SpamHero
+spamhero.net	spamhero.com	SpamHero
+mailguard.com.au	mailguard.com.au	MailGuard
+mailroute.net	mailroute.net	MailRoute
+emailsecurity.app	meshsecurity.io	Mesh
+mailinblack.com	mailinblack.com	Mailinblack
+blackhole.mx	abusix.com	Abusix
+expurgate.net	eleven.de	eleven
+nospamproxy.com	nospamproxy.com	NoSpamProxy
+seppmail.cloud	seppmail.ch	SEPPmail
+retarus.com	retarus.com	Retarus
+iberlayer.com	iberlayer.com	Iberlayer
+topsec.com	topsec.com	Topsec
+junkemailfilter.com	junkemailfilter.com	Junk Email Filter
+gosecure.net	gosecure.ai	GoSecure
+centerasecurity.dk	centerasecurity.com	Centera Security
+ik2.com	ik2.com	SpamFlare
+ik2.io	ik2.com	SpamFlare
+titan.email	titan.email	Titan
+oxcs.net	ox.io	Open-Xchange
+icloud.com	icloud.com	iCloud
+qq.com	qq.com	Tencent
+163.com	163.com	NetEase
+netease.com	163.com	NetEase
+263.net	263.net	263
+icoremail.net	icoremail.net	Coremail
+feishu.cn	feishu.cn	Feishu
+larksuite.com	larksuite.com	Lark
+worksmobile.com	line-works.com	LINE WORKS
+improvmx.com	improvmx.com	ImprovMX
+forwardemail.net	forwardemail.net	Forward Email
+forwardmx.net	forwardmx.net	ForwardMX
+forwardmx.io	forwardmx.net	ForwardMX
+simplelogin.co	simplelogin.io	SimpleLogin
+mxroute.com	mxroute.com	MXroute
+mxrouting.net	mxroute.com	MXroute
+mxlogin.com	mxroute.com	MXroute
+mxfilter.net	namecrane.com	NameCrane
+migadu.com	migadu.com	Migadu
+purelymail.com	purelymail.com	Purelymail
+mailbox.org	mailbox.org	mailbox.org
+runbox.com	runbox.com	Runbox
+soverin.net	soverin.com	Soverin
+mymailcheap.com	mailcheap.co	Mailcheap
+emailarray.com	emailarray.com	EmailArray
+bluetie.com	bluetie.com	BlueTie
+rediffmailpro.com	rediffmailpro.com	Rediffmail Enterprise
+mailhop.org	duocircle.com	DuoCircle
+serverdata.net	intermedia.com	Intermedia
+mgovcloud.in	mgovcloud.in	NICeMail
+exacttarget.com	salesforce.com	Salesforce
+supremebox.com	supremebox.com	LiquidNet
+newtekwebhosting.com	newtekwebhosting.com	Newtek
+inbox.co.il	inbox.co.il	Inbox

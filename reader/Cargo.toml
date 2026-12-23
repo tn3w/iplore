@@ -1,13 +1,28 @@
 [package]
-name = "reader"
+name = "iplore"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88"
+description = "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor"
+license = "MIT"
+repository = "https://github.com/tn3w/iplore"
+homepage = "https://ip.tn3w.dev"
+readme = "README.md"
+keywords = ["ip", "geolocation", "geoip", "asn", "vpn"]
+categories = ["network-programming", "api-bindings", "command-line-utilities"]
+include = ["src", "README.md", "LICENSE"]
+
+[features]
+default = ["api"]
+api = ["dep:ureq"]
 
 [dependencies]
 lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+ureq = { version = "3.5.1", optional = true }
 
 [[bin]]
 name = "iplore"
 path = "src/main.rs"
+required-features = ["api"]

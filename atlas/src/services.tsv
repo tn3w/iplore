@@ -8,6 +8,9 @@ intersight	Cisco Intersight	cloud and operations
 zoho-verification	Zoho	email and office
 protonmail-verification	Proton Mail	email and office
 mailru-verification	Mail.ru	email and office
+mailru-domain	Mail.ru	email and office
+qqmail-site-verification	QQ Mail	email and office
+mailru	Mail.ru	email and office
 work-accounts-domain-verification	Work Accounts	identity and access
 atlassian-domain-verification	Atlassian	teamwork
 atlassian-sending-domain-verification	Atlassian	teamwork
@@ -21,6 +24,14 @@ tiktok-developers-site-verification	TikTok	advertising and social
 liveramp-site-verification	LiveRamp	advertising and social
 brave-ledger-verification	Brave Rewards	advertising and social
 tollbit-domain-verification	TollBit	advertising and social
+tiktok-domain-verification	TikTok	advertising and social
+dailymotion-domain-verification	Dailymotion	advertising and social
+samsung-domain-verification	Samsung	advertising and social
+ezoic-domain-verification	Ezoic	advertising and social
+impact-site-verification	impact.com	advertising and social
+webgains-site-verification	Webgains	advertising and social
+admitad-verification	Admitad	advertising and social
+prowly-verification	Prowly	advertising and social
 adobe-idp-site-verification	Adobe	design and documents
 adobe-sign-verification	Adobe Acrobat Sign	design and documents
 docusign	Docusign	design and documents
@@ -30,15 +41,44 @@ autodesk-domain-verification	Autodesk	design and documents
 bluebeam-verification	Bluebeam	design and documents
 extensis-domain-verification	Extensis	design and documents
 foxit-domain-verification	Foxit	design and documents
+freepik-domain-verification	Freepik	design and documents
+magnific-domain-verification	Magnific	design and documents
+adobe-aem-verification	Adobe	design and documents
+adobe-signverification	Adobe Acrobat Sign	design and documents
+invisionapp-verification	InVision	design and documents
+masv	MASV	design and documents
+pandadoc-domain-verification	PandaDoc	design and documents
+beautifulai-site-verification	Beautiful.ai	design and documents
+formstack-domain-verification	Formstack	design and documents
+creatopy-domain-verification	Creatopy	design and documents
+clicksign-domain-verification	Clicksign	design and documents
+druide-validation-domaine	Druide	design and documents
 openai-domain-verification	OpenAI	artificial intelligence
 anthropic-directory-verification	Anthropic	artificial intelligence
 anthropic-domain-verification	Anthropic	artificial intelligence
 elevenlabs	ElevenLabs	artificial intelligence
 lovable_verification	Lovable	artificial intelligence
+windsurf-verification	Windsurf	artificial intelligence
+kiro-site-verification	Kiro	artificial intelligence
+heygen-verification	HeyGen	artificial intelligence
+mistral-domain-verification	Mistral AI	artificial intelligence
+deepl-domain-verification	DeepL	artificial intelligence
+meshy-verification	Meshy	artificial intelligence
+krea-verification	Krea	artificial intelligence
+langdock-verify	Langdock	artificial intelligence
+smithery-verification	Smithery	artificial intelligence
 _globalsign-domain-verification	GlobalSign	certificates
 globalsign-domain-verification	GlobalSign	certificates
 identrust_validate	IdenTrust	certificates
 quovadis	QuoVadis	certificates
+d-trust	D-Trust	certificates
+actalis-dcv	Actalis	certificates
+swisssign-check	SwissSign	certificates
+_telesec-domain-validation	Telekom Security	certificates
+digicert-verification	DigiCert	certificates
+digicert-domain-verification	DigiCert	certificates
+digicert-domain-verification-api	DigiCert	certificates
+identrust_validation	IdenTrust	certificates
 jamf-site-verification	Jamf	identity and access
 1password-site-verification	1Password	identity and access
 bw	Bitwarden	identity and access
@@ -46,6 +86,15 @@ duo_sso_verification	Duo	identity and access
 teamviewer-sso-verification	TeamViewer	identity and access
 logmein-verification-code	LogMeIn	identity and access
 ibmid	IBMid	identity and access
+unity-sso-verification	Unity	identity and access
+keybase-site-verification	Keybase	identity and access
+nordpass-domain-verification	NordPass	identity and access
+lastpass-verification-code	LastPass	identity and access
+descope-domain-verification	Descope	identity and access
+jumio-up-idp-domain-verification	Jumio	identity and access
+parsec-domain-verification	Parsec	identity and access
+logmein-domain-confirmation	LogMeIn	identity and access
+idmelon-domain-verification	IDmelon	identity and access
 miro-verification	Miro	teamwork
 slack-domain-verification	Slack	teamwork
 smartsheet-site-validation	Smartsheet	teamwork
@@ -62,6 +111,38 @@ box-domain-verification	Box	teamwork
 dropbox-domain-verification	Dropbox	teamwork
 lucidlink-verification	LucidLink	teamwork
 lucid-verification	Lucid	teamwork
+verification-code-site-app_feishu	Feishu	teamwork
+verification-code-site-app_lark	Lark	teamwork
+kahoot-domain-verification	Kahoot!	teamwork
+whimsical	Whimsical	teamwork
+webexdomainverification	Webex	teamwork
+pexip-ms-tenant-domain-verification	Pexip	teamwork
+pexip-portal-domain-verification	Pexip	teamwork
+loom-verification	Loom	teamwork
+favro-verification	Favro	teamwork
+remarkable-domain-verification	reMarkable	teamwork
+appspace-domain-verification	Appspace	teamwork
+krisp-domain-verification	Krisp	teamwork
+fireflies-verification	Fireflies.ai	teamwork
+lucidchart-verification	Lucid	teamwork
+happeo-site-verification	Happeo	teamwork
+slido-domain-verification	Slido	teamwork
+mindmanager-verification	MindManager	teamwork
+coda-verification	Coda	teamwork
+coda-domain-verification	Coda	teamwork
+clickup-verification	ClickUp	teamwork
+nulab-verification-code	Nulab	teamwork
+smartsheet-gov-site-validation	Smartsheet	teamwork
+airtable-manual-domain-verification	Airtable	teamwork
+goodnotes-verification	Goodnotes	teamwork
+holst-verification	Holst	teamwork
+prodpad-domain-verification	ProdPad	teamwork
+coursera-domain-verification	Coursera	teamwork
+safetyculture-domain-verification	SafetyCulture	teamwork
+parkable-domain-verification	Parkable	teamwork
+wework-site-verification	WeWork	teamwork
+skedda-domain-verification	Skedda	teamwork
+read-ai-verification	Read AI	teamwork
 docker-verification	Docker	software development
 mongodb-site-verification	MongoDB	software development
 postman-domain-verification	Postman	software development
@@ -72,10 +153,39 @@ firebase	Firebase	software development
 zapier-domain-verification-challenge	Zapier	software development
 loaderio	loader.io	software development
 snowflake-verification	Snowflake	software development
+bitrise-verification	Bitrise	software development
+gradle-verification	Gradle	software development
+gitkraken-domain-verification	GitKraken	software development
+launchdarkly-domain-verification	LaunchDarkly	software development
+heroku-domain-verification	Heroku	software development
+spacelift-domain-verification	Spacelift	software development
+clickhouse-verification	ClickHouse	software development
+confluent-verification	Confluent	software development
+warpstream-verification	WarpStream	software development
+configcat-domain-verification	ConfigCat	software development
+cloudbees-domain-verification	CloudBees	software development
+insomnia-validation	Insomnia	software development
+applause-verification	Applause	software development
+sonatype-verification	Sonatype	software development
+sonatype-domain-verification	Sonatype	software development
+gitlab-pages-verification-code	GitLab	software development
+snapcraft_io_verification	Snapcraft	software development
+netlify-domain-verification	Netlify	software development
+gitbook-verification	GitBook	software development
+gitpod-verification	Gitpod	software development
+sitecore-domain-verification	Sitecore	software development
 stripe-verification	Stripe	payments and shops
 shopify-verification-code	Shopify	payments and shops
 cko	Checkout.com	payments and shops
 amazon-business-verification	Amazon Business	payments and shops
+rzp-site-verification	Razorpay	payments and shops
+intacct-esk	Sage Intacct	payments and shops
+avalara-saml-domain	Avalara	payments and shops
+tipalti-domain-verification	Tipalti	payments and shops
+expensify-domain-verification	Expensify	payments and shops
+doordash-verification	DoorDash	payments and shops
+bill-one-domain-verification	Bill One	payments and shops
+invoiced-saml-verification	Invoiced	payments and shops
 onetrust-domain-verification	OneTrust	security and privacy
 cisco-ci-domain-verification	Cisco	security and privacy
 ciscocidomainverification	Cisco	security and privacy
@@ -90,6 +200,23 @@ infoblox-domain-mastery	Infoblox	security and privacy
 sophos-domain-verification	Sophos	security and privacy
 datadome-domain-verify	DataDome	security and privacy
 spycloud-domain-verification	SpyCloud	security and privacy
+censys-domain-verification	Censys	security and privacy
+abuseipdb-verification	AbuseIPDB	security and privacy
+hibp-verify	Have I Been Pwned	security and privacy
+chariot	Praetorian	security and privacy
+projectdiscovery-verification	ProjectDiscovery	security and privacy
+safebreach-domain-verification	SafeBreach	security and privacy
+ethiack-verification	Ethiack	security and privacy
+gridinsoft-verify	Gridinsoft	security and privacy
+tinfoil-site-verification	Tinfoil Security	security and privacy
+report-uri-verification	Report URI	security and privacy
+arkose-domain-verify	Arkose Labs	security and privacy
+cisco-site-verification	Cisco	security and privacy
+taegis-domain-verification	Taegis	security and privacy
+aws-securityagent-domain-verification	AWS Security Agent	security and privacy
+cookieyes-site-verification	CookieYes	security and privacy
+securiti-verification-id	Securiti	security and privacy
+phish-insight-verification	Phish Insight	security and privacy
 cloudflare_dashboard_sso	Cloudflare	cloud and operations
 dynatrace-site-verification	Dynatrace	cloud and operations
 hpe-greenlake-domain-verification	HPE GreenLake	cloud and operations
@@ -97,6 +224,16 @@ dell-technologies-domain-verification	Dell Technologies	cloud and operations
 citrix-verification-code	Citrix	cloud and operations
 parallels-domain-verification	Parallels	cloud and operations
 cloudhealth	CloudHealth	cloud and operations
+aliyun-site-verification	Alibaba Cloud	cloud and operations
+new-relic-domain-verification	New Relic	cloud and operations
+site24x7-domain-verification	Site24x7	cloud and operations
+site24x7-signals-domain-verification	Site24x7	cloud and operations
+ecostruxure-it-verification	EcoStruxure IT	cloud and operations
+oci-domain-verification	Oracle Cloud	cloud and operations
+elastic-cloud-verification	Elastic Cloud	cloud and operations
+ngenix-verification	NGENIX	cloud and operations
+reftab-domain-verification	Reftab	cloud and operations
+jumpdesktop	Jump Desktop	cloud and operations
 amazonses	Amazon SES	email delivery
 brevo-code	Brevo	email delivery
 sendinblue-code	Brevo	email delivery
@@ -107,15 +244,53 @@ mgverify	Mailgun	email delivery
 twilio-domain-verification	Twilio	email delivery
 sinch-domain-verification	Sinch	email delivery
 yahoo-verification-key	Yahoo	email delivery
+sendinblue-site-verification	Brevo	email delivery
+forward-email-site-verification	Forward Email	email delivery
+easydmarc-verification	EasyDMARC	email delivery
+esputnik-verification	eSputnik	email delivery
+autospf-verification	AutoSPF	email delivery
+mailigen-site-verification	Mailigen	email delivery
+resend-domain-verification	Resend	email delivery
+unisender-go-validate-hash	Unisender Go	email delivery
 yandex-verification	Yandex Webmaster	search and analytics
 mixpanel-domain-verify	Mixpanel	search and analytics
 pendo-domain-verification	Pendo	search and analytics
 segment-site-verification	Segment	search and analytics
+botify-site-verification	Botify	search and analytics
+plausible-sso-verification	Plausible	search and analytics
+dragon-metrics-site-verification	Dragon Metrics	search and analytics
+semrush-saml-verification	Semrush	search and analytics
+sprig-site-verification	Sprig	search and analytics
+meltwater-domain-verification	Meltwater	search and analytics
+anodot-domain-verification	Anodot	search and analytics
+brightdata-site-verification	Bright Data	search and analytics
 hubspot-developer-verification	HubSpot	marketing and sales
 hubspot-domain-verification	HubSpot	marketing and sales
 drift-domain-verification	Drift	marketing and sales
 reachdesk-verification	Reachdesk	marketing and sales
+attio-domain-verification	Attio	marketing and sales
+activeprospect-domain-verification	ActiveProspect	marketing and sales
+lemlist-verif	lemlist	marketing and sales
+zendeskverification	Zendesk	marketing and sales
+intercom-domain-validation	Intercom	marketing and sales
+salesforce-domain-verification	Salesforce	marketing and sales
+airship-domain-verification	Airship	marketing and sales
+salesfire-site-verification	Salesfire	marketing and sales
+zalo-platform-site-verification	Zalo	marketing and sales
 rippling-domain-verification	Rippling	people and travel
 successfactors-site-verification	SAP SuccessFactors	people and travel
 uber-domain-verification	Uber for Business	people and travel
 traction-guest	Traction Guest	people and travel
+airalo-domain-verification	Airalo	people and travel
+teamtailor	Teamtailor	people and travel
+teamtailor-domain-verification	Teamtailor	people and travel
+factorial-domain-verification	Factorial	people and travel
+bettercomp-verify	BetterComp	people and travel
+uber-site-verification	Uber for Business	people and travel
+sterlingcheck-domain-verification	Sterling	people and travel
+northpass-domain-verification	Northpass	people and travel
+kayak-domain-verification	KAYAK	people and travel
+cursor-domain-verification	Cursor	software development
+perplexity-ai-domain-verification	Perplexity	artificial intelligence
+profound-domain-verification	Profound	search and analytics
+vercel-domain-verification	Vercel	cloud and operations

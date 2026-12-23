@@ -38,7 +38,7 @@ jobs:
       - name: Native CLI
         run: |
           cargo clippy --locked -p wasm -p python -- -D warnings
-          cargo build --locked --release -p reader
+          cargo build --locked --release -p iplore
 
       - name: Databases
         env:
@@ -70,6 +70,12 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install pytest ./bindings/python
           .venv/bin/pytest bindings/python/tests
+
+      - name: Go
+        working-directory: bindings/go
+        run: |
+          go vet ./...
+          go test ./...
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

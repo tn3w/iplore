@@ -8,5 +8,5 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-reader = { path = "../../reader" }
+reader = { package = "iplore", path = "../../reader", default-features = false }
 serde_json = "1.0.154"

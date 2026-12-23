@@ -96,10 +96,10 @@ dependencies = [
  "chrono",
  "csv",
  "flate2",
+ "iplore",
  "liblzma",
  "maxminddb",
  "rayon",
- "reader",
  "regex",
  "serde",
  "serde_json",
@@ -519,6 +519,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "iplore"
+version = "0.1.0"
+dependencies = [
+ "lzma-rust2",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "ipnetwork"
 version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -781,8 +791,8 @@ dependencies = [
 name = "python"
 version = "0.1.0"
 dependencies = [
+ "iplore",
  "pyo3",
- "reader",
  "serde",
  "serde_json",
 ]
@@ -820,15 +830,6 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
-]
-
-[[package]]
-name = "reader"
-version = "0.1.0"
-dependencies = [
- "lzma-rust2",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -1172,7 +1173,7 @@ checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
 name = "wasm"
 version = "0.1.0"
 dependencies = [
- "reader",
+ "iplore",
  "serde_json",
 ]
 

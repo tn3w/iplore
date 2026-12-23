@@ -2,7 +2,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use reader::{Error, Reader};
+use iplore::{Error, Reader};
 
 const ADDRESSES: [&str; 4] = ["1.1.1.1", "8.8.8.8", "2606:4700:4700::1111", "::1"];
 

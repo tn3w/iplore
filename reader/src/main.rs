@@ -4,8 +4,8 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::Path;
 use std::time::Instant;
 
-use reader::rdns::Database;
-use reader::{Error, Reader};
+use iplore::rdns::Database;
+use iplore::{Client, Error, Reader, api, parse_address};
 use serde_json::json;
 
 fn peak_memory_kb() -> u64 {
@@ -75,6 +75,22 @@ fn print_answer(path: &Path, address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+fn ask(address: &str) -> std::io::Result<()> {
+    match Client::new().lookup(address) {
+        Ok(answer) => println!("{}", serde_json::to_string_pretty(&answer)?),
+        Err(api::Error::Network(error)) => return Err(error),
+        Err(error) => return Err(std::io::Error::other(error)),
+    }
+    Ok(())
+}
+
+fn finish(result: std::io::Result<()>) {
+    if let Err(error) = result {
+        eprintln!("error: {error}");
+        std::process::exit(1);
+    }
+}
+
 fn print_names(path: &Path, address: &str) -> std::io::Result<()> {
     let Ok(address) = address.parse::<Ipv4Addr>() else {
         eprintln!("invalid IPv4 address: {address}");
@@ -87,9 +103,16 @@ fn print_names(path: &Path, address: &str) -> std::io::Result<()> {
 
 fn main() {
     let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
-    let [path, query] = arguments.as_slice() else {
-        eprintln!("usage: iplore <file> <address> | --about | --bench");
-        std::process::exit(2);
+    let (path, query) = match arguments.as_slice() {
+        [path, query] => (path, query),
+        [address] if parse_address(&address.to_string_lossy()).is_some() => {
+            return finish(ask(&address.to_string_lossy()));
+        }
+        _ => {
+            eprintln!("usage: iplore <address>, asks ip.tn3w.dev");
+            eprintln!("       iplore <file> <address> | --about | --bench");
+            std::process::exit(2);
+        }
     };
     let path = Path::new(path);
     let query = query.to_string_lossy();
@@ -100,8 +123,5 @@ fn main() {
         "--about" => print_about(path),
         address => print_answer(path, address),
     };
-    if let Err(error) = result {
-        eprintln!("error: {error}");
-        std::process::exit(1);
-    }
+    finish(result);
 }

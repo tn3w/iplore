@@ -1,5 +1,6 @@
 mod abuse;
 mod assemble;
+mod bulk;
 mod companies;
 mod crawlers;
 mod curate;
@@ -109,6 +110,10 @@ fn build(selections: &[String]) -> io::Result<()> {
         }
         if selection == "blocklist" {
             write::write_blocklist(&dataset, "dist/blocklist.netset")?;
+            continue;
+        }
+        if selection == "bulk" {
+            bulk::write(&inputs, &places, &abuse, &schema)?;
             continue;
         }
         let path = format!("dist/iplore-{selection}.ipl");
@@ -264,7 +269,7 @@ fn main() {
     let environment = load_environment();
     let usage = "usage: builder fetch | curate | crawlers | relations | wikimedia | rdns | licenses \
                  | sources | bench-place | bench-category | operators | check <a> <b> \
-                 | <selection>... (full, blocklist, ...)";
+                 | <selection>... (full, blocklist, bulk, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),

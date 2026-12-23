@@ -40,6 +40,7 @@ const module = (type, contents) => ({ type, contents });
 const modules = {
   "worker.mjs": module("esm", worker),
   "iplore.js": module("esm", readFileSync(here("../dist/index.js"))),
+  "client.js": module("esm", readFileSync(here("../dist/client.js"))),
   "iplore.wasm": module("wasm", readFileSync(here("../dist/iplore.wasm"))),
 };
 for (const name of databases) {

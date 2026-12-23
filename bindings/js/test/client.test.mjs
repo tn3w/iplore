@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { test } from "node:test";
+
+import { ApiError, Client, open } from "../dist/index.js";
+
+async function serve(replies, action) {
+  const requests = [];
+  const server = createServer(async (request, response) => {
+    const [status, body] = replies[Math.min(requests.length, replies.length - 1)];
+    let text = "";
+    for await (const part of request) text += part;
+    requests.push(request.url + text);
+    response.writeHead(status, { "retry-after": "0" }).end(body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await action(new Client({ baseUrl }), requests, baseUrl);
+  } finally {
+    server.close();
+  }
+}
+
+test("calls build the documented URL", () =>
+  serve([[200, "{}"]], async (client, requests) => {
+    await client.lookup("2606:4700::1");
+    await client.websites({ category: "ipv6", not: "no_mail", page: 2 });
+    await client.batch(["1.1.1.1", "AS3320"]);
+    await client.page("company", "a/b c");
+    assert.deepEqual(requests, [
+      "/lookup/2606%3A4700%3A%3A1",
+      "/api/websites?category=ipv6&not=no_mail&page=2",
+      "/api/batch1.1.1.1\nAS3320",
+      "/api/company/a%2Fb%20c",
+    ]);
+  }));
+
+test("temporary failures are retried", () =>
+  serve([[503, "busy"], [200, '{"ptr": ["one"]}']], async (client, requests) => {
+    assert.deepEqual(await client.lookup("1.1.1.1"), { ptr: ["one"] });
+    assert.equal(requests.length, 2);
+  }));
+
+test("errors tell the code", () => {
+  const body = '{"error": "unknown", "message": "nothing known about this"}';
+  return serve([[404, body]], async (client, requests) => {
+    await assert.rejects(client.domain("example.invalid"), (error) => {
+      assert.ok(error instanceof ApiError);
+      assert.deepEqual([error.status, error.code], [404, "unknown"]);
+      return true;
+    });
+    assert.equal(requests.length, 1);
+  });
+});
+
+test("a failed download of a database is an error", () =>
+  serve([[404, ""]], async (_, __, baseUrl) => {
+    await assert.rejects(open(`${baseUrl}/missing.ipl`), /download failed: 404/);
+  }));
+
+const live = process.env.IPLORE_LIVE;
+
+test("live answers", { skip: !live }, async () => {
+  const client = new Client({ baseUrl: live });
+  const answers = await Promise.all([
+    client.lookup("185.220.101.1"),
+    client.resolve("https://github.com/tn3w"),
+    client.search("cloudflare"),
+    client.batch(["1.1.1.1", "AS3320"]),
+    client.shared(["github.com", "npmjs.com"]),
+    client.websites({ category: "ipv6", ending: "de" }),
+    client.path("AS3320", "github.com"),
+    client.summary("1.1.1.1 GET /\n8.8.8.8 GET /"),
+    client.report("https://example.pages.dev/login"),
+    client.overview(),
+    client.sources(),
+    client.address("185.220.101.1"),
+    client.listings("1.1.1.1"),
+    client.network("140.82.121.0", 24),
+    client.domain("github.com"),
+    client.domainAddresses("github.com"),
+    client.registration("github.com"),
+    client.detection("github.com"),
+    client.similar("paypal.com"),
+    client.check("github.com"),
+    client.dns("github.com"),
+    client.entries("asn", "3320", "prefixes", 1),
+    client.myAddress(),
+  ]);
+  assert.ok(answers.every((answer) => Object.keys(answer).length > 0));
+  assert.equal(await client.country("8.8.8.8"), "US");
+  assert.deepEqual(await client.ptr("8.8.8.8"), ["dns.google"]);
+
+  const database = await open(`${live}/downloads/iplore-country.ipl`);
+  assert.equal(database.lookup("8.8.8.8").place.country.code, "US");
+});

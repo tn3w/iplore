@@ -78,6 +78,12 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 82 MB |
 | `iplore-abuse` | risk, threats, services, providers | 4.6 MB | 146 MB |
 | `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx | 8 MB | |
+| `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
+| `routes.csv.gz` | every announced block with its AS number and RPKI state | about 5 MB | |
+| `clouds.csv` | ranges of clouds and CDNs with provider and region | about 2 MB | |
+| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 0.7, 0.3 and 1.1 MB | |
+| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners | about 3.8, 0.1 and 1.4 MB | |
+| `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
 | [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |
 
@@ -90,24 +96,20 @@ Need only a part? `builder abuse.service=tor_exit_node` makes a file with nothin
 
 ## Use it
 
-**Python** 3.9+
+Every package reads the file offline and also asks the free API online, without a key:
 
-```sh
-pip install iplore --no-index -f https://github.com/tn3w/iplore/releases/expanded_assets/bindings
-```
+| Language | Install | Guide |
+| --- | --- | --- |
+| Python | `pip install iplore` | [bindings/python](bindings/python) |
+| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore` | [bindings/js](bindings/js) |
+| Rust, command line | `cargo add iplore`, `cargo install iplore` | [reader](reader) |
+| Go | `go get github.com/tn3w/iplore/bindings/go` | [bindings/go](bindings/go) |
 
 ```python
-iplore.open("iplore-full.ipl").lookup("1.1.1.1")["network"]["asn"]  # 13335
-```
+import iplore
 
-**JavaScript** in Node, Bun, Deno and [Workers](.github/CONTRIBUTING.md#edge-workers)
-
-```sh
-npm install https://github.com/tn3w/iplore/releases/download/bindings/iplore.tgz
-```
-
-```ts
-(await open(await fetch(url))).lookup("1.1.1.1").network?.asn;  // 13335
+iplore.open("iplore-full.ipl").lookup("1.1.1.1")["network"]["asn"]  # 13335, offline
+iplore.lookup("1.1.1.1")["ptr"]  # ["one.one.one.one"], online
 ```
 
 **Any MaxMind reader**: Python, Go, Java, PHP, Rust, nginx `geoip2`
@@ -129,7 +131,14 @@ claude mcp add --transport http ip https://ip.tn3w.dev/mcp
 
 ```sh
 curl https://ip.tn3w.dev/lookup/1.1.1.1
+curl https://ip.tn3w.dev/api/domain/paypal.com/similar
+curl --data-binary @access.log https://ip.tn3w.dev/api/summary
 ```
+
+The API and the MCP server also find websites by the services, DNS or mail they use and networks by
+category and country, check the DNS and mail settings of a domain, read DNS records, estimate the way
+between two networks, find names that imitate a domain and sum up who is in a log. The text of a log is
+not stored. Lists also come as CSV with `?format=csv`.
 
 [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-3bff541e-f669-4221-a410-90ee3b35fee1%26entityType%3Dcollection%26workspaceId%3D61ef819d-90b0-44c4-b83b-412733065f77)
 

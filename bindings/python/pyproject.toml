@@ -4,9 +4,10 @@ build-backend = "maturin"
 
 [project]
 name = "iplore"
-description = "Offline IP lookup from one file: geolocation, ASN, VPN, proxy and Tor detection"
+description = "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 dynamic = ["version"]
 keywords = ["ip", "geolocation", "geoip", "asn", "vpn", "proxy", "tor"]
@@ -20,7 +21,10 @@ classifiers = [
 [project.urls]
 Homepage = "https://ip.tn3w.dev"
 Repository = "https://github.com/tn3w/iplore"
+Issues = "https://github.com/tn3w/iplore/issues"
+API = "https://ip.tn3w.dev/openapi.json"
 
 [tool.maturin]
-module-name = "iplore"
+module-name = "iplore._iplore"
+python-source = "python"
 strip = true

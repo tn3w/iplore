@@ -1,3 +1,8 @@
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
+
+#[cfg(feature = "api")]
+pub mod api;
 mod packed;
 pub mod rdns;
 
@@ -9,6 +14,8 @@ use std::ops::Range;
 use std::path::Path;
 use std::sync::OnceLock;
 
+#[cfg(feature = "api")]
+pub use api::Client;
 use lzma_rust2::LzmaReader;
 use packed::Packed;
 use serde::{Deserialize, Serialize};

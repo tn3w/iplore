@@ -142,13 +142,17 @@ test("rejects oversized databases before allocating", async () => {
   await assert.rejects(open(new ArrayBuffer(2 ** 30 + 1)), DatabaseError);
 });
 
-test("default module load failure is retried", async () => {
+const skip = "Deno" in globalThis || "Bun" in globalThis;
+
+test("default module load failure is retried", { skip }, async () => {
   const directory = mkdtempSync(`${tmpdir()}/iplore-`);
-  copyFileSync(here("../dist/index.js"), `${directory}/index.js`);
+  const copyFile = (name) => copyFileSync(here(`../dist/${name}`), `${directory}/${name}`);
+  copyFile("index.js");
+  copyFile("client.js");
   const copy = await import(pathToFileURL(`${directory}/index.js`));
   const bytes = readFileSync(file("country"));
   await assert.rejects(copy.open(bytes));
-  copyFileSync(here("../dist/iplore.wasm"), `${directory}/iplore.wasm`);
+  copyFile("wasm.js");
   assert.equal((await copy.open(bytes)).lookup("1.1.1.1").place.country.code, "AU");
 });
 

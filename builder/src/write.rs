@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::assemble::{Dataset, SNAPPED, Table};
 use crate::fetch::dates;
-use crate::spans::{Address, aligned_blocks, to_ip};
+use crate::spans::{Address, Families, aligned_blocks, to_ip};
 use crate::{ACCURACY, load_json, log};
 
 #[derive(Deserialize, Clone)]
@@ -876,10 +876,30 @@ fn now() -> String {
 }
 
 pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {
+    let description = "Addresses reported at risk >= 0.40 by their own claims and\n\
+                       anonymising services named by current published or \
+                       measured lists.";
+    write_netset(path, "blocklist", description, &dataset.blocklist)
+}
+
+pub fn write_netset(
+    path: &str,
+    title: &str,
+    description: &str,
+    blocks: &Families<()>,
+) -> io::Result<()> {
+    let text = netset(title, description, blocks);
+    let count = text.lines().filter(|line| !line.starts_with('#')).count();
+    fs::write(path, text)?;
+    log(&format!("{path}: {count} CIDRs"));
+    Ok(())
+}
+
+pub fn netset(title: &str, description: &str, blocks: &Families<()>) -> String {
     let mut lines = Vec::new();
     let mut addresses = [0u128; 2];
     for (family_slot, family) in [4usize, 6].into_iter().enumerate() {
-        for span in &dataset.blocklist[family_slot] {
+        for span in &blocks[family_slot] {
             addresses[family_slot] += span.last - span.first + 1;
             for (start, length) in aligned_blocks(family, span.first, span.last) {
                 lines.push(format!("{}/{length}", to_ip(family, start)));
@@ -887,19 +907,16 @@ pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {
         }
     }
     let header = format!(
-        "#\n# iplore blocklist\n#\n\
-         # Addresses reported at risk >= 0.40 by their own claims and\n\
-         # anonymising services named by current published or measured lists.\n#\n\
+        "#\n# iplore {title}\n#\n# {}\n#\n\
          # Generated: {}\n# Entries: {}\n\
          # IPv4 addresses: {}\n# IPv6 addresses: {}\n#\n",
+        description.replace('\n', "\n# "),
         now(),
         lines.len(),
         addresses[0],
         addresses[1]
     );
-    fs::write(path, header + &lines.join("\n") + "\n")?;
-    log(&format!("{path}: {} CIDRs", lines.len()));
-    Ok(())
+    header + &lines.join("\n") + "\n"
 }
 
 #[cfg(test)]

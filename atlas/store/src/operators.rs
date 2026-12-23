@@ -40,6 +40,7 @@ mod tests {
             ("ns4-37.azure-dns.info", "azure.com", "Microsoft Azure"),
             ("aspmx2.googlemail.com", "google.com", "Google"),
             ("a-b.mail.protection.outlook.com", "outlook.com", "Microsoft 365"),
+            ("ns10.nic.in", "nic.in", "National Informatics Centre"),
             ("ns1.example.com", "example.com", ""),
             ("ns1.awsdns-7.example.com", "example.com", ""),
         ] {

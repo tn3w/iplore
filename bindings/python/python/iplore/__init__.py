@@ -1,0 +1,79 @@
+from iplore._iplore import Database, DatabaseError, open
+from iplore.client import (
+    ApiError,
+    Client,
+    InvalidParameterError,
+    NetworkError,
+    NotFoundError,
+    RateLimitError,
+    UnavailableError,
+)
+
+__all__ = [
+    "ApiError",
+    "Client",
+    "Database",
+    "DatabaseError",
+    "InvalidParameterError",
+    "NetworkError",
+    "NotFoundError",
+    "RateLimitError",
+    "UnavailableError",
+    "address",
+    "batch",
+    "check",
+    "country",
+    "detection",
+    "dns",
+    "domain",
+    "domain_addresses",
+    "entries",
+    "listings",
+    "lookup",
+    "my_address",
+    "network",
+    "networks",
+    "open",
+    "overview",
+    "page",
+    "path",
+    "ptr",
+    "registration",
+    "report",
+    "resolve",
+    "search",
+    "shared",
+    "similar",
+    "sources",
+    "summary",
+    "websites",
+]
+
+default_client = Client()
+address = default_client.address
+batch = default_client.batch
+check = default_client.check
+country = default_client.country
+detection = default_client.detection
+dns = default_client.dns
+domain = default_client.domain
+domain_addresses = default_client.domain_addresses
+entries = default_client.entries
+listings = default_client.listings
+lookup = default_client.lookup
+my_address = default_client.my_address
+network = default_client.network
+networks = default_client.networks
+overview = default_client.overview
+page = default_client.page
+path = default_client.path
+ptr = default_client.ptr
+registration = default_client.registration
+report = default_client.report
+resolve = default_client.resolve
+search = default_client.search
+shared = default_client.shared
+similar = default_client.similar
+sources = default_client.sources
+summary = default_client.summary
+websites = default_client.websites

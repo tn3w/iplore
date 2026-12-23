@@ -7,8 +7,8 @@ use crate::geo::{Geography, Places};
 use crate::interner::Interner;
 use crate::network::{NetworkRules, NetworkSpan, Networks, Operator, Registration};
 use crate::spans::{
-    Address, Families, Span, add_vote, bits, heaviest, lookup, merged_intervals, minus,
-    parse_range, push_merged, slot,
+    Address, Families, Span, add_vote, bits, heaviest, lookup, merged_families, minus,
+    parse_range, push_merged,
 };
 use crate::write::Schema;
 
@@ -151,11 +151,7 @@ pub fn reserved_spans(rules: &NetworkRules) -> Families<()> {
         let mapped_v4 = cidr.contains(':') && !cidr.contains('.');
         parse_range(cidr).filter(|(family, ..)| !(mapped_v4 && *family == 4))
     });
-    let mut spans = Families::default();
-    for (family, first, last) in merged_intervals(ranges.collect()) {
-        spans[slot(family)].push(Span { first, last, value: () });
-    }
-    spans
+    merged_families(ranges.collect())
 }
 
 fn split_csv(line: &str) -> Vec<String> {

@@ -30,12 +30,17 @@ static SERVICES: LazyLock<HashMap<&str, Service>> = LazyLock::new(|| {
 
 impl Service {
     pub fn known(token: &str) -> Option<&'static Self> {
-        SERVICES.get(token)
+        SERVICES.get(token).or_else(|| SERVICES.get(without_random_ending(token)?))
     }
 
     pub fn link(&self) -> Link {
         Link::new("service", &self.id, self.name, "").note(self.purpose)
     }
+}
+
+fn without_random_ending(token: &str) -> Option<&str> {
+    const WORD: &str = "verification";
+    Some(&token[..token.rfind(WORD)? + WORD.len()])
 }
 
 #[derive(Default)]
@@ -232,6 +237,11 @@ mod tests {
         let service = Service::known("ms").unwrap();
         assert_eq!((&service.id[..], service.name), ("microsoft-365", "Microsoft 365"));
         assert!(Service::known("include").is_none());
+
+        let anthropic = Service::known("anthropic-domain-verification-c1b7dr").unwrap();
+        assert_eq!(anthropic.name, "Anthropic");
+        let webex = Service::known("webexdomainverification.8c462").unwrap();
+        assert_eq!(webex.name, "Webex");
     }
 
     #[test]
