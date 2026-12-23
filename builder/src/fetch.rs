@@ -294,7 +294,7 @@ pub fn expand(
         ("previous_year", previous.year().to_string()),
         ("previous_mm", format!("{:02}", previous.month())),
     ];
-    let placeholder = Regex::new(r"\{([A-Za-z_]+)\}").expect("valid regex");
+    let placeholder = Regex::new(r"\{([A-Za-z0-9_]+)\}").expect("valid regex");
     let mut missing = None;
     let expanded = placeholder.replace_all(template, |captures: &regex::Captures| {
         let key = &captures[1];
@@ -565,4 +565,19 @@ fn fetch_geofeeds(settings: &Settings, environment: &Environment) -> io::Result<
     let fetched = fetched.load(Ordering::Relaxed);
     eprintln!("{:<40} {fetched} of {} fetched", "geofeeds (whois)", urls.len());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fills_in_keys_with_digits() {
+        let environment = Environment::from([("KEY2_TOKEN".into(), "secret".into())]);
+        assert_eq!(
+            expand("?token={KEY2_TOKEN}", &environment, 0).unwrap(),
+            "?token=secret"
+        );
+        assert_eq!(expand("{OTHER2}", &environment, 0).unwrap_err(), "OTHER2");
+    }
 }

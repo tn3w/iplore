@@ -140,7 +140,6 @@ cloud-oracle.json https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json
 cloud-digitalocean.csv https://digitalocean.com/geo/google.csv
 cloud-linode.csv https://geoip.linode.com/
 cloud-vultr.json https://geofeed.constant.com/?json
-cloud-github.json https://api.github.com/meta
 cloud-atlassian.json https://ip-ranges.atlassian.com/
 cloud-fastly.json https://api.fastly.com/public-ip-list
 cloud-telegram.txt https://core.telegram.org/resources/cidr.txt
@@ -150,6 +149,7 @@ relays.json https://onionoo.torproject.org/details?type=relay&running=true
 abuse.json https://ip.tn3w.dev/downloads/abuse.json
 crawlers.json https://ip.tn3w.dev/downloads/crawlers.json
 LIST
+[ -s cloud-github.json ] || gh api meta > cloud-github.json
 fetch_azure
 fetch_wikidata
 tar -xf atlas-sources.tar.zst
