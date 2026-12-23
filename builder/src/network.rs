@@ -5,7 +5,7 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::companies::{self, Company, Match, Subject};
+use crate::companies::{self, Company, Match, Subject, without_note};
 use crate::feeds::Claims;
 use crate::fetch::{geofeed_file, input_path};
 use crate::geo::walk_mmdb;
@@ -663,9 +663,11 @@ fn operator_row(
         cone: sources.cones.get(&asn).copied(),
     };
     let names = operator.company.iter().chain(&handle).cloned().collect();
+    let without_notes: Vec<String> =
+        companies.iter().filter_map(|company| without_note(company)).collect();
     let subject = Subject {
         asn,
-        names: companies,
+        names: [companies, without_notes].concat(),
         country: operator.country.clone().unwrap_or_default(),
         website,
     };
@@ -701,7 +703,7 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
     });
     let seat = certain.filter(|item| item.country == *country);
     let seat = seat.and_then(|item| item.address.clone());
-    let addresses = [headquarters, seat, operator.address.take()];
+    let addresses = [headquarters, seat, operator.address.take(), known.city.clone()];
     operator.address =
         addresses.into_iter().flatten().find_map(|address| text.clean(&address));
 }

@@ -11,6 +11,8 @@ use crate::{load_json, log};
 
 const LATIN_END: char = '\u{250}';
 const ADDRESSES: usize = 5;
+const ACTIVE: &str = "active";
+const COMPANY: &str = "company";
 const TRANSLITERATED: &str = "TransliteratedOtherAddresses.TransliteratedOtherAddress";
 
 #[derive(Deserialize)]
@@ -20,6 +22,7 @@ pub struct Rules {
     common_words: HashSet<String>,
     excluded_kinds: HashSet<String>,
     registered_agents: Vec<String>,
+    organization_categories: HashMap<String, String>,
 }
 
 impl Rules {
@@ -44,6 +47,8 @@ pub struct Company {
     pub wikidata: Option<Item>,
     pub legal: Option<LegalEntity>,
     pub categories: Vec<String>,
+    #[serde(skip)]
+    pub city: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -92,6 +97,20 @@ struct Entry {
     country: String,
 }
 
+#[derive(Clone, Deserialize)]
+struct Organization {
+    id: String,
+    status: String,
+    types: String,
+    domains: String,
+    #[serde(rename = "links.type.website")]
+    website: String,
+    #[serde(rename = "locations.geonames_details.country_code")]
+    country: String,
+    #[serde(rename = "locations.geonames_details.name")]
+    city: String,
+}
+
 struct Names<'a> {
     rules: &'a Rules,
     text: &'a Text,
@@ -110,7 +129,16 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
     });
     let categories = categories(&items).unwrap_or_default();
     let addresses = addresses(&items).unwrap_or_default();
-    log(&format!("companies: {} wikidata, {} legal entities", items.len(), legal.len()));
+    let organizations = organizations(subjects, text).unwrap_or_else(|error| {
+        log(&format!("research organizations: {error}"));
+        HashMap::new()
+    });
+    log(&format!(
+        "companies: {} wikidata, {} legal entities, {} research organizations",
+        items.len(),
+        legal.len(),
+        organizations.len()
+    ));
 
     let companies = subjects.iter().map(|subject| {
         let mut wikidata = items.get(&subject.asn).cloned();
@@ -122,8 +150,16 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
             item.address = addresses.get(&place).cloned();
         }
         let categories = wikidata.as_ref().and_then(|item| categories.get(&item.id));
+        let mut categories = categories.cloned().unwrap_or_default();
+        let organization = organizations.get(&subject.asn);
+        if categories.is_empty()
+            && let Some(organization) = organization
+        {
+            categories = organization.categories(&rules);
+        }
         let company = Company {
-            categories: categories.cloned().unwrap_or_default(),
+            categories,
+            city: organization.and_then(Organization::seat),
             legal: legal.get(&subject.asn).cloned(),
             wikidata,
         };
@@ -134,7 +170,7 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
 
 impl Names<'_> {
     fn words(&self, name: &str) -> Vec<String> {
-        let folded = self.text.fold(without_note(name));
+        let folded = self.text.fold(name);
         let words = folded.split(' ').filter(|word| !word.is_empty());
         words
             .map(|word| self.rules.same_words.get(word).map_or(word, String::as_str))
@@ -287,6 +323,53 @@ fn addresses(items: &HashMap<u32, Item>) -> io::Result<HashMap<Place, String>> {
     Ok(addresses)
 }
 
+impl Organization {
+    fn seat(&self) -> Option<String> {
+        let is_company = self.types.split("; ").any(|kind| kind == COMPANY);
+        (!is_company).then(|| self.city.clone())
+    }
+
+    fn categories(&self, rules: &Rules) -> Vec<String> {
+        let types = self.types.split("; ");
+        types
+            .filter_map(|kind| rules.organization_categories.get(kind))
+            .cloned()
+            .collect()
+    }
+}
+
+fn organizations(
+    subjects: &[Subject],
+    text: &Text,
+) -> io::Result<HashMap<u32, Organization>> {
+    let mut known: HashMap<Place, HashMap<String, Organization>> = HashMap::new();
+    let place = |subject: &Subject| {
+        Some((subject.country.clone(), host(subject.website.as_deref()?)?.to_string()))
+    };
+    for place in subjects.iter().filter_map(place) {
+        known.entry(place).or_default();
+    }
+    for organization in rows::<Organization>("research_organizations")? {
+        let organization = organization?;
+        if organization.status != ACTIVE {
+            continue;
+        }
+        let sites = organization.domains.split("; ").chain([&*organization.website]);
+        for site in sites.filter_map(|site| text.website(site)) {
+            let place = (organization.country.clone(), site);
+            if let Some(known) = known.get_mut(&place) {
+                known.insert(organization.id.clone(), organization.clone());
+            }
+        }
+    }
+    let only = |subject: &Subject| {
+        let mut found = known.get(&place(subject)?)?.values();
+        let organization = found.next().filter(|_| found.next().is_none())?;
+        Some((subject.asn, organization.clone()))
+    };
+    Ok(subjects.iter().filter_map(only).collect())
+}
+
 fn letters(text: &str) -> String {
     text.to_lowercase().chars().filter(|letter| letter.is_alphanumeric()).collect()
 }
@@ -322,9 +405,9 @@ fn rows<Row: DeserializeOwned>(
     Ok(csv::Reader::from_path(input_path(name))?.into_deserialize())
 }
 
-fn without_note(name: &str) -> &str {
-    let note = name.strip_suffix(')').and_then(|name| name.rsplit_once(" ("));
-    note.map_or(name, |(name, _)| name)
+pub fn without_note(name: &str) -> Option<String> {
+    let (name, _) = name.strip_suffix(')')?.rsplit_once(" (")?;
+    Some(name.to_string())
 }
 
 fn id(item: &str) -> &str {
@@ -605,7 +688,7 @@ mod tests {
         assert!(!names.agree("R7 Telecom", "Metro Telecom"));
         assert_eq!(names.full("Example Limited"), names.full("EXAMPLE LTD."));
         assert_ne!(names.full("Example Limited"), names.full("Example LLP"));
-        assert_eq!(names.short("Department (DoD)"), names.short("Department"));
+        assert_eq!(without_note("Department (DoD)").as_deref(), Some("Department"));
     }
 
     #[test]

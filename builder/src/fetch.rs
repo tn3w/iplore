@@ -280,7 +280,8 @@ fn resolve_listing(client: &Client, url: &str, pattern: &str) -> io::Result<Stri
     let page = String::from_utf8_lossy(&page);
     let newest = pattern.find_iter(&page).map(|found| found.as_str()).max();
     let newest = newest.ok_or_else(|| io::Error::other("listing has no match"))?;
-    Ok(format!("{url}{newest}"))
+    let is_complete = newest.starts_with("https://");
+    Ok(if is_complete { newest.to_string() } else { format!("{url}{newest}") })
 }
 
 pub fn expand(

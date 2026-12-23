@@ -31,6 +31,13 @@
     "telecomunicaciones", "telekom", "united", "university", "web", "wireless"
   ],
   "excluded_kinds": ["BRANCH", "FUND", "SOLE_PROPRIETOR"],
+  "organization_categories": {
+    "company": "business",
+    "education": "education",
+    "government": "government",
+    "healthcare": "business",
+    "nonprofit": "non-profit"
+  },
   "registered_agents": [
     "c/o the corporation trust", "c/o ct corporation", "c/o c t corporation",
     "c/o corporation service", "c/o csc lawyers", "registered agent",
