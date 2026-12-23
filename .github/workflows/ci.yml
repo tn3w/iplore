@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        crate: [site, atlas, store]
+        crate: [site, atlas, atlas/store]
     defaults:
       run:
         working-directory: ${{ matrix.crate }}

@@ -65,7 +65,7 @@
           "request": {
             "name": "Search by name",
             "description": {
-              "content": "Networks, companies, places, exchanges, data centres, providers, services, categories and websites by the start of their name, the largest first.",
+              "content": "Networks, companies, places, providers, services, categories and websites by the start of their name, the largest first.",
               "type": "text/plain"
             },
             "url": {
@@ -877,7 +877,7 @@
                   "key": "kind",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) What it is (This can only be one of asn,company,country,city,exchange,facility,provider,tld,service,category)",
+                    "content": "(Required) What it is (This can only be one of asn,company,country,city,provider,tld,service,category)",
                     "type": "text/plain"
                   }
                 },
@@ -955,7 +955,7 @@
                   "key": "kind",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,exchange,facility,provider,tld,service,category)",
+                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,provider,tld,service,category)",
                     "type": "text/plain"
                   }
                 },

@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["builder", "reader", "bindings/wasm", "bindings/python"]
 default-members = ["builder", "reader"]
-exclude = ["atlas", "site", "store"]
+exclude = ["atlas", "site"]
 
 [profile.release]
 lto = "thin"

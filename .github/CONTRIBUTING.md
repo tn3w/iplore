@@ -143,8 +143,8 @@ characters.
 ## Atlas
 
 `atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places,
-domains and how they are connected. `store/` is its file format: sorted records with an index,
-memory-mapped, no SQL. `site/` reads it. All three are crates of their own.
+domains and how they are connected. `atlas/store/` is its file format: sorted records with
+an index, memory-mapped, no SQL. `site/` reads it. All three are crates of their own.
 
 ```sh
 atlas/fetch.sh all sources

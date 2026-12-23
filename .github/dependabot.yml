@@ -9,7 +9,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: cargo
-    directories: [/, /site]
+    directories: [/, /site, /atlas, /atlas/store]
     schedule:
       interval: monthly
     groups:

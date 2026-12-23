@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::LazyLock};
 use crate::registrable;
 
 static OPERATORS: LazyLock<Vec<[&str; 3]>> = LazyLock::new(|| {
-    let rows = include_str!("../../atlas/src/operators.tsv").lines();
+    let rows = include_str!("../../src/operators.tsv").lines();
     let rows = rows.map(|row| row.split('\t').collect::<Vec<_>>());
     rows.filter_map(|row| row.try_into().ok()).collect()
 });
@@ -56,7 +56,7 @@ mod tests {
         }
         assert_eq!(
             DOMAINS.len(),
-            include_str!("../../atlas/src/operators.tsv").lines().count()
+            include_str!("../../src/operators.tsv").lines().count()
         );
     }
 }
