@@ -647,6 +647,7 @@ mod tests {
         let seat = |address: &str| rules().own_seat(address.into());
         assert_eq!(seat("251 LITTLE FALLS DRIVE, 19808 WILMINGTON, US"), "");
         assert_eq!(seat("C/O The Corporation Trust Company, Wilmington, US"), "");
+        assert_eq!(seat("2595 Interstate Drive, 17101 Harrisburg, US"), "");
         assert_eq!(
             seat("Hansestr. 111, 51149 Köln, DE"),
             "Hansestr. 111, 51149 Köln, DE"

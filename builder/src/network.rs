@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 
 use regex::Regex;
@@ -701,24 +701,37 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
     });
     let seat = certain.filter(|item| item.country == *country);
     let seat = seat.and_then(|item| item.address.clone());
-    let address = headquarters.or(seat).or(operator.address.take());
-    operator.address = address.and_then(|address| text.clean(&address));
+    let addresses = [headquarters, seat, operator.address.take()];
+    operator.address =
+        addresses.into_iter().flatten().find_map(|address| text.clean(&address));
 }
 
 fn share_addresses(rows: &mut [NetworkRow], text: &Text) {
     let owner = |operator: &Operator| {
         Some((operator.country.clone()?, text.fold(operator.company.as_ref()?)))
     };
-    let known = rows
-        .iter()
-        .filter_map(|row| Some((owner(&row.operator)?, row.operator.address.clone()?)));
-    let known: HashMap<_, _> = known.collect();
-    for operator in rows.iter_mut().map(|row| &mut row.operator) {
-        if operator.address.is_none() {
-            operator.address =
-                owner(operator).and_then(|owner| known.get(&owner).cloned());
+    let mut known: HashMap<_, BTreeMap<String, usize>> = HashMap::new();
+    for operator in rows.iter().map(|row| &row.operator) {
+        let street = operator.address.as_ref().filter(|address| has_number(address));
+        if let (Some(owner), Some(street)) = (owner(operator), street) {
+            *known.entry(owner).or_default().entry(street.clone()).or_default() += 1;
         }
     }
+    let most_common = |operator: &Operator| {
+        let city = operator.address.as_deref().unwrap_or_default();
+        let streets = known.get(&owner(operator)?)?.iter();
+        let nearby = streets.filter(|(street, _)| street.contains(city));
+        nearby.max_by_key(|(_, count)| **count).map(|(street, _)| street.clone())
+    };
+    for operator in rows.iter_mut().map(|row| &mut row.operator) {
+        if !operator.address.as_deref().is_some_and(has_number) {
+            operator.address = most_common(operator).or(operator.address.take());
+        }
+    }
+}
+
+fn has_number(address: &str) -> bool {
+    address.contains(|letter: char| letter.is_ascii_digit())
 }
 
 fn strongest_category(
@@ -1143,6 +1156,35 @@ fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn networks_of_a_company_share_its_most_common_street() {
+        let row = |address: Option<&str>| NetworkRow {
+            operator: Operator {
+                company: Some("Example".into()),
+                country: Some("FR".into()),
+                address: address.map(str::to_string),
+                ..Operator::default()
+            },
+            ..NetworkRow::default()
+        };
+        let known = [
+            Some("Rue 1"),
+            Some("Rue 1"),
+            Some("Rue 2"),
+            Some("Rue"),
+            Some("Paris"),
+            None,
+        ];
+        let mut rows = known.map(row);
+
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        share_addresses(&mut rows, &text);
+
+        let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
+        let shared = ["Rue 1", "Rue 1", "Rue 2", "Rue 1", "Paris", "Rue 1"];
+        assert_eq!(addresses, shared.map(Some));
+    }
 
     #[test]
     fn descriptions_are_split_into_handle_and_company() {
