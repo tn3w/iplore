@@ -27,9 +27,17 @@ pub struct PlaceRules {
     city_section: String,
     city_radius_km: f64,
     pub holdout_every: usize,
+    country_fixes: HashMap<String, HashMap<String, String>>,
+    regions_from_districts: Vec<String>,
     region_fixes: HashMap<String, String>,
     pub eu: Vec<String>,
     pub metros: HashMap<String, String>,
+}
+
+impl PlaceRules {
+    fn has_district_regions(&self, country: &str) -> bool {
+        self.regions_from_districts.iter().any(|code| code == country)
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -173,14 +181,19 @@ impl Geography {
     }
 
     fn load_countries(&mut self) {
+        let fixes = &self.rules.country_fixes;
         tab_columns("geonames_countries", 16, |columns| {
+            let fixed = |field: &str, column: usize| {
+                let fix = fixes.get(columns[0]).and_then(|fixes| fixes.get(field));
+                fix.map_or(columns[column], String::as_str).to_string()
+            };
             let country = Country {
                 code: columns[0].to_string(),
                 name: columns[4].to_string(),
                 continent: columns[8].to_string(),
-                currency: columns[10].to_string(),
-                calling_code: columns[12].to_string(),
-                languages: columns[15].to_string(),
+                currency: fixed("currency", 10),
+                calling_code: fixed("calling_code", 12),
+                languages: fixed("languages", 15),
             };
             self.countries.insert(country.code.clone(), country);
         });
@@ -210,28 +223,29 @@ impl Geography {
                 ((country, text.fold(&region.name)), region.code.as_str())
             })
             .collect();
-        let fixes = &self.rules.region_fixes;
+        let rules = &self.rules;
         let natural_earth = natural_earth_codes();
         let wikidata = wikidata_codes();
-        tab_columns("geonames_admin1", 4, |columns| {
+        let mut add_region = |columns: &[&str], from_districts: bool| {
             let key = columns[0].to_string();
             let country = key.split('.').next().unwrap_or(&key);
+            if rules.has_district_regions(country) != from_districts {
+                return;
+            }
             let folded = text.fold(columns[1]);
             let prefix = format!("{country}-");
             let mut linked = wikidata.get(columns[3].trim()).into_iter().flatten();
             let linked = linked.find(|iso| iso.starts_with(&prefix));
             let candidates = [
-                fixes.get(&key).cloned(),
                 linked.cloned(),
                 iso_by_name
                     .get(&(country.to_string(), folded.clone()))
                     .map(|code| code.to_string()),
                 natural_earth.get(&key).cloned(),
             ];
-            let iso = candidates
-                .into_iter()
-                .flatten()
-                .find(|candidate| iso_codes.contains(candidate.as_str()));
+            let mut listed = candidates.into_iter().flatten();
+            let listed = listed.find(|code| iso_codes.contains(code.as_str()));
+            let iso = rules.region_fixes.get(&key).cloned().or(listed);
             let region = Region {
                 name: columns[1].to_string(),
                 geonames_id: columns[3].trim().parse().unwrap_or(0),
@@ -246,7 +260,9 @@ impl Geography {
                 .entry((country.to_string(), ascii))
                 .or_insert(key.clone());
             self.regions.insert(key, region);
-        });
+        };
+        tab_columns("geonames_admin1", 4, |columns| add_region(columns, false));
+        tab_columns("geonames_admin2", 4, |columns| add_region(columns, true));
         tab_columns("geonames_admin2", 2, |columns| {
             self.districts.insert(columns[0].to_string(), columns[1].to_string());
         });
@@ -255,8 +271,10 @@ impl Geography {
     fn load_cities(&mut self, text: &Text) {
         tab_columns("geonames_cities", 19, |columns| {
             let country = columns[8].to_string();
-            let region_key = format!("{country}.{}", columns[10]);
-            let district_key = format!("{region_key}.{}", columns[11]);
+            let area = format!("{country}.{}", columns[10]);
+            let district_key = format!("{area}.{}", columns[11]);
+            let is_region = self.rules.has_district_regions(&country);
+            let region_key = if is_region { district_key.clone() } else { area };
             let city = City {
                 geonames_id: columns[0].parse().unwrap_or(0),
                 kind: columns[7].to_string(),
@@ -265,9 +283,7 @@ impl Geography {
                 lat: columns[4].parse().unwrap_or(0.0),
                 lon: columns[5].parse().unwrap_or(0.0),
                 region: self.regions.contains_key(&region_key).then_some(region_key),
-                district: self
-                    .districts
-                    .contains_key(&district_key)
+                district: (!is_region && self.districts.contains_key(&district_key))
                     .then_some(district_key),
                 country,
                 population: columns[14].parse().unwrap_or(0),
