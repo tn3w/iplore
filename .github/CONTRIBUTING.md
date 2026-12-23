@@ -58,7 +58,7 @@ cd bindings/js && npm install && npm run build
 npm test && npm run test:deno && npm run test:bun && npm run test:workers
 
 pip install pytest ./bindings/python && pytest bindings/python/tests
-(cd bindings/go && go test ./...)
+(cd go && go test ./...)
 ```
 
 Tests assert known answers (1.1.1.1, Tor exit, reserved space, v6, v4-mapped, ports),
@@ -83,10 +83,10 @@ trust the workflow itself, no token is stored.
 | PyPI | `bindings/python/Cargo.toml` | `gh workflow run publish.yml -f registry=pypi` |
 | crates.io | `reader/Cargo.toml` | `gh workflow run publish.yml -f registry=crates-io` |
 | npm | `bindings/js/package.json` | by hand, as npm wants a second factor: `gh release download bindings -p iplore.tgz && npm publish ./iplore.tgz` |
-| Go | `userAgent` in `bindings/go/client.go` | `git tag -s bindings/go/v<version> && git push origin bindings/go/v<version>` |
+| Go | `userAgent` in `go/client.go` | `git tag -s go/v<version> && git push origin go/v<version>` |
 
 All four have the same calls and types: a new request of the API needs a method in `reader/src/api`,
-`bindings/python/python/iplore`, `bindings/js/src` and `bindings/go`. `IPLORE_LIVE=https://ip.tn3w.dev`
+`bindings/python/python/iplore`, `bindings/js/src` and `go`. `IPLORE_LIVE=https://ip.tn3w.dev`
 runs their tests against the real API too.
 
 ### Edge workers
