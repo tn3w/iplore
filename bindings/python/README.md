@@ -26,6 +26,8 @@ for website in iplore.websites(category="ipv6", ending="de")["items"]:
 | `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
 | `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for up to 1,000 at once, find what they share |
 | `websites`, `networks` | Lists by category, service, operator or country |
+| `items` | All entries of such a list, page after page |
+| `downloads`, `download` | Databases and lists for offline use |
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |
 | `check`, `dns`, `registration`, `similar`, `domain_addresses` | DNS and mail settings, records, owner, lookalikes and hosts of a domain |
@@ -38,15 +40,28 @@ Failed requests raise `iplore.ApiError` with `status`, `code` and `message`, mor
 `NotFoundError`, `InvalidParameterError`, `RateLimitError`, `UnavailableError` or `NetworkError`.
 The last three are retried first. `iplore.Client(timeout=5, retries=0)` changes that.
 
-## Offline
-
-Get the [newest database](https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl),
-built every day. No request leaves your machine.
+Lists answer 50 entries at a time. `items` goes through all pages:
 
 ```python
+import itertools
+
+websites = iplore.items(iplore.websites(category="ipv6", ending="de"))
+for website in itertools.islice(websites, 200):
+    print(website["id"])
+```
+
+## Offline
+
+`download` fetches the newest file, built every day, and does nothing if you
+already have it: call it as often as you like. No lookup leaves your machine.
+
+```python
+iplore.download("iplore-full.ipl")
 database = iplore.open("iplore-full.ipl")
 database.lookup("1.1.1.1")["network"]["asn"]  # 13335
 ```
+
+`iplore.downloads()` lists all files, also the lists of VPNs, clouds, crawlers and networks.
 
 `open` takes a path or bytes. Open it once and keep it. A part without data is `None`. An invalid
 address raises `ValueError`, a broken file `iplore.DatabaseError`.

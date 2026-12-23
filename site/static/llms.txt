@@ -42,8 +42,11 @@ and what it is.
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
-- Lists built daily, in the same folder: `networks.csv` (every AS number), `routes.csv.gz` (every announced
-  block with its AS number and RPKI state), `clouds.csv` (cloud ranges with provider and region),
+- [List of all files](https://ip.tn3w.dev/api/downloads): description, size, date and checksum as JSON
+- Lists built daily, in the same folder: `networks.csv` (every AS number), `relations.csv.gz` (customers and
+  peers of networks), `routes.csv.gz` (every announced block with its AS number and RPKI state),
+  `clouds.csv` (cloud ranges with provider and region), `crawlers.csv`, `services.csv` and
+  `anonymizers.csv` (ranges with the name of the crawler, online service, VPN or proxy),
   `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
   `crawlers` and `scanners`, each as `.netset`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
@@ -63,6 +66,8 @@ Browsing on the website are for non-commercial use only.
 
 - [Status](https://status.tn3w.dev/): uptime, response times and traffic, with an API and MCP server
 - [Privacy](https://ip.tn3w.dev/privacy) and [terms of use](https://ip.tn3w.dev/terms)
-- [Source code](https://github.com/tn3w/iplore): libraries for Rust, JavaScript, Python and Go
+- Packages with the API and an offline reader: `pip install iplore`, `npm install iplore-js`,
+  `cargo add iplore`, `go get github.com/tn3w/iplore/go`
+- [Source code](https://github.com/tn3w/iplore)
 - [Snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md): quick decisions about an
   address without this API: hosting, Tor, real crawler, allow or block

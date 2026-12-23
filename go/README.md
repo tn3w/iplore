@@ -58,12 +58,26 @@ The status is 0 when the server could not be reached. Rate limits, outages and n
 retried twice, unless the context ends first. Change `Retries`, `HTTP` and `BaseURL` on the client
 before its first use.
 
-## Offline
-
-Get the [newest database](https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl),
-built every day. No request leaves your machine.
+Lists answer 50 entries at a time. `Items` goes through all pages:
 
 ```go
+for website, err := range client.Items(ctx, websites) {
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(website.ID)
+}
+```
+
+## Offline
+
+`Download` fetches the newest file, built every day, and does nothing if you
+already have it: call it as often as you like. No lookup leaves your machine.
+
+```go
+if _, err := client.Download(ctx, "iplore-full.ipl", "iplore-full.ipl"); err != nil {
+	log.Fatal(err)
+}
 reader, err := iplore.Open("iplore-full.ipl")
 if err != nil {
 	log.Fatal(err)
@@ -72,7 +86,8 @@ answer, err := reader.Lookup("1.1.1.1")
 fmt.Println(answer.Network.ASN) // 13335
 ```
 
-Open it once and keep it. An invalid address answers `iplore.ErrAddress`.
+`client.Downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
+database once and keep it. An invalid address answers `iplore.ErrAddress`.
 
 What is not known is zero. Locations are estimates.
 [Every field](https://github.com/tn3w/iplore#what-it-knows) ·

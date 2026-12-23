@@ -817,6 +817,52 @@
           }
         },
         {
+          "id": "261e3aa5-495e-4824-bced-3f2995b6a5e4",
+          "name": "Files to download",
+          "request": {
+            "name": "Files to download",
+            "description": {
+              "content": "The databases and lists for offline use, with size, date and checksum. All are free and most are built daily. `?format=csv` makes a table.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "downloads"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "6bfb9885-7dec-4ec8-9927-62f2f08a9e52",
           "name": "An address with all its connections",
           "request": {

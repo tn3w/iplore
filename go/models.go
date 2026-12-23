@@ -525,6 +525,15 @@ type Accuracy struct {
 	ErrorKmOf90Percent     float64 `json:"error_km_of_90_percent"`
 }
 
+type Download struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	URL         string `json:"url"`
+	Bytes       int64  `json:"bytes"`
+	Modified    int64  `json:"modified"` // seconds since 1970
+	SHA256      string `json:"sha256"`
+}
+
 type Source struct {
 	Name          string `json:"name"`
 	License       string `json:"license"`

@@ -520,7 +520,7 @@ dependencies = [
 
 [[package]]
 name = "iplore"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "lzma-rust2",
  "serde",
@@ -789,7 +789,7 @@ dependencies = [
 
 [[package]]
 name = "python"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "iplore",
  "pyo3",

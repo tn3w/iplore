@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -16,7 +17,7 @@ import (
 
 const (
 	defaultBaseURL = "https://ip.tn3w.dev"
-	userAgent      = "iplore-go/0.1.0"
+	userAgent      = "iplore-go/0.2.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
@@ -151,6 +152,11 @@ func (c *Client) Sources(ctx context.Context) (Sources, error) {
 	return get[Sources](ctx, c, nil, "api", "sources")
 }
 
+// Downloads returns the databases and lists for offline use.
+func (c *Client) Downloads(ctx context.Context) ([]Download, error) {
+	return get[[]Download](ctx, c, nil, "api", "downloads")
+}
+
 // Address returns an address with its routes, registrations, clouds and websites.
 func (c *Client) Address(ctx context.Context, address string) (AddressPage, error) {
 	return get[AddressPage](ctx, c, nil, "api", "ip", address)
@@ -215,6 +221,28 @@ func (c *Client) Entries(
 ) (ListPage, error) {
 	query := url.Values{"page": {strconv.Itoa(page)}}
 	return get[ListPage](ctx, c, query, "api", kind, id, list)
+}
+
+// Items goes through every entry of a list and asks for its next pages when they are
+// needed. It stops after the first error.
+func (c *Client) Items(ctx context.Context, page ListPage) iter.Seq2[Link, error] {
+	return func(yield func(Link, error) bool) {
+		for {
+			for _, item := range page.Items {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			if page.Next == "" {
+				return
+			}
+			body, err := c.retry(ctx, http.MethodGet, c.BaseURL+page.Next, "")
+			if page, err = decode[ListPage](body, err); err != nil {
+				yield(Link{}, err)
+				return
+			}
+		}
+	}
 }
 
 func given(values map[string]string) url.Values {

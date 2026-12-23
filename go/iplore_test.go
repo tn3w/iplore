@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -156,6 +157,50 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	}
 	if !slices.Equal(*requests, expected) {
 		t.Errorf("got %q, want %q", *requests, expected)
+	}
+}
+
+func TestItemsGoThroughAllPages(t *testing.T) {
+	client, requests := serve(t,
+		reply{status: 200, body: `{"next": "/api/websites?page=1", "items": [{"id": "a"}]}`},
+		reply{status: 200, body: `{"next": null, "items": [{"id": "b"}]}`},
+	)
+	page, err := client.Websites(t.Context(), Websites{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var names []string
+	for item, err := range client.Items(t.Context(), page) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, item.ID)
+	}
+
+	if !slices.Equal(names, []string{"a", "b"}) || (*requests)[1] != "/api/websites?page=1" {
+		t.Errorf("got %q from %q", names, *requests)
+	}
+}
+
+func TestFilesAreDownloadedOnlyWhenTheyAreNew(t *testing.T) {
+	files := reply{status: 200, body: `[{"name": "tor.netset", "modified": 1700000000}]`}
+	client, requests := serve(t, files, reply{status: 200, body: "1.2.3.4"}, files)
+	path := filepath.Join(t.TempDir(), "tor.netset")
+
+	for _, expected := range []bool{true, false} {
+		isNew, err := client.Download(t.Context(), "tor.netset", path)
+		if err != nil || isNew != expected {
+			t.Errorf("got %v, %v, want %v", isNew, err, expected)
+		}
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil || string(content) != "1.2.3.4" {
+		t.Errorf("got %q, %v", content, err)
+	}
+	if (*requests)[1] != "/downloads/tor.netset" {
+		t.Errorf("asked for %q", *requests)
 	}
 }
 

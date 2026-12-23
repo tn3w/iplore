@@ -67,6 +67,35 @@ fn calls_build_the_documented_url() {
 }
 
 #[test]
+fn items_go_through_all_pages() {
+    let first = r#"{"next": "/api/websites?page=1", "items": [{"id": "a"}]}"#;
+    let last = r#"{"next": null, "items": [{"id": "b"}]}"#;
+    let (client, requests) = serve(vec![reply(200, first), reply(200, last)]);
+
+    let page = client.websites(Websites::default()).unwrap();
+    let names: Vec<String> = client.items(page).map(|item| item.unwrap().id).collect();
+
+    assert_eq!(names, ["a", "b"]);
+    assert_eq!(requests.lock().unwrap()[1], "/api/websites?page=1");
+}
+
+#[test]
+fn files_are_downloaded_only_when_they_are_new() {
+    let files = r#"[{"name": "tor.netset", "modified": 1700000000}]"#;
+    let replies = [files, "1.2.3.4", files].map(|body| reply(200, body));
+    let (client, requests) = serve(replies.into());
+    let path = std::env::temp_dir().join("iplore-download-test.netset");
+    let _ = std::fs::remove_file(&path);
+
+    assert!(client.download("tor.netset", &path).unwrap());
+    assert!(!client.download("tor.netset", &path).unwrap());
+
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "1.2.3.4");
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(requests.lock().unwrap()[1], "/downloads/tor.netset");
+}
+
+#[test]
 fn temporary_failures_are_retried() {
     let answer = r#"{"network": {"asn": 13335}, "ptr": ["one.one.one.one"]}"#;
     let (client, requests) = serve(vec![reply(503, "busy"), reply(200, answer)]);

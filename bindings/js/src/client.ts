@@ -4,6 +4,7 @@ import type {
   Detection,
   DnsRecords,
   DomainCheck,
+  Download,
   Link,
   ListPage,
   Listings,
@@ -185,6 +186,11 @@ export class Client {
     return this.#get(["api", "sources"]);
   }
 
+  /** Databases and lists for offline use. `open` reads `.ipl` files by their `url`. */
+  downloads(): Promise<Download[]> {
+    return this.#get(["api", "downloads"]);
+  }
+
   /** An address with its routes, registrations, clouds, relays and websites. */
   address(address: string): Promise<AddressPage> {
     return this.#get(["api", "ip", address]);
@@ -245,6 +251,16 @@ export class Client {
     return this.#get(["api", kind, id, list], { page });
   }
 
+  /** Every entry of a list, asking for its next pages when they are needed. */
+  async *items(first: ListPage): AsyncGenerator<Link, void, void> {
+    yield* first.items;
+    for (let { next } = first; next; ) {
+      const page: ListPage = this.#parse(await this.#retried(this.#baseUrl + next));
+      yield* page.items;
+      next = page.next;
+    }
+  }
+
   async #get<Answer>(path: string[], query: object = {}): Promise<Answer> {
     return this.#parse(await this.#text(path, query));
   }
@@ -270,8 +286,10 @@ export class Client {
     const given = Object.entries(query).filter(([, value]) => value !== undefined);
     const parameters = new URLSearchParams(given);
     const address = [this.#baseUrl, ...path.map(encodeURIComponent)].join("/");
-    const url = given.length ? `${address}?${parameters}` : address;
+    return this.#retried(given.length ? `${address}?${parameters}` : address, request);
+  }
 
+  async #retried(url: string, request?: RequestInit): Promise<string> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.#send(url, request);

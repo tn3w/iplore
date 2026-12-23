@@ -36,6 +36,17 @@ test("calls build the documented URL", () =>
     ]);
   }));
 
+test("items go through all pages", () => {
+  const first = '{"next": "/api/websites?page=1", "items": [{"id": "a"}]}';
+  const last = '{"next": null, "items": [{"id": "b"}]}';
+  return serve([[200, first], [200, last]], async (client, requests) => {
+    const names = [];
+    for await (const item of client.items(await client.websites({}))) names.push(item.id);
+    assert.deepEqual(names, ["a", "b"]);
+    assert.equal(requests[1], "/api/websites?page=1");
+  });
+});
+
 test("temporary failures are retried", () =>
   serve([[503, "busy"], [200, '{"ptr": ["one"]}']], async (client, requests) => {
     assert.deepEqual(await client.lookup("1.1.1.1"), { ptr: ["one"] });

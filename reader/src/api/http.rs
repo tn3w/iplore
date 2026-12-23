@@ -38,14 +38,23 @@ impl From<ureq::Error> for Failure {
     }
 }
 
-pub fn send(answer: std::result::Result<Response<Body>, ureq::Error>) -> Attempt<String> {
+pub type Answer = std::result::Result<Response<Body>, ureq::Error>;
+
+pub fn send(answer: Answer) -> Attempt<String> {
+    Ok(text(&mut accept(answer)?)?)
+}
+
+fn text(response: &mut Response<Body>) -> std::result::Result<String, ureq::Error> {
+    response.body_mut().with_config().limit(LARGEST_ANSWER).read_to_string()
+}
+
+pub fn accept(answer: Answer) -> Attempt<Response<Body>> {
     let mut response = answer?;
     let status = response.status();
-    let body =
-        response.body_mut().with_config().limit(LARGEST_ANSWER).read_to_string()?;
     if status.is_success() {
-        return Ok(body);
+        return Ok(response);
     }
+    let body = text(&mut response)?;
     let header = response.headers().get("retry-after");
     Err(Failure {
         error: api_error(status, &body),

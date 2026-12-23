@@ -68,6 +68,27 @@ def test_batch_sends_the_things_as_text(server):
     assert server.requests[0].data == b"1.1.1.1\nAS3320"
 
 
+def test_items_go_through_all_pages(server):
+    first = {"next": "/api/websites?page=1", "items": [{"id": "a"}]}
+    server.replies = [first, {"next": None, "items": [{"id": "b"}]}]
+    names = [item["id"] for item in iplore.items(iplore.websites(category="ipv6"))]
+    assert names == ["a", "b"]
+    assert server.requests[1].full_url == "https://ip.tn3w.dev/api/websites?page=1"
+
+
+def test_files_are_downloaded_only_when_they_are_new(server, tmp_path):
+    files = [{"name": "tor.netset", "modified": 1700000000}]
+    server.replies = [files, "1.2.3.4", files]
+    target = tmp_path / "tor.netset"
+
+    assert iplore.download("tor.netset", target)
+    assert not iplore.download("tor.netset", target)
+
+    assert target.read_text() == '"1.2.3.4"'
+    assert [path.name for path in tmp_path.iterdir()] == ["tor.netset"]
+    assert server.requests[1].full_url == "https://ip.tn3w.dev/downloads/tor.netset"
+
+
 def test_temporary_failures_are_retried(server, delays):
     server.replies = [http_error(503, b"", "7"), URLError("down"), {"ptr": ["one"]}]
     assert iplore.lookup("1.1.1.1") == {"ptr": ["one"]}

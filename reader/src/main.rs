@@ -84,6 +84,14 @@ fn ask(address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+fn download(name: &str) -> std::io::Result<()> {
+    match Client::new().download(name, name).map_err(std::io::Error::other)? {
+        true => println!("{name} is new"),
+        false => println!("{name} is already the newest"),
+    }
+    Ok(())
+}
+
 fn finish(result: std::io::Result<()>) {
     if let Err(error) = result {
         eprintln!("error: {error}");
@@ -104,12 +112,16 @@ fn print_names(path: &Path, address: &str) -> std::io::Result<()> {
 fn main() {
     let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
     let (path, query) = match arguments.as_slice() {
+        [action, name] if action == "download" => {
+            return finish(download(&name.to_string_lossy()));
+        }
         [path, query] => (path, query),
         [address] if parse_address(&address.to_string_lossy()).is_some() => {
             return finish(ask(&address.to_string_lossy()));
         }
         _ => {
             eprintln!("usage: iplore <address>, asks ip.tn3w.dev");
+            eprintln!("       iplore download iplore-full.ipl, fetches it if it is new");
             eprintln!("       iplore <file> <address> | --about | --bench");
             std::process::exit(2);
         }

@@ -444,6 +444,16 @@ export interface Accuracy {
   error_km_of_90_percent: number | null;
 }
 
+export interface Download {
+  name: string;
+  description: string;
+  url: string;
+  bytes: number;
+  /** Seconds since 1970. */
+  modified: number;
+  sha256: string | null;
+}
+
 export interface Source {
   name: string;
   license: string;

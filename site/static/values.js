@@ -29,6 +29,7 @@ const mono = (value) => element("span", { className: "mono", textContent: value 
 
 const isHost = (text) => HOST.test(text);
 export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
+export const megabytes = (bytes) => `${short(bytes / 1e6)} MB`;
 export const day = (seconds) => dates.format(seconds * 1000);
 
 export const countryName = (code) => regions.of(code);

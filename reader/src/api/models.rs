@@ -462,6 +462,15 @@ answers! {
         error_km_of_90_percent: Option<f64>,
     }
 
+    Download {
+        name: String,
+        description: String,
+        url: String,
+        bytes: u64,
+        modified: u64,
+        sha256: Option<String>,
+    }
+
     Source {
         name: String,
         license: String,

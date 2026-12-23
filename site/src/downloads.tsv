@@ -1,0 +1,32 @@
+iplore-full.ipl	Everything about every address, for the iplore packages
+iplore-place.ipl	Country, region, city, coordinates and time zone
+iplore-country.ipl	Country only
+iplore-network.ipl	AS number, company, abuse contact and route
+iplore-traffic.ipl	Home, mobile, business or hosting
+iplore-anonymizer.ipl	VPNs, proxies, Tor and private relays
+iplore-abuse.ipl	Risk, threats, services and providers
+iplore-full.mmdb	Everything about every address, for MaxMind readers
+iplore-place.mmdb	Country, region, city, coordinates and time zone, for MaxMind readers
+iplore-country.mmdb	Country only, for MaxMind readers
+iplore-network.mmdb	AS number, company, abuse contact and route, for MaxMind readers
+iplore-traffic.mmdb	Home, mobile, business or hosting, for MaxMind readers
+iplore-anonymizer.mmdb	VPNs, proxies, Tor and private relays, for MaxMind readers
+iplore-abuse.mmdb	Risk, threats, services and providers, for MaxMind readers
+networks.csv	Every AS number with company, category, country, abuse contact and risk
+relations.csv.gz	Customers and peers of every network, seen in public routes
+routes.csv.gz	Every announced block with its AS number and RPKI state
+anonymizers.csv	VPNs, proxies, Tor and private relays with the name of the provider
+clouds.csv	Clouds and content delivery networks with provider and region
+crawlers.csv	Search engines and AI crawlers with their names
+services.csv	Mail senders, webhooks, monitoring and other online services with their names
+countries.tar.gz	One list of blocks for every country
+blocklist.netset	Networks that attack others, for firewalls
+tor.netset	Exit nodes of the Tor network
+vpn.netset	Exits of VPN providers
+proxies.netset	Public and residential proxies
+relays.netset	Private relays such as iCloud Private Relay
+hosting.netset	Servers, clouds and data centres
+crawlers.netset	Crawlers published by their operator or verified by reverse DNS
+scanners.netset	Addresses that scan the internet
+rdns-v4.rdns	Reverse DNS names of all IPv4 addresses, new on Sundays
+rdns-v6.tsv.zst	Reverse DNS names of IPv6 addresses found so far

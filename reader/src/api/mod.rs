@@ -4,13 +4,16 @@ mod error;
 mod http;
 mod models;
 
-use std::time::Duration;
+use std::fs::{self, File};
+use std::io;
+use std::path::Path;
+use std::time::{Duration, SystemTime};
 
 use serde::de::DeserializeOwned;
 use ureq::Agent;
 
 pub use error::Error;
-use http::{Attempt, USER_AGENT, send};
+use http::{Attempt, USER_AGENT, accept, send};
 pub use models::*;
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -246,6 +249,69 @@ impl Client {
         page: u32,
     ) -> Result<ListPage> {
         self.get(&["api", kind, id, list], &[("page", &page.to_string())])
+    }
+
+    /// Every entry of a list, asking for its next pages when they are needed.
+    pub fn items(&self, first: ListPage) -> impl Iterator<Item = Result<Link>> + '_ {
+        let ListPage { items, mut next, .. } = first;
+        let mut items = items.into_iter();
+        std::iter::from_fn(move || {
+            loop {
+                if let Some(item) = items.next() {
+                    return Some(Ok(item));
+                }
+                match self.page_at(&next.take()?) {
+                    Ok(page) => (items, next) = (page.items.into_iter(), page.next),
+                    Err(error) => return Some(Err(error)),
+                }
+            }
+        })
+    }
+
+    fn page_at(&self, address: &str) -> Result<ListPage> {
+        let address = format!("{}{address}", self.base_url);
+        decode(&self.retried(|| send(self.agent.get(&address).call()))?)
+    }
+
+    /// Databases and lists for offline use.
+    pub fn downloads(&self) -> Result<Vec<Download>> {
+        self.get(&["api", "downloads"], &[])
+    }
+
+    /// Fetches a file of [`Client::downloads`] if it is missing at the path or older,
+    /// and tells whether it did.
+    pub fn download(&self, name: &str, path: impl AsRef<Path>) -> Result<bool> {
+        let path = path.as_ref();
+        let file = self.downloads()?.into_iter().find(|file| file.name == name);
+        let modified =
+            file.map(|file| SystemTime::UNIX_EPOCH + Duration::from_secs(file.modified));
+        let present = path.metadata().and_then(|file| file.modified()).ok();
+        if present.is_some() && present == modified {
+            return Ok(false);
+        }
+
+        let mut part = path.as_os_str().to_owned();
+        part.push(".part");
+        let part = Path::new(&part);
+        let saved = self
+            .save(name, part, modified)
+            .and_then(|()| fs::rename(part, path).map_err(Error::File));
+        if saved.is_err() {
+            let _ = fs::remove_file(part);
+        }
+        saved.map(|()| true)
+    }
+
+    fn save(&self, name: &str, path: &Path, modified: Option<SystemTime>) -> Result<()> {
+        let address = self.address_of(&["downloads", name]);
+        let mut response = http::retry(self.retries, || {
+            let request = self.agent.get(&address).config().timeout_global(None).build();
+            accept(request.call())
+        })?;
+        let mut file = File::create(path).map_err(Error::File)?;
+        io::copy(&mut response.body_mut().as_reader(), &mut file)
+            .map_err(Error::Network)?;
+        file.set_modified(modified.unwrap_or_else(SystemTime::now)).map_err(Error::File)
     }
 
     fn address_of(&self, path: &[&str]) -> String {

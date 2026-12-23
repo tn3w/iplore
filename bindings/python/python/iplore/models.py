@@ -539,6 +539,15 @@ class Accuracy(TypedDict):
     error_km_of_90_percent: float | None
 
 
+class Download(TypedDict):
+    name: str
+    description: str
+    url: str
+    bytes: int
+    modified: int
+    sha256: str | None
+
+
 class Source(TypedDict):
     name: str
     license: str

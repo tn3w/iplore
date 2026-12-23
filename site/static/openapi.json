@@ -1254,6 +1254,44 @@
         }
       }
     },
+    "/api/downloads": {
+      "get": {
+        "operationId": "downloads",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Files to download",
+        "description": "The databases and lists for offline use, with size, date and checksum. All are free and most are built daily. `?format=csv` makes a table.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Files to download",
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadsAnswer"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/ip/{address}": {
       "get": {
         "operationId": "describeAddress",
@@ -7589,6 +7627,52 @@
           "sources"
         ],
         "additionalProperties": false
+      },
+      "DownloadsAnswer": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "examples": [
+                "networks.csv"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Size of the file"
+            },
+            "modified": {
+              "type": "integer",
+              "description": "When the file was last replaced, in seconds since 1970"
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Checksum of the file, null if it is not built with the others"
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "url",
+            "bytes",
+            "modified",
+            "sha256"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "headers": {

@@ -4,7 +4,9 @@ import {
 import { explain } from "./hints.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
-import { checksOf, country, countryName, day, filterNames, mail } from "./values.js";
+import {
+  checksOf, country, countryName, day, filterNames, mail, megabytes,
+} from "./values.js";
 import { heading, inColumns, listBlock } from "./sections.js";
 
 const MAP_ENTRIES = 12;
@@ -12,6 +14,13 @@ const MOST_IN_LINK = 50;
 const MOST_LISTED = 500;
 const MOST_COMPARED = 10;
 const STRENGTHS = ["strong", "medium", "weak"];
+const REPOSITORY = "https://github.com/tn3w/iplore";
+const PACKAGES = [
+  ["Python", "pip install iplore", "bindings/python"],
+  ["JavaScript", "npm install iplore-js", "bindings/js"],
+  ["Rust", "cargo add iplore", "reader"],
+  ["Go", "go get github.com/tn3w/iplore/go", "go"],
+];
 
 const EXAMPLES = {
   batch: "1.1.1.1\ngithub.com\nAS3320",
@@ -474,8 +483,31 @@ function comparedSection(accuracy) {
 const dayOf = (date) =>
   date && day(Date.parse(date) / 1000).replaceAll(" ", "\u00a0");
 
+function downloadsSection(files) {
+  const rows = files.map(({ name, description, url, bytes, modified }) => [
+    element("a", { textContent: name, href: url }),
+    description, megabytes(bytes), day(modified).replaceAll(" ", "\u00a0"),
+  ]);
+  return element("section", {}, element("h2", { textContent: "Downloads" }),
+    element("p", { textContent: "All files are free and need no account. Read the .ipl " +
+      "files with the packages below, the .mmdb files with any MaxMind reader." }),
+    plainTable("Downloads", ["File", "Content", "Size", "Date"], rows));
+}
+
+function packagesSection() {
+  const rows = PACKAGES.map(([language, install, guide]) => [
+    element("a", { textContent: language, href: `${REPOSITORY}/tree/master/${guide}` }),
+    element("code", { textContent: install }),
+  ]);
+  return element("section", {}, element("h2", { textContent: "Use it in your code" }),
+    element("p", { textContent: "Every package asks the API without a key and reads the " +
+      "downloaded files offline." }),
+    plainTable("Packages", ["Language", "Install"], rows));
+}
+
 export async function sourcesPage() {
-  const { built, accuracy, sources } = await ask("/api/sources");
+  const [{ built, accuracy, sources }, files] =
+    await Promise.all([ask("/api/sources"), ask("/api/downloads")]);
   const { ipv4, ipv6, others } = accuracy ?? {};
   const unit = (key) => (key.includes("_km") ? " km" : "%");
   const labels = others ? EXACTNESS : { ...COMPARED, ...EXACTNESS };
@@ -491,6 +523,8 @@ export async function sourcesPage() {
         about: "Threats, proxies, Tor and locations are built anew every day, websites " +
           "and reverse names every week.",
       })),
+      files.length > 0 && downloadsSection(files),
+      packagesSection(),
       offersSection(),
       others && comparedSection(accuracy),
       tested && element("section", {},

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+import os
+from collections.abc import Callable, Iterable, Iterator
+from functools import partial
 from http.client import HTTPException
 from importlib.metadata import version
+from pathlib import Path
+from shutil import copyfileobj
 from time import sleep
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import IO, TYPE_CHECKING, Any, TypedDict, TypeVar
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -16,6 +20,7 @@ from iplore.models import (
     Detection,
     DnsRecords,
     DomainCheck,
+    Download,
     Link,
     Listings,
     ListPage,
@@ -41,6 +46,7 @@ HEADERS = {
     "Content-Type": "text/plain",
 }
 MAX_RETRY_DELAY = 30
+Result = TypeVar("Result")
 
 
 class NetworkFilters(TypedDict, total=False):
@@ -122,10 +128,12 @@ def _http_error(error: HTTPError) -> ApiError:
         return kind(error.code, "http_error", str(error.reason), retry_after)
 
 
-def _send(request: Request, timeout: float) -> str:
+def _send(
+    request: Request, timeout: float, read: Callable[[IO[bytes]], Result]
+) -> Result:
     try:
         with urlopen(request, timeout=timeout) as response:
-            return response.read().decode()
+            return read(response)
     except HTTPError as error:
         raise _http_error(error) from error
     except (OSError, HTTPException) as error:
@@ -146,15 +154,17 @@ class Client:
             url += f"?{urlencode(query)}"
         body = None if text is None else text.encode()
         request = Request(url, body, HEADERS)
+        return self._retried(request, lambda response: response.read().decode())
 
+    def _retried(self, request: Request, read: Callable[[IO[bytes]], Result]) -> Result:
         for attempt in range(self.retries):
             try:
-                return _send(request, self.timeout)
+                return _send(request, self.timeout, read)
             except TEMPORARY_ERRORS as error:
                 delay = 2**attempt if error.retry_after is None else error.retry_after
                 sleep(min(delay, MAX_RETRY_DELAY))
 
-        return _send(request, self.timeout)
+        return _send(request, self.timeout, read)
 
     def _json(self, *path: str, text: str | None = None, **query: Any) -> Any:
         body = self._text(*path, text=text, **query)
@@ -212,6 +222,28 @@ class Client:
     def sources(self) -> Sources:
         return self._json("api", "sources")
 
+    def downloads(self) -> list[Download]:
+        return self._json("api", "downloads")
+
+    def download(self, name: str, path: str | os.PathLike[str] | None = None) -> bool:
+        """Fetches a file if it is missing or older, and tells whether it did."""
+        target = Path(path or name)
+        files = {file["name"]: file["modified"] for file in self.downloads()}
+        modified = files.get(name)
+        if target.exists() and int(target.stat().st_mtime) == modified:
+            return False
+
+        address = f"{self.base_url}/downloads/{quote(name, safe='')}"
+        part = target.with_name(f"{target.name}.part")
+        try:
+            self._retried(Request(address, headers=HEADERS), partial(_save, part))
+            if modified is not None:
+                os.utime(part, (modified, modified))
+            part.replace(target)
+        finally:
+            part.unlink(missing_ok=True)
+        return True
+
     def address(self, address: str) -> AddressPage:
         return self._json("api", "ip", address)
 
@@ -247,6 +279,22 @@ class Client:
 
     def entries(self, kind: str, entry_id: str, name: str, page: int = 0) -> ListPage:
         return self._json("api", kind, entry_id, name, page=page)
+
+    def items(self, page: ListPage) -> Iterator[Link]:
+        """Every entry of a list, asking for its next pages when they are needed."""
+        yield from page["items"]
+        while page["next"]:
+            page = self._page_at(page["next"])
+            yield from page["items"]
+
+    def _page_at(self, address: str) -> ListPage:
+        request = Request(self.base_url + address, headers=HEADERS)
+        return self._retried(request, json.load)
+
+
+def _save(target: Path, response: IO[bytes]) -> None:
+    with target.open("wb") as file:
+        copyfileobj(response, file)
 
 
 def _without(categories: str) -> dict[str, str]:

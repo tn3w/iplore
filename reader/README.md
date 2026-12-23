@@ -35,15 +35,32 @@ Rate limits, outages and network failures are retried first. `Client::with_retri
 `Client::with_timeout` change the defaults. `api::Error::Api` holds the status, code and message of the
 API.
 
-## Offline
-
-Get the [newest database](https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl),
-built every day. No request leaves your machine.
+Lists answer 50 entries at a time. `items` goes through all pages:
 
 ```rust,no_run
-use iplore::Reader;
+use iplore::Client;
+use iplore::api::Websites;
+
+fn main() -> iplore::api::Result<()> {
+    let client = Client::new();
+    let first = client.websites(Websites { category: "ipv6", ..Default::default() })?;
+    for website in client.items(first).take(200) {
+        println!("{}", website?.id);
+    }
+    Ok(())
+}
+```
+
+## Offline
+
+`download` fetches the newest file, built every day, and does nothing if you
+already have it: call it as often as you like. No lookup leaves your machine.
+
+```rust,no_run
+use iplore::{Client, Reader};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    Client::new().download("iplore-full.ipl", "iplore-full.ipl")?;
     let database = Reader::open("iplore-full.ipl")?;
     let network = database.lookup("1.1.1.1")?.network.unwrap_or_default();
     println!("{:?}", network.asn); // Some(13335)
@@ -51,7 +68,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Open it once and keep it. Without the online part there is no HTTP client to compile:
+`Client::downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
+database once and keep it. Without the online part there is no HTTP client to compile:
 `cargo add iplore --no-default-features`.
 
 ## Command line
@@ -59,6 +77,7 @@ Open it once and keep it. Without the online part there is no HTTP client to com
 ```sh
 cargo install iplore
 iplore 1.1.1.1
+iplore download iplore-full.ipl
 iplore iplore-full.ipl 1.1.1.1
 ```
 

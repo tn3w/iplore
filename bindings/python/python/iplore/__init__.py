@@ -27,7 +27,10 @@ __all__ = [
     "dns",
     "domain",
     "domain_addresses",
+    "download",
+    "downloads",
     "entries",
+    "items",
     "listings",
     "lookup",
     "my_address",
@@ -58,7 +61,10 @@ detection = default_client.detection
 dns = default_client.dns
 domain = default_client.domain
 domain_addresses = default_client.domain_addresses
+download = default_client.download
+downloads = default_client.downloads
 entries = default_client.entries
+items = default_client.items
 listings = default_client.listings
 lookup = default_client.lookup
 my_address = default_client.my_address

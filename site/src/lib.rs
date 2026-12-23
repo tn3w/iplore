@@ -1,6 +1,7 @@
 mod answer;
 mod atlas;
 mod check;
+mod downloads;
 mod explore;
 mod filter;
 mod live;
@@ -101,6 +102,7 @@ struct Data {
     sources: Loaded<Value>,
     live: Live,
     names: PathBuf,
+    downloads: PathBuf,
     places: Arc<Semaphore>,
 }
 
@@ -134,6 +136,7 @@ pub async fn router(
 ) -> Router {
     let database = database.into();
     let sources = database.with_file_name(SOURCES);
+    let downloads = database.with_file_name("");
     let atlas = atlas.into();
     let (database, sitemaps, atlas, sources) = tokio::join!(
         keep_loaded(database, |path| Reader::open(path)),
@@ -148,6 +151,7 @@ pub async fn router(
         sources,
         live: Live::default(),
         names: names.into(),
+        downloads,
         places: Arc::new(Semaphore::new(DESCRIBED_AT_ONCE)),
     })
 }
@@ -190,6 +194,7 @@ fn routes(data: Data) -> Router {
         .route("/api/summary", post(summarize).layer(DefaultBodyLimit::max(LONGEST_TEXT)))
         .route("/api/dns/{host}", get(dns_records))
         .route("/api/sources", get(sources))
+        .route("/api/downloads", get(list_downloads))
         .route("/api/ip/{address}", get(explore_address))
         .route("/api/ip/{address}/detection", get(address_detection))
         .route("/api/network/{address}/{length}", get(explore_network))
@@ -384,6 +389,11 @@ async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Text 
 
 async fn sources(State(data): State<Data>) -> Text {
     as_json(current(&data.sources)?.to_string(), Keep::UntilNewData)
+}
+
+async fn list_downloads(State(data): State<Data>) -> Text {
+    let files = data.in_background(|data| Ok(downloads::list(&data.downloads)));
+    as_json(json!(files.await?).to_string(), Keep::Hour)
 }
 
 async fn overview(State(data): State<Data>) -> Text {
@@ -723,6 +733,7 @@ mod tests {
             sources: Loaded::default(),
             live: Live::default(),
             names: "missing".into(),
+            downloads: "missing".into(),
             places: Arc::new(Semaphore::new(1)),
         });
         router.oneshot(request).await.unwrap()
