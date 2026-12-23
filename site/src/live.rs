@@ -418,6 +418,14 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
         asked.map(|answer| answer.join().unwrap_or_default())
     });
 
+    let unanswered = [
+        ("addresses", is_answered(&v4) && is_answered(&v6)),
+        ("name_servers", is_answered(&name_servers)),
+        ("mail_servers", is_answered(&mail_servers)),
+    ];
+    let unanswered = unanswered.into_iter().filter(|(_, is_answered)| !is_answered);
+    let unanswered: Vec<&str> = unanswered.map(|(field, _)| field).collect();
+
     let addresses = [values(&v4, A), values(&v6, AAAA)].concat();
     let name_servers = values(&name_servers, NS);
     let mail_servers = values(&mail_servers, MX);
@@ -430,6 +438,7 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
             "is_signed": v4["AD"],
             "name_servers": name_servers,
             "mail_servers": mail_servers,
+            "unanswered": unanswered,
         })
     })
 }

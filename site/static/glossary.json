@@ -231,7 +231,8 @@
     "signed_at_registry": "Whether the registry has a DNSSEC key on record for the domain.",
     "age_days": "Time since the domain was registered.",
     "expires_in_days": "Time until the registration ends unless renewed.",
-    "is_new": "Registered in the last 30 days. New names are often used for phishing and scams, but most are harmless."
+    "is_new": "Registered in the last 30 days. New names are often used for phishing and scams, but most are harmless.",
+    "unanswered": "Fields whose DNS question got no answer. Nothing is known about them, so a missing value does not mean none."
   },
   "lists": {
     "prefixes": "Blocks it announces. The note is the RPKI state.",

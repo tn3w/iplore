@@ -29,6 +29,8 @@ const FAILURES_IN_A_ROW: usize = 30;
 const SECOND_CHANCE: Duration = Duration::from_secs(30);
 const RECORDS_PER_TYPE: usize = 250;
 const LONGEST_POLICY: usize = 600;
+const LARGEST_PACKET: u16 = 1232;
+pub const UNANSWERED: &str = "?";
 const DETAILS: [RecordType; 3] = [RecordType::AAAA, RecordType::NS, RecordType::MX];
 
 #[derive(Clone, Copy)]
@@ -123,45 +125,45 @@ impl Pool {
     }
 
     async fn website(&self, name: &Name) -> Option<Vec<String>> {
-        let mut columns = vec![self.resolve(name, RecordType::A).await?.join(",")];
+        let reply = self.resolve(name, RecordType::A).await?;
+        if reply.metadata.response_code == ResponseCode::NXDomain {
+            return None;
+        }
+        let mut columns = vec![column(Some(&reply), RecordType::A)];
         for kind in DETAILS {
-            columns.push(self.list(name, kind).await.join(","));
+            columns.push(column(self.resolve(name, kind).await.as_ref(), kind));
         }
         Some(columns)
     }
 
     async fn policies(&self, name: &Name) -> Vec<String> {
-        let texts = self.list(name, RecordType::TXT).await;
-        let is_sender_policy = |text: &&String| text.to_lowercase().starts_with("v=spf1");
-        let senders = texts.iter().find(is_sender_policy).cloned().unwrap_or_default();
-        let mut services: Vec<String> =
-            texts.iter().filter_map(|text| service(text)).collect();
-        services.sort();
-        services.dedup();
-
+        let texts = self.resolve(name, RecordType::TXT).await;
+        let permits = self.resolve(name, RecordType::CAA).await;
+        let signed = self.resolve(name, RecordType::DS).await;
         let reports = match name.prepend_label("_dmarc") {
-            Ok(name) => self.list(&name, RecordType::TXT).await,
-            Err(_) => Vec::new(),
+            Ok(name) => self.resolve(&name, RecordType::TXT).await,
+            Err(_) => None,
         };
-        let is_report_policy =
-            |text: &String| text.to_lowercase().starts_with("v=dmarc1");
-        let reports = reports.into_iter().find(is_report_policy).unwrap_or_default();
-        let issuers = self.list(name, RecordType::CAA).await;
-        let signed = self.list(name, RecordType::DS).await;
-        vec![senders, services.join(","), reports, issuers.join(","), signed.concat()]
+        vec![
+            policy(texts.as_ref(), "v=spf1"),
+            services(texts.as_ref()),
+            policy(reports.as_ref(), "v=dmarc1"),
+            issuers(permits.as_ref()),
+            column(signed.as_ref(), RecordType::DS),
+        ]
     }
 
     async fn server(&self, name: &Name) -> Vec<String> {
-        let mut addresses = self.list(name, RecordType::A).await;
-        addresses.extend(self.list(name, RecordType::AAAA).await);
+        let mut addresses = Vec::new();
+        for kind in [RecordType::A, RecordType::AAAA] {
+            let reply = self.resolve(name, kind).await;
+            addresses.extend(reply.iter().flat_map(|reply| values(reply, kind)));
+        }
         vec![addresses.join(",")]
     }
 
-    async fn list(&self, name: &Name, kind: RecordType) -> Vec<String> {
-        self.resolve(name, kind).await.unwrap_or_default()
-    }
-
-    async fn resolve(&self, name: &Name, kind: RecordType) -> Option<Vec<String>> {
+    async fn resolve(&self, name: &Name, kind: RecordType) -> Option<Message> {
+        let mut unproven: Option<ResponseCode> = None;
         for _ in 0..ATTEMPTS {
             let resolver = self.next_resolver();
             self.wait_for_turn().await;
@@ -169,11 +171,14 @@ impl Pool {
             let Some(reply) = resolver.ask(id, name, kind).await else {
                 continue;
             };
-            match reply.metadata.response_code {
-                ResponseCode::NoError => return Some(values(&reply, kind)),
-                ResponseCode::NXDomain => return None,
-                _ => continue,
+            let code = reply.metadata.response_code;
+            if !matches!(code, ResponseCode::NoError | ResponseCode::NXDomain) {
+                continue;
             }
+            if is_proven(&reply, kind) || unproven == Some(code) {
+                return Some(reply);
+            }
+            unproven = Some(code);
         }
         None
     }
@@ -247,7 +252,7 @@ impl Resolver {
         question.metadata.recursion_desired = true;
         question.add_query(Query::query(name.clone(), kind));
         let mut edns = Edns::new();
-        edns.set_max_payload(4096);
+        edns.set_max_payload(LARGEST_PACKET);
         question.set_edns(edns);
 
         let (sender, receiver) = oneshot::channel();
@@ -287,20 +292,76 @@ impl Resolver {
     }
 }
 
+fn is_proven(reply: &Message, kind: RecordType) -> bool {
+    let has_records = reply.answers.iter().any(|record| record.record_type() == kind);
+    let is_soa = |data: &RData| matches!(data, RData::SOA(_));
+    has_records || reply.authorities.iter().any(|record| is_soa(&record.data))
+}
+
+fn column(reply: Option<&Message>, kind: RecordType) -> String {
+    reply.map_or(UNANSWERED.into(), |reply| values(reply, kind).join(","))
+}
+
+fn policy(reply: Option<&Message>, start: &str) -> String {
+    let Some(reply) = reply else {
+        return UNANSWERED.into();
+    };
+    let is_policy = |text: &String| text.to_lowercase().starts_with(start);
+    values(reply, RecordType::TXT).into_iter().find(is_policy).unwrap_or_default()
+}
+
+fn services(reply: Option<&Message>) -> String {
+    let Some(reply) = reply else {
+        return UNANSWERED.into();
+    };
+    let texts = values(reply, RecordType::TXT);
+    unique(texts.iter().filter_map(|text| service(text))).join(",")
+}
+
+fn issuers(reply: Option<&Message>) -> String {
+    let Some(reply) = reply else {
+        return UNANSWERED.into();
+    };
+    let permits = reply.answers.iter().filter_map(|record| match &record.data {
+        RData::CAA(permit) if permit.tag.to_lowercase().starts_with("issue") => {
+            Some(issuer(&permit.value))
+        }
+        _ => None,
+    });
+    unique(permits).join(",")
+}
+
 fn values(reply: &Message, kind: RecordType) -> Vec<String> {
     let records = reply.answers.iter().filter(|record| record.record_type() == kind);
-    let values = records.filter_map(|record| match &record.data {
+    if kind == RecordType::MX {
+        return exchanges(records.map(|record| &record.data));
+    }
+    unique(records.filter_map(|record| match &record.data {
         RData::A(address) => Some(address.to_string()),
         RData::AAAA(address) => Some(address.to_string()),
         RData::NS(server) => Some(host(&server.0)),
-        RData::MX(mail) => Some(host(&mail.exchange)),
         RData::TXT(text) => Some(plain_text(&text.txt_data)),
-        RData::CAA(permit) if permit.tag.starts_with("issue") => {
-            Some(issuer(&permit.value))
-        }
         _ if kind == RecordType::DS => Some("signed".into()),
         _ => None,
-    });
+    }))
+}
+
+fn exchanges<'a>(records: impl Iterator<Item = &'a RData>) -> Vec<String> {
+    let mut exchanges: Vec<(u16, String)> = records
+        .filter_map(|data| match data {
+            RData::MX(mail) if mail.exchange.is_root() => Some((0, ".".into())),
+            RData::MX(mail) => Some((mail.preference, host(&mail.exchange))),
+            _ => None,
+        })
+        .filter(|(_, host)| !host.is_empty())
+        .collect();
+    exchanges.sort();
+    exchanges.dedup();
+    exchanges.truncate(RECORDS_PER_TYPE);
+    exchanges.iter().map(|(preference, host)| format!("{preference} {host}")).collect()
+}
+
+fn unique(values: impl Iterator<Item = String>) -> Vec<String> {
     let mut values: Vec<String> = values.filter(|value| !value.is_empty()).collect();
     values.sort();
     values.dedup();
@@ -343,6 +404,60 @@ fn service(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hickory_proto::rr::{
+        Record,
+        rdata::{CAA, MX, SOA},
+    };
+
+    fn name(text: &str) -> Name {
+        Name::from_ascii(text).unwrap()
+    }
+
+    fn reply(answers: Vec<RData>, authorities: Vec<RData>) -> Message {
+        let mut reply = Message::new(1, MessageType::Response, OpCode::Query);
+        let record = |data| Record::from_rdata(name("a.com."), 60, data);
+        reply.answers = answers.into_iter().map(record).collect();
+        reply.authorities = authorities.into_iter().map(record).collect();
+        reply
+    }
+
+    fn start_of_authority() -> RData {
+        let contact = Name::from_labels(["host.master", "a", "com"]).unwrap();
+        RData::SOA(SOA::new(name("ns1.a.com."), contact, 7, 1, 1, 1, 1))
+    }
+
+    #[test]
+    fn an_empty_answer_needs_a_proof_and_a_failed_one_stays_unknown() {
+        assert!(!is_proven(&reply(vec![], vec![]), RecordType::MX));
+        let proven = reply(vec![], vec![start_of_authority()]);
+        assert!(is_proven(&proven, RecordType::MX));
+        assert_eq!(column(Some(&proven), RecordType::MX), "");
+        assert_eq!(column(None, RecordType::MX), UNANSWERED);
+        assert_eq!(policy(None, "v=spf1"), UNANSWERED);
+    }
+
+    #[test]
+    fn mail_servers_are_sorted_by_preference() {
+        let mail = |preference, host| RData::MX(MX::new(preference, name(host)));
+        let found = reply(vec![mail(20, "a.b.com."), mail(5, "z.b.com.")], vec![]);
+        assert_eq!(values(&found, RecordType::MX), ["5 z.b.com", "20 a.b.com"]);
+        let refused = reply(vec![mail(0, ".")], vec![]);
+        assert_eq!(values(&refused, RecordType::MX), ["0 ."]);
+    }
+
+    #[test]
+    fn permits_name_issuers() {
+        let permit = |tag: &str, value: &str| {
+            let mut permit = CAA::new_issue(false, None, vec![]);
+            permit.tag = tag.into();
+            permit.value = value.into();
+            RData::CAA(permit)
+        };
+        let permits = [permit("issue", "pki.goog"), permit("iodef", "mailto:pki@a.com")];
+        let found = reply(permits.into(), vec![]);
+        assert_eq!(issuers(Some(&found)), "pki.goog");
+        assert_eq!(issuers(None), UNANSWERED);
+    }
 
     #[test]
     fn only_the_name_of_a_verification_is_kept() {

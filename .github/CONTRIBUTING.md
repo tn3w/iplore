@@ -182,6 +182,8 @@ target/release/atlas build ../sources ../atlas.db
 | file | content |
 | --- | --- |
 | `atlas/fetch.sh` | Every source and where it comes from |
+| `atlas/src/resolve.rs` | Asks DNS. A failed question is written as `?`, never as no record |
+| `atlas/resolvers.txt` | Resolvers asked |
 | `atlas/src/sources.rs`, `bulk.rs` | Read the sources |
 | `atlas/src/world.rs` | Counts everything in memory |
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
@@ -198,6 +200,8 @@ target/release/atlas build ../sources ../atlas.db
 `operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
 document of the operator that names the servers, the operator's own domain must use them, or the
 server domain must redirect to the operator.
+
+An empty DNS answer counts only with the start of authority that proves it, or when two resolvers agree.
 
 `report.tsv` has the columns kind, name, page, email, matches and note. Providers match host names and
 AS numbers, registries endings, authorities a country. `{address}` in a page becomes the reported

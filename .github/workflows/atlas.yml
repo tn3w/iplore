@@ -63,8 +63,8 @@ jobs:
           mkdir dns
           ./atlas resolve websites resolvers.txt "part-$PART" "dns/websites-$PART.tsv"
           cut -f 1 "dns/websites-$PART.tsv" > answered.txt
-          cut -f 4,5 "dns/websites-$PART.tsv" | tr '\t,' '\n\n' | sort -u | sed '/^$/d' \
-            > servers.txt
+          cut -f 4,5 "dns/websites-$PART.tsv" | tr '\t,' '\n\n' |
+            sed 's/^[0-9]* //; /^[?.]\?$/d' | sort -u > servers.txt
           ./atlas resolve servers resolvers.txt servers.txt "dns/servers-$PART.tsv"
           ./atlas resolve policies resolvers.txt answered.txt "dns/policies-$PART.tsv"
           wc -l "part-$PART" dns/*

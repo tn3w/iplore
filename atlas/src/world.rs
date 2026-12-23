@@ -15,6 +15,7 @@ use crate::{
     bulk::{CountryFacts, Fact, Relation, Ticker, TopLevelDomain, Transfers},
     categories::Service,
     names::{self, ReverseNames},
+    resolve::UNANSWERED,
     routing::Routes,
     sources::{Organisations, Registered, Registration, Sources, Users, WikidataCompany},
     space::{MAPPED, Prefix, address, is_public, number},
@@ -24,6 +25,8 @@ const WEBSITES_PER_LIST: usize = 1000;
 const WEBSITES_PER_ROUTE: usize = 20;
 const DOMAINS_PER_ROUTE: usize = 10;
 const RISKY: f64 = 0.4;
+const POLICY_FIELDS: [&str; 5] =
+    ["sender_policy", "services", "report_action", "certificate_issuers", "is_signed"];
 const LABELS: [&str; 27] = [
     "botnet",
     "malware",
@@ -196,6 +199,7 @@ pub struct Website {
     pub addresses: Vec<u128>,
     name_servers: Box<str>,
     mail_servers: Box<str>,
+    is_ipv6_unanswered: bool,
     policies: Option<Box<str>>,
     pub notes: Option<Box<Notes>>,
 }
@@ -350,23 +354,40 @@ impl Website {
     }
 
     pub fn mail_servers(&self) -> impl Iterator<Item = &str> {
-        parts(&self.mail_servers)
+        let hosts = parts(&self.mail_servers).filter_map(|it| it.rsplit(' ').next());
+        hosts.filter(|host| *host != ".")
+    }
+
+    pub fn is_mail_unanswered(&self) -> bool {
+        &*self.mail_servers == UNANSWERED
     }
 
     pub fn policies(&self) -> Policies<'_> {
-        let columns = self.policies.as_deref().unwrap_or_default().splitn(5, '\t');
-        let columns: Vec<&str> = columns.collect();
-        let [sender_policy, services, report_policy, issuers, signed] = columns[..]
-        else {
-            return Policies::default();
-        };
+        let columns = self.policies.as_deref().unwrap_or_default().split('\t');
+        let mut columns =
+            columns.map(|column| if column == UNANSWERED { "" } else { column });
+        let mut next = || columns.next().unwrap_or_default();
         Policies {
-            sender_policy,
-            services: known_services(services),
-            report_policy,
-            issuers: parts(issuers).collect(),
-            is_signed: !signed.is_empty(),
+            sender_policy: next(),
+            services: known_services(next()),
+            report_policy: next(),
+            issuers: parts(next()).collect(),
+            is_signed: !next().is_empty(),
         }
+    }
+
+    pub fn unanswered(&self) -> Vec<&'static str> {
+        let servers = [
+            ("addresses", self.is_ipv6_unanswered),
+            ("name_servers", &*self.name_servers == UNANSWERED),
+            ("mail_servers", self.is_mail_unanswered()),
+        ];
+        let servers = servers.into_iter().filter(|(_, is_unanswered)| *is_unanswered);
+        let policies = self.policies.as_deref().unwrap_or_default().split('\t');
+        let policies =
+            POLICY_FIELDS.into_iter().zip(policies.map(|column| column == UNANSWERED));
+        let policies = policies.filter(|(_, is_unanswered)| *is_unanswered);
+        servers.chain(policies).map(|(field, _)| field).collect()
     }
 }
 
@@ -427,7 +448,7 @@ fn known_services(tokens: &str) -> Vec<&'static Service> {
 }
 
 fn parts(list: &str) -> impl Iterator<Item = &str> {
-    list.split(',').filter(|part| !part.is_empty())
+    list.split(',').filter(|part| !part.is_empty() && *part != UNANSWERED)
 }
 
 impl World {
@@ -658,6 +679,7 @@ impl World {
                 addresses: addresses.collect(),
                 name_servers: name_servers.into(),
                 mail_servers: mail_servers.into(),
+                is_ipv6_unanswered: v6 == UNANSWERED,
                 policies: None,
                 notes: None,
             });
@@ -668,9 +690,7 @@ impl World {
             };
             let website = ranks.get(name).map(|&rank| &mut self.websites[rank as usize]);
             if let Some(Some(website)) = website {
-                let missing = 4_usize.saturating_sub(policies.matches('\t').count());
-                website.policies =
-                    Some((policies.to_string() + &"\t".repeat(missing)).into());
+                website.policies = Some(policies.into());
             }
         }
         for line in sources.lines("server-addresses.tsv")? {
@@ -941,7 +961,8 @@ mod tests {
             name: "example.com".into(),
             addresses: Vec::new(),
             name_servers: "ns1.a.com,ns2.a.com".into(),
-            mail_servers: "".into(),
+            mail_servers: "0 .,10 mx.b.com,20 mx.c.com".into(),
+            is_ipv6_unanswered: false,
             policies: Some(
                 "v=spf1 include:_spf.google.com ?include:mail.zendesk.com \
                  -all\tms,docusign\t\
@@ -959,6 +980,26 @@ mod tests {
         let services = policies.services.iter().map(|service| service.name);
         assert_eq!(services.collect::<Vec<_>>(), ["Docusign", "Microsoft 365"]);
         assert_eq!(names(operators(website.name_servers())), ["a.com"]);
+        assert_eq!(names(operators(website.mail_servers())), ["b.com", "c.com"]);
+        assert!(website.unanswered().is_empty());
+    }
+
+    #[test]
+    fn failed_questions_are_told_apart_from_missing_records() {
+        let website = Website {
+            name: "example.com".into(),
+            addresses: Vec::new(),
+            name_servers: "".into(),
+            mail_servers: UNANSWERED.into(),
+            is_ipv6_unanswered: true,
+            policies: Some("?\t?\t\tpki.goog\t".into()),
+            notes: None,
+        };
+        let unanswered = ["addresses", "mail_servers", "sender_policy", "services"];
+        assert_eq!(website.unanswered(), unanswered);
+        assert_eq!(website.mail_servers().count(), 0);
+        assert_eq!(website.policies().sender_policy, "");
+        assert_eq!(website.policies().issuers, ["pki.goog"]);
     }
 
     #[test]

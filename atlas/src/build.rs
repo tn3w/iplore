@@ -1079,6 +1079,7 @@ impl World {
             "addresses": addresses.collect::<Vec<_>>(),
             "name_servers": website.name_servers().collect::<Vec<_>>(),
             "mail_servers": website.mail_servers().collect::<Vec<_>>(),
+            "unanswered": website.unanswered(),
             "sender_policy": policies.sender_policy,
             "senders": policies.senders(),
             "report_action": policies.report_action(),

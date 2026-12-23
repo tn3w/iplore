@@ -1,5 +1,6 @@
 # Public recursive resolvers, asked over UDP and, for long answers, TCP.
 # DNS.SB and Gcore are left out: they deny records that exist.
+# AliDNS, DNSPod, 114DNS and 360 are left out: they shorten long answers without saying so.
 
 # Cloudflare
 1.1.1.1
@@ -165,20 +166,12 @@
 164.124.101.2
 203.248.252.2
 
-# AliDNS, DNSPod, 114DNS, Baidu, CNNIC, ByteDance, 360
-223.5.5.5
-223.6.6.6
-119.29.29.29
-119.28.28.28
-114.114.114.114
-114.114.115.115
+# Baidu, CNNIC, ByteDance
 180.76.76.76
 1.2.4.8
 210.2.4.8
 180.184.1.1
 180.184.2.2
-101.226.4.6
-218.30.118.6
 
 # GigaDNS, Shecan, Dyn, Freenom
 189.38.95.95

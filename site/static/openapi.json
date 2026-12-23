@@ -4542,6 +4542,13 @@
                   "$ref": "#/components/schemas/Link"
                 },
                 "description": "Networks whose owner has this website."
+              },
+              "unanswered": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Fields whose DNS question got no answer. Nothing is known about them, so a missing value does not mean none."
               }
             },
             "additionalProperties": false

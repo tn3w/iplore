@@ -163,7 +163,7 @@ const FORMATS = {
 };
 const WORDED = ["category", "evidence", "flags", "description",
   "industry", "operator_category", "purpose", "report_action", "service",
-  "status", "threat", "type", "user_type"];
+  "status", "threat", "type", "unanswered", "user_type"];
 
 function plain(value) {
   if (isLink(value)) return entity(value);

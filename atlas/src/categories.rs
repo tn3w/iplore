@@ -133,7 +133,7 @@ impl World {
             ("own_dns", name_servers.contains(&website.name)),
             ("several_dns_operators", are_several(&name_servers)),
             ("own_mail", mail_servers.contains(&website.name)),
-            ("no_mail", mail_servers.is_empty()),
+            ("no_mail", mail_servers.is_empty() && !website.is_mail_unanswered()),
             ("strict_senders", policies.sender_policy.trim_end().ends_with("-all")),
             ("dmarc_enforced", matches!(&action[..], "quarantine" | "reject")),
             ("dmarc_monitoring", action == "none"),
