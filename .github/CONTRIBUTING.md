@@ -153,6 +153,9 @@ characters.
 | `networks.csv` | `bulk`: every AS number with its operator, users and risk |
 | `routes.csv.gz` | `bulk`: every announced block with its AS number and RPKI state, one row per origin |
 | `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the cloud region where it is known |
+| `crawlers.csv`, `services.csv` | `bulk`: ranges of trusted crawlers and of online services with their names |
+| `anonymizers.csv` | `bulk`: every range with an `abuse.service`, its provider and evidence |
+| `relations.csv.gz` | `bulk`: customers and peers of networks from the public routes |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.service` |
 | `hosting.netset` | `bulk`: addresses with the `abuse.user_type` hosting |
 | `scanners.netset` | `bulk`: addresses with the `abuse.threat` scanner |
@@ -182,7 +185,7 @@ target/release/atlas build ../sources ../atlas.db
 | `atlas/src/sources.rs`, `bulk.rs` | Read the sources |
 | `atlas/src/world.rs` | Counts everything in memory |
 | `atlas/src/categories.rs` | Rules for the categories of networks and websites |
-| `atlas/src/industries.tsv` | Category, industries of Wikidata and parts of company names that belong to it |
+| `atlas/src/industries.tsv` | Category, industries of Wikidata, parts of company names that belong to it and parts that rule it out |
 | `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
 | `atlas/src/sectors.tsv` | Official websites of governments, universities and armed forces whose ending does not tell it. Candidates from Wikidata (CC0) and the [university domains list](https://github.com/Hipo/university-domains-list) (MIT), without closed and resold domains |
 | `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
@@ -193,7 +196,8 @@ target/release/atlas build ../sources ../atlas.db
 | `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
 
 `operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
-document of the operator that names the servers, or the operator's own domain must use them.
+document of the operator that names the servers, the operator's own domain must use them, or the
+server domain must redirect to the operator.
 
 `report.tsv` has the columns kind, name, page, email, matches and note. Providers match host names and
 AS numbers, registries endings, authorities a country. `{address}` in a page becomes the reported
@@ -579,13 +583,13 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 528 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 497 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
-| `network.json` | route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
-| `companies.json` | legal forms, words too common to match a company, GLEIF kinds left out |
+| `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
+| `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, votes, postal, region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
@@ -648,7 +652,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 563 sources and feeds (~5 KB).
+- Every header carries the license list of all 532 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -718,10 +722,16 @@ solved):
 | Mozilla VPN, Mullvad app relays, Windscribe browser list, Datadog synthetics | `vpn.mozilla.org/api/v1/vpn/servers`, `api.mullvad.net/app/v1/relays` | same servers as the listed feeds, or only their entry addresses |
 | Trust.Zone, Proton VPN location | `trust.zone/servers`, `api.protonvpn.ch/vpn/location` | show only the address of the visitor |
 | Stripebot, Semrush, Qwantbot, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
+| O-X-L `net/kind_crawler`, `asn/kind_{crawler,vpn}`, `{ip,net}/kind_vpn`, `ip/kind_{maybe_hacked,scanner}`, `net/kind_scanner` | `O-X-L/risk-db-lists` | files 172–181 days old; 198 of 200 sampled "crawler" addresses are home and mobile users of VNPT, FPT and China Mobile; whole hosting networks named VPN |
+| VoIPBL | `voipbl.org/update` | contains 0.0.0.0, 7.2% unrouted addresses and the websites of Netflix and Let's Encrypt; 73% in no other list |
+| Old proxy lists: clarketm, jetkai, ShiftyTR, vakhov, r00tee, proxifly, dpangestuw, TheSpeedX, mmpx12 | GitHub | not updated for 130–1,370 days, or fresh files that repeat those old ones |
+| sudesh0sudesh Surfshark, TorGuard, ExpressVPN, CyberGhost | GitHub | 575–609 days old; `surfshark_servers` and gluetun are newer |
+| Feodo Tracker | `feodotracker.abuse.ch/downloads/ipblocklist*.txt` | files unchanged since 2026-03 |
+| ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 528 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 497 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.

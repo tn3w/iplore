@@ -21,11 +21,16 @@ pub struct Rules {
     legal_forms: HashSet<String>,
     common_words: HashSet<String>,
     excluded_kinds: HashSet<String>,
+    outdated_networks: HashMap<String, Vec<u32>>,
     registered_agents: Vec<String>,
     organization_categories: HashMap<String, String>,
 }
 
 impl Rules {
+    fn is_outdated(&self, asn: u32, item: &str) -> bool {
+        self.outdated_networks.get(item).is_some_and(|networks| networks.contains(&asn))
+    }
+
     fn own_seat(&self, address: String) -> String {
         let place = letters(&address);
         let is_agent = |agent: &String| place.contains(&letters(agent));
@@ -204,7 +209,7 @@ impl Names<'_> {
 }
 
 fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> {
-    let networks = networks(names.text)?;
+    let networks = networks(names)?;
     let mut hosts: HashMap<String, Vec<Item>> = HashMap::new();
     let mut named: HashMap<(String, String), Vec<Item>> = HashMap::new();
     for subject in subjects {
@@ -264,7 +269,7 @@ fn only<'a>(mut items: impl Iterator<Item = &'a Item>) -> Option<Item> {
     items.all(|item| item.id == first.id).then(|| first.clone())
 }
 
-fn networks(text: &Text) -> io::Result<HashMap<u32, Item>> {
+fn networks(names: &Names) -> io::Result<HashMap<u32, Item>> {
     #[derive(Deserialize)]
     struct Network {
         asn: String,
@@ -274,8 +279,9 @@ fn networks(text: &Text) -> io::Result<HashMap<u32, Item>> {
     let mut found: HashMap<u32, Vec<Item>> = HashMap::new();
     for network in rows::<Network>("wikidata_networks")? {
         let network = network?;
-        if let Ok(asn) = network.asn.parse() {
-            let item = network.entry.item(Match::AsNumber, text);
+        let Ok(asn) = network.asn.parse() else { continue };
+        if !names.rules.is_outdated(asn, &network.entry.name) {
+            let item = network.entry.item(Match::AsNumber, names.text);
             found.entry(asn).or_default().push(item);
         }
     }
@@ -689,6 +695,13 @@ mod tests {
         assert_eq!(names.full("Example Limited"), names.full("EXAMPLE LTD."));
         assert_ne!(names.full("Example Limited"), names.full("Example LLP"));
         assert_eq!(without_note("Department (DoD)").as_deref(), Some("Department"));
+    }
+
+    #[test]
+    fn a_network_leaves_the_item_of_its_former_holder() {
+        assert!(rules().is_outdated(232, "Merit Network"));
+        assert!(!rules().is_outdated(237, "Merit Network"));
+        assert!(!rules().is_outdated(232, "OpenAI"));
     }
 
     #[test]

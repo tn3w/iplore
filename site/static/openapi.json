@@ -2374,7 +2374,7 @@
               "missing_filter": {
                 "value": {
                   "error": "missing_filter",
-                  "message": "name at least one category or other filter"
+                  "message": "name at least one filter: category, service, dns, mail, sender or issuer for websites, category or country for networks"
                 }
               },
               "too_many_things": {

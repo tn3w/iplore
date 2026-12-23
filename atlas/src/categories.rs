@@ -151,18 +151,24 @@ struct Industry {
     id: &'static str,
     labels: Vec<&'static str>,
     name_parts: Vec<String>,
+    exceptions: Vec<String>,
 }
 
 static INDUSTRIES: LazyLock<Vec<Industry>> = LazyLock::new(|| {
     let rows = include_str!("industries.tsv").lines().filter_map(|row| {
         let mut fields = row.split('\t');
         let (id, labels, parts) = (fields.next()?, fields.next()?, fields.next()?);
-        let parts = parts.split(',').filter(|part| !part.is_empty());
-        let name_parts = parts.map(|part| format!(" {part} ")).collect();
-        Some(Industry { id, labels: labels.split(',').collect(), name_parts })
+        let labels = labels.split(',').collect();
+        let exceptions = whole_words(fields.next().unwrap_or_default());
+        Some(Industry { id, labels, name_parts: whole_words(parts), exceptions })
     });
     rows.collect()
 });
+
+fn whole_words(parts: &str) -> Vec<String> {
+    let parts = parts.split(',').filter(|part| !part.is_empty());
+    parts.map(|part| format!(" {part} ")).collect()
+}
 
 pub fn industries(company: &str, labels: &[String]) -> Vec<String> {
     let words = company.split(|letter: char| !letter.is_alphanumeric());
@@ -170,8 +176,10 @@ pub fn industries(company: &str, labels: &[String]) -> Vec<String> {
     let name = format!(" {} ", words.join(" ").to_lowercase());
     let labels: Vec<String> = labels.iter().map(|label| label.to_lowercase()).collect();
 
+    let has = |parts: &[String]| parts.iter().any(|part| name.contains(part));
+
     let found = INDUSTRIES.iter().filter(|industry| {
-        industry.name_parts.iter().any(|part| name.contains(part))
+        has(&industry.name_parts) && !has(&industry.exceptions)
             || labels.iter().any(|label| industry.labels.contains(&&label[..]))
     });
     found.map(|industry| industry.id.to_string()).collect()
@@ -303,6 +311,9 @@ mod tests {
     fn names_and_labels_tell_the_industry() {
         assert_eq!(industries("Gulf Bank K.S.C.", &[]), ["banking"]);
         assert_eq!(industries("Bankside Fibre", &[]), [""; 0]);
+        assert_eq!(industries("University Federal Credit Union", &[]), ["banking"]);
+        assert_eq!(industries("Simpson Internet Via Radio", &[]), [""; 0]);
+        assert_eq!(industries("Sveriges Radio AB", &[]), ["media"]);
         let labels = ["Video game industry".to_string()];
         assert_eq!(industries("Valve Corporation", &labels), ["video_games"]);
     }

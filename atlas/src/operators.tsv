@@ -36,8 +36,8 @@ ultradns2.com	ultradns.com	UltraDNS
 ultradns2.org	ultradns.com	UltraDNS
 akam.net	akamai.com	Akamai
 nsone.net	nsone.net	NS1
-digicertdns.com	digicertdns.com	DigiCert DNS
-digicertdns.net	digicertdns.com	DigiCert DNS
+digicertdns.com	digicert.com	DigiCert
+digicertdns.net	digicert.com	DigiCert
 constellix.com	constellix.com	Constellix
 constellix.net	constellix.com	Constellix
 dnsimple.com	dnsimple.com	DNSimple
@@ -109,6 +109,7 @@ forpsi.net	forpsi.com	Forpsi
 forpsi.cz	forpsi.com	Forpsi
 forpsi.us	forpsi.com	Forpsi
 forpsi.it	forpsi.com	Forpsi
+forpsi.com	forpsi.com	Forpsi
 active24.cz	active24.cz	Active 24
 active24.eu	active24.cz	Active 24
 timeweb.ru	timeweb.ru	Timeweb
@@ -150,6 +151,7 @@ zns-53.net	zoho.com	Zoho
 zohomail.com	zoho.com	Zoho
 zoho.com.au	zoho.com	Zoho
 zohocloud.ca	zoho.com	Zoho
+zoho.com.cn	zoho.com	Zoho
 yandex.ru	yandex.ru	Yandex
 yandex.net	yandex.ru	Yandex
 pphosted.com	proofpoint.com	Proofpoint
@@ -158,6 +160,7 @@ gpphosted.com	proofpoint.com	Proofpoint
 protonmail.ch	proton.me	Proton
 tutanota.de	tuta.com	Tuta
 messagingengine.com	fastmail.com	Fastmail
+pobox.com	fastmail.com	Fastmail
 spamexperts.com	spamexperts.com	SpamExperts
 spamexperts.eu	spamexperts.com	SpamExperts
 spamexperts.net	spamexperts.com	SpamExperts
@@ -181,9 +184,9 @@ hostinger.ae	hostinger.com	Hostinger
 hostinger.com.ua	hostinger.com	Hostinger
 hostinger.it	hostinger.com	Hostinger
 afternic.com	afternic.com	Afternic
-namefind.com	namefind.com	NameFind
-dan.com	dan.com	Dan.com
-mediatemple.net	mediatemple.net	Media Temple
+namefind.com	godaddy.com	GoDaddy
+dan.com	afternic.com	Afternic
+mediatemple.net	godaddy.com	GoDaddy
 123-reg.co.uk	123-reg.co.uk	123 Reg
 hosteurope.de	hosteurope.de	Host Europe
 heartinternet.uk	heartinternet.uk	Heart Internet
@@ -216,22 +219,28 @@ worldnic.com	networksolutions.com	Network Solutions
 netsolmail.net	networksolutions.com	Network Solutions
 registeredsite.com	web.com	Web.com
 myregisteredsite.com	web.com	Web.com
-register.com	register.com	Register.com
+register.com	domain.com	Domain.com
 domain.com	domain.com	Domain.com
 bluehost.com	bluehost.com	Bluehost
-hostmonster.com	hostmonster.com	HostMonster
-justhost.com	justhost.com	Just Host
+hostmonster.com	bluehost.com	Bluehost
+justhost.com	bluehost.com	Bluehost
+bluehost.in	bluehost.com	Bluehost
 hostgator.com	hostgator.com	HostGator
 hostgator.com.br	hostgator.com	HostGator
 websitewelcome.com	hostgator.com	HostGator
 ipage.com	ipage.com	iPage
-ipower.com	ipower.com	IPOWER
-fatcow.com	fatcow.com	FatCow
-powweb.com	powweb.com	PowWeb
+ipower.com	networksolutions.com	Network Solutions
+fatcow.com	networksolutions.com	Network Solutions
+powweb.com	networksolutions.com	Network Solutions
+verio.com	networksolutions.com	Network Solutions
+startlogic.com	networksolutions.com	Network Solutions
+yourhostingaccount.com	networksolutions.com	Network Solutions
 netfirms.com	netfirms.com	Netfirms
-dotster.com	dotster.com	Dotster
+dotster.com	web.com	Web.com
+mydomain.com	web.com	Web.com
 site5.com	site5.com	Site5
 bigrock.in	bigrock.in	BigRock
+bigrock.com	bigrock.in	BigRock
 orderbox-dns.com	resellerclub.com	ResellerClub
 mailhostbox.com	resellerclub.com	ResellerClub
 crazydomains.com	crazydomains.com	Crazy Domains
@@ -320,6 +329,8 @@ fsi.ne.jp	future-s.com	Future Spirits
 cscdns.net	cscdbs.com	CSC
 cscdns.uk	cscdbs.com	CSC
 netnames.net	cscdbs.com	CSC
+cscudns.com	cscdbs.com	CSC
+cscudns.org	cscdbs.com	CSC
 markmonitor.com	markmonitor.com	MarkMonitor
 perf1.com	nameshield.com	Nameshield
 perf1.fr	nameshield.com	Nameshield
@@ -327,11 +338,11 @@ nameshield.net	nameshield.com	Nameshield
 nameshield.com	nameshield.com	Nameshield
 ns1.fr	nameshield.com	Nameshield
 observatoiredesmarques.fr	nameshield.com	Nameshield
-safebrands.com	safebrands.com	SafeBrands
-safebrands.eu	safebrands.com	SafeBrands
-safebrands.fr	safebrands.com	SafeBrands
-safebrands.org	safebrands.com	SafeBrands
-safebrands.tech	safebrands.com	SafeBrands
+safebrands.com	brandshelter.com	BrandShelter
+safebrands.eu	brandshelter.com	BrandShelter
+safebrands.fr	brandshelter.com	BrandShelter
+safebrands.org	brandshelter.com	BrandShelter
+safebrands.tech	brandshelter.com	BrandShelter
 brandshelter.com	brandshelter.com	BrandShelter
 brandshelter.net	brandshelter.com	BrandShelter
 brandshelter.de	brandshelter.com	BrandShelter
@@ -341,6 +352,9 @@ comlaude-dns.com	comlaude.com	Com Laude
 comlaude-dns.net	comlaude.com	Com Laude
 comlaude-dns.eu	comlaude.com	Com Laude
 comlaude-dns.co.uk	comlaude.com	Com Laude
+comlaude.ch	comlaude.com	Com Laude
+comlaude.co.uk	comlaude.com	Com Laude
+comlaude.net	comlaude.com	Com Laude
 idp365.net	safenames.net	Safenames
 safenames.net	safenames.net	Safenames
 safenames.com	safenames.net	Safenames
@@ -365,6 +379,7 @@ iwantmyname.com	iwantmyname.com	iwantmyname
 directnic.com	directnic.com	Directnic
 dnchosting.com	directnic.com	Directnic
 monikerdns.net	moniker.com	Moniker
+dnsres.net	moniker.com	Moniker
 topdns.com	internetbs.net	Internet.bs
 domaindiscount24.net	domaindiscount24.com	domaindiscount24
 mail-forwarder.io	key-systems.net	Key-Systems
@@ -385,7 +400,7 @@ easydns.ca	easydns.com	easyDNS
 easymail.ca	easydns.com	easyDNS
 zoneedit.com	zoneedit.com	ZoneEdit
 dnsmadeeasy.com	dnsmadeeasy.com	DNS Made Easy
-dyn.com	dyn.com	Dyn
+dyn.com	oracle.com	Oracle Cloud
 oraclecloud.net	oracle.com	Oracle Cloud
 afraid.org	afraid.org	FreeDNS
 he.net	he.net	Hurricane Electric
@@ -431,7 +446,7 @@ mailcluster.com.au	digitalpacific.com.au	Digital Pacific
 dinahosting.com	dinahosting.com	dinahosting
 gestiondecuenta.com	dinahosting.com	dinahosting
 locaweb.com.br	locaweb.com.br	Locaweb
-a2hosting.com	a2hosting.com	A2 Hosting
+a2hosting.com	hosting.com	hosting.com
 phase8.net	names.co.uk	names.co.uk
 hosts.co.uk	names.co.uk	names.co.uk
 reg365.net	register365.com	Register365
@@ -493,13 +508,17 @@ zxcs.nl	vimexx.nl	Vimexx
 zxcs.be	vimexx.nl	Vimexx
 zxcs.eu	vimexx.nl	Vimexx
 liquidweb.com	liquidweb.com	Liquid Web
-nexcess.net	nexcess.net	Nexcess
+nexcess.net	liquidweb.com	Liquid Web
 selectel.ru	selectel.ru	Selectel
 cyberfolks.pl	cyberfolks.pl	cyber_Folks
+linuxpl.com	cyberfolks.pl	cyber_Folks
+kei.pl	cyberfolks.pl	cyber_Folks
+cyberfolks.ro	cyberfolks.pl	cyber_Folks
 netcup.net	netcup.com	netcup
 krystal.uk	krystal.io	Krystal
 krystal.io	krystal.io	Krystal
 cloudhosting.uk	krystal.io	Krystal
+krystal.co.uk	krystal.io	Krystal
 hawkhost.com	hawkhost.com	Hawk Host
 seeweb.it	seeweb.it	Seeweb
 nazwa.pl	nazwa.pl	nazwa.pl
@@ -514,7 +533,7 @@ mijndomein.nl	mijndomein.nl	Mijndomein
 yourhosting.nl	yourhosting.nl	Yourhosting
 yourhosting.eu	yourhosting.nl	Yourhosting
 yourhosting.nu	yourhosting.nl	Yourhosting
-vevida.com	vevida.com	Vevida
+vevida.com	yourhosting.nl	Yourhosting
 argewebhosting.nl	argeweb.nl	Argeweb
 argewebhosting.com	argeweb.nl	Argeweb
 argewebhosting.eu	argeweb.nl	Argeweb
@@ -522,6 +541,7 @@ mijn.host	mijn.host	mijn.host
 cloud86.nl	cloud86.io	Cloud86
 cloud86.eu	cloud86.io	Cloud86
 webreus.nl	webreus.nl	WebReus
+webreus.net	webreus.nl	WebReus
 greenhost.nl	greenhost.nl	Greenhost
 bhosted.nl	bhosted.nl	bHosted
 axc.eu	axc.nl	AXC
@@ -558,6 +578,8 @@ serveriai.lt	iv.lt	Interneto vizija
 namecity.com	iomart.com	iomart
 iomartmail.com	iomart.com	iomart
 netintelligence.com	iomart.com	iomart
+iomart.com	iomart.com	iomart
+iomartcloud.com	iomart.com	iomart
 hostmar.com	donweb.com	DonWeb
 cyon.ch	cyon.ch	cyon
 hoststar.hosting	hoststar.ch	Hoststar
@@ -566,6 +588,7 @@ tophost.ch	tophost.ch	Tophost
 hosttech.eu	hosttech.ch	hosttech
 banahosting.com	banahosting.com	BanaHosting
 blacknight.com	blacknight.com	Blacknight
+blacknightdns.com	blacknight.com	Blacknight
 dtag.de	telekom.de	Deutsche Telekom
 dtag.net	telekom.de	Deutsche Telekom
 telekom.net	telekom.de	Deutsche Telekom
@@ -600,17 +623,20 @@ rumahweb.com	rumahweb.com	Rumahweb
 rumahweb.net	rumahweb.com	Rumahweb
 rumahweb.biz	rumahweb.com	Rumahweb
 rumahweb.org	rumahweb.com	Rumahweb
-niagahoster.com	niagahoster.com	Niagahoster
+niagahoster.com	hostinger.com	Hostinger
+niagahoster.co.id	hostinger.com	Hostinger
 n0c.com	planethoster.com	PlanetHoster
 lwsdns.com	lws.fr	LWS
 modns.fr	nuxit.com	Nuxit
 webmo.fr	nuxit.com	Nuxit
-online.net	online.net	Online.net
+online.net	scaleway.com	Scaleway
+scaleway.com	scaleway.com	Scaleway
 bookmyname.com	bookmyname.com	BookMyName
 alwaysdata.com	alwaysdata.com	alwaysdata
 dynamixhost.com	dynamixhost.com	DynamixHost
-eolas.fr	eolas.fr	Eolas
-eolas-dns.eu	eolas.fr	Eolas
+eolas.fr	orange-business.com	Orange Business
+eolas-dns.eu	orange-business.com	Orange Business
+orange-business.com	orange-business.com	Orange Business
 inforoutes.fr	numerian.fr	Numérian
 lerelaisinternet.com	nordnet.com	Nordnet
 renater.fr	renater.fr	RENATER
@@ -655,6 +681,7 @@ sureserver.com	icdsoft.com	ICDSoft
 meganameservers.eu	hostopia.com	Hostopia
 megamailservers.com	hostopia.com	Hostopia
 megamailservers.eu	hostopia.com	Hostopia
+meganameservers.com	hostopia.com	Hostopia
 aplus.net	aplus.net	Aplus.net
 domaindiscover.com	tierra.net	TierraNet
 daemonmail.net	tierra.net	TierraNet
@@ -673,6 +700,7 @@ site4now.net	smarterasp.net	SmarterASP.NET
 fcomet.com	fastcomet.com	FastComet
 svrsh.com	supporthost.com	SupportHost
 wpx.net	wpx.net	WPX
+wpxhosting.com	wpx.net	WPX
 civicplus.com	civicplus.com	CivicPlus
 ezoicns.com	ezoic.com	Ezoic
 earthlink.net	earthlink.net	EarthLink
@@ -683,9 +711,10 @@ mx-hub.cz	webglobe.cz	Webglobe
 mx-hub.sk	webglobe.cz	Webglobe
 mx-hub.eu	webglobe.cz	Webglobe
 mx-hub.net	webglobe.cz	Webglobe
-ignum.cz	ignum.cz	Ignum
-ignum.com	ignum.cz	Ignum
-savana.cz	savana.cz	Savana
+ignum.cz	webglobe.cz	Webglobe
+ignum.com	webglobe.cz	Webglobe
+savana.cz	webglobe.cz	Webglobe
+webglobe.com	webglobe.cz	Webglobe
 zoner.com	zoner.com	ZONER
 regzone.cz	zoner.com	ZONER
 regzone.de	zoner.com	ZONER
@@ -724,7 +753,7 @@ louhi.fi	louhi.fi	Louhi
 louhi.net	louhi.fi	Louhi
 hostingpalvelu.fi	hostingpalvelu.fi	Hostingpalvelu.fi
 hostingservice.fi	hostingpalvelu.fi	Hostingpalvelu.fi
-euronic.fi	euronic.fi	Euronic
+euronic.fi	domainkeskus.com	Domainkeskus
 domainhotelli.fi	domainhotelli.fi	Domainhotelli
 shellit.org	shellit.org	Shellit
 elisa.net	elisa.fi	Elisa
@@ -736,30 +765,35 @@ proisp.no	proisp.no	PRO ISP
 uniweb.no	uniweb.no	Uniweb
 webhuset.no	webhuset.no	Webhuset
 elkdata.ee	domeen.ee	Domeen.ee
+elkdata.net	domeen.ee	Domeen.ee
 1984.is	1984.is	1984 Hosting
+1984hosting.com	1984.is	1984 Hosting
 netafraz.com	netafraz.com	NetAfraz
-kinghost.com.br	kinghost.com.br	KingHost
-kinghost.net	kinghost.com.br	KingHost
+kinghost.com.br	king.host	KingHost
+kinghost.net	king.host	KingHost
 uol.com.br	uol.com.br	UOL
 uhserver.com	uol.com.br	UOL
 umbler.com	umbler.com	Umbler
 umbler.com.br	umbler.com	Umbler
 umbler.in	umbler.com	Umbler
 umbler.co.uk	umbler.com	Umbler
-skymail.net.br	skymail.net.br	Skymail
+skymail.net.br	skynova.com.br	Skynova
 pavietnam.vn	pavietnam.vn	P.A Vietnam
 pavietnam.net	pavietnam.vn	P.A Vietnam
 natrohost.com	natro.com	Natro
 kurumsaleposta.com	natro.com	Natro
 guzelhosting.com	guzel.net.tr	Güzel Hosting
+guzel.net.tr	guzel.net.tr	Güzel Hosting
 ihs.com.tr	ihs.com.tr	IHS
 uzmanposta.com	uzmanposta.com	Uzman Posta
 muhtar.gov.tr	icisleri.gov.tr	Turkish Ministry of the Interior
 mschosting.com	mschosting.com	MSCHosting
 mediacenter.hu	mediacenter.hu	MediaCenter
 mc-int-dns.org	mediacenter.hu	MediaCenter
-postmaster.hu	ezit.hu	EZIT
+postmaster.hu	mhosting.hu	Magyar Hosting
 rackhost.hu	rackhost.hu	Rackhost
+rackhostmx.com	rackhost.hu	Rackhost
+dns24.hu	rackhost.hu	Rackhost
 mojsite.com	plus.hr	Plus Hosting
 spatiul.ro	spatiul.ro	Spatiul.Ro
 freehost.com.ua	freehost.com.ua	FREEhost.UA
@@ -783,6 +817,8 @@ sendgrid.net	sendgrid.com	Twilio SendGrid
 barracudanetworks.com	barracuda.com	Barracuda
 hornetsecurity.com	hornetsecurity.com	Hornetsecurity
 antispameurope.com	hornetsecurity.com	Hornetsecurity
+altospam.com	hornetsecurity.com	Hornetsecurity
+altospam.net	hornetsecurity.com	Hornetsecurity
 iphmx.com	cisco.com	Cisco
 sophos.com	sophos.com	Sophos
 trendmicro.com	trendmicro.com	Trend Micro
@@ -795,10 +831,10 @@ fortimail.com	fortinet.com	Fortinet
 esvacloud.com	libraesva.com	Libraesva
 titanhq.com	titanhq.com	TitanHQ
 spamtitan.com	titanhq.com	TitanHQ
-arsmtp.com	appriver.com	AppRiver
+arsmtp.com	opentext.com	OpenText
 mailanyone.net	vipre.com	VIPRE
 mx25.net	vipre.com	VIPRE
-fusemail.net	fusemail.com	FuseMail
+fusemail.net	vipre.com	VIPRE
 spamhero.com	spamhero.com	SpamHero
 spamhero.net	spamhero.com	SpamHero
 mailguard.com.au	mailguard.com.au	MailGuard
@@ -806,7 +842,7 @@ mailroute.net	mailroute.net	MailRoute
 emailsecurity.app	meshsecurity.io	Mesh
 mailinblack.com	mailinblack.com	Mailinblack
 blackhole.mx	abusix.com	Abusix
-expurgate.net	eleven.de	eleven
+expurgate.net	expurgate.cloud	eXpurgate
 nospamproxy.com	nospamproxy.com	NoSpamProxy
 seppmail.cloud	seppmail.ch	SEPPmail
 retarus.com	retarus.com	Retarus
@@ -850,6 +886,75 @@ mailhop.org	duocircle.com	DuoCircle
 serverdata.net	intermedia.com	Intermedia
 mgovcloud.in	mgovcloud.in	NICeMail
 exacttarget.com	salesforce.com	Salesforce
-supremebox.com	supremebox.com	LiquidNet
-newtekwebhosting.com	newtekwebhosting.com	Newtek
+supremebox.com	liquidnetlimited.com	LiquidNet
+newtekwebhosting.com	ipm.com	Intelligent Protection Management
 inbox.co.il	inbox.co.il	Inbox
+keliweb.com	keliweb.it	Keliweb
+keliweb.eu	keliweb.it	Keliweb
+keliweb.net	keliweb.it	Keliweb
+keliweb.org	keliweb.it	Keliweb
+versio.nl	versio.nl	Versio
+versio.eu	versio.nl	Versio
+versio.be	versio.nl	Versio
+wannafind.dk	wannafind.dk	Wannafind
+scannet.dk	scannet.dk	ScanNet
+scannet2.dk	scannet.dk	ScanNet
+freeparking.co.nz	freeparking.co.nz	Freeparking
+opusdns.com	opusdns.com	OpusDNS
+opusdns.net	opusdns.com	OpusDNS
+no-ip.com	noip.com	No-IP
+checkdomain.de	checkdomain.de	checkdomain
+desec.io	desec.io	deSEC
+desec.org	desec.io	deSEC
+twdcns.com	disney.com	Disney
+twdcns.co.uk	disney.com	Disney
+twdcns.info	disney.com	Disney
+surfnet.nl	surf.nl	SURF
+surf.net	surf.nl	SURF
+ja.net	jisc.ac.uk	Jisc
+ename.net	ename.com	eName
+35.net	35.com	35.com
+hosting2go.nl	hosting2go.nl	Hosting2GO
+gannett-dns.com	usatodayco.com	USA TODAY Co.
+matbao.com	matbao.net	Mắt Bão
+planeetta.net	planeetta.fi	Planeetta
+planeetta.org	planeetta.fi	Planeetta
+hostland.ru	hostland.ru	Hostland
+hoster.kz	hoster.kz	Hoster.KZ
+ps.kz	ps.kz	PS Cloud Services
+realtime.at	realtime.at	realtime.at
+web4u.cz	web4u.cz	Web4U
+luadns.net	luadns.com	LuaDNS
+webhostinghub.com	webhostinghub.com	Web Hosting Hub
+entorno.com	entorno.com	Entorno Digital
+entorno.es	entorno.com	Entorno Digital
+freedns.si	freedns.si	FreeDNS.si
+mihanwebhost.com	mihanwebhost.com	MihanWebHost
+antagus.de	antagus.de	antagus
+domainoffensive.de	do.de	do.de
+mainns.de	do.de	do.de
+mainns.eu	do.de	do.de
+mainns.net	do.de	do.de
+heimdalsecurity.com	heimdalsecurity.com	Heimdal
+vadesecure.com	vadesecure.com	Vade
+hey.com	hey.com	HEY
+web.de	web.de	WEB.DE
+freenet.de	freenet.de	freenet
+xmission.com	xmission.com	XMission
+rlp.de	rlp.de	State of Rhineland-Palatinate
+ekom21.de	ekom21.de	ekom21
+kgrz-ks.de	ekom21.de	ekom21
+statens-it.dk	statens-it.dk	Statens IT
+bcc.gov.bd	bcc.gov.bd	Bangladesh Computer Council
+mayfirst.org	mayfirst.org	May First Movement Technology
+daouoffice.com	daouoffice.com	DaouOffice
+makeshop.jp	makeshop.jp	MakeShop
+dotroll.com	dotroll.com	DotRoll
+turhost.com	turhost.com	Turhost
+neoserv.si	neoserv.si	NEOSERV
+sav.com	sav.com	Sav
+vodien.com	vodien.com	Vodien
+rebel.ca	rebel.com	Rebel
+asmallorange.com	asmallorange.com	A Small Orange
+homestead.com	homestead.com	Homestead
+bizcn.com	bizcn.com	Bizcn

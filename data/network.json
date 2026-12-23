@@ -6,8 +6,17 @@
   "regions": ["AP", "EU", "ZZ"],
   "websites": {
     "shared": ["com.ru", "eu.org", "net.ru", "org.ru", "pm.me", "proton.me", "twnic.tw"],
-    "wrong": {"nokia.com": [37287]}
+    "wrong": {
+      "chuvashia.ru": [42245],
+      "corbina.net": [8402],
+      "greenhousedata.com": [6295, 33561, 46691, 54431],
+      "nokia.com": [37287],
+      "reseau.com.au": [3333],
+      "scansafe.net": [25605],
+      "telepermit.co.nz": [4771]
+    }
   },
+  "mailboxes": {"stated_by": "ripencc", "registries": ["@nic.ad.jp", "@nic.or.kr"]},
   "lacnic": "whois_lacnic",
   "reverse": {
     "share": 0.5,
@@ -68,18 +77,21 @@
     "covered_share": 0.5,
     "carrier": {"bgptools": "Carrier", "cone": 500},
     "known": {
-      "content": [714, 2818, 6185, 10310, 13238, 13414, 14907, 15169, 22697, 23344, 14340, 32590, 32934,
-        33353, 43500, 57976, 59930, 62014, 62041, 63293],
+      "content": [714, 2818, 2906, 6185, 10310, 13238, 13414, 13443, 14340, 14413, 14907, 15169,
+        22697, 23344, 32590, 32934, 33353, 36040, 40027, 43500, 47541, 47764, 57976, 59930, 62014,
+        62041, 63293],
       "cdn": [13335, 20940, 54113, 60068, 199524],
-      "education": [224, 237, 559, 766, 786, 1101, 1955, 2611, 2614, 7660, 8517, 9885, 11686,
+      "education": [224, 237, 559, 766, 786, 1101, 1955, 2500, 2611, 2614, 7660, 8517, 9885, 11686,
         27750],
-      "infrastructure": [42, 715, 1140, 1280, 3333, 19281, 36692],
+      "infrastructure": [42, 715, 1140, 1280, 3333, 19281, 26415, 32651, 36629, 36692, 396654],
+      "hosting": [16550, 209854],
+      "business": [22616, 53813, 62044],
       "transit": [174, 702, 703, 1239, 1299, 2687, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762,
-        12956],
-      "cellular": [26615, 50266],
-      "residential": [9457, 17676, 36947],
+        9002, 12956],
+      "cellular": [9605, 20057, 26615, 50266, 206067],
+      "residential": [4771, 8412, 9457, 17676, 29447, 36947],
       "government": [297, 3633, 6922],
-      "non-profit": [57965]
+      "non-profit": [7941, 57965]
     },
     "handles": {"military": ["DNIC-AS", "DNIC-RAS-"]},
     "domains": {
@@ -89,6 +101,7 @@
       "hosting": "\\.(host|hosting)$"
     },
     "keywords": {
+      "business": ["credit union"],
       "exchange": ["internet exchange", "exchange point", "traffic exchange", "ixp",
         "route server", "route servers"],
       "education": ["university", "universidad", "universidade", "universite", "universitat",
@@ -117,6 +130,7 @@
       "users": 1000,
       "tier": 3,
       "dominant_users": 1000000,
+      "company_users": 5000,
       "category": "residential",
       "mobile_category": "cellular",
       "mobile_codes": {

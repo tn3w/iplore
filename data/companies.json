@@ -38,6 +38,20 @@
     "healthcare": "business",
     "nonprofit": "non-profit"
   },
+  "outdated_networks": {
+    "Blim TV": [20173],
+    "Emailvision": [39905],
+    "GrenoblIX": [18392],
+    "Inland Northwest Health Services": [30076],
+    "Intel": [18473, 64210],
+    "LBi": [42369],
+    "Linux Foundation": [54073],
+    "Merit Network": [232],
+    "Paltalk": [18505],
+    "StackPath": [11588, 18607, 20446, 25761, 29798, 33438, 54104],
+    "T-Systems International GmbH": [205705],
+    "Travian Games": [197938]
+  },
   "registered_agents": [
     "c/o the corporation trust", "c/o ct corporation", "c/o c t corporation",
     "c/o corporation service", "c/o csc lawyers", "registered agent",

@@ -32,7 +32,6 @@ abdi.com.br	government
 abht.ma	government
 abilenetx.com	government
 abk-stuttgart.de	education
-abkmaastricht.nl	education
 abo.fi	education
 absparis.com	education
 abtl.hu	government
@@ -60,7 +59,6 @@ accademiamarinamercantile.it	education
 accademiasilviodamico.it	education
 accademiaspagna.org	education
 accademiavenezia.it	education
-accademiavirtuosi.it	education
 accf.or.kr	government
 accgov.com	government
 accioncultural.es	government
@@ -69,6 +67,7 @@ acnusa.fr	government
 acoi.nl	government
 acs350.org	education
 acsenda.com	education
+acso.us	government
 actiris.brussels	government
 adazunovads.lv	government
 adbk-nuernberg.de	education
@@ -96,7 +95,6 @@ adst.dk	government
 adtu.in	education
 adu.hr	education
 aduana.cl	government
-advancedenergy.org	government
 adviescollegeicttoetsing.nl	government
 adviescollegeveiligheidgroningen.nl	government
 adviescommissiedbe.nl	government
@@ -140,6 +138,7 @@ agroparistech.fr	education
 agrosupdijon.fr	education
 agtu.ru	education
 agu.site	education
+aguikki.ru	education
 agusandelsurcollege.com	education
 agv.nl	government
 ah.dk	education
@@ -206,6 +205,7 @@ alra.co.uk	education
 alra.pt	government
 alram.pt	government
 alrashid.ca	education
+alsace.eu	government
 altai-republic.ru	government
 altairegion22.ru	government
 altcamp.cat	government
@@ -230,6 +230,7 @@ ambis.cz	education
 amcomayagua.com	government
 amdc.hn	government
 ameli.fr	government
+american-business-college-paris.com	education
 amf-france.org	government
 amgd.ro	education
 amktc.org.sg	government
@@ -276,6 +277,7 @@ anip.bj	government
 anklagemyndigheden.dk	government
 anm.ro	government
 anmb.ro	education
+anmgd.ro	education
 anofm.ro	government
 anoia.cat	government
 anp.org.ma	government
@@ -283,6 +285,7 @@ anpc.ro	government
 anre.md	government
 anre.ro	government
 anrt.ma	government
+ans-elblag.pl	education
 ansade.mr	government
 ansb.pl	education
 ansd.sn	government
@@ -336,6 +339,7 @@ archivonacional.cl	government
 archivschule.de	education
 arcom.fr	government
 arcticcollege.ca	education
+arcticcollege.com	education
 arda.or.th	government
 areiospagos.gr	government
 arera.it	government
@@ -401,7 +405,6 @@ asi.it	government
 asl.vt.it	government
 aslcn2.it	government
 aslteramo.it	government
-asmurussia.com	education
 asn.fr	government
 asnr.fr	government
 asp.waw.pl	education
@@ -432,6 +435,7 @@ astgmu.ru	education
 astracons.ru	education
 astrobl.ru	government
 astu.org	education
+astu.ru	education
 asturias.es	government
 astynomia.gr	government
 asu-edu.ru	education
@@ -455,6 +459,7 @@ aua.am	education
 aua.gr	education
 auamed.org	education
 auarts.ca	education
+aub.eu	education
 aubg.bg	education
 auc.dk	education
 auc.nl	education
@@ -518,6 +523,7 @@ badalona.cat	government
 badbirnbach.de	government
 baden-wuerttemberg.de	government
 badtennstedt.de	government
+baebm.dk	government
 bafa.de	government
 bafg.de	government
 bafin.de	government
@@ -560,7 +566,6 @@ banque-france.fr	government
 bansberiamunicipality.org	government
 banxico.org.mx	government
 baq.com.co	government
-baranovichi.by	government
 baraodemaua.br	education
 barbadosparliament.com	government
 barcelona.cat	government
@@ -707,6 +712,7 @@ blansko.cz	government
 bldam-brandenburg.de	government
 ble.de	government
 bloke.si	government
+bltm.dk	government
 bluequills.ca	education
 bma.bm	government
 bmas.de	government
@@ -823,6 +829,7 @@ brussel.be	government
 brussels.be	government
 bruxelles.be	government
 bruxellesformation.be	government
+bruxellesformation.brussels	government
 brw-haan.de	government
 bryanskobl.ru	government
 brynmawrtc.co.uk	government
@@ -831,6 +838,7 @@ bsaeu.in	education
 bsau.ru	education
 bsbd.bg	government
 bsc.ly	government
+bse.eu	education
 bseu.by	education
 bsh.de	government
 bsi-fuer-buerger.de	government
@@ -840,6 +848,7 @@ bspu.ru	education
 bstu.by	education
 bstu.ru	education
 bsu.by	education
+bsu.kg	education
 bsu.ru	education
 bsuedu.ru	education
 bsuir.by	education
@@ -952,6 +961,7 @@ carabineros.cl	government
 carabinieri.it	government
 cardenalcisneros.es	education
 careinspectorate.com	government
+careinspectorate.scot	government
 carleton.ca	education
 carloalberto.org	education
 carlowcollege.ie	education
@@ -1038,10 +1048,12 @@ cegep-sept-iles.qc.ca	education
 cegep-ste-foy.qc.ca	education
 cegepadistance.ca	education
 cegepat.qc.ca	education
+cegepbc.ca	education
 cegepgarneau.ca	education
 cegepgim.ca	education
 cegepjonquiere.ca	education
 cegeplapocatiere.qc.ca	education
+cegepmv.ca	education
 cegepsherbrooke.qc.ca	education
 cegeptr.qc.ca	education
 cegepvalleyfield.ca	education
@@ -1086,6 +1098,7 @@ cetys.mx	education
 ceu.es	education
 ceu.hu	education
 ceuta.es	government
+cevro.cz	education
 cevroinstitut.cz	education
 cfa.org.cn	education
 cfjparis.com	education
@@ -1386,6 +1399,7 @@ cjbraila.ro	government
 cjbuzau.ro	government
 cjc.ro	government
 cjcs.ro	government
+cjcv.ro	government
 cjd.ro	government
 cjdolj.ro	government
 cjgalati.ro	government
@@ -1500,7 +1514,9 @@ comune.cagliari.it	government
 comune.catania.it	government
 comune.crotone.it	government
 comune.fe.it	government
+comune.ferrara.it	government
 comune.fi.it	government
+comune.firenze.it	government
 comune.genova.it	government
 comune.messina.it	government
 comune.milano.it	government
@@ -1514,6 +1530,8 @@ comune.parma.it	government
 comune.piacenza.it	government
 comune.prato.it	government
 comune.ra.it	government
+comune.ravenna.it	government
+comune.reggio-calabria.it	government
 comune.rimini.it	government
 comune.roma.it	government
 comune.rovigo.it	government
@@ -1561,6 +1579,7 @@ conservatoriliceu.es	education
 conservatorio.bn.it	education
 conservatorio.firenze.it	education
 conservatorio.pr.it	education
+conservatoriocatania.it	education
 conservatoriocomo.it	education
 conservatorioescudero.eus	education
 conservatoriopescara.it	education
@@ -1569,16 +1588,19 @@ conservatoriorossini.it	education
 conservatoriorovigo.it	education
 conservatoriosantacecilia.it	education
 conservatoriotorino.eu	education
+conservatoriovenezia.eu	education
 conservatoriovenezia.net	education
 conservatoriumvanamsterdam.nl	education
 conservatory.am	education
 conservatory.ru	education
+consfi.it	education
 consiglio.basilicata.it	government
 consiglio.marche.it	government
 consiglio.puglia.it	government
 consigliograndeegenerale.sm	government
 consiglioregionale.calabria.it	government
 consiglioveneto.it	government
+consmi.it	education
 consmilano.it	education
 consob.it	government
 const-court.be	government
@@ -1647,6 +1669,7 @@ crna.si	government
 crnomelj.si	government
 crstraseni.md	government
 crtta.ma	government
+csfoy.ca	education
 csgmidwest.org	government
 csi.ca	education
 csj.md	government
@@ -1660,6 +1683,7 @@ csn.se	government
 csnp.fr	government
 cso.ie	government
 csongrad-megye.hu	government
+csongradcsanad.hu	government
 cspu.ru	education
 cspu.uz	education
 csr-retraites.fr	government
@@ -1670,6 +1694,7 @@ csu.ru	education
 ctcri.org	education
 ctguyane.fr	government
 ctu.cz	government
+cu-hochschule-kaernten.at	education
 cubaminrex.cu	government
 cuchd.in	education
 cugc.es	education
@@ -1727,6 +1752,7 @@ datenschutzzentrum.de	government
 dau.lv	education
 daugavpils.lv	government
 dauphine.fr	education
+davenportiowa.com	government
 davuniversity.org	education
 dawsoncollege.qc.ca	education
 dbit.in	education
@@ -2033,6 +2059,7 @@ ehl.ch	education
 ehs-dresden.de	education
 ehu.eus	education
 ehu.lt	education
+ehuniversity.lt	education
 ei.se	government
 eicar.fr	education
 eichsfeld-wipperaue.de	government
@@ -2047,7 +2074,6 @@ ekape.or.kr	government
 ekarjala.fi	government
 ekhva.fi	government
 eki.ee	government
-ekibastuz.kz	government
 ekn.se	government
 ekobrottsmyndigheten.se	government
 ektu.kz	education
@@ -2069,6 +2095,7 @@ elections.on.ca	government
 elections.org.za	government
 elections.ps	government
 electionsmanitoba.ca	government
+electionsnovascotia.ca	government
 electionsnovascotia.ns.ca	government
 electionsquebec.qc.ca	government
 electoralcommission.ie	government
@@ -2171,7 +2198,6 @@ epa.ie	government
 epant.gr	government
 epaslaugos.lt	government
 epf.fr	education
-epfindia.com	government
 epfl.ch	education
 ephec.be	education
 epicode.com	education
@@ -2195,6 +2221,7 @@ erlangen-hoechstadt.de	government
 erlangen.de	government
 ers.pt	government
 erse.pt	government
+ersekifoiskola.hu	education
 ershausen-geismar.de	government
 ertzaintza.eus	government
 erzgebirgskreis.de	government
@@ -2240,6 +2267,7 @@ eso.ky	government
 espm.br	education
 espoo.fi	government
 espub.org	education
+essca.eu	education
 essca.fr	education
 essec.fr	education
 essen.de	government
@@ -2251,6 +2279,7 @@ esteri.it	government
 esteri.sm	government
 estp.fr	education
 esztergom.hu	government
+eszu.sk	education
 et.gr	government
 etat.lu	government
 ethrat.ch	government
@@ -2428,6 +2457,7 @@ flacso.org	education
 flcourts18.org	government
 fldoe.org	government
 flemingc.on.ca	education
+flemingcollege.ca	education
 flevoland.nl	government
 fli.de	government
 floridacitrus.org	government
@@ -2441,6 +2471,7 @@ floridasupremecourt.org	government
 floridauniversitaria.es	education
 flotwedel.de	government
 fm.dk	government
+fm6ss.ma	education
 fma-li.li	government
 fma.no	military
 fmac.org.mo	government
@@ -2451,6 +2482,7 @@ fmk.sk	education
 fmn.dk	military
 fmu.br	education
 fni.bg	government
+fnuniv.ca	education
 foedevarestyrelsen.dk	government
 foi.se	government
 folkhalsomyndigheten.se	government
@@ -2465,6 +2497,7 @@ forbrukerradet.no	government
 forbrukertilsynet.no	government
 forces.ca	military
 forensicinstitute.nl	government
+forensischinstituut.nl	government
 forestryengland.uk	government
 forlan.org.ua	education
 formas.se	government
@@ -2525,6 +2558,7 @@ fstec.ru	government
 fstyr.dk	government
 ft.dk	government
 ftacademy.ru	education
+fth.de	education
 fthgiessen.de	education
 ftmsglobal.com	education
 fu-berlin.de	education
@@ -2565,6 +2599,7 @@ gbcc.org.uk	government
 gcaa.com.gh	government
 gdansk.pl	government
 gdc-uk.org	government
+gde.hu	education
 gdf.hu	education
 gdk-cds.ch	government
 gdynia.pl	government
@@ -2577,6 +2612,7 @@ gelsenkirchen.de	government
 gemeentemaastricht.nl	government
 gencat.cat	government
 generalitat.cat	government
+genevadiplomacy.ch	education
 genevadiplomacy.com	education
 geneve.ch	government
 gent.be	government
@@ -2608,6 +2644,7 @@ ghpa.ru	education
 ghrc-usa.org	government
 gih.se	education
 gikai-adachi.jp	government
+gikit.ru	education
 gipa.ge	education
 gipuzkoa.eus	government
 gironde.fr	government
@@ -2620,6 +2657,7 @@ giustizia.it	government
 gjk-ks.org	government
 gks.ru	government
 gl.ch	government
+glazovgipu.ru	education
 glazunov-academy.ru	education
 glazunovcons.ru	education
 glendaleaz.com	government
@@ -2654,12 +2692,12 @@ gorearaucania.cl	government
 goreaysen.cl	government
 gorebiobio.cl	government
 gorecoquimbo.cl	government
+goremaule.cl	government
 gorevalparaiso.cl	government
 gorgan.ir	government
 gorje.si	government
 gornji-grad.si	government
 gornji-petrovci.si	government
-gorod-novoross.ru	government
 gorodperm.ru	government
 gors.sy	government
 gorskigau.com	education
@@ -2800,11 +2838,13 @@ guv.ro	government
 gva.es	government
 gvh.hu	government
 gwsh.pl	education
+gyms.hu	government
 gymsmo.hu	government
 gys.gr	military
 h-brs.de	education
 h-da.de	education
 h-ka.de	education
+h2.de	education
 ha.ax	education
 ha.be	education
 haaga-helia.fi	education
@@ -2857,6 +2897,7 @@ haverfordwesttown.co.uk	government
 havochvatten.se	government
 havtil.no	government
 haw-hamburg.de	education
+haw-kiel.de	education
 haw-landshut.de	education
 hawk.de	education
 hawlergov.org	government
@@ -2923,6 +2964,7 @@ heraklion.gr	government
 heritage.org.nz	government
 heritagefund.org.uk	government
 heritageireland.ie	government
+heritagemalta.mt	government
 heritagemalta.org	government
 heritagetrust.on.ca	government
 herne.de	government
@@ -2952,9 +2994,11 @@ hfm-berlin.de	education
 hfm-detmold.de	education
 hfm-karlsruhe.de	education
 hfm-nuernberg.de	education
+hfm-trossingen.de	education
 hfm-weimar.de	education
 hfm-wuerzburg.de	education
 hfmdd.de	education
+hfmdk-frankfurt.de	education
 hfmdk-frankfurt.info	education
 hfmsaar.de	education
 hfmt-hamburg.de	education
@@ -3018,6 +3062,7 @@ hochsauerlandkreis.de	government
 hochschule-biberach.de	education
 hochschule-bochum.de	education
 hochschule-bonn-rhein-sieg.de	education
+hochschule-burgenland.at	education
 hochschule-heiligenkreuz.at	education
 hochschule-rhein-waal.de	education
 hochschule-ruhr-west.de	education
@@ -3034,9 +3079,11 @@ hogeraadvanadel.nl	government
 hogeschoolrotterdam.nl	education
 hogstaforvaltningsdomstolen.se	government
 hohe-boerde.de	government
+hoheboerde.de	government
 hohenlohekreis.de	government
 hollandcollege.com	education
 hollywoodfl.org	government
+holyheadcouncil.co.uk	government
 holyheadtowncouncil.com	government
 holywell.wales	government
 homsgov.sy	government
@@ -3139,6 +3186,7 @@ hunzeenaas.nl	government
 huoltovarmuuskeskus.fi	government
 huralrk.ru	government
 huronatwestern.ca	education
+huronu.ca	education
 husbanken.no	government
 hut.fi	education
 hv.se	education
@@ -3167,6 +3215,7 @@ iap.li	education
 iapmei.pt	government
 iari.res.in	education
 iau.ir	education
+ibader.gal	education
 ibader.org	education
 ibb.istanbul	government
 ibero.mx	education
@@ -3203,6 +3252,7 @@ idescat.cat	government
 idika.gr	government
 idp.al	government
 idpc.org.mt	government
+idrc-crdi.ca	government
 idrc.ca	government
 idrija.si	government
 iebc.or.ke	government
@@ -3305,6 +3355,7 @@ ingolstadt.de	government
 inha.uz	education
 inholland.nl	education
 inja.fr	education
+injalouisbraille.fr	education
 inn.no	education
 innlandetfylke.no	government
 innopolis.or.kr	government
@@ -3379,6 +3430,7 @@ ipp.pt	education
 ipportalegre.pt	education
 ips.pt	education
 ipsa.fr	education
+ipt-edu.fr	education
 ipt.pt	education
 iptheologie.fr	education
 ipu-berlin.de	education
@@ -3638,6 +3690,7 @@ kcaa.or.ke	government
 kcdf.or.kr	government
 kckzz.hr	government
 kcpd.org	government
+kcpolice.org	government
 kcu.ac	education
 kdata.or.kr	government
 kdg.be	education
@@ -3689,6 +3742,7 @@ kharagpurmunicipality.org	government
 khazar.org	education
 khentii.mn	government
 khio.no	education
+khis.kr	government
 khk.cz	government
 khm.de	education
 kho.fi	government
@@ -3712,6 +3766,7 @@ kiesraad.nl	government
 kigepe.or.kr	government
 kihasa.re.kr	government
 kiho-wuppertal-bethel.de	education
+kiho-wuppertal.de	education
 kikirpa.be	government
 kilaonline.org	education
 kimep.kz	education
@@ -3732,6 +3787,7 @@ kisa.or.kr	government
 kised.or.kr	government
 kistep.re.kr	government
 kitchener.ca	government
+kitzingen.de	government
 kiui.jp	education
 kk.dk	government
 kkh.se	education
@@ -3744,12 +3800,16 @@ klatovy.cz	government
 klgd.ru	government
 klgtu.ru	education
 kli.re.kr	government
+kliimaministeerium.ee	government
 klimatpolitiskaradet.se	government
 klosterkammer.de	government
 klri.re.kr	government
+klu.org	education
 kluniversity.in	education
 km-bw.de	government
 kmbs.ua	education
+kme.org.ua	education
+kmedihub.re.kr	government
 kmf.uz.ua	education
 kmit.in	education
 kmu.lt	education
@@ -3854,6 +3914,8 @@ kreis-calw.de	government
 kreis-coesfeld.de	government
 kreis-dueren.de	government
 kreis-euskirchen.de	government
+kreis-fds.de	government
+kreis-freising.de	government
 kreis-germersheim.de	government
 kreis-goerlitz.de	government
 kreis-guetersloh.de	government
@@ -3866,6 +3928,7 @@ kreis-lippe.de	government
 kreis-lup.de	government
 kreis-meissen.de	government
 kreis-mettmann.de	government
+kreis-nea.de	government
 kreis-neuwied.de	government
 kreis-offenbach.de	government
 kreis-oh.de	government
@@ -3957,6 +4020,7 @@ kunstakademie-muenster.de	education
 kunstakademiet.dk	education
 kunsthochschule-kassel.de	education
 kunsthochschule-mainz.de	education
+kunsthochschulekassel.de	education
 kunstuni-linz.at	education
 kurgan-city.ru	government
 kurganobl.ru	government
@@ -3967,11 +4031,13 @@ kustwacht.org	government
 kuvendikosoves.org	government
 kuvi.fi	government
 kuzstu.ru	education
+kv-rhk.de	government
 kvak.ee	education
 kvic.or.kr	government
 kvk.lt	education
 kvk.nl	government
 kvl.dk	education
+kvmyk.de	government
 kwanlindun.com	government
 kwantlen.bc.ca	education
 kyagr.com	government
@@ -3989,13 +4055,13 @@ kzz.hr	government
 l-h.cat	government
 la-moncloa.es	government
 lab.fi	education
-laboraldecordoba.es	education
 lacambre.be	education
 lachambre.be	government
 lacourt.org	government
 ladadi.de	government
 ladom.fr	government
 ladybrabourne.com	education
+laegemiddelstyrelsen.dk	government
 lagh-univ.dz	education
 lagosministryofjustice.org	government
 lagradet.se	government
@@ -4119,6 +4185,7 @@ landkreishildesheim.de	government
 landkreiskassel.de	government
 landkreisleipzig.de	government
 landlaeknir.is	government
+landratsamt-dachau.de	government
 landratsamt-pirna.de	government
 landratsamt-roth.de	government
 lands-tribunal-scotland.org.uk	government
@@ -4189,6 +4256,7 @@ lenobl.ru	government
 lenoblzaks.ru	government
 lenord.fr	government
 lethbridgecollege.ca	education
+lethpolytech.ca	education
 leuphana.de	education
 leuven.be	government
 levandehistoria.se	government
@@ -4198,6 +4266,7 @@ leychile.cl	government
 lfa.be	government
 lfs-sh.de	government
 lfs.org.uk	education
+lfst.dk	government
 lfze.hu	education
 lgaki.info	education
 lgmu.ru	education
@@ -4235,12 +4304,14 @@ ljutomer.si	government
 lk-mecklenburgische-seenplatte.de	government
 lk-nienburg.de	government
 lk-row.de	government
+lk-starnberg.de	government
 lk-vr.de	government
 lka.lt	education
 lkclp.de	government
 lkee.de	government
 lkgi.de	government
 lkjl.de	government
+lkr-lif.de	government
 lksuedwestpfalz.de	government
 lkwf.de	government
 llaiswales.org	government
@@ -4258,7 +4329,7 @@ lneg.pt	government
 lnu.se	education
 lochlomond-trossachs.org	government
 locov.nl	government
-lodz.pl	education
+lodz.pl	government
 lodzkie.pl	government
 loerrach-landkreis.de	government
 log-dragomer.si	government
@@ -4275,6 +4346,7 @@ longueuil.quebec	government
 loraincountysheriff.com	government
 lorraine-inp.fr	education
 losangeles.cl	government
+loska-dolina.si	government
 loskadolina.si	government
 loski-potok.si	government
 lot.fr	government
@@ -4293,6 +4365,7 @@ lra-aoe.de	government
 lra-bgl.de	government
 lra-ebe.de	government
 lra-ffb.de	government
+lra-gap.de	government
 lra-mue.de	government
 lra-sm.de	government
 lra-soemmerda.de	government
@@ -4346,6 +4419,7 @@ maaamet.ee	government
 maale.co.il	education
 maanmittauslaitos.fi	government
 maanpuolustuskorkeakoulu.fi	education
+maaruum.ee	government
 maastrichtuniversity.nl	education
 maavoimat.fi	military
 mabik.re.kr	government
@@ -4619,6 +4693,7 @@ missouriartscouncil.org	government
 miun.se	education
 miva.university	education
 mizoramassembly.in	government
+mjs.tn	government
 mjustice.dz	government
 mjusticia.es	government
 mkcr.cz	government
@@ -4637,6 +4712,7 @@ mmumullana.org	education
 mmuncii.ro	government
 mnb.hu	government
 mncppc.org	government
+mndv.dk	government
 mnvh.hu	government
 mobilitat.ad	government
 mobilite-mobiliteit.brussels	government
@@ -4781,6 +4857,7 @@ mvd.kg	government
 mvd.ru	government
 mvd.uz	government
 mveu.ru	education
+mvoa.se	government
 mvr.bg	government
 mvsktc.org	education
 mvso.cz	education
@@ -4825,6 +4902,7 @@ najafabad.ir	government
 naklo.si	government
 nalog.ru	government
 nam.kiev.ua	education
+nam.kyiv.ua	education
 namdu.uz	education
 namibiatourism.com.na	government
 namur.be	government
@@ -4884,7 +4962,6 @@ ncarboretum.org	government
 ncblcmhc.org	government
 ncc-cma.net	government
 ncf.bg	government
-ncforum.org	government
 ncfu.ru	education
 nciom.org	government
 ncirl.ie	education
@@ -4982,8 +5059,8 @@ nith.no	education
 nium.in	education
 niuniv.com	education
 niyamasabha.org	government
+nje.hu	education
 njsp.org	government
-njspca.org	government
 njt.hu	government
 nkdamar.org	government
 nkom.no	government
@@ -5032,6 +5109,7 @@ noroff.no	education
 norrbotten.se	government
 northdumdummunicipality.org	government
 northernc.on.ca	education
+northerncollege.ca	education
 northyorkmoors.org.uk	government
 norway.no	government
 nosu.ru	education
@@ -5081,6 +5159,7 @@ nsuem.ru	education
 ntassembly.ca	government
 ntb.ch	education
 nti.nl	education
+ntlegislativeassembly.ca	government
 ntm.org.in	government
 ntnu.no	education
 ntpf.ie	government
@@ -5102,6 +5181,7 @@ nust.na	education
 nuu.uz	education
 nve.no	government
 nvit.bc.ca	education
+nvit.ca	education
 nvkb.ru	government
 nvsp.in	government
 nvu.bg	education
@@ -5184,6 +5264,7 @@ oireachtas.ie	government
 oise.fr	government
 oist.jp	education
 okanagan.bc.ca	education
+okanagancollege.ca	education
 okdhs.org	government
 okhca.org	government
 okhighered.org	government
@@ -5226,10 +5307,10 @@ onr.org.uk	government
 onrc.ro	government
 onroerenderfgoed.be	government
 ons.dz	government
-ons.mr	government
 onss.be	government
 ontario.ca	government
 ontariocourts.ca	government
+ontarioparks.ca	government
 ontarioparks.com	government
 ontariotechu.ca	education
 oost-vlaanderen.be	government
@@ -5263,6 +5344,7 @@ oru.se	education
 os.is	government
 osc.ca	government
 oscott.net	education
+oscott.org	education
 oscr.org.uk	government
 oshawa.ca	government
 osilnica.si	government
@@ -5272,6 +5354,7 @@ oslomet.no	education
 osnabrueck.de	government
 ospu.ru	education
 osrh.hr	military
+ost.ch	education
 ostalbkreis.de	government
 ostallgaeu.de	government
 ostb.ir	government
@@ -5293,7 +5376,7 @@ ottawariver.ca	government
 ou.dk	education
 ou.nl	education
 ouka.fi	government
-oulu.fi	government
+oulu.fi	education
 ourcommons.ca	government
 outdooralabama.com	government
 ouzai.org	education
@@ -5403,6 +5486,7 @@ pecs.hu	government
 peelpolice.ca	government
 pembrokedocktc.org.uk	government
 pembrokeshirecoast.org.uk	government
+pembrokeshirecoast.wales	government
 pembstcc.co.uk	government
 penninghen.fr	education
 pensions-ombudsman.org.uk	government
@@ -5454,6 +5538,7 @@ pimunn.ru	education
 pirha.fi	government
 pirkanmaa.fi	government
 pisai.it	education
+pisai.va	education
 pivka.si	government
 pjud.cl	government
 planken.li	government
@@ -5468,6 +5553,7 @@ plovdivcentral.org	government
 plunge.lt	government
 plzen.eu	government
 plzensky-kraj.cz	government
+pm.szczecin.pl	education
 pma.ps	government
 pmb.ro	government
 pmd.ps	government
@@ -5511,6 +5597,7 @@ poliisi.fi	government
 polimi.it	education
 polimoda.com	education
 polisen.se	government
+politecnicoguarda.pt	education
 politi.dk	government
 politia.md	government
 politiadefrontiera.ro	government
@@ -5544,7 +5631,6 @@ poma.or.kr	government
 pomorskie.eu	government
 pomorsu.ru	education
 pompiersparis.fr	government
-pondiuni.org	education
 popakademie.de	education
 porezna-uprava.hr	government
 port-of-switzerland.ch	government
@@ -5613,7 +5699,6 @@ pref.toyama.jp	government
 pref.yamagata.jp	government
 pref.yamanashi.jp	government
 prefecturacluj.ro	government
-prefecturaolt.ro	government
 prefeitura.poa.br	government
 prefeiturademossoro.com.br	government
 prefeituradeniteroi.org	government
@@ -5689,6 +5774,7 @@ proteo.hu	education
 protezionecivile.it	government
 protodikeio-ath.gr	government
 protodikeio-peir.gr	government
+prov.ca	education
 providenceuc.ca	education
 provincedeliege.be	government
 provincenordkivu.cd	government
@@ -5700,6 +5786,7 @@ provo.org	government
 prv.se	government
 prvadm.ru	government
 psbedu.paris	education
+psi.ie	government
 psk.sk	government
 pskov.ru	government
 psl.eu	education
@@ -5946,6 +6033,7 @@ rijksvastgoedbedrijf.nl	government
 rijkswaterstaat.nl	government
 rijkswaterstaatstrooit.nl	government
 rijnland.net	government
+rijnland.nl	government
 rikosseuraamus.fi	government
 riksadvokaten.no	government
 riksantikvaren.no	government
@@ -5963,6 +6051,7 @@ ripi.ir	education
 ripolles.cat	government
 riseba.lv	education
 ritchennai.org	education
+riu-grozny.ru	education
 riversidesheriff.org	government
 rivm.nl	government
 riyadh.sa	government
@@ -5985,16 +6074,19 @@ rmiparliament.org	government
 rmk.ee	government
 rmv.se	government
 rn.dk	government
+rnu.lv	education
 roaep.ro	government
 roaf.ro	military
 rockviewuniversity.ac	education
 rogaska-slatina.si	government
 rogatec.net	government
+rogatec.si	government
 rogfk.no	government
 rokycany.cz	government
 ropazi.lv	government
 ros.ie	government
 rosa.ro	government
+rosbiotech.ru	education
 roseville.ca.us	government
 rosey.ch	education
 roskazna.ru	government
@@ -6244,6 +6336,7 @@ seafish.org	government
 seai.ie	government
 sealswcc.com	military
 seamk.fi	education
+seatofwisdom.ca	education
 seatofwisdom.org	education
 seattlehousing.org	government
 sec.or.th	government
@@ -6273,6 +6366,7 @@ seminariobidasoa.org	education
 seminariomolfetta.org	education
 seminarioromano.it	education
 seminarioromanominore.com	education
+seminarioromanominore.it	education
 seminariosenigallia.it	education
 seminarioverona.it	education
 seminolesheriff.org	government
@@ -6346,6 +6440,7 @@ sg.ch	government
 sgap.ru	education
 sggcg.in	education
 sgh.waw.pl	education
+sgi.se	government
 sgii-smol.ru	education
 sgmu.ru	education
 sgu.ru	education
@@ -6354,9 +6449,9 @@ sh.ch	government
 sh.se	education
 shabait.com	government
 shahreza.ir	government
-shahty.ru	government
 shahucollegelatur.org.in	education
 shailabalawomenscollege.com	education
+shakarim.university	education
 shalem.org.il	education
 shannoncollege.com	education
 sharjah.ae	government
@@ -6439,6 +6534,7 @@ skcouncil.sk.ca	government
 skema-bs.fr	education
 skeyes.be	government
 skgeodesy.sk	government
+skh.se	education
 skillsdevelopmentscotland.co.uk	government
 skjalasafn.is	government
 skjalasavn.fo	government
@@ -6493,6 +6589,7 @@ smoladmin.ru	government
 smolgu.ru	education
 smtu.ru	education
 smu.ca	education
+smu.tn	education
 smurfitschool.ie	education
 smz.hr	government
 snb.ch	government
@@ -6518,6 +6615,7 @@ sodisce.si	government
 sodm.nl	government
 sodra.lt	government
 sodrazica.si	government
+soefartsstyrelsen.dk	government
 sofartsstyrelsen.dk	government
 sofia.bg	government
 solcava.si	government
@@ -6613,6 +6711,7 @@ stadt-koeln.de	government
 stadt-muenster.de	government
 stadt-salzburg.at	government
 stadt-schaffhausen.ch	government
+stadt-woerth.de	government
 stadt-zuerich.ch	government
 stadtluzern.ch	government
 staedelschule.de	education
@@ -6641,6 +6740,7 @@ statec.lu	government
 staten-generaal.nl	government
 statens-adm.dk	government
 statens-it.dk	government
+statensmusikverk.se	government
 statesassembly.je	government
 statice.is	government
 statistica.md	government
@@ -6739,6 +6839,7 @@ supsi.ch	education
 suratmunicipal.org	government
 surikov-vuz.com	education
 surrey.ca	government
+susmu.su	education
 susu.ru	education
 sut.ru	education
 sutd.ru	education
@@ -6754,6 +6855,7 @@ svea.se	government
 sveti-jeronim.org	education
 sveti-jurij.si	government
 svff.se	government
+svmn.dk	government
 svuonline.org	education
 swbno.org	government
 swedgeo.se	government
@@ -6780,6 +6882,7 @@ szie.hu	education
 sziu.ru	education
 szombathely.hu	government
 szszbmo.hu	government
+szszbvmo.hu	government
 sztfh.hu	government
 szu.sk	education
 taan.ca	government
@@ -6811,8 +6914,10 @@ taoiseach.ie	government
 taoistcollege.org.sg	education
 tarena.tj	education
 tarija.bo	government
+tarija.bolivia.bo	government
 tarn.fr	government
 tarragones.cat	government
+tartuh.ee	education
 tartumaa.ee	government
 tasa.org.tw	government
 tashkent.uz	government
@@ -6895,7 +7000,6 @@ thf-paderborn.de	education
 thga.de	education
 thh-friedensau.de	education
 thi.de	education
-thierryschool.org	education
 thimphucity.bt	government
 thirdstreetmusicschool.org	education
 thl.fi	government
@@ -6940,7 +7044,6 @@ tmasgff.de	government
 tmtctata.com	education
 tnartscommission.org	government
 tnecd.com	government
-tnhealth.org	government
 tnu.tj	education
 tnuni.sk	education
 toaks.org	government
@@ -6983,6 +7086,7 @@ traficom.fi	government
 trafikstyrelsen.dk	government
 trafikverket.se	government
 trakia-plovdiv.bg	government
+trakia-uni.bg	education
 transpordiamet.ee	government
 transport.tn	government
 transportfocus.org.uk	government
@@ -7333,7 +7437,6 @@ ufv.ca	education
 ufv.es	education
 ufzg.hr	education
 ugal.ro	education
-uganc.org	education
 ugandawildlife.org	government
 ugb.ro	education
 ugb.sn	education
@@ -7376,6 +7479,7 @@ ujep.cz	education
 uji.es	education
 ujkz.bf	education
 ukaea.org	government
+uke.it	education
 ukf.sk	education
 ukings.ca	education
 ukm.my	education
@@ -7396,6 +7500,7 @@ ulb.be	education
 ulbra.br	education
 ulbsibiu.ro	education
 uleth.ca	education
+ulethbridge.ca	education
 uliege.be	education
 ulim.md	education
 ulisboa.pt	education
@@ -7425,6 +7530,7 @@ umag.cl	education
 umanitoba.ca	education
 umayor.cl	education
 umb.sk	education
+umbodsmadur.is	government
 umbodsmaduralthingis.is	government
 umc.br	education
 umcc.cu	education
@@ -7434,6 +7540,7 @@ umed.pl	education
 umfcd.ro	education
 umfcluj.ro	education
 umfiasi.ro	education
+umfst.ro	education
 umft.ro	education
 umftgm.ro	education
 umh.es	education
@@ -7451,6 +7558,8 @@ umoncton.ca	education
 umontpellier.fr	education
 umontreal.ca	education
 ump.ma	education
+umprum.cz	education
+umpv.fr	education
 umsa.bo	education
 umst-edu.sd	education
 umtychy.pl	government
@@ -7705,6 +7814,7 @@ uniovi.es	education
 unipa.it	education
 unipar.br	education
 uniparthenope.it	education
+unipb.pt	education
 unipd.it	education
 unipe.br	education
 unipegaso.it	education
@@ -7714,6 +7824,7 @@ unipi.it	education
 unipiams.org	education
 unipo.sk	education
 unipr.it	education
+unips.pt	education
 unipu.hr	education
 unir.br	education
 unirc.it	education
@@ -7730,6 +7841,7 @@ unisa.it	education
 unisal.it	education
 unisalento.it	education
 unisannio.it	education
+unisantacroce.it	education
 unisantos.br	education
 unisc.br	education
 unisg.ch	education
@@ -7893,6 +8005,7 @@ universum-ks.org	education
 univesp.br	education
 univet.hu	education
 univh2c.ma	education
+univiseu.pt	education
 univiu.org	education
 univnt.ro	education
 univpm.it	education
@@ -7941,6 +8054,7 @@ uontario.ca	education
 uoou.cz	government
 uop.gr	education
 uoradea.ro	education
+uos.is	government
 uottawa.ca	education
 uowm.gr	education
 up-rs.si	government
@@ -7965,6 +8079,7 @@ upis.br	education
 upit.ro	education
 upjs.sk	education
 upl-univ.ac	education
+upl.pt	education
 upla.cl	education
 upm.es	education
 upm.ro	education
@@ -8099,6 +8214,8 @@ utm.ro	education
 utmn.ru	education
 utn.de	education
 utoronto.ca	education
+utoulouse.fr	education
+utporto.pt	education
 utrecht.nl	government
 utt.fr	education
 uttarparamunicipality.in	government
@@ -8167,6 +8284,7 @@ valmierasnovads.lv	government
 valtiokonttori.fi	government
 valtioneuvosto.fi	government
 valtori.fi	government
+vamk.fi	education
 vanarts.com	education
 vancouver.ca	government
 vaniercollege.qc.ca	education
@@ -8218,9 +8336,11 @@ vermontjudiciary.org	government
 vern.hr	education
 vero.fi	government
 verwaltungsgemeinschaft-feldstein.de	government
+verwaltungsgemeinschaft-tittling.de	government
 verzej.si	government
 veseli.cz	government
 vestfoldfylke.no	government
+vestlandfylke.no	government
 veszprem.hu	government
 vet-alfort.fr	education
 vetinst.no	government
@@ -8233,11 +8353,13 @@ vg-baunach.de	government
 vg-berlstedt.de	government
 vg-boos.de	government
 vg-breitbrunn.de	government
+vg-burgebrach.de	government
 vg-dolmar-salzbruecke.de	government
 vg-dornburg-camburg.eu	government
 vg-euerdorf.de	government
 vg-fahner-hoehe.de	government
 vg-grammetal.de	government
+vg-grossaitingen.de	government
 vg-hainich-werratal.de	government
 vg-hanstein-rusteberg.de	government
 vg-heigenbruecken.de	government
@@ -8265,6 +8387,7 @@ vg-oberviechtach.de	government
 vg-obing.de	government
 vg-oettingen.de	government
 vg-oppurg.de	government
+vg-prittriching.eu	government
 vg-rain.de	government
 vg-ranis-ziegenrueck.de	government
 vg-riechheimer-berg.de	government
@@ -8279,8 +8402,10 @@ vg-sprottental.de	government
 vg-stallwang.de	government
 vg-suedliches-saaletal.de	government
 vg-syrgenstein.de	government
+vg-tann.de	government
 vg-uder.de	government
 vg-uttenreuth.de	government
+vg-velden.de	government
 vg-velden.info	government
 vg-vogtei.de	government
 vg-wasungen.de	government
@@ -8302,6 +8427,7 @@ vgem-neustadt.de	government
 vgem-sob.de	government
 vggunzenhausen.de	government
 vghofheim.de	government
+vghoherhoen.de	government
 vgik.info	education
 vgleubatal.de	government
 vgltu.ru	education
@@ -8319,9 +8445,7 @@ vhluas.com	education
 via.dk	education
 viaa.nl	education
 vianney.net	education
-vichada.net	government
 victoria.ca	government
-victorianartistssociety.com.au	education
 vid.no	education
 vide.vi	government
 videm.si	government
@@ -8394,6 +8518,7 @@ vorarlberg.at	government
 voronezh-city.ru	government
 voronezharts.ru	education
 vosges.fr	government
+vp-uni.de	education
 vpmegye.hu	government
 vpz.hr	government
 vr.se	government
@@ -8442,7 +8567,6 @@ vut.cz	education
 vutbr.cz	education
 vuzenica.si	government
 vvsu.ru	education
-vxu.se	education
 vyatsu.ru	education
 w-hs.de	education
 wackersacademie.nl	education
@@ -8489,13 +8613,16 @@ wesermarsch.de	government
 west-vlaanderen.be	government
 westcovina.org	government
 westerwald-kreis.de	government
+westerwaldkreis.de	government
 westfjords.is	government
 westhillscollege.com	education
 westminsterabbey.ca	education
 wetteraukreis.de	government
+wetterskip.frl	government
 wetterskipfryslan.nl	government
 whistlingwoods.net	education
 whitehorse.ca	government
+whz.de	education
 wien.at	government
 wiesbaden.de	government
 wilaya-aintemouchent.dz	government
@@ -8524,7 +8651,6 @@ woerth-donau.de	government
 wojsko-polskie.pl	military
 wolframs-eschenbach.de	government
 wolfsburg.de	government
-wonersh.org	education
 woodbrooke.org.uk	education
 worksafebc.com	government
 wpcouncil.org	government
@@ -8593,6 +8719,7 @@ ysu.am	education
 yukon.ca	government
 yukoncollege.yk.ca	education
 yukoncourts.ca	government
+yukonu.ca	education
 yuzhno-sakh.ru	government
 yvtltk.fi	government
 yznu.cn	education

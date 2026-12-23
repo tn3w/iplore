@@ -14,8 +14,11 @@ const ANSWER_PARAMETERS: [&str; 3] = ["page", "fields", "format"];
 pub const WEBSITE_PARAMETERS: [&str; 8] =
     ["category", "service", "dns", "mail", "sender", "issuer", "not", "ending"];
 pub const NETWORK_PARAMETERS: [&str; 3] = ["category", "country", "not"];
-const NO_FILTER: Failure =
-    Failure::invalid("missing_filter", "name at least one category or other filter");
+const NO_FILTER: Failure = Failure::invalid(
+    "missing_filter",
+    "name at least one filter: category, service, dns, mail, sender or issuer for websites, \
+     category or country for networks",
+);
 
 #[derive(Deserialize, JsonSchema, Default)]
 #[serde(default)]

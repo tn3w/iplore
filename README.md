@@ -58,7 +58,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 563 sources, 282 allow commercial use in their license. The other 281 state no license, mostly
+Of 532 sources, 267 allow commercial use in their license. The other 265 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -79,10 +79,12 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-abuse` | risk, threats, services, providers | 4.6 MB | 146 MB |
 | `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
+| `relations.csv.gz` | customers and peers of every network | | |
 | `routes.csv.gz` | every announced block with its AS number and RPKI state | about 5 MB | |
-| `clouds.csv` | ranges of clouds and CDNs with provider and region | about 2 MB | |
-| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 0.7, 0.3 and 1.1 MB | |
-| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners | about 3.8, 0.1 and 1.4 MB | |
+| `clouds.csv` | ranges of clouds and CDNs with provider and region | about 3 MB | |
+| `anonymizers.csv`, `crawlers.csv`, `services.csv` | ranges with the name of the VPN or proxy, the crawler, or the online service such as mail senders and webhooks | | |
+| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
+| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners | about 5.6, 0.1 and 3.5 MB | |
 | `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
 | [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |
@@ -238,7 +240,7 @@ and reserved addresses have no answer.
 
   Tested on December 23, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 528 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 497 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Speed**: about 150,000 lookups per second on one core with the full file.
 

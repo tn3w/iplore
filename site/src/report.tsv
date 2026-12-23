@@ -297,7 +297,7 @@ authority	NSM	https://nsm.no/varsle-nsm/	cert@ncsc.no	NO
 authority	CERT-IS	https://island.is/tilkynna-oryggisatvik-til-cert-is	cert@cert.is	IS	
 authority	National Cyber Security Unit	https://www.llv.li/en/national-administration/national-cyber-security-unit	info.scs@llv.li	LI	
 authority	National CERT of Serbia	https://www.cert.rs/en/prijava.html		RS	
-authority	CIRT Montenegro	https://www.gov.me/cirt/prijavi-incident		ME	
+authority	Cyber Security Agency of Montenegro	https://www.gov.me/asb/prijavi-incident		ME	
 authority	MKD-CIRT	https://mkd-cirt.mk/onlajn-prijava		MK	
 authority	AKSK	https://aksk.gov.al/raporto-2/	soc@aksk.gov.al	AL	
 authority	STISC	https://stisc.gov.md/en/node/858		MD	
@@ -328,7 +328,7 @@ authority	EcuCERT	https://www.ecucert.gob.ec/incidentes/		EC
 authority	CSIRT Panamá	https://cert.pa/?page_id=5170	incidentes@cert.pa	PA	
 authority	cert.gt	https://cert.gt/reportar	incidentes@cert.gt	GT	
 authority	TTCSIRT	https://ttcsirt.gov.tt/report-an-incident/	contacts@ttcsirt.gov.tt	TT	
-authority	maCERT	https://www.dgssi.gov.ma/en/incident-reporting	incident@macert.gov.ma	MA	
+authority	maCERT	https://www.dgssi.gov.ma/en/incident-reporting	contact-macert@dgssi.gov.ma	MA	
 authority	ANCS	https://www.ancs.tn/fr/procedure-de-declarations-des-incidents-cybernetiques	incident@ancs.tn	TN	
 authority	National Cybercrime Centre	https://nccc.npf.gov.ng/ereport		NG	
 authority	Cyber Security Authority	https://www.csa.gov.gh/report	report@csa.gov.gh	GH	

@@ -38,7 +38,7 @@ Start at the top: every step further down costs more time or trust.
 
 | question | snippet | downloads |
 | --- | --- | --- |
-| Allow, challenge or block? | [block_list.py](python/block_list.py) | 24 lists, 30 MB, 5 seconds to load |
+| Allow, challenge or block? | [block_list.py](python/block_list.py) | 21 lists, 30 MB, 5 seconds to load |
 | Drop attackers in the firewall | [nftables.sh](shell/nftables.sh) | 6 lists, 1 MB |
 | Drop whole countries | [block_countries.sh](shell/block_countries.sh) `kp ru` | ipdeny.com |
 | Let only Cloudflare reach the web server | [only_cloudflare.sh](shell/only_cloudflare.sh) | Cloudflare |

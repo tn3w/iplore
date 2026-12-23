@@ -98,7 +98,7 @@ jobs:
         run: |
           mkdir release
           cd dist
-          cp *.netset networks.csv routes.csv.gz clouds.csv countries.tar.gz \
+          cp *.netset *.csv *.csv.gz countries.tar.gz \
             rdns-v4.rdns sources.json ../release/
           tar --zstd -cf ../release/atlas-sources.tar.zst operators.jsonl.zst \
             -C ../inputs routes_v4 routes_v6 relations
@@ -188,6 +188,10 @@ jobs:
               ("networks.csv", open, {"asn": "3320", "country": "DE"}),
               ("routes.csv.gz", gzip.open, {"network": "1.1.1.0/24", "asn": "13335"}),
               ("clouds.csv", open, {"region": "us-east-1"}),
+              ("crawlers.csv", open, {"crawler": "OpenAI GPTBot"}),
+              ("services.csv", open, {"service": "SendGrid"}),
+              ("anonymizers.csv", open, {"service": "tor_exit_node"}),
+              ("relations.csv.gz", gzip.open, {"asn": "3320", "neighbour_is": "peer"}),
           ]
           for name, opened, fact in facts:
               with opened(f"release/{name}", "rt") as lines:
@@ -230,8 +234,8 @@ jobs:
       - name: Checksums
         run: |
           cd release
-          sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns *.netset networks.csv \
-            routes.csv.gz clouds.csv countries.tar.gz sources.json \
+          sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns *.netset *.csv \
+            *.csv.gz countries.tar.gz sources.json \
             atlas-sources.tar.zst > SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -268,9 +272,9 @@ jobs:
         run: |
           tag="db-$(date -u +%F-%H%M)"
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          gh release create "$tag" --draft --target "$GITHUB_SHA" \
+          gh release create "$tag" --draft \
             --title "Database $(date -u +%F)" \
-            --notes "Daily build. Licenses are listed in each file header.
+            --notes "Daily build of $GITHUB_SHA. Licenses are listed in each file header.
           Verify: sha256sum -c SHA256SUMS" \
             release/*
 

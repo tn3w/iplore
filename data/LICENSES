@@ -43,7 +43,7 @@ Keep the copyright notice.
 BSD-3-Clause (commercial use: yes)
 Keep the copyright notice.
   https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
-    riskdb_asn_hosting, riskdb_asn_vpn, riskdb_asn_education, riskdb_net_vpn, riskdb_ip_vpn, riskdb_ip_scanner, riskdb_net_scanner, riskdb_ip_hacked, riskdb_net_hosting, riskdb_asn_crawler, riskdb_asn_isp, riskdb_net_crawler, riskdb_net_education
+    riskdb_asn_hosting, riskdb_asn_education, riskdb_net_hosting, riskdb_asn_isp, riskdb_net_education
 
 CC-BY-3.0-US (commercial use: yes)
 Name the source.
@@ -83,8 +83,6 @@ Name the source and share adapted data under the same license.
     ip2proxy_v4, ip2proxy_v6
 
 CC0-1.0 (commercial use: yes)
-  https://abuse.ch/terms-of-use/
-    feodotracker, feodotracker_aggressive
   https://github.com/0xDanielLopez/TweetFeed/blob/master/LICENSE
     tweetfeed_malware, tweetfeed_phishing
   https://github.com/MISP/misp-warninglists#license
@@ -131,8 +129,6 @@ Share adapted lists under the same license.
     datashield
   https://github.com/hagezi/dns-blocklists/blob/main/LICENSE
     hagezi_tif
-  https://github.com/proxifly/free-proxy-list/blob/main/LICENSE
-    proxifly
 
 GeoLite2 EULA (commercial use: yes)
 Name MaxMind, follow the EULA and delete outdated copies within 30 days.
@@ -165,16 +161,12 @@ Keep the copyright notice.
     zaeem20_http
   https://github.com/airnity/geofeed
     airnity_geofeed
-  https://github.com/clarketm/proxy-list/blob/master/LICENSE
-    clarketm_proxy
   https://github.com/emth361h/honeypot-iocs/blob/master/LICENSE
     emth361h_honeypot, emth361h_intrusion
   https://github.com/growlfm/ipcat/blob/main/LICENSE
     ipcat_datacenters
   https://github.com/iplocate/free-proxy-list/blob/main/LICENSE
     iplocate_proxies
-  https://github.com/jetkai/proxy-list/blob/main/LICENSE
-    jetkai_http, jetkai_socks5
   https://github.com/josephrocca/is-vpn/blob/main/LICENSE
     is_vpn_v4, is_vpn_v6
   https://github.com/monosans/proxy-list/blob/main/LICENSE
@@ -197,8 +189,6 @@ Keep the copyright notice.
     previous_iplore
   https://github.com/tobilg/public-cloud-provider-ip-ranges/blob/main/LICENSE
     azure_regions
-  https://github.com/vakhov/fresh-proxy-list/blob/master/LICENSE
-    vakhov_proxy
   https://github.com/yuexuan521/honeypot-blocklist/blob/main/LICENSE
     hfish_honeypot
   https://github.com/zenmorro/Scanner-List/blob/main/LICENSE
@@ -255,35 +245,17 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
   https://geolocatemuch.com/
     geolocatemuch_geofeeds
   https://github.com/AnTheMaker/GoodBots
-    marginalia, imagekit, imgix, rssapi
-  https://github.com/ShiftyTR/Proxy-List
-    shiftytr_proxy
-  https://github.com/TheSpeedX/PROXY-List
-    thespeedx, thespeedx_http, thespeedx_socks4
+    imgix
   https://github.com/bgptools/anycast-prefixes
     anycatch_v4, anycatch_v6
   https://github.com/borestad/blocklist-abuseipdb
     censys_scanner, sonar_scanner, palo_scanner
-  https://github.com/dpangestuw/Free-Proxy
-    dpangestuw_http, dpangestuw_socks5
   https://github.com/hookzof/socks5_list
     hookzof_socks5
   https://github.com/jhassine/server-ip-addresses
     jhassine_datacenters
-  https://github.com/mmpx12/proxy-list
-    mmpx12_proxy
-  https://github.com/r00tee/Proxy-List
-    r00tee_https, r00tee_socks5
   https://github.com/roosterkid/openproxylist
     roosterkid_https, roosterkid_socks4
-  https://github.com/sudesh0sudesh/ExpressVPN-IPs
-    expressvpn
-  https://github.com/sudesh0sudesh/PIA-IPs
-    cyberghost
-  https://github.com/sudesh0sudesh/TorGuardIPs
-    torguard
-  https://github.com/sudesh0sudesh/surfshark-IPs
-    surfshark
   https://github.com/vmheaven/VMHeaven-Free-Proxy-Updated
     vmheaven_http
   https://github.com/zloi-user/hideip.me
@@ -336,8 +308,6 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     socks_proxy
   https://www.sslproxies.org/
     sslproxies
-  https://www.voipbl.org/update/
-    voipbl
   https://www.vpngate.net/api/iphone/
     vpngate
 
@@ -682,6 +652,8 @@ Operators publish their own addresses for others to use, without a license.
     modat_scanner
   https://search.developer.apple.com/applebot.json
     applebot
+  https://search.marginalia.nu/crawler-ips.txt
+    marginalia
   https://sentry.io/api/0/uptime-ips/
     sentry_uptime
   https://serverlist.piaservers.net/vpninfo/servers/v6

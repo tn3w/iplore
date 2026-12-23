@@ -84,7 +84,7 @@ jamf-site-verification	Jamf	identity and access
 bw	Bitwarden	identity and access
 duo_sso_verification	Duo	identity and access
 teamviewer-sso-verification	TeamViewer	identity and access
-logmein-verification-code	LogMeIn	identity and access
+logmein-verification-code	GoTo	identity and access
 ibmid	IBMid	identity and access
 unity-sso-verification	Unity	identity and access
 keybase-site-verification	Keybase	identity and access
@@ -93,7 +93,7 @@ lastpass-verification-code	LastPass	identity and access
 descope-domain-verification	Descope	identity and access
 jumio-up-idp-domain-verification	Jumio	identity and access
 parsec-domain-verification	Parsec	identity and access
-logmein-domain-confirmation	LogMeIn	identity and access
+logmein-domain-confirmation	GoTo	identity and access
 idmelon-domain-verification	IDmelon	identity and access
 miro-verification	Miro	teamwork
 slack-domain-verification	Slack	teamwork
@@ -187,8 +187,8 @@ doordash-verification	DoorDash	payments and shops
 bill-one-domain-verification	Bill One	payments and shops
 invoiced-saml-verification	Invoiced	payments and shops
 onetrust-domain-verification	OneTrust	security and privacy
-cisco-ci-domain-verification	Cisco	security and privacy
-ciscocidomainverification	Cisco	security and privacy
+cisco-ci-domain-verification	Webex	teamwork
+ciscocidomainverification	Webex	teamwork
 h1-domain-verification	HackerOne	security and privacy
 bugcrowd-verification	Bugcrowd	security and privacy
 wiz-domain-verification	Wiz	security and privacy
@@ -294,3 +294,11 @@ cursor-domain-verification	Cursor	software development
 perplexity-ai-domain-verification	Perplexity	artificial intelligence
 profound-domain-verification	Profound	search and analytics
 vercel-domain-verification	Vercel	cloud and operations
+flexera-domain-verification	Flexera	cloud and operations
+zscaler-verification	Zscaler	security and privacy
+neat-pulse-domain-verification	Neat Pulse	teamwork
+poll-everywhere-2-0-domain-verification	Poll Everywhere	teamwork
+decagon-domain-verification	Decagon	artificial intelligence
+anyscale-domain-verification	Anyscale	artificial intelligence
+mintlify-domain-verification	Mintlify	software development
+work-os-domain-verification	WorkOS	identity and access

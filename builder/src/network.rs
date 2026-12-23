@@ -33,6 +33,7 @@ pub struct Eyeball {
     users: u64,
     tier: u64,
     dominant_users: u64,
+    company_users: u64,
     category: String,
     mobile_category: String,
     mobile_codes: HashMap<String, Vec<u32>>,
@@ -83,11 +84,18 @@ impl Websites {
 }
 
 #[derive(Deserialize)]
+struct Mailboxes {
+    stated_by: String,
+    registries: Vec<String>,
+}
+
+#[derive(Deserialize)]
 pub struct NetworkRules {
     routes: Limits,
     holder_company_share: f64,
     regions: Vec<String>,
     websites: Websites,
+    mailboxes: Mailboxes,
     lacnic: String,
     reverse: ReverseRules,
     rir_names: HashMap<String, String>,
@@ -743,6 +751,39 @@ fn share_addresses(rows: &mut [NetworkRow], text: &Text) {
     }
 }
 
+fn drop_carrier_mailboxes(
+    rows: &mut [NetworkRow],
+    is_stated: impl Fn(u32) -> bool,
+    rules: &NetworkRules,
+    text: &Text,
+) {
+    let names = |operator: &Operator| {
+        let company = text.fold(operator.company.as_deref().unwrap_or_default());
+        let brand = company.split_whitespace().next().map(str::to_string);
+        brand.into_iter().chain(operator.website.clone())
+    };
+    let mut carriers: HashMap<String, HashSet<String>> = HashMap::new();
+    for operator in rows.iter().map(|row| &row.operator) {
+        let mailbox = operator.abuse_email.as_ref();
+        let mailbox = mailbox.filter(|mailbox| {
+            !rules.mailboxes.registries.iter().any(|domain| mailbox.ends_with(domain))
+        });
+        let is_carrier = operator.cone >= Some(rules.categories.carrier.cone);
+        if let Some(mailbox) = mailbox.filter(|_| is_carrier) {
+            carriers.entry(mailbox.clone()).or_default().extend(names(operator));
+        }
+    }
+    for row in rows.iter_mut().filter(|row| !row.asn.is_some_and(&is_stated)) {
+        let operator = &mut row.operator;
+        let owners = operator.abuse_email.as_ref().and_then(|mail| carriers.get(mail));
+        if owners
+            .is_some_and(|owners| !names(operator).any(|name| owners.contains(&name)))
+        {
+            operator.abuse_email = None;
+        }
+    }
+}
+
 fn has_number(address: &str) -> bool {
     address.contains(|letter: char| letter.is_ascii_digit())
 }
@@ -911,6 +952,7 @@ fn categorize(
     row: &mut NetworkRow,
     (primary, tags): (Vec<Option<String>>, Vec<Option<String>>),
     guesses: [Option<String>; 3],
+    company_users: u64,
     categories: &Categories,
     text: &Text,
 ) -> Option<String> {
@@ -933,19 +975,29 @@ fn categorize(
     let rents_servers = tagged(HOSTING);
     let tags: Vec<_> =
         tags.into_iter().filter(|tag| tag.as_ref().is_some_and(kept)).collect();
-    let is_unlisted = primary.iter().all(Option::is_none);
-    let lists = primary.into_iter().chain(tags);
-    let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
-    let lists: Vec<Option<String>> = lists.collect();
-    let [reverse, guess, described] = guesses;
-    let is_told_by_a_tag_alone =
-        is_unlisted && lists.iter().flatten().all(|list| *list == categories.weakest_tag);
     let named = domain_category(
         operator.website.as_deref(),
         operator.abuse_email.as_deref(),
         categories,
     )
     .or_else(|| keyword_category(&row.names, categories, text));
+    let [reverse, guess, described] = guesses;
+    let own_words = [&named, &reverse, &guess, &described];
+    let is_no_provider = !declared
+        && described.is_some()
+        && company_users < categories.eyeball.company_users
+        && !own_words.into_iter().flatten().any(household);
+    let believed = |vote: Option<String>| {
+        vote.filter(|category| !(is_no_provider && household(category)))
+    };
+    let eyeball = believed(eyeball);
+    let primary: Vec<_> = primary.into_iter().map(believed).collect();
+    let is_unlisted = primary.iter().all(Option::is_none);
+    let lists = primary.into_iter().chain(tags);
+    let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
+    let lists: Vec<Option<String>> = lists.collect();
+    let is_told_by_a_tag_alone =
+        is_unlisted && lists.iter().flatten().all(|list| *list == categories.weakest_tag);
     let mut votes = lists.clone();
     votes.push(eyeball);
     if is_told_by_a_tag_alone {
@@ -1073,6 +1125,15 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let codes = mobile_codes(text);
     let mut rows = Vec::new();
     let mut asn_rows = HashMap::new();
+    let item = |asn: u32| companies[&asn].wikidata.as_ref().map(|item| &item.id);
+    let mut item_users: HashMap<&String, u64> = HashMap::new();
+    for (asn, users) in
+        subjects.iter().filter_map(|it| sources.users.get_key_value(&it.asn))
+    {
+        if let Some(item) = item(*asn) {
+            *item_users.entry(item).or_default() += users;
+        }
+    }
     let mut list_categories = HashMap::new();
     for (mut row, Subject { asn, .. }) in operators.into_iter().zip(subjects) {
         let company = &companies[&asn];
@@ -1088,7 +1149,10 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
             guessed_users.get(&asn).cloned(),
             strongest_category(&described, &categories.kind_strength),
         ];
-        if let Some(listed) = categorize(&mut row, lists, guesses, categories, text) {
+        let users = item(asn).and_then(|item| item_users.get(item)).copied();
+        let users = users.or(row.users).unwrap_or_default();
+        let listed = categorize(&mut row, lists, guesses, users, categories, text);
+        if let Some(listed) = listed {
             list_categories.insert(asn, listed);
         }
         row.names.extend(company.wikidata.as_ref().map(|item| item.name.clone()));
@@ -1097,6 +1161,11 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         rows.push(row);
     }
     share_addresses(&mut rows, text);
+    let is_stated = |asn: u32| {
+        let registration = registry.asns.get(&asn);
+        registration.is_some_and(|it| rirs[it.rir as usize] == rules.mailboxes.stated_by)
+    };
+    drop_carrier_mailboxes(&mut rows, is_stated, &rules, text);
     let share = rules.holder_company_share;
     let holder_spans = holder_spans(&registry, &mut rows, &asn_rows, &routes, share);
     let mut spans: Families<NetworkSpan> = Default::default();
@@ -1198,6 +1267,73 @@ mod tests {
         let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
         let shared = ["Rue 1", "Rue 1", "Rue 2", "Rue 1", "Paris", "Rue 1"];
         assert_eq!(addresses, shared.map(Some));
+    }
+
+    #[test]
+    fn credit_unions_are_businesses() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let category =
+            |name: &str| keyword_category(&[name.to_string()], &rules.categories, &text);
+
+        let business = Some("business".to_string());
+        assert_eq!(category("Navy Army Community Credit Union"), business);
+        assert_eq!(category("University Federal Credit Union"), business);
+        assert_eq!(category("Federal Office").as_deref(), Some("government"));
+    }
+
+    #[test]
+    fn a_company_with_few_users_is_no_provider() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let category = |tag: Option<&str>, described: Option<&str>, company_users| {
+            let mut row = NetworkRow { users: Some(2000), ..NetworkRow::default() };
+            let eyeball = Some("residential".to_string());
+            let lists = (vec![eyeball], vec![tag.map(str::to_string)]);
+            let guesses = [None, None, described.map(str::to_string)];
+            let categories = &rules.categories;
+            categorize(&mut row, lists, guesses, company_users, categories, &text);
+            row.operator.category
+        };
+
+        let business = Some("business");
+        assert_eq!(category(None, business, 2000).as_deref(), business);
+        let provider = Some("residential".to_string());
+        assert_eq!(category(None, business, 900_000), provider);
+        assert_eq!(category(Some("residential"), business, 2000), provider);
+        assert_eq!(category(None, None, 2000), provider);
+    }
+
+    #[test]
+    fn mailboxes_of_carriers_stay_with_their_own_networks() {
+        let row = |asn, company: &str, mailbox: &str, cone| NetworkRow {
+            asn: Some(asn),
+            operator: Operator {
+                company: Some(company.into()),
+                abuse_email: Some(mailbox.into()),
+                cone: Some(cone),
+                ..Operator::default()
+            },
+            ..NetworkRow::default()
+        };
+        let mut rows = [
+            row(9498, "BHARTI Airtel Ltd.", "ip.misuse@airtel.com", 4000),
+            row(2, "University of Delaware", "ip.misuse@airtel.com", 6),
+            row(45609, "Bharti Airtel Ltd.", "ip.misuse@airtel.com", 1),
+            row(3, "Example", "ip.misuse@airtel.com", 1),
+            row(4766, "Korea Telecom", "irt@nic.or.kr", 900),
+            row(9782, "WooSong University", "irt@nic.or.kr", 1),
+        ];
+        let rules = include_str!("../../data/network.json");
+        let rules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+
+        drop_carrier_mailboxes(&mut rows, |asn| asn == 3, &rules, &text);
+
+        let kept = rows.each_ref().map(|row| row.operator.abuse_email.is_some());
+        assert_eq!(kept, [true, false, true, true, true, true]);
     }
 
     #[test]
