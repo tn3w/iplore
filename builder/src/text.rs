@@ -76,7 +76,7 @@ impl Text {
     }
 
     pub fn clean(&self, text: &str) -> Option<String> {
-        let text = mend_double_encoding(text);
+        let text = decode_ampersands(mend_double_encoding(text));
         let corrections = self.rules.corrections.iter();
         let text =
             corrections.fold(text, |text, (wrong, right)| text.replace(wrong, right));
@@ -104,6 +104,10 @@ impl Text {
 
     pub fn company(&self, text: &str) -> Option<String> {
         let company = self.clean(text)?;
+        if !company.contains(char::is_alphabetic) {
+            return None;
+        }
+
         let lower = company.to_lowercase();
         let leads_like_street = lower
             .starts_with(|character: char| character.is_ascii_digit())
@@ -112,17 +116,26 @@ impl Text {
                 .street_leaders
                 .iter()
                 .any(|leader| lower.starts_with(leader.as_str()));
-        let has_street_word = lower
+        let words: Vec<&str> = lower
             .split(|character: char| !character.is_alphanumeric() && character != 'ß')
-            .any(|word| self.rules.street_words.contains(word));
-        (!(leads_like_street && has_street_word)).then_some(company)
+            .collect();
+        let is_street_word = |word: &&str| self.rules.street_words.contains(*word);
+        let has_house_number = lower.split_once(", ").is_some_and(|(_, rest)| {
+            rest.starts_with(|character: char| character.is_ascii_digit())
+        });
+        let is_street = if is_street_word(&words[0]) {
+            has_house_number
+        } else {
+            leads_like_street && words.iter().any(is_street_word)
+        };
+        (!is_street).then_some(company)
     }
 
     pub fn website(&self, text: &str) -> Option<String> {
         let text = self.clean(text)?.to_lowercase();
         let text = text.split_once("://").map_or(text.as_str(), |(_, rest)| rest);
         let text = text.strip_prefix("www.").unwrap_or(text);
-        let text = text.split(['?', '#', ' ']).next()?.trim_end_matches('/');
+        let text = text.split(['?', '#', ' ']).next()?.trim_end_matches(['/', '.']);
         let host = text.split(['/', ':']).next()?;
         let numeric =
             host.chars().all(|character| character.is_ascii_digit() || character == '.');
@@ -132,10 +145,16 @@ impl Text {
         valid.then(|| text.to_string())
     }
 
+    pub fn host(&self, website: &str) -> Option<String> {
+        let website = self.website(website)?;
+        website.split(['/', ':']).next().map(str::to_string)
+    }
+
     pub fn mailbox(&self, text: &str) -> Option<String> {
         let text = self.clean(text)?.to_lowercase();
         let (local, domain) = text.split_once('@')?;
         let valid = !local.is_empty()
+            && !local.starts_with("invalid")
             && domain.contains('.')
             && !domain.starts_with('.')
             && !domain.ends_with('.')
@@ -157,6 +176,13 @@ pub fn decode_line(bytes: &[u8]) -> String {
         Ok(text) => text.to_string(),
         Err(_) => bytes.iter().map(|&byte| byte as char).collect(),
     }
+}
+
+fn decode_ampersands(mut text: String) -> String {
+    while text.contains("&amp;") {
+        text = text.replace("&amp;", "&");
+    }
+    text
 }
 
 fn mend_double_encoding(text: &str) -> String {
@@ -226,5 +252,36 @@ mod tests {
         let exact = "x".repeat(MAX_TEXT_CHARS);
         assert_eq!(text.clean(&exact).as_deref(), Some(exact.as_str()));
         assert_eq!(text.clean(&"é".repeat(300)).unwrap().chars().count(), MAX_TEXT_CHARS);
+    }
+
+    #[test]
+    fn only_names_are_companies() {
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let company = |name: &str| text.company(name);
+        assert_eq!(company("Tele &amp;amp; Net").as_deref(), Some("Tele & Net"));
+        assert_eq!(company("1966"), None);
+        assert_eq!(company("Avenida Aranha, 26 Castelo"), None);
+        assert_eq!(company("12 Main Street"), None);
+        for name in ["Via Net Works", "Route 66 Broadband", "1&1 Internet SE"] {
+            assert_eq!(company(name).as_deref(), Some(name));
+        }
+    }
+
+    #[test]
+    fn websites_are_hosts() {
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let website = |site: &str| text.host(site);
+        let host = Some("canada.ca".to_string());
+        for site in ["https://www.canada.ca/fr/x?y", "canada.ca.", "Canada.ca:443/"] {
+            assert_eq!(website(site), host);
+        }
+        assert_eq!(website("1.2.3.4/x"), None);
+    }
+
+    #[test]
+    fn placeholders_are_no_mailboxes() {
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        assert_eq!(text.mailbox("invalid-irt@zxinc.org"), None);
+        assert!(text.mailbox("abuse@zxinc.org").is_some());
     }
 }

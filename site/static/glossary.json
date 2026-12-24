@@ -84,7 +84,7 @@
     "nearby_websites": "Websites in the same 256 addresses.",
     "postal_address": "Postal address of the company, from Wikidata or the register of legal entities (GLEIF).",
     "address": "Postal address, or the address a website answers on.",
-    "since": "First year of operation.",
+    "since": "Year of the registration, for an AS number to its current holder. The company can be much older.",
     "tier": "1: reaches the whole internet without paying anyone. 2: buys some connections. 3: buys all.",
     "cone": "Customer cone: networks reachable through its customers and their customers. The usual measure of a network's size in routing.",
     "ptr": "Reverse DNS names (PTR records). Set by whoever holds the address, so they can claim anything. One address can have dozens.",

@@ -46,8 +46,10 @@ pub fn run() -> io::Result<()> {
         cones.extend(
             routed.networks.iter().filter(|asn| is_new(asn)).map(|&asn| (asn, 1)),
         );
-        for (carrier, _) in routed.cones.into_iter().filter(|(asn, _)| is_new(asn)) {
-            *cones.entry(carrier).or_insert(1) += 1;
+        for (carrier, below) in routed.cones {
+            if is_new(&carrier) || is_new(&below) {
+                *cones.entry(carrier).or_insert(1) += 1;
+            }
         }
         known.extend(routed.networks);
     }

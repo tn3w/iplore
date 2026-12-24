@@ -252,7 +252,7 @@ cargo build --release
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
 | `builder wikimedia` | write the feeds `wikimedia_*`: addresses all Wikipedias have blocked in the last year as proxies or for abuse, without data centres. At most 200 requests a minute are allowed |
-| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 82% of its sales are found, 91% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 82% of its sales are found, 91% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
@@ -422,7 +422,13 @@ coordinates only if the country is small (MaxMind radius up to `country_radius_k
 Operator per ASN: handle and company come from the iptoasn description, else from bgp.tools and
 IPinfo Lite; names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.
 The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) are no countries.
-`websites` lists shared mail and domain hosts and wrong IPinfo domains.
+`websites` lists domains that never name a company (`shared`), those of mail providers and other
+services that count only for a company of that name (`services`), and `wrong` IPinfo domains. A
+website is only the host, without its path. Names without a letter are dropped, damaged ones give
+way to the next source, and spellings that differ only in case, accents or punctuation take the most
+common one. `since` is the year of the current registration: a number given to a new holder starts
+again. Routes of AS numbers no registry was ever handed (IANA's in `nro_delegated`) are leaks and
+left out.
 
 Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number, when it
 is the only one with the operator's website and shares its name, or when name and country are
@@ -457,6 +463,11 @@ networks out of the government lists (Jisc, SWITCH, RedIRIS, BELNET). For all ot
    and the kinds of the Wikidata item and GLEIF company. A `trusted` kind (education) from
    Wikidata also votes against lists. Hosting name keywords and `.host`/`.hosting` domains were
    scored against the `vpsh`/risk-db hosting tags: 64% / 81% hosting, base rate 8%.
+
+Names are searched for `keywords` in their order, the first match counts. Banks, insurers, hospitals,
+airports and other businesses are found last but one: unless a list tags them as a provider or they
+have `institution_users` (20,000), nothing makes them residential or cellular. Before, their guest
+WiFi, the word `Internet` in "Internet Bank" or a mobile brand (MTS Bank) did.
 
 Rejected: unnamed datacenter lists as ASN coverage (X4BNet, FireHOL, MISP, ipcat, …: 62% at any
 share, they include whole ISP ASNs; still range claims), hosting words `servers` (8%, root

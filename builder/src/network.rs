@@ -1,5 +1,7 @@
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
+use std::ops::RangeInclusive;
 
 use regex::Regex;
 use serde::Deserialize;
@@ -22,6 +24,8 @@ use crate::{load_json, log};
 const HOSTING: &str = "hosting";
 const CDN: &str = "cdn";
 const DASH: &str = " - ";
+const SHORTEST_BRAND: usize = 4;
+const AS112: u32 = 112;
 
 #[derive(Deserialize)]
 struct Limits {
@@ -58,7 +62,9 @@ pub struct Categories {
     handles: HashMap<String, Vec<String>>,
     carrier: Carrier,
     domains: HashMap<String, String>,
-    keywords: HashMap<String, Vec<String>>,
+    keywords: Vec<(String, Vec<String>)>,
+    institution: String,
+    institution_users: u64,
     eyeball: Eyeball,
 }
 
@@ -73,13 +79,18 @@ pub struct Reserved {
 #[derive(Deserialize)]
 struct Websites {
     shared: Vec<String>,
+    services: Vec<String>,
     wrong: HashMap<String, Vec<u32>>,
 }
 
 impl Websites {
-    fn is_wrong(&self, website: &str, asn: u32) -> bool {
-        self.shared.iter().any(|shared| shared == website)
-            || self.wrong.get(website).is_some_and(|asns| asns.contains(&asn))
+    fn is_own(&self, website: &str, asn: u32, names: &[String], text: &Text) -> bool {
+        let brand = website.split('.').next().unwrap_or_default();
+        let names = text.fold(&names.concat()).replace(' ', "");
+        let is_named = brand.len() >= SHORTEST_BRAND && names.contains(brand);
+        let is_listed = |list: &[String]| list.iter().any(|listed| listed == website);
+        let is_wrong = self.wrong.get(website).is_some_and(|asns| asns.contains(&asn));
+        !is_wrong && !is_listed(&self.shared) && (is_named || !is_listed(&self.services))
     }
 }
 
@@ -287,17 +298,14 @@ fn representative_asn(
         *counts.entry(company).or_default() += 1;
     }
     let named: usize = counts.values().sum();
-    let (company, count) = counts
-        .into_iter()
-        .max_by_key(|&(company, count)| (count, std::cmp::Reverse(company)))?;
+    let (company, count) =
+        counts.into_iter().max_by_key(|&(company, count)| (count, Reverse(company)))?;
     if (count as f64) < company_share * named as f64 {
         return None;
     }
     asns.iter()
         .filter(|asn| company_of(asn) == Some(company))
-        .max_by_key(|asn| {
-            (route_counts.get(asn).copied().unwrap_or(0), std::cmp::Reverse(**asn))
-        })
+        .max_by_key(|asn| (route_counts.get(asn).copied().unwrap_or(0), Reverse(**asn)))
         .copied()
 }
 
@@ -378,6 +386,18 @@ pub struct Route {
     pub rpki: u8,
 }
 
+fn unassigned_asns() -> Vec<RangeInclusive<u32>> {
+    let range = |line: String| {
+        let columns: Vec<&str> = line.split('|').collect();
+        let ["iana", _, "asn", first, count, ..] = columns[..] else {
+            return None;
+        };
+        let (first, count): (u32, u32) = (first.parse().ok()?, count.parse().ok()?);
+        Some(first..=first.saturating_add(count - 1))
+    };
+    lines("nro_delegated").into_iter().filter_map(range).collect()
+}
+
 struct Routes {
     announced: Families<Route>,
     picked: Families<Route>,
@@ -385,6 +405,9 @@ struct Routes {
 
 fn routes(rules: &NetworkRules) -> Routes {
     let vrps = load_vrps();
+    let unassigned = unassigned_asns();
+    let is_assigned =
+        |asn: u32| asn == AS112 || !unassigned.iter().any(|asns| asns.contains(&asn));
     let mut candidates: Families<(u8, Route)> = Default::default();
     for (name, family) in [("routes_v4", 4), ("routes_v6", 6)] {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
@@ -400,7 +423,7 @@ fn routes(rules: &NetworkRules) -> Routes {
             else {
                 continue;
             };
-            if length < minimum {
+            if length < minimum || !is_assigned(asn) {
                 continue;
             }
             let rpki = validate(&vrps, family, first, length, asn);
@@ -421,7 +444,7 @@ fn routes(rules: &NetworkRules) -> Routes {
         else {
             continue;
         };
-        if asn == 0 {
+        if !is_assigned(asn) {
             continue;
         }
         for (first, length) in aligned_blocks(family, first, last) {
@@ -479,7 +502,7 @@ fn load_sources(rules: &NetworkRules) -> Sources {
         Some((asn.parse().ok()?, size.parse().ok()?))
     };
     let mut sources = Sources {
-        tiers: tiers(&load_sales()),
+        tiers: tiers(&load_sales(), &rules.largest_carriers),
         cones: own_table(CONES).into_iter().filter_map(cone).collect(),
         ..Sources::default()
     };
@@ -541,13 +564,13 @@ fn load_sales() -> Vec<(u32, u32)> {
     own_table(RELATIONS).into_iter().filter_map(sale).collect()
 }
 
-fn tiers(sales: &[(u32, u32)]) -> HashMap<u32, u64> {
+fn tiers(sales: &[(u32, u32)], largest: &HashSet<u32>) -> HashMap<u32, u64> {
     let (sells, buys): (HashSet<u32>, HashSet<u32>) = sales.iter().copied().unzip();
     let all: BTreeSet<u32> = sells.iter().chain(&buys).copied().collect();
-    let tier = |asn: &u32| match (sells.contains(asn), buys.contains(asn)) {
-        (true, false) => 1,
-        (true, true) => 2,
-        _ => 3,
+    let tier = |asn: &u32| match sells.contains(asn) {
+        true if largest.contains(asn) && !buys.contains(asn) => 1,
+        true => 2,
+        false => 3,
     };
     all.iter().map(|asn| (*asn, tier(asn))).collect()
 }
@@ -653,11 +676,14 @@ fn operator_row(
         .filter(is_assigned)
         .collect();
     let is_telling = |company: &&String| Some(*company) != handle.as_ref();
-    let company = companies.iter().find(is_telling).or(companies.first());
+    let is_whole = |company: &&String| !company.contains(['?', '\u{fffd}']);
+    let mut telling = companies.iter().filter(is_telling);
+    let company = telling.clone().find(is_whole).or(telling.next());
+    let company = company.or(companies.first());
     let company = company.map(|company| completed(company, &companies).clone());
     let website = ipinfo_domain
-        .filter(|website| !rules.websites.is_wrong(website, asn))
-        .and_then(|website| text.website(&website));
+        .and_then(|website| text.host(&website))
+        .filter(|website| rules.websites.is_own(website, asn, &companies, text));
     let countries = [
         registration.map(|registration| {
             String::from_utf8_lossy(&registration.country).to_string()
@@ -701,14 +727,22 @@ fn operator_row(
     (row, subject)
 }
 
-fn complete(operator: &mut Operator, known: &Company, text: &Text) {
+fn complete(
+    asn: u32,
+    operator: &mut Operator,
+    known: &Company,
+    websites: &Websites,
+    text: &Text,
+) {
     let item = known.wikidata.as_ref();
     let certain = item.filter(|item| item.matched_by != Match::Group);
     let legal = known.legal.as_ref();
     let names = [legal.map(|legal| &legal.name), certain.map(|item| &item.name)];
     let name = names.into_iter().flatten().find_map(|name| text.company(name));
     operator.company = operator.company.take().or(name);
-    let website = item.and_then(|item| item.website.clone());
+    let website = item.and_then(|item| text.host(item.website.as_ref()?));
+    let company = operator.company.as_slice();
+    let website = website.filter(|website| websites.is_own(website, asn, company, text));
     operator.website = operator.website.take().or(website);
     let country = certain.map(|item| item.country.clone());
     let country = country.filter(|country| !country.is_empty());
@@ -725,6 +759,24 @@ fn complete(operator: &mut Operator, known: &Company, text: &Text) {
     let addresses = [headquarters, seat, operator.address.take(), known.city.clone()];
     operator.address =
         addresses.into_iter().flatten().find_map(|address| text.clean(&address));
+}
+
+fn unify_spellings(rows: &mut [NetworkRow], text: &Text) {
+    let mut spellings: HashMap<String, BTreeMap<String, usize>> = HashMap::new();
+    for company in rows.iter().filter_map(|row| row.operator.company.as_ref()) {
+        let known = spellings.entry(text.fold(company)).or_default();
+        *known.entry(company.clone()).or_default() += 1;
+    }
+    for company in rows.iter_mut().filter_map(|row| row.operator.company.as_mut()) {
+        let known = spellings.get(&text.fold(company)).into_iter().flatten();
+        let best = known.max_by_key(|(spelling, count)| {
+            let is_shouted = !spelling.contains(char::is_lowercase);
+            (*count, !is_shouted, spelling.len(), Reverse(*spelling))
+        });
+        if let Some((spelling, _)) = best {
+            company.clone_from(spelling);
+        }
+    }
 }
 
 fn share_addresses(rows: &mut [NetworkRow], text: &Text) {
@@ -865,7 +917,7 @@ pub fn domain_category(
 ) -> Option<String> {
     let rules = &categories.domains;
     let hosts = [
-        website.map(|site| site.split('/').next().unwrap_or(site)),
+        website,
         mailbox.and_then(|mail| mail.split_once('@').map(|(_, domain)| domain)),
     ];
     for host in hosts.into_iter().flatten() {
@@ -890,9 +942,7 @@ pub fn keyword_category(
     text: &Text,
 ) -> Option<String> {
     let haystack = text.fold(&names.join(" | "));
-    let mut keywords: Vec<(&String, &Vec<String>)> = categories.keywords.iter().collect();
-    keywords.sort();
-    for (category, words) in keywords {
+    for (category, words) in &categories.keywords {
         if words.iter().any(|word| text.contains_word(&haystack, &text.fold(word))) {
             return Some(category.clone());
         }
@@ -987,11 +1037,19 @@ fn categorize(
         && described.is_some()
         && company_users < categories.eyeball.company_users
         && !own_words.into_iter().flatten().any(household);
+    let is_institution = !declared
+        && named.as_ref() == Some(&categories.institution)
+        && row.users.unwrap_or_default() < categories.institution_users;
     let believed = |vote: Option<String>| {
-        vote.filter(|category| !(is_no_provider && household(category)))
+        vote.filter(|category| {
+            !((is_no_provider || is_institution) && household(category))
+        })
     };
     let eyeball = believed(eyeball);
-    let primary: Vec<_> = primary.into_iter().map(believed).collect();
+    let [reverse, guess, described] = [reverse, guess, described].map(&believed);
+    let named =
+        named.filter(|named| *named != categories.institution || described.is_none());
+    let primary: Vec<_> = primary.into_iter().map(&believed).collect();
     let is_unlisted = primary.iter().all(Option::is_none);
     let lists = primary.into_iter().chain(tags);
     let lists = lists.filter(|list| !(rents_servers && list.as_deref() == Some(CDN)));
@@ -1082,8 +1140,7 @@ fn assign_carrier(
             *counts.entry(&code.code).or_default() += 1;
         }
     }
-    let best =
-        counts.into_iter().max_by_key(|(code, count)| (*count, std::cmp::Reverse(*code)));
+    let best = counts.into_iter().max_by_key(|(code, count)| (*count, Reverse(*code)));
     row.mobile_code = best.map(|(code, _)| code.to_string());
 }
 
@@ -1137,7 +1194,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let mut list_categories = HashMap::new();
     for (mut row, Subject { asn, .. }) in operators.into_iter().zip(subjects) {
         let company = &companies[&asn];
-        complete(&mut row.operator, company, text);
+        complete(asn, &mut row.operator, company, &rules.websites, text);
         let lists = list_sources(asn, &sources, &asn_users, &covered, &rules.categories);
         let mut described: Vec<_> =
             company.categories.iter().cloned().map(Some).collect();
@@ -1160,6 +1217,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         asn_rows.insert(asn, rows.len() as u32);
         rows.push(row);
     }
+    unify_spellings(&mut rows, text);
     share_addresses(&mut rows, text);
     let is_stated = |asn: u32| {
         let registration = registry.asns.get(&asn);
@@ -1267,6 +1325,66 @@ mod tests {
         let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
         let shared = ["Rue 1", "Rue 1", "Rue 2", "Rue 1", "Paris", "Rue 1"];
         assert_eq!(addresses, shared.map(Some));
+    }
+
+    #[test]
+    fn a_company_is_spelled_one_way() {
+        let row = |company: &str| NetworkRow {
+            operator: Operator { company: Some(company.into()), ..Operator::default() },
+            ..NetworkRow::default()
+        };
+        let mut rows = ["Renater", "RENATER", "RENATER", "Xerox", "XEROX"].map(row);
+        unify_spellings(
+            &mut rows,
+            &Text::from_rules(include_str!("../../data/text.json")),
+        );
+        let companies = rows.each_ref().map(|row| row.operator.company.as_deref());
+        let expected = ["RENATER", "RENATER", "RENATER", "Xerox", "Xerox"];
+        assert_eq!(companies, expected.map(Some));
+    }
+
+    #[test]
+    fn shared_websites_belong_to_their_brand_alone() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let is_own = |website: &str, company: &str| {
+            rules.websites.is_own(website, 1, &[company.to_string()], &text)
+        };
+        assert!(is_own("facebook.com", "Facebook Inc"));
+        assert!(is_own("meta.ua", "\"META UA\" LLC"));
+        assert!(!is_own("facebook.com", "GEMSTAR CABLE TV"));
+        assert!(!is_own("spb.ru", "SPB Telecom"));
+        assert!(is_own("example.net", "Example"));
+    }
+
+    #[test]
+    fn only_the_largest_carriers_are_tier_1() {
+        let sales = [(174, 1), (23911, 2), (1, 3)];
+        let tiers = tiers(&sales, &HashSet::from([174]));
+        let expected = [(174, 1), (23911, 2), (1, 2), (2, 3), (3, 3)];
+        assert_eq!(tiers, HashMap::from(expected));
+    }
+
+    #[test]
+    fn weak_signs_make_no_provider_of_a_bank() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let category = |name: &str, users| {
+            let names = vec![name.to_string()];
+            let mut row =
+                NetworkRow { users: Some(users), names, ..NetworkRow::default() };
+            let guesses = [None, None, Some("residential".to_string())];
+            let categories = &rules.categories;
+            categorize(&mut row, (vec![], vec![]), guesses, users, categories, &text);
+            row.operator.category.unwrap()
+        };
+        assert_eq!(category("MTS Bank", 0), "business");
+        assert_eq!(category("John Hancock Life Insurance", 8405), "business");
+        assert_eq!(category("South Africa Reserve Bank", 2016), "government");
+        assert_eq!(category("Left Bank Cable", 90_000), "residential");
+        assert_eq!(category("MTS", 0), "residential");
     }
 
     #[test]

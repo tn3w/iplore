@@ -3050,7 +3050,7 @@
               "integer",
               "null"
             ],
-            "description": "Year of the first registration",
+            "description": "Year of the registration to the current holder. The company can be much older.",
             "minimum": 0,
             "examples": [
               2010
@@ -3787,6 +3787,10 @@
                   "telekom.com"
                 ]
               },
+              "websites": {
+                "type": "integer",
+                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+              },
               "wikidata": {
                 "type": "string",
                 "description": "Entry in Wikidata."
@@ -4211,7 +4215,7 @@
               },
               "since": {
                 "type": "integer",
-                "description": "First year of operation."
+                "description": "Year in which the ending was registered."
               },
               "websites": {
                 "type": "integer",
@@ -7006,14 +7010,13 @@
                 },
                 "count": {
                   "type": "integer",
-                  "description": "Number of IPv4 addresses.",
+                  "description": "Number of IPv4 addresses. Missing if there are none.",
                   "minimum": 0
                 }
               },
               "required": [
                 "kind",
-                "id",
-                "count"
+                "id"
               ]
             },
             "maxItems": 50,
