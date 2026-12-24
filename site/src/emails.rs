@@ -74,17 +74,14 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
 
 pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> {
     let store = current(&data.emails)?;
-    let asked: Vec<String> = serde_json::from_str(body)
-        .unwrap_or_else(|_| body.split([',', '\n']).map(String::from).collect());
-    let asked: Vec<&str> =
-        asked.iter().map(|it| it.trim()).filter(|it| !it.is_empty()).collect();
+    let asked = asked(body);
     if asked.is_empty() {
         return Err(NOTHING_ASKED);
     }
     if asked.len() > most {
         return Err(TOO_MANY);
     }
-    let found = asked.into_iter().map(|address| match domain_of(address) {
+    let found = asked.iter().map(|address| match domain_of(address) {
         Some(domain) => {
             let mut found = known(&store, &domain);
             found["id"] = domain.into();
@@ -93,6 +90,13 @@ pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> 
         None => json!({ "query": address, "error": NOT_A_DOMAIN.message }),
     });
     Ok(found.collect())
+}
+
+fn asked(body: &str) -> Vec<String> {
+    serde_json::from_str(body).unwrap_or_else(|_| {
+        let lines = body.split([',', '\n']).map(str::trim);
+        lines.filter(|line| !line.is_empty()).map(String::from).collect()
+    })
 }
 
 pub fn of_domain(data: &Data, domain: &str) -> Option<Value> {
@@ -190,6 +194,12 @@ mod tests {
         ] {
             assert_eq!(domain_of(address).as_deref(), domain, "{address}");
         }
+    }
+
+    #[test]
+    fn an_array_keeps_every_entry_and_text_only_full_lines() {
+        assert_eq!(asked(r#"["a.com", "", "b.org"]"#), ["a.com", "", "b.org"]);
+        assert_eq!(asked("a.com\n\n b.org, c.net\n"), ["a.com", "b.org", "c.net"]);
     }
 
     #[test]

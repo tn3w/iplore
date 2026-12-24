@@ -2071,7 +2071,7 @@
           "Connect the dots"
         ],
         "summary": "Check a list of email domains",
-        "description": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
+        "description": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. An array gets one answer for every entry in the same order, in text empty lines are left out. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Fields"
@@ -8359,7 +8359,7 @@
       },
       "EmailsAnswer": {
         "type": "array",
-        "description": "One entry for every line, in the same order",
+        "description": "One entry for every domain asked, in the same order",
         "items": {
           "type": "object",
           "properties": {

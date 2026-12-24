@@ -1558,7 +1558,7 @@
           "request": {
             "name": "Check a list of email domains",
             "description": {
-              "content": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
+              "content": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. An array gets one answer for every entry in the same order, in text empty lines are left out. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
               "type": "text/plain"
             },
             "url": {
