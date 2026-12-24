@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+futures-util = { version = "0.3", default-features = false }
 memory-serve = { version = "2", features = ["force-embed"] }
 reader = { package = "iplore", path = "../reader", default-features = false }
 rmcp = { version = "3", default-features = false, features = [

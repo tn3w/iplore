@@ -9,9 +9,10 @@ first, each with `kind` and `id`.
 `GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
 to whatever it belongs to. Fields without a value are null or missing. `?fields=network.asn,ptr` picks
 parts of any JSON answer. `GET /api/{kind}/{id}/{list}` reads a list in pages of 50, `next` is the path of the
-next one. `?format=csv` and `?format=txt` answer up to 50,000 entries at once, such as all blocks of a network
-at `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
-`/api/domain/github.com/ranges?format=txt`, the header `Link` names the next page if there is one. Errors are
+next one. `?format=txt` answers the whole list, such as all blocks of a network at
+`/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
+`/api/domain/github.com/ranges?format=txt`. `?format=csv` stops after 50,000 entries, then the header `Link`
+names the next page. Errors are
 JSON with a stable code in `error`. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
 
 `GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and

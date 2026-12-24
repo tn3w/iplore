@@ -113,8 +113,11 @@ function downloads({ title, total, source }) {
     link(format.toUpperCase(), withFormat(source, format)),
     { download: `${title}.${format}`, ariaLabel: `${title} as ${format}` },
   ));
-  const amount = total > MOST_IN_FILE ? `First ${full(MOST_IN_FILE)}` : "All of them";
-  return element("p", { className: "csv" }, `${amount} as `, files[0], " or ", files[1]);
+  const [csv, txt] = files;
+  const parts = total > MOST_IN_FILE
+    ? ["All of them as ", txt, `, the first ${full(MOST_IN_FILE)} as `, csv]
+    : ["All of them as ", csv, " or ", txt];
+  return element("p", { className: "csv" }, ...parts);
 }
 
 function shareBlock({ title, text, counts }) {

@@ -43,8 +43,8 @@ Filters of `websites`: `category`, `service`, `dns`, `mail`, `sender`, `issuer`,
 
 Every page of a list has `page`, `pages` and `next`, the path of the next page or null. `?format=csv`
 answers batches, search, lists, `shared`, `websites`, `networks`, `companies` and `similar` as a table,
-`?format=txt` as one id or range per line. Both hold up to 50,000 entries, then the header `Link` names the
-next page. `batch` and `shared` do not guess names: write them as `kind:id`.
+`?format=txt` as one id or range per line, always the whole list. `csv` stops after 50,000 entries, then the
+header `Link` names the next page. `batch` and `shared` do not guess names: write them as `kind:id`.
 
 The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` and `find_impersonators`.
 

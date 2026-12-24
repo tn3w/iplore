@@ -316,6 +316,8 @@ mod tests {
         assert_eq!(industries("Sveriges Radio AB", &[]), ["media"]);
         let labels = ["Video game industry".to_string()];
         assert_eq!(industries("Valve Corporation", &labels), ["video_games"]);
+        let labels = ["fintech", "payment processing", "e-commerce"].map(String::from);
+        assert_eq!(industries("GoDaddy.com, LLC", &labels), ["retail"]);
     }
 
     #[test]

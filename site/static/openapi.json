@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. With `format=csv` or `format=txt` a page has up to 50,000 entries, so nearly every list comes whole. If there is more, the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.3.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -1538,7 +1538,7 @@
           "Connect the dots"
         ],
         "summary": "A whole list of a block of addresses",
-        "description": "Lists of `/api/network/{address}/{length}` page by page, or at once with `format=csv` or `format=txt`.",
+        "description": "Lists of `/api/network/{address}/{length}` page by page, whole with `format=txt`, or with `format=csv` up to 50,000 entries at once.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Address"
@@ -2130,7 +2130,7 @@
           "Connect the dots"
         ],
         "summary": "A whole list",
-        "description": "Every list in an answer can be read whole: page by page as JSON, or at once with `format=csv` or `format=txt`. All blocks of a network, ready for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
+        "description": "Every list in an answer can be read whole: page by page as JSON, whole with `format=txt`, or as a table with `format=csv`, which **stops after 50,000 entries** and names the next page in the header `Link`. All blocks of a network, ready for a firewall and always complete: `/api/asn/3320/prefixes?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
         "parameters": [
           {
             "name": "kind",
@@ -2268,7 +2268,7 @@
         "name": "format",
         "in": "query",
         "required": false,
-        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
+        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
         "schema": {
           "type": "string",
           "enum": [
@@ -2282,7 +2282,7 @@
       "Page": {
         "name": "page",
         "in": "query",
-        "description": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
+        "description": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
         "schema": {
           "type": "integer",
           "minimum": 0,
@@ -8016,11 +8016,11 @@
         }
       },
       "Link": {
-        "description": "Next page of a list, missing on the last",
+        "description": "Next page of a list, missing on the last and if `format=txt` gives the whole list",
         "schema": {
           "type": "string"
         },
-        "example": "</api/provider/AWS/ranges?format=txt&page=1>; rel=\"next\""
+        "example": "</api/provider/Amazon%20Web%20Services/ranges?format=csv&page=1>; rel=\"next\""
       }
     }
   }

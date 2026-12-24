@@ -4,11 +4,11 @@ use std::{
 };
 
 use axum::{
-    Json,
+    BoxError, Json,
     body::{Body, Bytes, to_bytes},
     extract::{Query, Request, rejection::QueryRejection},
     http::{
-        HeaderMap, HeaderName, HeaderValue, StatusCode,
+        Extensions, HeaderMap, HeaderName, HeaderValue, StatusCode,
         header::{
             CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_NONE_MATCH, LINK,
             RETRY_AFTER,
@@ -17,6 +17,7 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -99,6 +100,7 @@ struct Wanted {
     fields: Option<String>,
     #[serde(default)]
     format: Format,
+    page: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -112,12 +114,14 @@ const NOT_A_LIST: Failure =
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
         Query::try_from_uri(request.uri());
-    let Wanted { fields, format } = match wanted {
+    let Wanted { fields, format, page } = match wanted {
         Ok(Query(wanted)) => wanted,
         Err(rejection) => return explained(rejection.into_response()).await,
     };
     let is_table = format != Format::Json;
+    let is_whole = format == Format::Txt && page.is_none();
     let known = request.headers().get(IF_NONE_MATCH).cloned();
+    let more = is_whole.then(|| (next.clone(), request.extensions().clone()));
 
     let mut response = next.run(request).await;
     response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
@@ -134,11 +138,7 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    if is_json(&parts.headers)
-        && let Some(next) = next_page(&body)
-    {
-        parts.headers.insert(LINK, next);
-    }
+    let next = next_page(&body).filter(|_| is_json(&parts.headers));
     if let Some(fields) = fields.filter(|_| is_json(&parts.headers)) {
         body = only(&fields, &body);
         parts.headers.remove(CONTENT_LENGTH);
@@ -155,6 +155,12 @@ pub async fn finish(request: Request, next: Next) -> Response {
         parts.headers.insert(CONTENT_TYPE, kind);
         parts.headers.remove(CONTENT_LENGTH);
     }
+    if let (Some(path), Some((next, extensions))) = (&next, more) {
+        let body = with_other_pages(body, path.clone(), next, extensions);
+        return Response::from_parts(parts, body);
+    }
+    let link = next.map(|path| HeaderValue::from_str(&format!("<{path}>; rel=\"next\"")));
+    parts.headers.extend(link.and_then(Result::ok).map(|link| (LINK, link)));
     if !is_kept {
         return Response::from_parts(parts, Body::from(body));
     }
@@ -191,9 +197,28 @@ async fn explained(response: Response) -> Response {
     Response::from_parts(parts, body.into())
 }
 
-fn next_page(body: &[u8]) -> Option<HeaderValue> {
-    let Pages { next } = serde_json::from_slice(body).ok()?;
-    HeaderValue::from_str(&format!("<{}>; rel=\"next\"", next?)).ok()
+fn with_other_pages(
+    first: Bytes,
+    path: String,
+    next: Next,
+    extensions: Extensions,
+) -> Body {
+    let others = stream::try_unfold(Some(path), move |path| {
+        let (next, extensions) = (next.clone(), extensions.clone());
+        async move {
+            let Some(path) = path else { return Ok(None) };
+            let mut request = Request::get(path).body(Body::empty())?;
+            *request.extensions_mut() = extensions;
+            let body = to_bytes(next.run(request).await.into_body(), usize::MAX).await?;
+            let lines = table::lines(&body).ok_or("a page is missing")?;
+            Ok::<_, BoxError>(Some((lines, next_page(&body))))
+        }
+    });
+    Body::from_stream(stream::iter([Ok(first)]).chain(others.into_stream()))
+}
+
+fn next_page(body: &[u8]) -> Option<String> {
+    serde_json::from_slice::<Pages>(body).ok()?.next
 }
 
 fn is_json(headers: &HeaderMap) -> bool {
@@ -239,7 +264,51 @@ fn pick(value: Value, fields: &[&[&str]]) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use axum::{Router, middleware::from_fn, routing::get};
+    use std::collections::HashMap;
+    use tower::ServiceExt;
+
     use super::*;
+
+    async fn list(Query(query): Query<HashMap<String, String>>) -> Response {
+        let page = query.get("page").map_or("0", String::as_str);
+        let next = match page {
+            "0" if query.contains_key("broken") => Some("/list?page=missing"),
+            "0" => Some("/list?page=1"),
+            "1" => Some("/list?page=2"),
+            "missing" => return StatusCode::NOT_FOUND.into_response(),
+            _ => None,
+        };
+        let body = json!({ "items": [{ "id": page }], "next": next });
+        (Keep::UntilNewData.header(), Json(body)).into_response()
+    }
+
+    async fn ask(query: &str) -> Response {
+        let router = Router::new().route("/list", get(list)).layer(from_fn(finish));
+        let request = Request::get(format!("/list?{query}")).body(Body::empty());
+        router.oneshot(request.unwrap()).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn text_holds_every_page() {
+        let response = ask("format=txt").await;
+        assert!(!response.headers().contains_key(LINK));
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(body, "0\n1\n2\n");
+    }
+
+    #[tokio::test]
+    async fn single_pages_name_the_next_one() {
+        for query in ["format=txt&page=0", "format=csv", ""] {
+            assert_eq!(ask(query).await.headers()[LINK], "</list?page=1>; rel=\"next\"");
+        }
+    }
+
+    #[tokio::test]
+    async fn text_breaks_off_if_a_page_is_missing() {
+        let body = ask("format=txt&broken=1").await.into_body();
+        assert!(to_bytes(body, usize::MAX).await.is_err());
+    }
 
     #[test]
     fn only_wanted_fields_are_left() {
