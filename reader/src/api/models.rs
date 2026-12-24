@@ -469,6 +469,7 @@ answers! {
         license: String,
         license_url: String,
         commercial_use: String,
+        terms: Option<String>,
         published: Option<String>,
         fetched: Option<String>,
     }

@@ -14,19 +14,21 @@ iplore-anonymizer.mmdb	VPNs, proxies, Tor and private relays, for MaxMind reader
 iplore-abuse.mmdb	Risk, threats, services and providers, for MaxMind readers
 networks.csv	Every AS number with company, category, country, abuse contact and risk
 relations.csv.gz	Customers and peers of every network, seen in public routes
-routes.csv.gz	Every announced block with its AS number and RPKI state
-anonymizers.csv.gz	VPNs, proxies, Tor and private relays with the name of the provider
-clouds.csv	Clouds and content delivery networks with provider and region
+routes.csv.gz	Every announced block with RPKI state, one row for every AS number that announces it
+anonymizers.csv.gz	VPNs, proxies, Tor and private relays, with the brand or the network where known
+clouds.csv	Clouds and content delivery networks with provider, and region or city where published
 crawlers.csv	Search engines and AI crawlers with their names
 services.csv	Mail senders, webhooks, monitoring and other online services with their names
 countries.tar.gz	One list of blocks for every country
-blocklist.netset	Networks that attack others, for firewalls
+blocklist.netset	Networks that attack others, for firewalls, without services many people share
 tor.netset	Exit nodes of the Tor network
 vpn.netset	Exits of VPN providers
 proxies.netset	Public and residential proxies
 relays.netset	Private relays such as iCloud Private Relay
-hosting.netset	Servers, clouds and data centres
+hosting.netset	Servers, clouds and data centres, without content delivery networks and crawlers
 crawlers.netset	Crawlers published by their operator or verified by reverse DNS
 scanners.netset	Addresses that scan the internet
 rdns-v4.rdns	Reverse DNS names of all IPv4 addresses, new on Sundays
 rdns-v6.tsv.zst	Reverse DNS names of IPv6 addresses found so far
+abuse.json	Attackers of our own servers with score and kinds of attack, new every 5 minutes and so without checksum
+crawlers.json	Crawlers seen on our own websites with their names, new every 5 minutes and so without checksum

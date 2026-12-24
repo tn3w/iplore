@@ -537,7 +537,9 @@ export async function sourcesPage() {
             words(source.name), dayOf(source.published),
             dayOf(source.fetched) ?? "Not available",
             element("a", { textContent: source.license, href: source.license_url }),
-            words(source.commercial_use),
+            element("span", {
+              textContent: words(source.commercial_use), title: source.terms ?? "",
+            }),
           ]))),
     ],
   };

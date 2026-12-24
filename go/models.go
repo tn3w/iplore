@@ -536,6 +536,7 @@ type Source struct {
 	License       string `json:"license"`
 	LicenseURL    string `json:"license_url"`
 	CommercialUse string `json:"commercial_use"`
+	Terms         string `json:"terms"`
 	Published     string `json:"published"`
 	Fetched       string `json:"fetched"`
 }

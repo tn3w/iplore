@@ -549,6 +549,7 @@ class Source(TypedDict):
     license: str
     license_url: str
     commercial_use: str
+    terms: str | None
     published: str | None
     fetched: str | None
 

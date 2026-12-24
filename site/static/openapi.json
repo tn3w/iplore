@@ -3189,7 +3189,7 @@
               "string",
               "null"
             ],
-            "description": "Region of the cloud, as its provider names it",
+            "description": "Region of the cloud as its provider names it, such as `us-east-1`. For providers that publish only cities it is the city, such as `falkenstein`.",
             "examples": [
               "us-east-1"
             ]
@@ -5701,7 +5701,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Addresses: region of the cloud, as its provider names it."
+                  "description": "Region of the cloud as its provider names it, such as `us-east-1`. For providers that publish only cities it is the city, such as `falkenstein`."
                 },
                 "abuse_email": {
                   "type": [
@@ -7909,7 +7909,14 @@
                     "yes",
                     "not stated"
                   ],
-                  "description": "Whether the license allows commercial use"
+                  "description": "Whether the license allows commercial use. `not stated`: the publisher names no license, `terms` says what is known"
+                },
+                "terms": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "What to do for this license, or what is known where there is none. Null if nothing is asked"
                 },
                 "published": {
                   "type": [

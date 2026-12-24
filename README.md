@@ -77,15 +77,15 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 12 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 82 MB |
 | `iplore-abuse` | risk, threats, services, providers | 4.6 MB | 146 MB |
-| `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx | 8 MB | |
+| `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |
-| `routes.csv.gz` | every announced block with its AS number and RPKI state | about 5 MB | |
-| `clouds.csv` | ranges of clouds and CDNs with provider and region | about 4 MB | |
-| `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the name of the provider | about 11 MB | |
+| `routes.csv.gz` | every announced block with RPKI state, one row for every AS number that announces it | about 5 MB | |
+| `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 4 MB | |
+| `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the name of the provider. Empty if the source lists only addresses | about 11 MB | |
 | `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders and webhooks | about 0.2 and 0.3 MB | |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
-| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners | about 5.6, 0.1 and 3.5 MB | |
+| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 5.6, 0.1 and 3.5 MB | |
 | `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
 | [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |

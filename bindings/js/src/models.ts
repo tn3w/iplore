@@ -455,6 +455,7 @@ export interface Source {
   license: string;
   license_url: string;
   commercial_use: string;
+  terms?: string | null;
   published: string | null;
   fetched: string | null;
 }
