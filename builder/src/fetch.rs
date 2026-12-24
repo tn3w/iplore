@@ -66,6 +66,7 @@ struct FeedSource {
 const DEFAULT_MAX_BYTES: u64 = 2 << 30;
 const UNPACK_FACTOR: u64 = 4;
 const PUBLISHED: &str = "published";
+const OLDEST_BELIEVED_YEAR: i32 = 2000;
 
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
@@ -250,6 +251,7 @@ pub fn dates(name: &str) -> [Option<String>; 2] {
     let fetched = fetched.map(|time| day(DateTime::from(time)));
     let published = fs::read_to_string(path.with_extension(PUBLISHED)).ok();
     let published = published.and_then(|date| DateTime::parse_from_rfc2822(&date).ok());
+    let published = published.filter(|date| date.year() >= OLDEST_BELIEVED_YEAR);
     [fetched, published.map(|date| day(date.to_utc()))]
 }
 

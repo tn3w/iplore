@@ -1,6 +1,6 @@
 {
   "routes": {
-    "minimum_prefix": {"4": 8, "6": 16}
+    "minimum_prefix": {"4": 8, "6": 16}, "maximum_prefix": {"4": 24, "6": 48}
   },
   "holder_company_share": 0.5,
   "regions": ["AP", "EU", "ZZ"],

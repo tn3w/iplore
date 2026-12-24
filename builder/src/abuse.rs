@@ -119,9 +119,9 @@ impl Rater<'_> {
         (meaning.weak, doubt, rank.unwrap_or(order.len()), claim.baseline)
     }
 
-    fn accepted(&self, claim: &Active, trusted: bool) -> bool {
+    fn accepted(&self, claim: &Active, is_shared: bool) -> bool {
         let accepted = &self.scoring.trusted.accepted_evidence;
-        !trusted || claim.meaning.evidence.as_ref().is_none_or(|e| accepted.contains(e))
+        !is_shared || claim.meaning.evidence.as_ref().is_none_or(|e| accepted.contains(e))
     }
 
     fn is_published_service(&self, claim: &Active) -> bool {
@@ -149,7 +149,8 @@ impl Rater<'_> {
     fn rate(&self, claims: &[Active], category: Option<&String>) -> (Record, f64) {
         let claims = &without_yielding(claims);
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
-        let usable = || claims.iter().filter(move |claim| self.accepted(claim, trusted));
+        let shared = is_shared(claims);
+        let usable = || claims.iter().filter(move |claim| self.accepted(claim, shared));
         let service = usable()
             .filter(|claim| claim.meaning.service.is_some())
             .min_by_key(|claim| self.strength(claim));
@@ -220,9 +221,13 @@ impl Rater<'_> {
     }
 
     fn blocklisted(&self, own: &[Active], risk: f64) -> bool {
-        let trusted = without_yielding(own).iter().any(|claim| claim.meaning.trusted);
-        !trusted && risk >= self.scoring.blocklist.minimum_risk
+        !is_shared(&without_yielding(own)) && risk >= self.scoring.blocklist.minimum_risk
     }
+}
+
+fn is_shared(claims: &[Active]) -> bool {
+    let mut meanings = claims.iter().map(|claim| claim.meaning);
+    meanings.any(|meaning| meaning.trusted || meaning.is_online_service())
 }
 
 fn is_known_scanner(meaning: &Meaning) -> bool {
@@ -412,10 +417,12 @@ pub fn build(
         sweep(&ranges, |first, last, active| {
             let mut own: Vec<Active> = Vec::new();
             let mut network = None;
+            let mut is_announced = false;
             for &index in active {
                 let Some(span) = claim_spans.get(index) else {
-                    network =
-                        Some(network_spans[index - claim_spans.len()].value.network);
+                    let span = &network_spans[index - claim_spans.len()].value;
+                    network = Some(span.network);
+                    is_announced = span.rpki.is_some();
                     continue;
                 };
                 let meaning = &meanings[span.value as usize];
@@ -433,7 +440,7 @@ pub fn build(
                     baseline: true,
                 })
                 .collect();
-            let segment = Segment { family_slot, first, last, network };
+            let segment = Segment { family_slot, first, last, network, is_announced };
             collector.record(&rater, &segment, &own, &base);
         });
     }
@@ -461,6 +468,7 @@ struct Segment {
     first: Address,
     last: Address,
     network: Option<u32>,
+    is_announced: bool,
 }
 
 impl Collector<'_> {
@@ -475,7 +483,7 @@ impl Collector<'_> {
         own: &[Active],
         base: &[Active],
     ) {
-        let Segment { family_slot, first, last, network } = *segment;
+        let Segment { family_slot, first, last, network, is_announced } = *segment;
         let nearby = |claim: &Active| claim.meaning.feed == NEIGHBORHOOD;
         let listed = own.iter().any(|claim| {
             !nearby(claim) && (claim.meaning.risk > 0 || claim.meaning.service.is_some())
@@ -504,7 +512,7 @@ impl Collector<'_> {
                 self.hosts[family_slot].push((first, id));
             }
         }
-        if rater.blocklisted(own, risk) {
+        if is_announced && rater.blocklisted(own, risk) {
             push_merged(&mut self.blocklist[family_slot], first, last, ());
         }
         if let Some(network) = network.filter(|_| risk > 0.0 && !filled) {
@@ -589,6 +597,22 @@ mod tests {
         let guess = Meaning { evidence: Some("reported".into()), ..named("VPN") };
         let provider = rated(&[akamai, guess]).provider;
         assert_eq!(provider.as_deref(), Some("Akamai"));
+    }
+
+    #[test]
+    fn online_services_are_neither_blocked_nor_guessed_proxies() {
+        let mailer = Meaning { user: Some("business".into()), ..named("Mailer") };
+        let proxy = Meaning {
+            service: Some("public_proxy".into()),
+            evidence: Some("reported".into()),
+            ..Meaning::default()
+        };
+        assert_eq!(rated(&[mailer.clone(), proxy.clone()]).service, None);
+        assert!(rated(std::slice::from_ref(&proxy)).service.is_some());
+
+        let active = |meaning| Active { meaning, size: 0, baseline: false };
+        assert!(is_shared(&[active(&mailer), active(&proxy)]));
+        assert!(!is_shared(&[active(&proxy)]));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 
 use rayon::prelude::*;
@@ -11,6 +11,10 @@ use crate::interner::Interner;
 use crate::spans::{Address, Families, Span, parse_range, prefix_range, slot};
 use crate::text::{Patterns, Text, decode_line};
 use crate::{load_json, log};
+
+const SMALLEST_SITE: Address = (1 << 80) - 1;
+const GEOFEED_CITY: &str =
+    r"^([\da-fA-F.:/]+)(?:,[^,\n]*)?(?:,[^,\n]*)?(?:,)?(?<region>[^,\r\n]*)";
 
 #[derive(Deserialize, Clone, Default)]
 #[serde(default)]
@@ -110,7 +114,20 @@ fn vocabulary_threat(threat: Option<&String>, ratings: &Ratings) -> Option<Strin
         .cloned()
 }
 
+impl Meaning {
+    pub fn is_online_service(&self) -> bool {
+        matches!(self.user.as_deref(), Some("content" | "business"))
+            && !self.weak
+            && self.threat.is_none()
+            && self.provider.is_some()
+    }
+}
+
 impl Feed {
+    fn names_regions(&self) -> bool {
+        self.regex.as_deref().is_some_and(|regex| regex.contains("(?<region>"))
+    }
+
     fn meaning(&self, ratings: &Ratings) -> Meaning {
         let quality = ratings.quality(self.quality.as_deref());
         Meaning {
@@ -194,9 +211,15 @@ pub fn load(text: &Text) -> Claims {
     let feeds: Vec<Feed> = load_json("feeds.json");
     let scoring: ScoringFeeds = load_json("scoring.json");
     let patterns = &text.patterns();
+    let named = feeds.iter().filter(|feed| feed.names_regions());
+    let named: HashSet<&Option<String>> = named.map(|feed| &feed.provider).collect();
     let parsed: Vec<(String, Parsed)> = feeds
         .par_iter()
-        .map(|feed| (feed.name.clone(), parse_feed(feed, &scoring, patterns)))
+        .map(|feed| {
+            let is_server = feed.user.as_deref() == Some("hosting");
+            let has_cities = feed.geofeed && is_server && !named.contains(&feed.provider);
+            (feed.name.clone(), parse_feed(feed, has_cities, &scoring, patterns))
+        })
         .collect();
     let mut claims = Claims::default();
     for (name, parsed) in parsed {
@@ -224,7 +247,12 @@ fn multiline(pattern: &str) -> Regex {
     Regex::new(&format!("(?m){pattern}")).expect("feed regex")
 }
 
-fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parsed {
+fn parse_feed(
+    feed: &Feed,
+    has_cities: bool,
+    scoring: &ScoringFeeds,
+    patterns: &Patterns,
+) -> Parsed {
     let text = if feed.ranges.is_empty() {
         read_feed(&feed.name)
     } else {
@@ -249,10 +277,15 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
     if feed.geofeed {
         parsed.geofeed_rows = parse_geofeed(&text);
     }
-    let default = Regex::new(&patterns.address).expect("address regex");
+    let default = if has_cities {
+        multiline(GEOFEED_CITY)
+    } else {
+        Regex::new(&patterns.address).expect("address regex")
+    };
     for captures in custom.as_ref().unwrap_or(&default).captures_iter(&text) {
         if let Some(region) = captures.name("region") {
-            meaning.cloud_region = Some(region.as_str().to_lowercase());
+            let region = region.as_str().trim_matches(['"', ' ']).to_lowercase();
+            meaning.cloud_region = Some(region).filter(|region| !region.is_empty());
         }
         let token = captures.get(1).or(captures.get(0));
         let range = token.and_then(|token| parse_range(token.as_str()));
@@ -265,6 +298,9 @@ fn parse_feed(feed: &Feed, scoring: &ScoringFeeds, patterns: &Patterns) -> Parse
         let widest = scoring.widest_feed_prefix[&family.to_string()];
         if prefix_range(family, first, widest).1 < last {
             continue;
+        }
+        if has_cities && family == 6 && last - first < SMALLEST_SITE {
+            meaning.cloud_region = None;
         }
         parsed.range(family, first, last, &meaning);
     }
@@ -333,10 +369,33 @@ mod tests {
             ..Feed::default()
         };
 
-        let parsed = parse_feed(&feed, &scoring.unwrap(), text.patterns());
+        let parsed = parse_feed(&feed, false, &scoring.unwrap(), text.patterns());
 
         let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
         let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
         assert_eq!(regions, [Some("eu-one-1"), Some("eu-one-1"), Some("us-two-1")]);
+    }
+
+    #[test]
+    fn servers_in_geofeeds_have_their_city_as_region() {
+        let scoring = serde_json::from_str(include_str!("../../data/scoring.json"));
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let lines = [
+            "192.0.2.0/24,DE,DE-SN,Falkenstein,",
+            "2001:db8::/32,US,US-NJ,\"North Bergen\",07047",
+            "198.51.100.0/24,NL,,,",
+            "2001:db9::/64,DE,DE-SN,Falkenstein,",
+        ];
+        let feed = Feed {
+            geofeed: true,
+            ranges: lines.map(String::from).to_vec(),
+            ..Feed::default()
+        };
+
+        let parsed = parse_feed(&feed, true, &scoring.unwrap(), text.patterns());
+
+        let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
+        let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
+        assert_eq!(regions, [Some("falkenstein"), Some("north bergen"), None, None]);
     }
 }

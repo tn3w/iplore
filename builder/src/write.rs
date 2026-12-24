@@ -109,6 +109,7 @@ pub fn write_sources(path: &str) -> io::Result<()> {
             "license": source.license,
             "license_url": source.license_url,
             "commercial_use": terms[&source.license].commercial_use,
+            "terms": terms[&source.license].terms,
             "published": published,
             "fetched": fetched,
         })

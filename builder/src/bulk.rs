@@ -61,7 +61,9 @@ const LISTS: [List; 6] = [
     },
     List {
         name: "hosting",
-        description: "Addresses of servers, clouds and data centres.",
+        description: "Addresses of servers, clouds and data centres. Not included, as\n\
+                      blocking them hurts: content delivery networks, known\n\
+                      crawlers and mail services in clouds (Microsoft 365).",
         holds: |record| record.user_type.as_deref() == Some("hosting"),
     },
     List {
@@ -107,7 +109,7 @@ pub fn write(
     write_clouds(&clouds, File::create("dist/clouds.csv")?)?;
     let crawlers = owned_blocks(claims, &reserved, is_crawler);
     write_owners("crawler", &crawlers, File::create("dist/crawlers.csv")?)?;
-    let services = owned_blocks(claims, &reserved, is_online_service);
+    let services = owned_blocks(claims, &reserved, Meaning::is_online_service);
     write_owners("service", &services, File::create("dist/services.csv")?)?;
     let relations = fs::read_to_string(input_path(RELATIONS))?;
     let output = GzEncoder::new(create("dist/relations.csv.gz")?, Compression::best());
@@ -152,11 +154,6 @@ fn is_cloud(meaning: &Meaning) -> bool {
 
 fn is_relay(meaning: &Meaning) -> bool {
     meaning.service.as_deref() == Some("private_relay")
-}
-
-fn is_online_service(meaning: &Meaning) -> bool {
-    let is_service = matches!(meaning.user.as_deref(), Some("content" | "business"));
-    is_service && !meaning.weak && meaning.threat.is_none() && meaning.provider.is_some()
 }
 
 fn answers(abuse: &Abuse) -> Families<u32> {
@@ -230,7 +227,10 @@ fn write_routes<W: Write>(
         };
         let mut routes: Vec<_> =
             announced[family_slot].iter().filter(is_public).collect();
-        routes.sort_by_key(|route| (route.first, route.value.prefix, route.value.asn));
+        let key =
+            |route: &&Span<Route>| (route.first, route.value.prefix, route.value.asn);
+        routes.sort_by_key(key);
+        routes.dedup_by_key(|route| key(route));
         for route in routes {
             let Route { asn, prefix, rpki } = route.value;
             let network = to_ip(family, route.first);
@@ -456,6 +456,7 @@ mod tests {
             vec![
                 route("9.0.0.0/24", 2, 0),
                 route("9.0.0.0/24", 1, 1),
+                route("9.0.0.0/24", 1, 1),
                 route("9.0.0.0/16", 3, 2),
                 route("10.1.0.0/16", 4, 0),
             ],
@@ -517,7 +518,8 @@ mod tests {
         claim("9.0.3.0/24", "content", Some("scanner"));
         let mut output = Vec::new();
 
-        let services = owned_blocks(&claims, &Families::default(), is_online_service);
+        let services =
+            owned_blocks(&claims, &Families::default(), Meaning::is_online_service);
         write_owners("service", &services, &mut output).unwrap();
 
         let expected = "network,service\n9.0.0.0/23,Mailer\n";

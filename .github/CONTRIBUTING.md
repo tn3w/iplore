@@ -152,7 +152,7 @@ characters.
 | `blocklist.netset` | `blocklist` |
 | `networks.csv` | `bulk`: every AS number with its operator, users and risk |
 | `routes.csv.gz` | `bulk`: every announced block with its AS number and RPKI state, one row per origin |
-| `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the cloud region where it is known |
+| `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the region the cloud names, or the city of its geofeed |
 | `crawlers.csv`, `services.csv` | `bulk`: ranges of trusted crawlers and of online services with their names |
 | `anonymizers.csv.gz` | `bulk`: every range with an `abuse.service`, its provider and evidence |
 | `relations.csv.gz` | `bulk`: customers and peers of networks from the public routes |
@@ -361,7 +361,10 @@ weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/pr
 brands, satellite operators) reach every address but carry no address risk. The threat is the one
 with the highest risk, but a scanner known by name (Shodan, Censys) stays `scanner`. Blocklist: own
 risk ≥ 0.40 outside trusted ranges (service floors make published VPN lists of normal
-quality, proxies and Tor exits qualify; private relays at 0.15 do not).
+quality, proxies and Tor exits qualify; private relays at 0.15 do not). It leaves out space nobody
+announces (Spamhaus DROP lists three unused /12) and the ranges of online services
+(`services.csv`: SendGrid, Zscaler, UptimeRobot). Those keep their risk, but are no proxies because a
+free proxy list says so: only published and measured claims count there, as in trusted ranges.
 
 Neighborhood (`scoring.json` → `hosting`): cloud addresses churn faster than lists follow
 (300 random addresses per provider: under 4% of Hetzner, AWS, GCP, Azure, Linode or OVH
@@ -428,7 +431,8 @@ website is only the host, without its path. Names without a letter are dropped, 
 way to the next source, and spellings that differ only in case, accents or punctuation take the most
 common one. `since` is the year of the current registration: a number given to a new holder starts
 again. Routes of AS numbers no registry was ever handed (IANA's in `nro_delegated`) are leaks and
-left out.
+left out, also from `relations`. So are blocks smaller than `maximum_prefix` (/24, /48), which most
+networks ignore. The first origin of a block names it, `routes.csv.gz` has all that 3 views saw.
 
 Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number, when it
 is the only one with the operator's website and shares its name, or when name and country are

@@ -8,7 +8,7 @@ use rayon::prelude::*;
 
 use crate::fetch::input_path;
 use crate::log;
-use crate::network::NetworkRules;
+use crate::network::{NetworkRules, known_asns};
 
 pub const RELATIONS: &str = "relations";
 pub const CONES: &str = "cones";
@@ -35,17 +35,27 @@ pub fn run() -> io::Result<()> {
     let largest = NetworkRules::load().largest_carriers;
     let read = |(table, routes): &(&str, &str)| relations(table, routes, &largest);
     let found: io::Result<Vec<Routed>> = ROUTES.par_iter().map(read).collect();
+    let mut found = found?;
+    let routed = found.iter().flat_map(|routed| &routed.networks).copied().collect();
+    let registered = known_asns(&routed);
+    for Routed { networks, sales, peers, cones } in &mut found {
+        networks.retain(|asn| registered.contains(asn));
+        for links in [sales, peers, cones] {
+            links.retain(|(a, b)| registered.contains(a) && registered.contains(b));
+        }
+    }
+
     let mut known = HashSet::new();
     let mut sales = BTreeSet::new();
     let mut peers = BTreeSet::new();
     let mut cones: BTreeMap<u32, u64> = BTreeMap::new();
-    for routed in found? {
+    for routed in found {
         let is_new = |asn: &u32| !known.contains(asn);
         peers.extend(routed.peers);
         sales.extend(routed.sales.into_iter().filter(|(_, buyer)| is_new(buyer)));
-        cones.extend(
-            routed.networks.iter().filter(|asn| is_new(asn)).map(|&asn| (asn, 1)),
-        );
+        for &asn in &routed.networks {
+            cones.entry(asn).or_insert(1);
+        }
         for (carrier, below) in routed.cones {
             if is_new(&carrier) || is_new(&below) {
                 *cones.entry(carrier).or_insert(1) += 1;

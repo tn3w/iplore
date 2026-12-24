@@ -30,6 +30,7 @@ const AS112: u32 = 112;
 #[derive(Deserialize)]
 struct Limits {
     minimum_prefix: HashMap<String, u32>,
+    maximum_prefix: HashMap<String, u32>,
 }
 
 #[derive(Deserialize)]
@@ -386,16 +387,29 @@ pub struct Route {
     pub rpki: u8,
 }
 
-fn unassigned_asns() -> Vec<RangeInclusive<u32>> {
+fn delegated_asns(is_wanted: fn(&str, &str) -> bool) -> Vec<RangeInclusive<u32>> {
     let range = |line: String| {
         let columns: Vec<&str> = line.split('|').collect();
-        let ["iana", _, "asn", first, count, ..] = columns[..] else {
+        let [registry, _, "asn", first, count, _, status, ..] = columns[..] else {
             return None;
         };
         let (first, count): (u32, u32) = (first.parse().ok()?, count.parse().ok()?);
-        Some(first..=first.saturating_add(count - 1))
+        is_wanted(registry, status).then(|| first..=first.saturating_add(count - 1))
     };
     lines("nro_delegated").into_iter().filter_map(range).collect()
+}
+
+fn unassigned_asns() -> Vec<RangeInclusive<u32>> {
+    delegated_asns(|registry, _| registry == "iana")
+}
+
+pub fn known_asns(routed: &HashSet<u32>) -> HashSet<u32> {
+    let unassigned = unassigned_asns();
+    let is_assigned = |asn: &&u32| !unassigned.iter().any(|asns| asns.contains(asn));
+    let registered =
+        delegated_asns(|_, status| matches!(status, "allocated" | "assigned"));
+    let routed = routed.iter().filter(is_assigned).copied();
+    registered.into_iter().flatten().chain(routed).collect()
 }
 
 struct Routes {
@@ -409,26 +423,34 @@ fn routes(rules: &NetworkRules) -> Routes {
     let is_assigned =
         |asn: u32| asn == AS112 || !unassigned.iter().any(|asns| asns.contains(&asn));
     let mut candidates: Families<(u8, Route)> = Default::default();
+    let mut further: Families<Route> = Default::default();
     for (name, family) in [("routes_v4", 4), ("routes_v6", 6)] {
         let minimum = rules.routes.minimum_prefix[&family.to_string()];
+        let maximum = rules.routes.maximum_prefix[&family.to_string()];
         for line in own_table(name) {
             let columns: Vec<&str> = line.split('\t').collect();
-            let [network, length, asn, ..] = columns[..] else {
+            let [network, length, ref origins @ ..] = columns[..] else {
                 continue;
             };
-            let (Ok(length), Ok(asn)) = (length.parse::<u32>(), asn.parse()) else {
+            let Ok(length) = length.parse::<u32>() else {
                 continue;
             };
             let Some((_, first, last)) = parse_range(&format!("{network}/{length}"))
             else {
                 continue;
             };
-            if length < minimum || !is_assigned(asn) {
+            if !(minimum..=maximum).contains(&length) {
                 continue;
             }
-            let rpki = validate(&vrps, family, first, length, asn);
-            let route = Route { asn, prefix: length as u8, rpki };
-            candidates[slot(family)].push(Span { first, last, value: (0, route) });
+            let origins = origins.iter().step_by(2).filter_map(|asn| asn.parse().ok());
+            let mut routes = origins.filter(|&asn| is_assigned(asn)).map(|asn| {
+                let rpki = validate(&vrps, family, first, length, asn);
+                Route { asn, prefix: length as u8, rpki }
+            });
+            if let Some(route) = routes.next() {
+                candidates[slot(family)].push(Span { first, last, value: (0, route) });
+            }
+            further[slot(family)].extend(routes.map(|value| Span { first, last, value }));
         }
     }
     for line in lines("iptoasn") {
@@ -458,10 +480,13 @@ fn routes(rules: &NetworkRules) -> Routes {
         let picked = pick(family, |span| (span.value.0, span.last - span.first));
         picked.iter().map(|span| span.with(family[span.value].value.1)).collect()
     });
-    let announced = candidates.map(|family| {
+    let mut announced = candidates.map(|family| {
         let announced = family.iter().filter(|span| span.value.0 == 0);
-        announced.map(|span| span.with(span.value.1)).collect()
+        announced.map(|span| span.with(span.value.1)).collect::<Vec<_>>()
     });
+    for (announced, further) in announced.iter_mut().zip(further) {
+        announced.extend(further);
+    }
     Routes { announced, picked }
 }
 
@@ -1172,7 +1197,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     });
     let named = covered_categories(&typed, &routes, categories);
     let mut asns: BTreeSet<u32> =
-        routes.iter().flatten().map(|span| span.value.asn).collect();
+        routes.iter().chain(&announced).flatten().map(|span| span.value.asn).collect();
     asns.extend(registry.asns.keys());
     let operators = asns
         .into_iter()
