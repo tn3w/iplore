@@ -10,53 +10,77 @@ const VS_CODE = `https://vscode.dev/redirect/mcp/install?name=ip&config=${
   encodeURIComponent(JSON.stringify({ type: "http", url: MCP }))}`;
 
 const EXAMPLES = {
-  curl: `curl ${ADDRESS}`,
-  Python: `import requests
+  curl: [`curl ${ADDRESS}`],
+  Python: ["pip install iplore", `import iplore
 
-answer = requests.get("${ADDRESS}").json()
-print(answer["network"]["operator"]["company"])`,
-  JavaScript: `const response = await fetch("${ADDRESS}");
-const answer = await response.json();
-console.log(answer.network.operator.company);`,
-  Go: `package main
+answer = iplore.lookup("1.1.1.1")
+print(answer["network"]["operator"]["company"])`],
+  JavaScript: ["npm install iplore-js", `import { Client } from "iplore-js";
+
+const client = new Client();
+const { network } = await client.lookup("1.1.1.1");
+console.log(network.operator.company);`],
+  Go: ["go get github.com/tn3w/iplore/go", `package main
 
 import (
-	"encoding/json"
+	"context"
 	"fmt"
 	"log"
-	"net/http"
+
+	iplore "github.com/tn3w/iplore/go"
 )
 
 func main() {
-	response, err := http.Get("${ADDRESS}")
+	client := iplore.New()
+	answer, err := client.Lookup(context.Background(), "1.1.1.1")
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer response.Body.Close()
-
-	var answer struct {
-		Network struct {
-			Operator struct{ Company string }
-		}
-	}
-	if err := json.NewDecoder(response.Body).Decode(&answer); err != nil {
-		log.Fatal(err)
-	}
 	fmt.Println(answer.Network.Operator.Company)
-}`,
+}`],
+  Rust: ["cargo add iplore", `use iplore::Client;
+
+fn main() -> iplore::api::Result<()> {
+    let answer = Client::new().lookup("1.1.1.1")?;
+    let network = answer.network.unwrap_or_default();
+    let operator = network.operator.unwrap_or_default();
+    println!("{:?}", operator.company);
+    Ok(())
+}`],
 };
 
+const KEYWORDS =
+  "await|const|false|fn|from|func|if|import|let|new|nil|null|package|true|use";
+const TOKENS = new RegExp([
+  /(?<key>"(?:[^"\\]|\\.)*"(?=:))/,
+  /(?<string>"(?:[^"\\]|\\.)*")/,
+  /(?<number>(?<![\w./:-])-?\d+(?:\.\d+)?(?:e[+-]?\d+)?(?![\w.]))/,
+  new RegExp(`(?<keyword>\\b(?:${KEYWORDS})\\b(?!\\())`),
+  /(?<call>^(?:cargo|claude|curl|go|npm|pip)\b|\b\w+!?(?=\())/,
+].map(({ source }) => source).join("|"), "gm");
+
+function highlight(text) {
+  const parts = [];
+  let end = 0;
+  for (const { 0: token, index, groups } of text.matchAll(TOKENS)) {
+    const className = Object.keys(groups).find((name) => groups[name]);
+    parts.push(text.slice(end, index),
+      element("span", { className, textContent: token }));
+    end = index + token.length;
+  }
+  return [...parts, text.slice(end)];
+}
 
 function code(text) {
   const button = element("button", { type: "button", textContent: "Copy" });
   button.onclick = () => copy(text, "Code");
   return element("div", { className: "code" },
-    element("pre", { tabIndex: 0 }, element("code", { textContent: text })), button);
+    element("pre", { tabIndex: 0 }, element("code", {}, highlight(text))), button);
 }
 
-function example([language, text]) {
+function example([language, texts]) {
   return element("details", { name: "example", open: language === "curl" },
-    element("summary", { textContent: language }), code(text));
+    element("summary", { textContent: language }), texts.map(code));
 }
 
 function liveAnswer() {

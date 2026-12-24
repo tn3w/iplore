@@ -325,6 +325,10 @@ h2 small, h3 small {
   font-size: 13px; line-height: 1.6; tab-size: 4;
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
+.code .string { color: color-mix(in srgb, var(--domain) 80%, var(--ink)); }
+.code .number { color: color-mix(in srgb, var(--country) 85%, var(--ink)); }
+.code .keyword { color: var(--company); }
+.code .key, .code .call { color: var(--asn); }
 .code button {
   position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 13px;
 }
