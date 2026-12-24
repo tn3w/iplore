@@ -15,17 +15,10 @@ export function listedWords(text) {
   return isList ? words : null;
 }
 
-export const resolve = (text) => ask(`/api/resolve?${new URLSearchParams({ q: text })}`);
+const search = (text, options) =>
+  ask(`/api/search?${new URLSearchParams({ q: text })}`, options);
 
-async function suggest(text, signal) {
-  const query = new URLSearchParams({ q: text });
-  const response = await fetch(`/api/search?${query}`, { signal });
-  const found = response.ok ? await response.json() : [];
-  const known = await resolve(text).catch(() => null);
-  const others = found.filter((link) => !known || path(link) !== path(known));
-  const named = found.find((link) => known && path(link) === path(known));
-  return known ? [named ?? known, ...others] : found;
-}
+export const findBest = async (text) => (await search(text).catch(() => []))[0];
 
 function option(link, index) {
   const { kind, id, country, note } = link;
@@ -78,7 +71,7 @@ export function startSearch(open, fail) {
     pending = new AbortController();
     const { signal } = pending;
     try {
-      const links = await suggest(input.value, signal);
+      const links = await search(input.value, { signal });
       if (!signal.aborted) show(links);
     } catch (error) {
       if (error.name !== "AbortError") show([]);
@@ -98,7 +91,7 @@ export function startSearch(open, fail) {
     if (active >= 0) return go(list.children[active].dataset.path);
     const listed = listedWords(text);
     if (listed) return go(batchAddress(listed));
-    const known = await resolve(text).catch(() => null);
+    const known = await findBest(text);
     if (known) return go(path(known));
     if (text.includes(",")) return go(batchAddress(splitThings(text)));
     fail(`Nothing found for “${text}”`);

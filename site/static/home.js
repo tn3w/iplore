@@ -1,12 +1,12 @@
 import { apiSection } from "./api.js";
 import {
-  ask, element, entity, full, link, path, source, withQuery,
+  ask, element, entity, full, link, path, withQuery,
 } from "./dom.js";
 import { hinted } from "./hints.js";
 import { drawMap } from "./map.js";
 import { describe, fieldText, labelOf, overviewList } from "./pages.js";
 import { heading, listBlock } from "./sections.js";
-import { day } from "./values.js";
+import { dayOf } from "./values.js";
 
 const FIRST_LIST = "networks_by_users";
 const ROWS = 16;
@@ -29,11 +29,10 @@ const NAMES = {
 };
 
 async function ownDossier() {
-  const id = (await (await fetch("/ip")).text()).trim();
-  const own = { kind: "ip", id };
-  return { own, page: describe(own, await ask(source(own))) };
+  const found = await ask("/lookup");
+  const own = { kind: "ip", id: found.ip };
+  return { own, page: describe(own, found) };
 }
-
 
 const listAddress = (name) => `/?list=${name}`;
 
@@ -57,6 +56,8 @@ function actions({ lists }) {
         "/websites?category=government&ending=at")),
     action("Filter networks", "/networks",
       link("Hosting in the Netherlands", "/networks?category=hosting&country=NL")),
+    action("Filter companies", "/companies",
+      link("Banks in Germany", "/companies?category=banking&country=DE")),
     action("Find a path", "/path",
       link("AS3320 to github.com", withQuery("/path", "AS3320", "github.com"))),
     action("Report a website", "/report", link("Who can take it down", "/report")),
@@ -111,7 +112,7 @@ function counts({ facts }) {
       fieldText(key))));
   return element("section", { className: "counts", label: "Size of the data" },
     element("ul", {}, entries),
-    element("p", { textContent: `Data of ${day(built)}` }));
+    element("p", { textContent: `Data of ${dayOf(built)}` }));
 }
 
 export async function homePage(chosen) {

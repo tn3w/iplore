@@ -3,8 +3,8 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.2.0",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. With `format=csv` or `format=txt` a page has up to 50,000 entries, so nearly every list comes whole. If there is more, the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "version": "2.3.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -183,6 +183,47 @@
         ]
       }
     },
+    "/lookup": {
+      "get": {
+        "operationId": "ownLookup",
+        "tags": [
+          "Your address"
+        ],
+        "summary": "Everything about your address",
+        "description": "Like `/lookup/{address}` for the address you are connected with, which is in `ip`. Never cached.",
+        "responses": {
+          "200": {
+            "description": "Everything known",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lookup"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ]
+      }
+    },
     "/ip": {
       "get": {
         "operationId": "ownAddress",
@@ -190,7 +231,7 @@
           "Your address"
         ],
         "summary": "Your address",
-        "description": "IPv4 or IPv6, whichever you are connected with.",
+        "description": "IPv4 or IPv6, whichever you are connected with. `curl -4` and `curl -6` choose one.",
         "responses": {
           "200": {
             "description": "Address",
@@ -207,74 +248,6 @@
                 "$ref": "#/components/headers/RateLimit-Policy"
               }
             }
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/ipv4": {
-      "get": {
-        "operationId": "ownIpv4",
-        "tags": [
-          "Your address"
-        ],
-        "summary": "Your IPv4 address",
-        "description": "Connect with IPv4, for example `curl -4`.",
-        "responses": {
-          "200": {
-            "description": "IPv4 address",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                },
-                "example": "192.0.2.1\n"
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/OtherType"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/ipv6": {
-      "get": {
-        "operationId": "ownIpv6",
-        "tags": [
-          "Your address"
-        ],
-        "summary": "Your IPv6 address",
-        "description": "Connect with IPv6, for example `curl -6`.",
-        "responses": {
-          "200": {
-            "description": "IPv6 address",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
-                },
-                "example": "2001:db8::1\n"
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/OtherType"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -316,77 +289,20 @@
         }
       }
     },
-    "/api/resolve": {
-      "get": {
-        "operationId": "resolve",
-        "tags": [
-          "Connect the dots"
-        ],
-        "summary": "Recognize anything",
-        "description": "Address, network, AS number, domain, URL, email address, kind:id or name: says what it is and where to find it. `matches` has everything a name can mean.",
-        "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "required": true,
-            "description": "What to recognize",
-            "schema": {
-              "type": "string"
-            },
-            "example": "https://github.com/tn3w"
-          },
-          {
-            "$ref": "#/components/parameters/Fields"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Recognize anything",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResolveAnswer"
-                }
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
-              },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/NotValid"
-          },
-          "404": {
-            "$ref": "#/components/responses/Unknown"
-          },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
     "/api/search": {
       "get": {
         "operationId": "search",
         "tags": [
           "Connect the dots"
         ],
-        "summary": "Search by name",
-        "description": "Networks, companies, places, providers, services, categories and websites by the start of their name, the largest first.",
+        "summary": "Recognize anything and search by name",
+        "description": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. An empty list means nothing was found.",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "At least 2 letters",
+            "description": "What to look for. Names need at least 2 letters",
             "schema": {
               "type": "string"
             },
@@ -395,7 +311,7 @@
           {
             "name": "kind",
             "in": "query",
-            "description": "Only these kinds, separated by commas: `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`",
+            "description": "Only these kinds, separated by commas: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Others are refused with 400",
             "schema": {
               "type": "string"
             },
@@ -422,6 +338,12 @@
                   "type": "string"
                 },
                 "example": "kind,id,name\nasn,3320,Deutsche Telekom AG\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "3320\n"
               }
             },
             "headers": {
@@ -452,7 +374,7 @@
           "Connect the dots"
         ],
         "summary": "Many things at once",
-        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400.",
+        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
         "parameters": [
           {
             "name": "q",
@@ -485,6 +407,12 @@
                   "type": "string"
                 },
                 "example": "query,kind,id,facts.asn\n1.1.1.1,ip,1.1.1.1,13335\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "1.1.1.1\n3320\ngithub.com\n"
               }
             },
             "headers": {
@@ -557,6 +485,12 @@
                   "type": "string"
                 },
                 "example": "query,kind,id,facts.asn\n1.1.1.1,ip,1.1.1.1,13335\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "1.1.1.1\n3320\ngithub.com\n"
               }
             }
           },
@@ -579,13 +513,13 @@
           "Connect the dots"
         ],
         "summary": "What things have in common",
-        "description": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list.",
+        "description": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized or not known is in `unknown`.",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "2 to 10 things. More are refused with 400",
+            "description": "2 to 10 things. Fewer or more are refused with 400",
             "schema": {
               "type": "string"
             },
@@ -612,6 +546,12 @@
                   "type": "string"
                 },
                 "example": "kind,id,used_by,strength\nasn,36459,42,strong\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "36459\n"
               }
             },
             "headers": {
@@ -642,7 +582,7 @@
           "Connect the dots"
         ],
         "summary": "Find websites by what they use",
-        "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match. At least one of `category`, `service`, `dns`, `mail`, `sender` and `issuer` is needed, at most 10 values together. Unknown values match nothing.",
+        "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match, only `ending` takes one. At least one filter besides `not` is needed, at most 10 values together. Values that no website has are named in `unknown`.",
         "parameters": [
           {
             "name": "category",
@@ -699,6 +639,15 @@
             "example": "letsencrypt.org"
           },
           {
+            "name": "network",
+            "in": "query",
+            "description": "AS numbers of the networks that host it",
+            "schema": {
+              "type": "string"
+            },
+            "example": "13335"
+          },
+          {
             "name": "not",
             "in": "query",
             "description": "Categories the website must not have, same values as `category`",
@@ -717,14 +666,7 @@
             "example": "com"
           },
           {
-            "name": "page",
-            "in": "query",
-            "description": "Page of 50 entries, the first is 0",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Page"
           },
           {
             "$ref": "#/components/parameters/Format"
@@ -760,6 +702,12 @@
                   "type": "string"
                 },
                 "example": "kind,id,note\ndomain,a.de,#17\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "a.de\n"
               }
             },
             "headers": {
@@ -768,6 +716,9 @@
               },
               "ETag": {
                 "$ref": "#/components/headers/ETag"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
               }
             }
           },
@@ -790,7 +741,7 @@
           "Connect the dots"
         ],
         "summary": "Find networks by category and country",
-        "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Unknown values match nothing.",
+        "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no network has are named in `unknown`: categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
         "parameters": [
           {
             "name": "category",
@@ -820,14 +771,7 @@
             "example": "risky"
           },
           {
-            "name": "page",
-            "in": "query",
-            "description": "Page of 50 entries, the first is 0",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Page"
           },
           {
             "$ref": "#/components/parameters/Format"
@@ -865,6 +809,12 @@
                   "type": "string"
                 },
                 "example": "kind,id,name,country,count\nasn,24940,Hetzner Online GmbH,DE,2650112\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "24940\n"
               }
             },
             "headers": {
@@ -873,6 +823,116 @@
               },
               "ETag": {
                 "$ref": "#/components/headers/ETag"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NoFilter"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/companies": {
+      "get": {
+        "operationId": "findCompanies",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Find companies by category and country",
+        "description": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no company has are named in `unknown`.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Categories the company has. By its trade: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`. By its networks: `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "banking"
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Two-letter codes of countries, the company is in any of them",
+            "schema": {
+              "type": "string"
+            },
+            "example": "DE,AT"
+          },
+          {
+            "name": "not",
+            "in": "query",
+            "description": "Categories the company must not have, same values as `category`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "hosting"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Find companies by category and country",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompaniesAnswer"
+                },
+                "example": {
+                  "total": 1,
+                  "page": 0,
+                  "pages": 1,
+                  "next": null,
+                  "items": [
+                    {
+                      "kind": "company",
+                      "id": "finanz-informatik-gmbh-co-kg-de",
+                      "name": "Finanz Informatik GmbH & Co. KG",
+                      "country": "DE",
+                      "count": 66560
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,name,country,count\ncompany,finanz-informatik-gmbh-co-kg-de,Finanz Informatik GmbH & Co. KG,DE,66560\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "finanz-informatik-gmbh-co-kg-de\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
               }
             }
           },
@@ -1471,6 +1531,108 @@
         }
       }
     },
+    "/api/network/{address}/{length}/{list}": {
+      "get": {
+        "operationId": "networkList",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "A whole list of a block of addresses",
+        "description": "Lists of `/api/network/{address}/{length}` page by page, or at once with `format=csv` or `format=txt`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Address"
+          },
+          {
+            "name": "length",
+            "in": "path",
+            "required": true,
+            "description": "Prefix length",
+            "schema": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 128
+            },
+            "example": 24
+          },
+          {
+            "name": "list",
+            "in": "path",
+            "required": true,
+            "description": "Name of the list",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "websites",
+                "more_specific",
+                "registered_inside",
+                "transfers_inside",
+                "clouds_inside",
+                "relays",
+                "observed"
+              ]
+            },
+            "example": "websites"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Format"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entries of the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkListAnswer"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "kind,id,note\ndomain,a.de,#17\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "a.de\n"
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Unknown"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/domain/{name}": {
       "get": {
         "operationId": "describeDomain",
@@ -1501,60 +1663,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DomainPage"
-                }
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
-              },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/NotValid"
-          },
-          "404": {
-            "$ref": "#/components/responses/Unknown"
-          },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/api/domain/{name}/addresses.txt": {
-      "get": {
-        "operationId": "domainAddresses",
-        "tags": [
-          "Connect the dots"
-        ],
-        "summary": "All addresses named after a domain",
-        "description": "Every IPv4 address or range whose reverse DNS name ends in the domain, one per line.",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "description": "Domain",
-            "schema": {
-              "type": "string"
-            },
-            "example": "github.com"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "All addresses named after a domain",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "string"
                 }
               }
             },
@@ -1758,6 +1866,12 @@
                   "type": "string"
                 },
                 "example": "kind,id,change,rank,network.id\ndomain,paypa1.com,lookalike,,13335\n"
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "paypa1.com\n"
               }
             },
             "headers": {
@@ -2015,8 +2129,8 @@
         "tags": [
           "Connect the dots"
         ],
-        "summary": "More entries of a list",
-        "description": "Every list in an answer can be read page by page.",
+        "summary": "A whole list",
+        "description": "Every list in an answer can be read whole: page by page as JSON, or at once with `format=csv` or `format=txt`. All blocks of a network, ready for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
         "parameters": [
           {
             "name": "kind",
@@ -2062,14 +2176,7 @@
             "example": "websites"
           },
           {
-            "name": "page",
-            "in": "query",
-            "description": "Page of 50 entries, the first is 0",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0
-            }
+            "$ref": "#/components/parameters/Page"
           },
           {
             "$ref": "#/components/parameters/Format"
@@ -2080,7 +2187,7 @@
         ],
         "responses": {
           "200": {
-            "description": "More entries of a list",
+            "description": "Entries of the list",
             "content": {
               "application/json": {
                 "schema": {
@@ -2092,89 +2199,7 @@
                   "type": "string"
                 },
                 "example": "kind,id,note\ndomain,a.de,#17\n"
-              }
-            },
-            "headers": {
-              "RateLimit-Policy": {
-                "$ref": "#/components/headers/RateLimit-Policy"
               },
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/NotValid"
-          },
-          "404": {
-            "$ref": "#/components/responses/Unknown"
-          },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "429": {
-            "$ref": "#/components/responses/TooManyRequests"
-          }
-        }
-      }
-    },
-    "/api/{kind}/{id}/{list}.txt": {
-      "get": {
-        "operationId": "listIds",
-        "tags": [
-          "Connect the dots"
-        ],
-        "summary": "A whole list as text",
-        "description": "The ids of up to 50,000 entries of a list, one per line. All blocks of a network are ready for a firewall: `/api/asn/3320/prefixes.txt`.",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "path",
-            "required": true,
-            "description": "What it is",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "ip",
-                "domain",
-                "overview",
-                "asn",
-                "company",
-                "country",
-                "city",
-                "provider",
-                "tld",
-                "service",
-                "category"
-              ]
-            },
-            "example": "asn"
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Its id",
-            "schema": {
-              "type": "string"
-            },
-            "example": "13335"
-          },
-          {
-            "name": "list",
-            "in": "path",
-            "required": true,
-            "description": "Name of the list",
-            "schema": {
-              "type": "string"
-            },
-            "example": "prefixes"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Ids of the entries",
-            "content": {
               "text/plain": {
                 "schema": {
                   "type": "string"
@@ -2188,6 +2213,9 @@
               },
               "ETag": {
                 "$ref": "#/components/headers/ETag"
+              },
+              "Link": {
+                "$ref": "#/components/headers/Link"
               }
             }
           },
@@ -2240,12 +2268,25 @@
         "name": "format",
         "in": "query",
         "required": false,
-        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
         "schema": {
           "type": "string",
           "enum": [
-            "csv"
-          ]
+            "json",
+            "csv",
+            "txt"
+          ],
+          "default": "json"
+        }
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "description": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
         }
       }
     },
@@ -2260,20 +2301,6 @@
             "example": {
               "error": "invalid_address",
               "message": "not an IP address"
-            }
-          }
-        }
-      },
-      "OtherType": {
-        "description": "You are connected with the other address type",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Failure"
-            },
-            "example": {
-              "error": "other_address_type",
-              "message": "you are connected with the other type"
             }
           }
         }
@@ -2374,7 +2401,7 @@
               "missing_filter": {
                 "value": {
                   "error": "missing_filter",
-                  "message": "name at least one filter: category, service, dns, mail, sender or issuer for websites, category or country for networks"
+                  "message": "name at least one filter: category, service, dns, mail, sender, issuer, network or ending for websites, category or country for networks and companies"
                 }
               },
               "too_many_things": {
@@ -2407,6 +2434,14 @@
         "type": "object",
         "description": "Everything known about an address. Fields without a value are null.",
         "properties": {
+          "ip": {
+            "type": "string",
+            "description": "The address, in its shortest spelling",
+            "examples": [
+              "1.1.1.1",
+              "2606:4700:4700::1111"
+            ]
+          },
           "place": {
             "anyOf": [
               {
@@ -2483,6 +2518,7 @@
           }
         },
         "required": [
+          "ip",
           "place",
           "network",
           "abuse",
@@ -3122,7 +3158,7 @@
               "public_proxy",
               null
             ],
-            "description": "Anonymizing service"
+            "description": "Anonymising service on the address, such as a VPN, proxy or Tor. Not an online service such as Slack, which are the kind `service`."
           },
           "evidence": {
             "type": [
@@ -3281,7 +3317,7 @@
       },
       "List": {
         "type": "object",
-        "description": "The first 50 entries. More with ?page=1 and so on.",
+        "description": "The first 50 entries. The list has its own path, `/api/{kind}/{id}/{list}`, which reads it whole.",
         "properties": {
           "total": {
             "type": "integer",
@@ -3379,6 +3415,13 @@
               },
               "registry": {
                 "type": "string",
+                "enum": [
+                  "afrinic",
+                  "apnic",
+                  "arin",
+                  "lacnic",
+                  "ripencc"
+                ],
                 "description": "Regional registry that keeps the record."
               },
               "risk": {
@@ -3437,7 +3480,14 @@
                     },
                     "from_registry": {
                       "type": "string",
-                      "description": "Registry that kept the block before."
+                      "description": "Registry that kept the block before.",
+                      "enum": [
+                        "afrinic",
+                        "apnic",
+                        "arin",
+                        "lacnic",
+                        "ripencc"
+                      ]
                     },
                     "is_merger": {
                       "type": "boolean",
@@ -3449,7 +3499,14 @@
                     },
                     "to_registry": {
                       "type": "string",
-                      "description": "Registry that keeps the block now."
+                      "description": "Registry that keeps the block now.",
+                      "enum": [
+                        "afrinic",
+                        "apnic",
+                        "arin",
+                        "lacnic",
+                        "ripencc"
+                      ]
                     }
                   },
                   "additionalProperties": false
@@ -3469,7 +3526,10 @@
               },
               "website": {
                 "type": "string",
-                "description": "Official website."
+                "description": "Domain of the official website.",
+                "examples": [
+                  "telekom.com"
+                ]
               },
               "websites": {
                 "type": "integer",
@@ -3722,7 +3782,10 @@
               },
               "website": {
                 "type": "string",
-                "description": "Official website."
+                "description": "Domain of the official website.",
+                "examples": [
+                  "telekom.com"
+                ]
               },
               "wikidata": {
                 "type": "string",
@@ -3805,7 +3868,7 @@
               },
               "asns": {
                 "type": "integer",
-                "description": "Number of networks registered here, or the networks of a company."
+                "description": "Networks that are registered in this country and announce addresses. The list `networks` is longer: it also has networks registered elsewhere with addresses here."
               },
               "calling_code": {
                 "type": "string",
@@ -3913,7 +3976,7 @@
               },
               "networks": {
                 "$ref": "#/components/schemas/List",
-                "description": "Networks, the largest first."
+                "description": "Networks with addresses in this country, wherever they are registered, the most addresses first. So it is longer than `asns` counts."
               },
               "networks_by_users": {
                 "$ref": "#/components/schemas/List",
@@ -4571,7 +4634,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Addresses the website answers on. Addresses named after the domain are in `ranges`."
               },
               "dns_users": {
                 "anyOf": [
@@ -4615,7 +4678,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Address ranges."
+                "description": "Every IPv4 address or range whose reverse DNS name ends in the domain."
               },
               "report_users": {
                 "anyOf": [
@@ -4674,6 +4737,14 @@
       "IpPage": {
         "type": "object",
         "properties": {
+          "ip": {
+            "type": "string",
+            "description": "The address, in its shortest spelling",
+            "examples": [
+              "1.1.1.1",
+              "2606:4700:4700::1111"
+            ]
+          },
           "abuse": {
             "anyOf": [
               {
@@ -4971,6 +5042,7 @@
         },
         "additionalProperties": false,
         "required": [
+          "ip",
           "abuse",
           "address_risk",
           "categories",
@@ -5406,8 +5478,9 @@
             "type": "object",
             "properties": {
               "built": {
-                "type": "integer",
-                "description": "When this data was put together, in seconds since 1970."
+                "type": "string",
+                "format": "date",
+                "description": "Day this data was put together."
               },
               "categories": {
                 "type": "integer",
@@ -5556,7 +5629,8 @@
           "type": "object",
           "properties": {
             "error": {
-              "type": "string"
+              "type": "string",
+              "description": "Why there are no facts: not recognized, or nothing known about it."
             },
             "id": {
               "type": "string"
@@ -5680,7 +5754,8 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Link"
-            }
+            },
+            "description": "The things that were found, in the order of the request."
           },
           "total": {
             "type": "integer"
@@ -5769,6 +5844,13 @@
               "additionalProperties": false
             },
             "description": "What they share: first what most of the things share, then the strongest, then the rarest."
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Things of the request that were not recognized or that nothing is known about. Missing if there are none."
           }
         },
         "required": [
@@ -5783,33 +5865,7 @@
         "items": {
           "$ref": "#/components/schemas/Link"
         },
-        "maxItems": 12
-      },
-      "ResolveAnswer": {
-        "type": "object",
-        "description": "What the text is. With several matches the text was a name, the first is the best",
-        "properties": {
-          "kind": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "matches": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Link"
-            },
-            "description": "Everything the text can mean, best first",
-            "minItems": 1
-          }
-        },
-        "required": [
-          "kind",
-          "id",
-          "matches"
-        ],
-        "additionalProperties": false
+        "maxItems": 13
       },
       "ListAnswer": {
         "type": "object",
@@ -5849,6 +5905,50 @@
             },
             "maxItems": 50,
             "description": "50 entries of the page."
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pages",
+          "next",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkListAnswer": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of entries that exist.",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "description": "Number of this page, the first is 0.",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Number of pages that can be read.",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the next page. Null on the last.",
+            "pattern": "^/api/"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "50 entries of the page: websites as links, everything else as in the answer for the block.",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "required": [
@@ -5909,6 +6009,13 @@
           },
           "registry": {
             "type": "string",
+            "enum": [
+              "afrinic",
+              "apnic",
+              "arin",
+              "lacnic",
+              "ripencc"
+            ],
             "description": "Regional registry that keeps the record."
           },
           "status": {
@@ -5939,7 +6046,14 @@
                 },
                 "from_registry": {
                   "type": "string",
-                  "description": "Registry that kept the block before."
+                  "description": "Registry that kept the block before.",
+                  "enum": [
+                    "afrinic",
+                    "apnic",
+                    "arin",
+                    "lacnic",
+                    "ripencc"
+                  ]
                 },
                 "is_merger": {
                   "type": "boolean",
@@ -5951,7 +6065,14 @@
                 },
                 "to_registry": {
                   "type": "string",
-                  "description": "Registry that keeps the block now."
+                  "description": "Registry that keeps the block now.",
+                  "enum": [
+                    "afrinic",
+                    "apnic",
+                    "arin",
+                    "lacnic",
+                    "ripencc"
+                  ]
                 }
               },
               "additionalProperties": false
@@ -6830,6 +6951,73 @@
             },
             "maxItems": 50,
             "description": "50 networks of the page, those with the most addresses first."
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pages",
+          "next",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "CompaniesAnswer": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "Number of companies that match.",
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Number of this page, the first is 0.",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "description": "Number of pages that can be read.",
+            "minimum": 0
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Path of the next page. Null on the last.",
+            "pattern": "^/api/"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "company"
+                },
+                "count": {
+                  "type": "integer",
+                  "description": "Number of IPv4 addresses.",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "count"
+              ]
+            },
+            "maxItems": 50,
+            "description": "50 companies of the page, those with the most addresses first."
           }
         },
         "required": [
@@ -7816,6 +8004,13 @@
         "schema": {
           "type": "string"
         }
+      },
+      "Link": {
+        "description": "Next page of a list, missing on the last",
+        "schema": {
+          "type": "string"
+        },
+        "example": "</api/provider/AWS/ranges?format=txt&page=1>; rel=\"next\""
       }
     }
   }

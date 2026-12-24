@@ -13,13 +13,15 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
 | Everything about an address | `GET /lookup/{address}`, JSON |
 | Only its country | `GET /country/{address}`, for example `AU` |
 | Only its reverse DNS names | `GET /ptr/{address}`, one per line |
-| The address you are calling from | `GET /ip` |
+| Everything about the address you are calling from | `GET /lookup` |
+| Only the address you are calling from | `GET /ip` |
 
 ## Reading the answer
 
 - A field that is null is unknown. Do not present it as "no".
 - `place` is an estimate. Mention `accuracy` (kilometers) and never claim a street or a person.
-  Without `lat` and `city` only the country is known, as for most anycast addresses.
+  Below 50 percent `confidence`, or above 100 km, name only the country. With `anycast` in `abuse.flags`
+  the address is served from many places and the country is only where it is registered.
 - `address_risk` and `network_risk` go from 0 to 1. The first is about the address, the second about
   its whole network.
 - `abuse.service` names an anonymizer: `tor_exit_node`, `private_relay`, `anonymous_vpn`,

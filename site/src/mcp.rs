@@ -3,8 +3,10 @@ use std::{future::Future, sync::LazyLock};
 use axum::http::request::Parts;
 
 use crate::{
-    Data, Failure, MOST_COMPARED, UNKNOWN, address_in, atlas, check, current,
-    explore::{Thing, batch, shared, things},
+    Data, Failure, MOST_COMPARED, UNKNOWN, address_in,
+    atlas::Page,
+    check, current,
+    explore::{self, Thing, batch, shared, things},
     filter, find_everything, find_listings, find_names, find_records, find_registration,
     list_page,
     live::VISITOR,
@@ -34,8 +36,8 @@ const INSTRUCTIONS: &str = "Connects the dots of the internet: IP addresses, net
     on as kind:id, for example company:deutsche-telekom-ag-de. list reads more of one list, \
     shared finds what several things have in common, registration asks who registered a \
     domain, where_to_report finds who can take a harmful website down, explain says what \
-    a field means. find_websites and find_networks filter by category, service, operator and \
-    country. similar_domains finds imitations of a domain, check_domain and dns_records ask \
+    a field means. find_websites, find_networks and find_companies filter by category, \
+    service, operator, network and country. similar_domains finds imitations of a domain, check_domain and dns_records ask \
     DNS right now, path connects two networks, summarize reads a whole log at once. Locations are estimates. Reverse DNS names are set \
     by whoever holds the address and prove nothing.";
 const LARGEST_LIST: usize = 10;
@@ -228,11 +230,17 @@ impl Tools {
             open_world_hint = false
         )
     )]
-    fn list(&self, Parameters(query): Parameters<ListPage>) -> CallToolResult {
-        let found = self
-            .find(&query.thing)
-            .and_then(|thing| list_page(&self.data, &thing, &query.list, query.page));
-        answer(found)
+    async fn list(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<ListPage>,
+    ) -> CallToolResult {
+        let found = async {
+            let thing = self.find(&query.thing)?;
+            let page = Page::number(query.page);
+            list_page(&self.data, thing, query.list, page, String::new()).await
+        };
+        answer_visitor(&parts, found).await
     }
 
     #[tool(
@@ -247,9 +255,10 @@ impl Tools {
         )
     )]
     fn search(&self, Parameters(query): Parameters<Words>) -> CallToolResult {
-        let found = current(&self.data.atlas).map(
-            |store| json!({ "items": atlas::search(&store, &query.query, &query.kind) }),
-        );
+        let found = current(&self.data.atlas).and_then(|store| {
+            let found = explore::search(&store, query.query.trim(), &query.kind)?;
+            Ok(json!({ "items": found }))
+        });
         answer(found)
     }
 
@@ -338,7 +347,8 @@ impl Tools {
 
     #[tool(
         description = "Websites that match all filters, most popular first: categories, services \
-            they use, DNS, mail, sending and certificate operators, ending. For example \
+            they use, DNS, mail, sending and certificate operators, the network that hosts \
+            them, ending. For example \
             government websites without IPv6 that end in de. Categories are listed by \
             describe with overview:all",
         annotations(
@@ -372,12 +382,27 @@ impl Tools {
     )]
     async fn find_networks(
         &self,
-        Parameters(query): Parameters<filter::Networks>,
+        Parameters(query): Parameters<filter::Members>,
     ) -> CallToolResult {
-        let found = self
-            .data
-            .in_background(move |data| filter::networks(&*current(&data.atlas)?, &query));
-        answer(found.await)
+        self.find_members("networks", query).await
+    }
+
+    #[tool(
+        description = "Companies that match all filters, most addresses first: categories such \
+            as banking, education or hosting, and countries",
+        annotations(
+            title = "Find companies",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn find_companies(
+        &self,
+        Parameters(query): Parameters<filter::Members>,
+    ) -> CallToolResult {
+        self.find_members("companies", query).await
     }
 
     #[tool(
@@ -523,6 +548,17 @@ impl Tools {
         answer(if is_unknown { Err(UNKNOWN) } else { Ok(json!({ "similar": similar })) })
     }
 
+    async fn find_members(
+        &self,
+        kind: &'static str,
+        query: filter::Members,
+    ) -> CallToolResult {
+        let found = self.data.in_background(move |data| {
+            filter::members(&*current(&data.atlas)?, kind, &query)
+        });
+        answer(found.await)
+    }
+
     fn find(&self, text: &str) -> Result<Thing, Failure> {
         Thing::find(&*current(&self.data.atlas)?, text).ok_or(UNKNOWN)
     }
@@ -535,7 +571,7 @@ impl ServerHandler for Tools {
         let abilities =
             ServerCapabilities::builder().enable_tools().enable_prompts().build();
         ServerConfig::new(abilities)
-            .with_server_info(Implementation::new("ip.tn3w.dev", "2.2.0"))
+            .with_server_info(Implementation::new("ip.tn3w.dev", "2.3.0"))
             .with_instructions(INSTRUCTIONS)
     }
 }

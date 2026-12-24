@@ -294,8 +294,12 @@ impl Resolver {
 
 fn is_proven(reply: &Message, kind: RecordType) -> bool {
     let has_records = reply.answers.iter().any(|record| record.record_type() == kind);
+    let is_alias = |data: &RData| matches!(data, RData::CNAME(_));
     let is_soa = |data: &RData| matches!(data, RData::SOA(_));
-    has_records || reply.authorities.iter().any(|record| is_soa(&record.data))
+    let may_be_empty = kind != RecordType::NS
+        && !reply.answers.iter().any(|record| is_alias(&record.data));
+    has_records
+        || may_be_empty && reply.authorities.iter().any(|record| is_soa(&record.data))
 }
 
 fn column(reply: Option<&Message>, kind: RecordType) -> String {
@@ -406,7 +410,7 @@ mod tests {
     use super::*;
     use hickory_proto::rr::{
         Record,
-        rdata::{CAA, MX, SOA},
+        rdata::{CAA, CNAME, MX, SOA},
     };
 
     fn name(text: &str) -> Name {
@@ -434,6 +438,14 @@ mod tests {
         assert_eq!(column(Some(&proven), RecordType::MX), "");
         assert_eq!(column(None, RecordType::MX), UNANSWERED);
         assert_eq!(policy(None, "v=spf1"), UNANSWERED);
+    }
+
+    #[test]
+    fn a_filter_that_redirects_a_website_proves_nothing() {
+        assert!(!is_proven(&reply(vec![], vec![start_of_authority()]), RecordType::NS));
+        let safe_search = RData::CNAME(CNAME(name("forcesafesearch.a.com.")));
+        let redirected = reply(vec![safe_search], vec![start_of_authority()]);
+        assert!(!is_proven(&redirected, RecordType::MX));
     }
 
     #[test]

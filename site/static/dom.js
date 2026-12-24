@@ -44,8 +44,8 @@ export function source({ kind, id }) {
 export const withQuery = (address, ...things) =>
   `${address}?q=${encodeURIComponent(things.join())}`;
 
-export const withFormat = (address) =>
-  `${address}${address.includes("?") ? "&" : "?"}format=csv`;
+export const withFormat = (address, format = "csv") =>
+  `${address}${address.includes("?") ? "&" : "?"}format=${format}`;
 
 export function words(text) {
   const spaced = String(text ?? "").replaceAll("_", " ");

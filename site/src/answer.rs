@@ -6,11 +6,12 @@ use std::{
 use axum::{
     Json,
     body::{Body, Bytes, to_bytes},
-    extract::{Query, Request},
+    extract::{Query, Request, rejection::QueryRejection},
     http::{
         HeaderMap, HeaderName, HeaderValue, StatusCode,
         header::{
-            CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_NONE_MATCH, RETRY_AFTER,
+            CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE, ETAG, IF_NONE_MATCH, LINK,
+            RETRY_AFTER,
         },
     },
     middleware::Next,
@@ -19,12 +20,13 @@ use axum::{
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::table;
+use crate::{atlas::Format, table};
 
 const NEW_DATA_EVERY: u64 = 6 * 3600;
 const NEW_DATA_IS_LOADED: u64 = 5 * 3600 + 30 * 60;
 const SHORTEST: u64 = 300;
 const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
+const TEXT: HeaderValue = HeaderValue::from_static("text/plain; charset=utf-8");
 const JSON: HeaderValue = HeaderValue::from_static("application/json");
 const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
@@ -95,17 +97,26 @@ fn until_new_data(now: u64) -> u64 {
 #[derive(Deserialize)]
 struct Wanted {
     fields: Option<String>,
-    format: Option<String>,
+    #[serde(default)]
+    format: Format,
+}
+
+#[derive(Deserialize)]
+struct Pages {
+    next: Option<String>,
 }
 
 const NOT_A_LIST: Failure =
-    Failure::invalid("not_a_list", "only answers with a list can be a table");
+    Failure::invalid("not_a_list", "only answers with a list can be CSV or text");
 
 pub async fn finish(request: Request, next: Next) -> Response {
-    let wanted = Query::<Wanted>::try_from_uri(request.uri());
-    let (fields, format) =
-        wanted.map_or((None, None), |Query(wanted)| (wanted.fields, wanted.format));
-    let is_table = format.is_some_and(|format| format == "csv");
+    let wanted: Result<Query<Wanted>, QueryRejection> =
+        Query::try_from_uri(request.uri());
+    let Wanted { fields, format } = match wanted {
+        Ok(Query(wanted)) => wanted,
+        Err(rejection) => return explained(rejection.into_response()).await,
+    };
+    let is_table = format != Format::Json;
     let known = request.headers().get(IF_NONE_MATCH).cloned();
 
     let mut response = next.run(request).await;
@@ -123,16 +134,25 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
+    if is_json(&parts.headers)
+        && let Some(next) = next_page(&body)
+    {
+        parts.headers.insert(LINK, next);
+    }
     if let Some(fields) = fields.filter(|_| is_json(&parts.headers)) {
         body = only(&fields, &body);
         parts.headers.remove(CONTENT_LENGTH);
     }
     if is_table && is_json(&parts.headers) {
-        let Some(table) = table::from_json(&body) else {
+        let (table, kind) = match format {
+            Format::Txt => (table::lines(&body), TEXT),
+            _ => (table::from_json(&body), CSV),
+        };
+        let Some(table) = table else {
             return NOT_A_LIST.into_response();
         };
         body = table;
-        parts.headers.insert(CONTENT_TYPE, CSV);
+        parts.headers.insert(CONTENT_TYPE, kind);
         parts.headers.remove(CONTENT_LENGTH);
     }
     if !is_kept {
@@ -169,6 +189,11 @@ async fn explained(response: Response) -> Response {
     parts.headers.remove(CONTENT_LENGTH);
     parts.headers.insert(CONTENT_TYPE, JSON);
     Response::from_parts(parts, body.into())
+}
+
+fn next_page(body: &[u8]) -> Option<HeaderValue> {
+    let Pages { next } = serde_json::from_slice(body).ok()?;
+    HeaderValue::from_str(&format!("<{}>; rel=\"next\"", next?)).ok()
 }
 
 fn is_json(headers: &HeaderMap) -> bool {

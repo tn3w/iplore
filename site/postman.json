@@ -5,67 +5,12 @@
       "description": "Everything known about addresses, networks, companies, domains and places, and how they belong together. Every answer links to the next with kind and id.",
       "item": [
         {
-          "id": "46b9deaa-8001-4bf8-8893-31492d12d725",
-          "name": "Recognize anything",
-          "request": {
-            "name": "Recognize anything",
-            "description": {
-              "content": "Address, network, AS number, domain, URL, email address, kind:id or name: says what it is and where to find it. `matches` has everything a name can mean.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "resolve"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) What to recognize",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "https://github.com/tn3w"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
           "id": "f258ce31-fc3f-479a-8aae-8d3e4e8009ab",
-          "name": "Search by name",
+          "name": "Recognize anything and search by name",
           "request": {
-            "name": "Search by name",
+            "name": "Recognize anything and search by name",
             "description": {
-              "content": "Networks, companies, places, providers, services, categories and websites by the start of their name, the largest first.",
+              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. An empty list means nothing was found.",
               "type": "text/plain"
             },
             "url": {
@@ -80,7 +25,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) At least 2 letters",
+                    "content": "(Required) What to look for. Names need at least 2 letters",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -89,7 +34,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these kinds, separated by commas: `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`",
+                    "content": "Only these kinds, separated by commas: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Others are refused with 400",
                     "type": "text/plain"
                   },
                   "key": "kind",
@@ -98,7 +43,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -138,7 +83,7 @@
           "request": {
             "name": "Many things at once",
             "description": {
-              "content": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400.",
+              "content": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
               "type": "text/plain"
             },
             "url": {
@@ -162,7 +107,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -217,7 +162,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -270,7 +215,7 @@
           "request": {
             "name": "What things have in common",
             "description": {
-              "content": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list.",
+              "content": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized or not known is in `unknown`.",
               "type": "text/plain"
             },
             "url": {
@@ -285,7 +230,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) 2 to 10 things. More are refused with 400",
+                    "content": "(Required) 2 to 10 things. Fewer or more are refused with 400",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -294,7 +239,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -334,7 +279,7 @@
           "request": {
             "name": "Find websites by what they use",
             "description": {
-              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match. At least one of `category`, `service`, `dns`, `mail`, `sender` and `issuer` is needed, at most 10 values together. Unknown values match nothing.",
+              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match, only `ending` takes one. At least one filter besides `not` is needed, at most 10 values together. Values that no website has are named in `unknown`.",
               "type": "text/plain"
             },
             "url": {
@@ -403,6 +348,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "AS numbers of the networks that host it",
+                    "type": "text/plain"
+                  },
+                  "key": "network",
+                  "value": "13335"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Categories the website must not have, same values as `category`",
                     "type": "text/plain"
                   },
@@ -421,7 +375,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, the first is 0",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -430,7 +384,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -470,7 +424,7 @@
           "request": {
             "name": "Find networks by category and country",
             "description": {
-              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Unknown values match nothing.",
+              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no network has are named in `unknown`: categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
               "type": "text/plain"
             },
             "url": {
@@ -512,7 +466,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, the first is 0",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -521,7 +475,98 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "9e2e778a-2335-535f-8d66-72cd69161154",
+          "name": "Find companies by category and country",
+          "request": {
+            "name": "Find companies by category and country",
+            "description": {
+              "content": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no company has are named in `unknown`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "companies"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories the company has. By its trade: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`. By its networks: `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "banking"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Two-letter codes of countries, the company is in any of them",
+                    "type": "text/plain"
+                  },
+                  "key": "country",
+                  "value": "DE,AT"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories the company must not have, same values as `category`",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "hosting"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -822,7 +867,7 @@
           "request": {
             "name": "Files to download",
             "description": {
-              "content": "The databases and lists for offline use, with size, date and checksum. All are free and most are built daily. `?format=csv` makes a table.",
+              "content": "The databases and lists for offline use, with size, date and checksum. All are free and most are built several times a day. `?format=csv` makes a table.",
               "type": "text/plain"
             },
             "url": {
@@ -1049,12 +1094,110 @@
           }
         },
         {
+          "id": "e52c997b-7b3e-5769-9f2c-5b6bb774b0f6",
+          "name": "A whole list of a block of addresses",
+          "request": {
+            "name": "A whole list of a block of addresses",
+            "description": {
+              "content": "Lists of `/api/network/{address}/{length}` page by page, or at once with `format=csv` or `format=txt`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "network",
+                ":address",
+                ":length",
+                ":list"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "24",
+                  "key": "length",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Prefix length",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "websites",
+                  "key": "list",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Name of the list",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "889f29a4-878a-4886-a6ea-1c570755422f",
           "name": "A domain",
           "request": {
             "name": "A domain",
             "description": {
-              "content": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the weekly data are looked up in DNS.",
+              "content": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the data are looked up in DNS.",
               "type": "text/plain"
             },
             "url": {
@@ -1094,55 +1237,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "65fb247f-f806-459b-8e5c-39e609d1781d",
-          "name": "All addresses named after a domain",
-          "request": {
-            "name": "All addresses named after a domain",
-            "description": {
-              "content": "Every IPv4 address or range whose reverse DNS name ends in the domain, one per line.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name",
-                "addresses.txt"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "github.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/plain"
               }
             ],
             "method": "GET",
@@ -1296,7 +1390,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1494,7 +1588,7 @@
                   "key": "kind",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) What it is (This can only be one of asn,company,country,city,provider,tld,service,category)",
+                    "content": "(Required) What it is",
                     "type": "text/plain"
                   }
                 },
@@ -1528,11 +1622,11 @@
         },
         {
           "id": "3b3ae023-ef97-4057-b1b0-24e3d667d793",
-          "name": "More entries of a list",
+          "name": "A whole list",
           "request": {
-            "name": "More entries of a list",
+            "name": "A whole list",
             "description": {
-              "content": "Every list in an answer can be read page by page.",
+              "content": "Every list in an answer can be read whole: page by page as JSON, or at once with `format=csv` or `format=txt`. All blocks of a network, ready for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
               "type": "text/plain"
             },
             "url": {
@@ -1549,7 +1643,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, the first is 0",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1558,7 +1652,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall. Both hold up to 50,000 entries a page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1581,7 +1675,7 @@
                   "key": "kind",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,provider,tld,service,category)",
+                    "content": "(Required) What it is",
                     "type": "text/plain"
                   }
                 },
@@ -1611,75 +1705,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "896f15c5-e186-47d4-b429-7e23a57a393a",
-          "name": "A whole list as text",
-          "request": {
-            "name": "A whole list as text",
-            "description": {
-              "content": "The ids of up to 50,000 entries of a list, one per line. All blocks of a network are ready for a firewall: `/api/asn/3320/prefixes.txt`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                ":kind",
-                ":id",
-                ":file"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "asn",
-                  "key": "kind",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) What it is (This can only be one of ip,domain,overview,asn,company,country,city,provider,tld,service,category)",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "13335",
-                  "key": "id",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Its id",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "prefixes.txt",
-                  "key": "file",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Name of the list with .txt",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/plain"
               }
             ],
             "method": "GET",
@@ -1808,7 +1833,7 @@
           "request": {
             "name": "Reverse DNS names of an address",
             "description": {
-              "content": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. IPv4 names come from our own scan, IPv6 names are asked right now.",
+              "content": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan, IPv6 names it has not found are asked right now.",
               "type": "text/plain"
             },
             "url": {
@@ -1856,87 +1881,62 @@
       "description": "Facts about the address the request comes from, never cached",
       "item": [
         {
+          "id": "69c1df65-f4ca-5eb4-a341-2d82671a9902",
+          "name": "Everything about your address",
+          "request": {
+            "name": "Everything about your address",
+            "description": {
+              "content": "Like `/lookup/{address}` for the address you are connected with, which is in `ip`. Never cached.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "lookup"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "d07e5672-3917-4fe8-883a-b0463011861e",
           "name": "Your address",
           "request": {
             "name": "Your address",
             "description": {
-              "content": "IPv4 or IPv6, whichever you are connected with.",
+              "content": "IPv4 or IPv6, whichever you are connected with. `curl -4` and `curl -6` choose one.",
               "type": "text/plain"
             },
             "url": {
               "path": [
                 "ip"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/plain"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "f319dcb4-f746-48ae-9024-fad98e9dd441",
-          "name": "Your IPv4 address",
-          "request": {
-            "name": "Your IPv4 address",
-            "description": {
-              "content": "Connect with IPv4, for example `curl -4`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "ipv4"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/plain"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "c461e281-a5ef-474c-94c0-ded9afec7fc1",
-          "name": "Your IPv6 address",
-          "request": {
-            "name": "Your IPv6 address",
-            "description": {
-              "content": "Connect with IPv6, for example `curl -6`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "ipv6"
               ],
               "host": [
                 "{{baseUrl}}"

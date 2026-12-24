@@ -104,11 +104,17 @@ jobs:
           run-id: ${{ inputs.dns_run || github.run_id }}
           github-token: ${{ github.token }}
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: atlas
+
+      - run: cargo build --release --locked --manifest-path atlas/Cargo.toml
+
       - name: Fetch sources
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android
           sudo apt-get install -qq age
-          rm sources/part-*
+          rm sources/part-* sources/atlas
           cat dns/websites-*.tsv > sources/dns.tsv
           cat dns/policies-*.tsv > sources/policies.tsv
           cat dns/servers-*.tsv | sort -u -t $'\t' -k 1,1 > sources/server-addresses.tsv
@@ -117,8 +123,7 @@ jobs:
 
       - name: Build
         run: |
-          chmod +x sources/atlas
-          sources/atlas build sources atlas.db
+          atlas/target/release/atlas build sources atlas.db
           rm -r sources
           ls -l atlas.db
 

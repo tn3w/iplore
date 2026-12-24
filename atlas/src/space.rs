@@ -62,6 +62,14 @@ impl Prefix {
         }
     }
 
+    fn joined_with(self, right: Self) -> Option<Self> {
+        let both = Self::around(self.start, self.length.checked_sub(1)?);
+        let are_halves = self.length == right.length
+            && self.start == both.start
+            && both.contains(right.start);
+        are_halves.then_some(both)
+    }
+
     pub fn key(&self) -> [u8; 17] {
         let mut key = [self.length; 17];
         key[..16].copy_from_slice(&self.start.to_be_bytes());
@@ -79,6 +87,25 @@ impl std::fmt::Display for Prefix {
         let length = if self.is_v4() { self.length - 96 } else { self.length };
         write!(formatter, "{}/{length}", address(self.start))
     }
+}
+
+pub fn merged(prefixes: &[Prefix]) -> Vec<Prefix> {
+    let mut prefixes = prefixes.to_vec();
+    prefixes.sort_unstable();
+    let mut found: Vec<Prefix> = Vec::new();
+    for prefix in prefixes {
+        if found.last().is_some_and(|last| last.contains(prefix.start)) {
+            continue;
+        }
+        found.push(prefix);
+        while let [.., left, right] = found[..]
+            && let Some(both) = left.joined_with(right)
+        {
+            found.truncate(found.len() - 2);
+            found.push(both);
+        }
+    }
+    found
 }
 
 pub fn is_public(number: u128) -> bool {
@@ -147,6 +174,19 @@ mod tests {
         assert_eq!(split("1.2.0.0/16", &routes), ["1.2.0.0/16"]);
         assert_eq!(split("2a00::/31", &["2a01::/32"]), ["2a00::/31"]);
         assert_eq!(split("2a00::/31", &["2a00::/32"]).len(), 2);
+    }
+
+    #[test]
+    fn neighbouring_blocks_are_merged() {
+        let merge = |blocks: &[&str]| {
+            let blocks = blocks.iter().map(|block| Prefix::parse(block).unwrap());
+            let found = merged(&blocks.collect::<Vec<_>>());
+            found.iter().map(Prefix::to_string).collect::<Vec<_>>()
+        };
+        let parts = ["1.0.1.0/25", "1.0.0.0/24", "1.0.1.128/25", "1.0.1.7/32"];
+        assert_eq!(merge(&parts), ["1.0.0.0/23"]);
+        assert_eq!(merge(&["1.0.1.0/24", "1.0.2.0/24"]), ["1.0.1.0/24", "1.0.2.0/24"]);
+        assert_eq!(merge(&["2a00::/33", "2a00:0:8000::/33"]), ["2a00::/32"]);
     }
 
     #[test]

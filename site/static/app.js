@@ -1,13 +1,13 @@
 import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
 import {
-  logPage, networksPage, pathAddress, pathPage, websitesPage,
+  companiesPage, logPage, networksPage, pathAddress, pathPage, websitesPage,
 } from "./find.js";
 import { homePage } from "./home.js";
 import { drawMap } from "./map.js";
 import { describe } from "./pages.js";
 import { placeMap } from "./places.js";
-import { batchAddress, listedWords, resolve, startSearch } from "./search.js";
+import { batchAddress, findBest, listedWords, startSearch } from "./search.js";
 import { addressGrid, heading, screenshot, section, sectionLinks } from "./sections.js";
 import {
   batchPage, compareAddress, reportAddress, reportPage, sharedPage, sourcesPage,
@@ -20,7 +20,7 @@ const KINDS = ["ip", "network", "asn", "company", "domain", "place", "city",
 const TOOLS = {
   "/batch": batchPage, "/report": reportPage, "/shared": sharedPage,
   "/sources": sourcesPage, "/websites": websitesPage, "/networks": networksPage,
-  "/log": logPage, "/path": pathPage,
+  "/companies": companiesPage, "/log": logPage, "/path": pathPage,
 };
 const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {
@@ -44,6 +44,10 @@ const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_pr
   "this_network", "protocol", "discard", "service_continuity", "dummy", "port_control",
   "turn_relay", "service_registration", "nat64", "nat64_discovery", "as112",
   "multicast_tunnel", "6to4", "6to4_relay", "teredo", "orchid", "drone_id"];
+const CATEGORY_LABELS = {
+  hosts_websites: "Websites point here", mail_server: "Named as mail server",
+  name_server: "Named as name server",
+};
 const HOME_TITLE = "What is my IP address, and what is it connected to?";
 
 const page = document.querySelector("#page");
@@ -67,7 +71,8 @@ function categoryLabels(ids = []) {
   if (!ids.length) return null;
   return element("ul", { className: "categories" }, ids.map((id) => {
     const text = explain("categories", id);
-    if (ONLY_ADDRESSES.includes(id)) return element("li", {}, hinted(words(id), text));
+    const label = CATEGORY_LABELS[id] ?? words(id);
+    if (ONLY_ADDRESSES.includes(id)) return element("li", {}, hinted(label, text));
     const link = element("a", {
       href: path({ kind: "category", id }), textContent: words(id),
     });
@@ -111,11 +116,11 @@ const isAskedLater = ({ kind, id }, { special }) =>
 
 function entityPage(target, data) {
   const description = describe(target, data);
-  const { map, grid, points, title, line, about, categories } = description;
+  const { map, grid, points, title, line, about, categories, news } = description;
   const lead = hinted(LEADS[target.kind] ?? words(target.kind),
     explain("kinds", target.kind));
   const hero = element("div", { className: `hero ${target.kind}` }, heading({
-    kind: target.kind, title, lead, line, about, isAddress: isNumeric(target),
+    kind: target.kind, title, lead, line, about, news, isAddress: isNumeric(target),
     labels: categoryLabels(categories),
   }));
   const drawing = map.length > 0 && drawMap([target], map.slice(0, MAP_ENTRIES));
@@ -176,7 +181,7 @@ async function oldAddress() {
   const text = new URLSearchParams(location.search).get("q")?.trim();
   if (!text) return;
   const listed = listedWords(text);
-  const known = listed ? null : await resolve(text).catch(() => null);
+  const known = listed ? null : await findBest(text);
   const address = known ? path(known) : batchAddress(listed ?? splitThings(text));
   history.replaceState(null, "", address);
 }

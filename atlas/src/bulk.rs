@@ -329,12 +329,17 @@ impl Ranges {
     }
 }
 
+fn registry_id(name: &str) -> String {
+    let id = name.to_lowercase();
+    if id.starts_with("ripe") { "ripencc".into() } else { id }
+}
+
 impl Transfers {
     fn add(&mut self, transfer: &Value) {
         let [from, to] = ["source_organization", "recipient_organization"]
             .map(|side| text(&transfer[side]["name"]).trim());
-        let [from_registry, to_registry] =
-            ["source_rir", "recipient_rir"].map(|side| text(&transfer[side]));
+        let [from_registry, to_registry] = ["source_rir", "recipient_rir"]
+            .map(|side| registry_id(text(&transfer[side])));
         let value = json!({
             "date": text(&transfer["transfer_date"]).get(..10),
             "from": from,

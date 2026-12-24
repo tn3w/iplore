@@ -3,9 +3,29 @@ use serde_json::Value;
 
 const FORMULA_STARTS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
 
+pub fn lines(body: &[u8]) -> Option<Bytes> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let rows = rows(&value)?;
+    let lines: String = rows.iter().filter_map(name).map(|name| name + "\n").collect();
+    (rows.is_empty() || !lines.is_empty()).then(|| lines.into())
+}
+
+fn name(row: &Value) -> Option<String> {
+    let id =
+        ["id", "range", "prefix"].into_iter().find_map(|field| row[field].as_str())?;
+    let last = row["name"].as_str().and_then(|name| name.strip_prefix(id));
+    let last = last.and_then(|last| last.trim_start().strip_prefix('-'));
+    let last = last.filter(|_| row["kind"] == "ip").map(str::trim);
+    Some(last.map_or(id.replace(" - ", "-"), |last| format!("{id}-{last}")))
+}
+
+fn rows(value: &Value) -> Option<&Vec<Value>> {
+    value.as_array().or_else(|| value["items"].as_array())
+}
+
 pub fn from_json(body: &[u8]) -> Option<Bytes> {
     let value: Value = serde_json::from_slice(body).ok()?;
-    let rows = value.as_array().or_else(|| value["items"].as_array())?;
+    let rows = rows(&value)?;
     let rows: Vec<Vec<(String, String)>> = rows
         .iter()
         .map(|row| {
@@ -77,5 +97,20 @@ mod tests {
             '=1+1,,,x; 2,3\r\n";
         assert_eq!(from_json(list.to_string().as_bytes()).unwrap(), expected);
         assert!(from_json(b"{}").is_none());
+    }
+
+    #[test]
+    fn lists_become_lines() {
+        let list = json!([
+            { "kind": "asn", "id": "1", "name": "1-800" },
+            { "kind": "ip", "id": "1.0.0.1", "name": "1.0.0.1-1.0.0.9" },
+            { "kind": "ip", "id": "1.0.0.1", "name": "1.0.0.1 - 1.0.0.9" },
+            { "kind": "ip", "id": "1.0.0.3", "name": "1.0.0.3" },
+            { "range": "1.0.0.0/24" },
+        ]);
+        let expected = "1\n1.0.0.1-1.0.0.9\n1.0.0.1-1.0.0.9\n1.0.0.3\n1.0.0.0/24\n";
+        assert_eq!(lines(list.to_string().as_bytes()).unwrap(), expected);
+        assert_eq!(lines(b"[]").unwrap(), "");
+        assert!(lines(br#"[{ "count": 1 }]"#).is_none());
     }
 }

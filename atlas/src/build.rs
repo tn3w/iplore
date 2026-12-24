@@ -7,6 +7,7 @@ use std::{
     time::Instant,
 };
 
+use jiff::Timestamp;
 use rayon::prelude::*;
 use serde_json::{Value, json};
 use store::{Writer, operator_name, pack_ranges, push_varint};
@@ -17,11 +18,10 @@ use crate::{
     output::{Entities, Link, List, clean, largest},
     search::Search,
     sources::{Registered, Sources},
-    space::{Prefix, address, is_public, is_v4, range_text},
-    world::{Summary, Website, Websites, World, ending, operators},
+    space::{Prefix, address, is_public, is_v4, merged, range_text},
+    world::{Summary, Website, Websites, World, ending, host_of, operators},
 };
 
-const LISTED: usize = 1000;
 const PART: usize = 1 << 16;
 const TOP: usize = 200;
 const NEIGHBOUR_KM: f64 = 60.0;
@@ -65,7 +65,8 @@ impl World {
 
         let networks = self.add_networks(&mut entities, &mut search, &mut categories);
         write_table(&mut writer, "networks", "networks with categories", networks)?;
-        self.add_companies(&mut entities, &mut search, &mut categories);
+        let companies = self.add_companies(&mut entities, &mut search, &mut categories);
+        write_table(&mut writer, "companies", "companies with categories", companies)?;
         let categories =
             self.add_categories(&mut entities, &mut search, categories, &websites);
         self.add_countries(&mut entities, &mut search);
@@ -96,6 +97,7 @@ impl World {
         let services =
             services.into_iter().map(|(service, ranks)| (service.id.clone(), ranks));
         write_ranks(&mut writer, "service_users", services.collect())?;
+        self.write_hosted(&mut writer)?;
         self.write_servers(&mut writer)?;
         self.write_domains(&mut writer)?;
         writer.finish()
@@ -165,11 +167,9 @@ impl World {
         &self,
         counts: impl Iterator<Item = (&'a u32, &'a u64)>,
     ) -> List {
-        let mut list = ranked(counts, |domain, count| {
+        ranked(counts, |domain, count| {
             Some(domain_link(&self.reverse.domains[*domain as usize]).count(count))
-        });
-        list.links.truncate(TOP);
-        list
+        })
     }
 
     fn country_link(&self, code: &str) -> Link {
@@ -272,9 +272,8 @@ impl World {
             let found = self.network_categories(asn, network);
             let addresses = network.summary.addresses;
             categories.add_network(&found, asn, addresses);
-            let mut entry = json!(self.network_link(asn).count(addresses));
-            entry["categories"] = json!(found);
-            listed.push((Reverse(addresses), asn, entry.to_string()));
+            let link = self.network_link(asn).count(addresses);
+            listed.push((Reverse(addresses), asn, with_categories(link, &found)));
 
             let mut facts = network.summary.facts();
             extend(
@@ -318,10 +317,8 @@ impl World {
                 ("authorised_upstreams", self.neighbours(permits)),
                 ("customers", self.neighbours(&network.customers)),
                 ("peers", self.neighbours(&network.peers)),
-                ("siblings", self.siblings(&network.company_id, asn)),
                 ("countries", self.country_links(&network.countries)),
                 ("cities", self.city_links(&network.cities)),
-                ("websites", self.website_links(&network.websites)),
                 ("website_endings", self.ending_links(&network.hosting.endings)),
                 ("website_dns", self.operator_links(&network.hosting.name_servers)),
                 ("website_mail", self.operator_links(&network.hosting.mail_servers)),
@@ -333,18 +330,7 @@ impl World {
             let size = network.summary.addresses / 256 + network.users / 64 + 1;
             search.add(self.network_link(asn).note(&network.handle), weight(size));
         }
-        listed.sort_unstable();
-        let listed = (0u32..).zip(listed);
-        listed.map(|(position, (_, _, entry))| (position.to_be_bytes(), entry)).collect()
-    }
-
-    fn siblings(&self, company: &str, asn: u32) -> List {
-        let networks = self.companies().get(company).map_or(&[][..], |networks| networks);
-        let networks = networks.iter().filter(|sibling| **sibling != asn);
-        let counts: HashMap<u32, u64> = networks
-            .map(|sibling| (*sibling, self.networks[sibling].summary.addresses))
-            .collect();
-        self.network_links(&counts)
+        numbered(listed)
     }
 
     fn companies(&self) -> &HashMap<String, Vec<u32>> {
@@ -364,7 +350,8 @@ impl World {
         entities: &mut Entities,
         search: &mut Search,
         categories: &mut Categories,
-    ) {
+    ) -> Vec<([u8; 4], String)> {
+        let mut largest_first = Vec::new();
         let mut ranges: HashMap<&str, Vec<&Registered>> =
             grouped(self.registered.iter().map(|it| (&*it.company, it)));
         let mut transfers: HashMap<String, Vec<&Fact>> = HashMap::new();
@@ -384,22 +371,14 @@ impl World {
             }
 
             let mut summary = Summary::default();
-            let mut websites = BTreeSet::new();
-            let mut website_total = 0;
             let mut countries: HashMap<String, u64> = HashMap::new();
             for asn in networks {
                 let network = &self.networks[asn];
                 summary.include(&network.summary);
-                websites.extend(&network.websites.ranks);
-                website_total += network.websites.total;
                 for (code, count) in &network.countries {
                     *countries.entry(code.clone()).or_default() += count;
                 }
             }
-            let websites = Websites {
-                total: website_total,
-                ranks: websites.into_iter().take(1000).collect(),
-            };
             let addresses: HashMap<u32, u64> = networks
                 .iter()
                 .map(|asn| (*asn, self.networks[asn].summary.addresses))
@@ -426,7 +405,10 @@ impl World {
             let found: Vec<String> = found.into_iter().collect();
             let company = Link::new("company", id, name, country);
             categories.add_company(&found, summary.addresses, &company);
-            extend(&mut facts, json!({ "categories": found }));
+            let entry = with_categories(company.clone().count(summary.addresses), &found);
+            largest_first.push((Reverse(summary.addresses), id, entry));
+            let websites = some(self.websites_of(networks).len() as u64);
+            extend(&mut facts, json!({ "categories": found, "websites": websites }));
             ranges.sort_by_key(|range| {
                 (!is_v4(range.first), Reverse(range.last - range.first))
             });
@@ -436,10 +418,9 @@ impl World {
 
             let lists = vec![
                 ("asns", self.network_links(&addresses)),
-                ("registered", listed(registered)),
+                ("registered", registered.collect()),
                 ("transfers", transfer_links(transfers, name)),
                 ("countries", self.country_links(&countries)),
-                ("websites", self.website_links(&websites)),
             ];
             let total = summary.addresses;
             entities.add("company", id, facts, lists);
@@ -447,6 +428,15 @@ impl World {
                 search.add(company, weight(total / 256 + 1));
             }
         }
+        numbered(largest_first)
+    }
+
+    fn websites_of(&self, networks: &[u32]) -> Vec<u32> {
+        let ranks = networks.iter().flat_map(|asn| &self.networks[asn].websites.ranks);
+        let mut ranks: Vec<u32> = ranks.copied().collect();
+        ranks.sort_unstable();
+        ranks.dedup();
+        ranks
     }
 
     fn encyclopedia(&self, networks: &[u32]) -> Value {
@@ -460,7 +450,7 @@ impl World {
             "employees": company.employees.parse::<f64>().ok().map(|count| count as u64),
             "parent": company.parent,
             "headquarters": company.headquarters,
-            "website": company.website,
+            "website": host_of(&company.website),
             "wikidata": id,
         });
         for (relation, values) in
@@ -519,7 +509,6 @@ impl World {
                 ("networks", self.network_links(&area.networks)),
                 ("networks_by_users", self.network_links(&by_users)),
                 ("cities", self.city_links(&area.cities)),
-                ("websites", self.website_links(&area.websites)),
                 ("neighbours", neighbours.collect()),
             ];
             entities.add("country", code, facts, lists);
@@ -600,7 +589,7 @@ impl World {
         for (name, provider) in
             self.providers.iter().filter(|(name, _)| !name.contains('/'))
         {
-            let mut ranges = provider.ranges.clone();
+            let mut ranges = merged(&provider.ranges);
             ranges.sort_by_key(|prefix| (!prefix.is_v4(), *prefix));
             let total = ranges.len();
             let ranges = ranges.into_iter().map(|prefix| {
@@ -614,7 +603,7 @@ impl World {
             let mut facts = provider.summary.facts();
             extend(&mut facts, json!({ "name": name, "service": main, "ranges": total }));
             let lists = vec![
-                ("ranges", listed(ranges)),
+                ("ranges", ranges.collect()),
                 ("networks", self.network_links(&provider.networks)),
                 ("countries", self.country_links(&provider.countries)),
                 ("cities", self.city_links(&provider.cities)),
@@ -645,7 +634,6 @@ impl World {
                 "signed_websites": some(found.signed_websites),
             });
             let lists = vec![
-                ("websites", self.website_links(&found.websites)),
                 ("networks", self.network_links(&found.networks)),
                 ("website_dns", self.operator_links(&found.name_servers)),
                 ("website_mail", self.operator_links(&found.mail_servers)),
@@ -691,8 +679,9 @@ impl World {
             let websites = websites.get(&id).map_or(0, Vec::len);
             members.companies.sort_by_key(|(addresses, _)| Reverse(*addresses));
             let companies = members.companies.into_iter();
-            let companies =
-                listed(companies.map(|(addresses, company)| company.count(addresses)));
+            let companies = companies
+                .map(|(addresses, company)| company.count(addresses))
+                .collect::<List>();
 
             let total = members.networks.len().max(websites).max(companies.total);
             let link = Link::new("category", &id, &name, "").count(total as u64);
@@ -823,9 +812,8 @@ impl World {
             link.note(format!("{} {from} to {to}", date(fact)))
         });
 
-        let built = std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_secs();
         let facts = json!({
-            "built": built,
+            "built": Timestamp::now().strftime("%Y-%m-%d").to_string(),
             "networks": self.networks.len(),
             "companies": self.organisations.names.len(),
             "routes": self.route_order.len(),
@@ -977,6 +965,23 @@ impl World {
         write_ranks(writer, "same_name", same_name)
     }
 
+    fn write_hosted(&self, writer: &mut Writer) -> io::Result<()> {
+        let networks = self.networks.iter();
+        let networks = networks.map(|(asn, it)| (asn.to_string(), &it.websites));
+        write_ranks(writer, "asn_users", ranks_by(networks))?;
+        let countries = self.countries.iter();
+        let countries = countries.map(|(code, area)| (code.clone(), &area.websites));
+        write_ranks(writer, "country_users", ranks_by(countries))?;
+        let endings = self.endings.iter();
+        let endings = endings.map(|(name, found)| (name.clone(), &found.websites));
+        write_ranks(writer, "tld_users", ranks_by(endings))?;
+
+        let companies = self.companies().iter();
+        let companies = companies.map(|(id, asns)| (id.clone(), self.websites_of(asns)));
+        let companies = companies.filter(|(_, ranks)| !ranks.is_empty());
+        write_ranks(writer, "company_users", companies.collect())
+    }
+
     fn write_servers(&self, writer: &mut Writer) -> io::Result<()> {
         let mut usage: HashMap<&str, [u64; 2]> = HashMap::new();
         for (_, website) in self.ranked() {
@@ -1122,7 +1127,7 @@ fn ranked<'a, Key: Ord + Clone + 'a>(
     let counts = counts.into_iter().map(|(key, count)| (key.clone(), *count));
     let counts = largest(counts, usize::MAX);
     let total = counts.len();
-    let links = counts.iter().take(LISTED).filter_map(|(key, count)| link(key, *count));
+    let links = counts.iter().filter_map(|(key, count)| link(key, *count));
     List { links: links.collect(), total }
 }
 
@@ -1136,8 +1141,25 @@ fn grouped<Key: Eq + Hash, Item, Group: Default + Extend<Item>>(
     groups
 }
 
-fn listed(links: impl ExactSizeIterator<Item = Link>) -> List {
-    List { total: links.len(), links: links.take(LISTED).collect() }
+fn with_categories(link: Link, categories: &[String]) -> String {
+    let mut entry = json!(link);
+    entry["categories"] = json!(categories);
+    entry.to_string()
+}
+
+fn numbered<Key: Ord>(
+    mut entries: Vec<(Reverse<u64>, Key, String)>,
+) -> Vec<([u8; 4], String)> {
+    entries.sort_unstable();
+    let entries = (0u32..).zip(entries);
+    entries.map(|(position, (_, _, entry))| (position.to_be_bytes(), entry)).collect()
+}
+
+fn ranks_by<'a>(
+    websites: impl Iterator<Item = (String, &'a Websites)>,
+) -> BTreeMap<String, Vec<u32>> {
+    let websites = websites.filter(|(_, websites)| websites.total > 0);
+    websites.map(|(id, websites)| (id, websites.ranks.clone())).collect()
 }
 
 fn write_table<Key: AsRef<[u8]>, Value: AsRef<[u8]>>(
@@ -1219,12 +1241,13 @@ fn transfer_links(transfers: &[&Fact], company: &str) -> List {
         transfer.value[field].as_str().unwrap_or_default().to_string()
     };
     transfers.sort_by_key(|transfer| (Reverse(text(transfer, "date")), transfer.first));
-    listed(transfers.iter().map(|transfer| {
+    let links = transfers.iter().map(|transfer| {
         let is_sale = text(transfer, "from").eq_ignore_ascii_case(company);
         let side = if is_sale { "to" } else { "from" };
         let note = format!("{} {side} {}", text(transfer, "date"), text(transfer, side));
         range_link(transfer.first, transfer.last).note(note)
-    }))
+    });
+    links.collect()
 }
 
 fn range_link(first: u128, last: u128) -> Link {

@@ -1,4 +1,7 @@
-use std::net::{IpAddr, Ipv4Addr};
+use std::{
+    net::{IpAddr, Ipv4Addr},
+    ops::Range,
+};
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -9,37 +12,66 @@ use store::{
 
 use crate::{ending, items, link};
 
-pub const PAGE: usize = 50;
+const PAGE: usize = 50;
+const TABLE_PAGE: usize = 50_000;
 const LONGEST_SEARCH: usize = 16;
-const MORE_SPECIFIC_ROUTES: usize = 100;
-const SCANNED_ADDRESSES: usize = 2000;
-const LISTED_FACTS: usize = 50;
+const NETWORK_LISTS: [&str; 7] = [
+    "more_specific",
+    "registered_inside",
+    "transfers_inside",
+    "clouds_inside",
+    "relays",
+    "observed",
+    "websites",
+];
 const DOMAIN_USERS: [&str; 5] =
     ["dns_users", "mail_users", "sender_users", "report_users", "issuer_users"];
 
-#[derive(Deserialize)]
-pub struct Page {
-    #[serde(default)]
-    pub page: usize,
+const ADDRESS_LISTS: [&str; 2] = ["websites", "nearby_websites"];
+
+#[derive(Deserialize, Clone, Copy, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    #[default]
+    Json,
+    Csv,
+    Txt,
 }
 
-pub fn search(store: &Store, query: &str, kinds: &str) -> Value {
+#[derive(Deserialize, Clone, Copy, Default)]
+#[serde(default)]
+pub struct Page {
+    pub page: usize,
+    pub format: Format,
+}
+
+impl Page {
+    pub fn number(page: usize) -> Self {
+        Self { page, ..Self::default() }
+    }
+
+    fn size(self) -> usize {
+        if self.format == Format::Json { PAGE } else { TABLE_PAGE }
+    }
+
+    pub fn of<T>(self, entries: impl Iterator<Item = T>) -> impl Iterator<Item = T> {
+        entries.skip(self.page.saturating_mul(self.size())).take(self.size())
+    }
+}
+
+pub fn search(store: &Store, query: &str) -> Vec<Value> {
     let words = plain_words(query);
     let start: String = words.chars().take(LONGEST_SEARCH).collect();
-    let found = store.table("search").get(start.trim_end()).unwrap_or(b"[]");
-    let has_words = |link: &Value| {
+    let found = store.table("search").get(start.trim_end()).map(raw).unwrap_or_default();
+    let names = |link: &Value| {
         let names = ["name", "id", "note"].map(|field| link[field].as_str());
-        let names = names.into_iter().flatten().map(plain_words);
-        names.into_iter().any(|name| name.contains(&words))
+        names.into_iter().flatten().map(plain_words).collect::<Vec<_>>()
     };
-    let mut found = raw(found);
-    if let Some(found) = found.as_array_mut() {
-        found.retain(|link| {
-            let is_wanted = kinds.is_empty()
-                || kinds.split(',').any(|kind| link["kind"] == kind.trim());
-            is_wanted && (words.len() <= start.len() || has_words(link))
-        });
-    }
+    let has_words = |link: &&Value| {
+        words.len() <= start.len() || names(link).iter().any(|name| name.contains(&words))
+    };
+    let mut found: Vec<Value> = items(&found).filter(has_words).cloned().collect();
+    found.sort_by_key(|link| !names(link).contains(&words));
     found
 }
 
@@ -49,30 +81,68 @@ fn plain_words(text: &str) -> String {
     words.filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-pub fn paged(mut found: Value, page: usize, address: &str) -> Value {
+pub fn paged(mut found: Value, page: Page, path: &str, query: &str) -> Value {
     let listed = found["listed"].as_u64().or(found["total"].as_u64()).unwrap_or(0);
-    let pages = (listed as usize).div_ceil(PAGE);
-    let next = (page + 1 < pages).then(|| {
-        let separator = if address.contains('?') { '&' } else { '?' };
-        format!("{address}{separator}page={}", page + 1)
-    });
-    found["page"] = page.into();
+    let pages = (listed as usize).div_ceil(page.size());
+    let next = page.page.saturating_add(1);
+    let number = format!("page={next}");
+    let kept = query.split('&').filter(|it| !it.is_empty() && !it.starts_with("page="));
+    let query: Vec<&str> = kept.chain([&number[..]]).collect();
+    found["page"] = page.page.into();
     found["pages"] = pages.into();
-    found["next"] = next.into();
+    found["next"] = json!((next < pages).then(|| format!("{path}?{}", query.join("&"))));
     found
 }
 
-pub fn entity(store: &Store, kind: &str, id: &str) -> Option<String> {
+pub fn entity(store: &Store, kind: &str, id: &str) -> Option<Value> {
     let id = known_id(kind, id);
-    let found = store.table("entities").get(format!("{kind}/{id}"))?;
-    let Some(users) = users_table(kind) else {
-        return Some(text(found));
-    };
-    let mut entity = raw(found);
-    if let Some(ranks) = store.table(users).get(&id) {
-        entity["lists"]["websites"] = website_page(store, ranks, 0);
+    let mut entity = stored(store, kind, &id)?;
+    let first = Page::default();
+    if let Some(ranks) = users_table(kind).and_then(|users| store.table(users).get(&id)) {
+        entity["lists"]["websites"] = website_page(store, ranks, first);
     }
-    Some(entity.to_string())
+    if let Some(siblings) = siblings(store, kind, &id, &entity, first) {
+        entity["lists"]["siblings"] = siblings;
+    }
+    Some(entity)
+}
+
+pub fn has_entity(store: &Store, kind: &str, id: &str) -> bool {
+    store.table("entities").get(format!("{kind}/{}", known_id(kind, id))).is_some()
+}
+
+pub fn named(store: &Store, kind: &str, id: &str) -> Option<Value> {
+    let id = known_id(kind, id);
+    let entity = stored(store, kind, &id)?;
+    let mut named = link(kind, id);
+    for field in ["name", "country"] {
+        if entity["facts"][field].is_string() {
+            named[field] = entity["facts"][field].clone();
+        }
+    }
+    Some(named)
+}
+
+fn stored(store: &Store, kind: &str, id: &str) -> Option<Value> {
+    store.table("entities").get(format!("{kind}/{id}")).map(raw)
+}
+
+fn siblings(
+    store: &Store,
+    kind: &str,
+    asn: &str,
+    entity: &Value,
+    page: Page,
+) -> Option<Value> {
+    let company = entity["facts"]["company"]["id"].as_str().filter(|_| kind == "asn")?;
+    let networks = parts(store, "company", company, "asns", 0);
+    let networks = networks.flat_map(|mut part| match part["items"].take() {
+        Value::Array(networks) => networks,
+        _ => Vec::new(),
+    });
+    let siblings: Vec<Value> = networks.filter(|network| network["id"] != asn).collect();
+    let total = siblings.len();
+    (total > 0).then(|| listed(total, page.of(siblings.into_iter())))
 }
 
 pub fn list(
@@ -80,40 +150,73 @@ pub fn list(
     kind: &str,
     id: &str,
     list: &str,
-    page: usize,
-) -> Option<String> {
+    page: Page,
+) -> Option<Value> {
+    let id = &known_id(kind, id);
     let ranks = match (kind, list) {
-        ("ip", "websites") => {
+        ("ip", list) if ADDRESS_LISTS.contains(&list) => {
             let address: IpAddr = id.parse().ok()?;
-            return Some(hosted(store, number(address), page)?.to_string());
+            let is_exact = list == "websites";
+            return if is_exact {
+                hosted(store, address, page)
+            } else {
+                nearby(store, address, page)
+            };
         }
-        ("domain", "ranges") => return Some(range_page(store, id, page)?.to_string()),
+        ("network", list) => {
+            let (address, length) = id.split_once('/')?;
+            let (first, last) = ends(address.parse().ok()?, length.parse().ok()?);
+            return network_list(store, first, last, list, page);
+        }
+        ("domain", "ranges") => return range_page(store, id, page),
         ("domain", "same_name") => store.table("same_name").get(id.split('.').next()?)?,
         ("domain", list) if DOMAIN_USERS.contains(&list) => {
             store.table(list).get(operator(id)?)?
         }
-        ("service" | "category", "websites") => {
-            store.table(users_table(kind)?).get(known_id(kind, id))?
+        ("asn", "siblings") => {
+            return siblings(store, kind, id, &stored(store, kind, id)?, page);
         }
-        _ => return entity_page(store, kind, &known_id(kind, id), list, page),
+        (kind, "websites") => store.table(users_table(kind)?).get(id)?,
+        _ => return stored_page(store, kind, id, list, page),
     };
-    Some(website_page(store, ranks, page).to_string())
+    Some(website_page(store, ranks, page))
 }
 
-fn entity_page(
+fn stored_page(
     store: &Store,
     kind: &str,
     id: &str,
     list: &str,
-    page: usize,
-) -> Option<String> {
-    if page == 0 {
-        let entity: Value = serde_json::from_str(&entity(store, kind, id)?).ok()?;
-        return entity["lists"].get(list).map(Value::to_string);
-    }
-    let mut key = format!("{kind}/{id}/{list}/").into_bytes();
-    key.extend(u32::try_from(page).ok()?.to_be_bytes());
-    store.table("pages").get(key).map(text)
+    page: Page,
+) -> Option<Value> {
+    let count = page.size() / PAGE;
+    let parts = parts(store, kind, id, list, page.page.saturating_mul(count));
+    parts.take(count).reduce(|mut whole, mut part| {
+        if let (Value::Array(items), Value::Array(more)) =
+            (&mut whole["items"], &mut part["items"])
+        {
+            items.append(more);
+        }
+        whole
+    })
+}
+
+fn parts(
+    store: &Store,
+    kind: &str,
+    id: &str,
+    list: &str,
+    first: usize,
+) -> impl Iterator<Item = Value> {
+    (first..).map_while(move |part| {
+        if part == 0 {
+            let first = stored(store, kind, id)?["lists"][list].take();
+            return first.is_object().then_some(first);
+        }
+        let mut key = format!("{kind}/{id}/{list}/").into_bytes();
+        key.extend(u32::try_from(part).ok()?.to_be_bytes());
+        store.table("pages").get(key).map(raw)
+    })
 }
 
 pub fn sizes<'a>(
@@ -143,11 +246,6 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
     let exact = |table: &str| store.table(table).get(number.to_be_bytes()).map(raw);
     let around = |table: &str| ranges_around(store, table, number, number);
     let routes = covering_routes(store, number, bits(address));
-    let neighbours = match address {
-        IpAddr::V4(_) => websites_between(store, number & !0xff, number | 0xff),
-        IpAddr::V6(_) => Value::Null,
-    };
-
     let facts = json!({
         "routes": routes,
         "registered": around("registered"),
@@ -156,8 +254,8 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
         "relays": around("relays"),
         "observed": around("observed"),
         "server": exact("servers"),
-        "websites": hosted(store, number, 0),
-        "nearby_websites": neighbours,
+        "websites": hosted(store, address, Page::default()),
+        "nearby_websites": nearby(store, address, Page::default()),
     });
     facts.as_object().cloned().unwrap_or_default()
 }
@@ -170,39 +268,51 @@ pub fn first_address(address: IpAddr, length: u8) -> IpAddr {
     address_of(number(address) & !size_of(address, length))
 }
 
-pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
-    let bits = bits(address);
+fn ends(address: IpAddr, length: u8) -> (u128, u128) {
     let size = size_of(address, length);
     let first = number(address) & !size;
-    let last = first | size;
+    (first, first | size)
+}
+
+pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
+    let (first, last) = ends(address, length);
     let start = address_of(first);
     let around = |table: &str| ranges_around(store, table, first, last);
-    let within = |table: &str| ranges_inside(store, table, first, last);
-    let inside = store.table("routes").starting_at(&first.to_be_bytes());
-    let mut inside = inside
-        .take_while(|(key, _)| key[..16] <= last.to_be_bytes()[..])
-        .filter(|(key, _)| key[16] > 128 - bits + length)
-        .map(|(_, route)| raw(route));
-    let specific: Vec<Value> = inside.by_ref().take(MORE_SPECIFIC_ROUTES).collect();
-    let more = inside.take(SCANNED_ADDRESSES).count();
 
-    let description = json!({
+    let mut description = json!({
         "prefix": format!("{start}/{length}"),
         "last": address_of(last),
-        "addresses": address.is_ipv4().then(|| size as u64 + 1),
+        "addresses": address.is_ipv4().then(|| (last - first) as u64 + 1),
         "routes": covering_routes(store, first, length),
-        "more_specific": { "total": specific.len() + more, "items": specific },
         "registered": around("registered"),
-        "registered_inside": within("registered"),
         "transfers": around("transfers"),
-        "transfers_inside": within("transfers"),
         "clouds": around("clouds"),
-        "clouds_inside": within("clouds"),
-        "relays": within("relays"),
-        "observed": within("observed"),
-        "websites": websites_between(store, first, last),
     });
+    for list in NETWORK_LISTS {
+        description[list] =
+            json!(network_list(store, first, last, list, Page::default()));
+    }
     (start, description)
+}
+
+fn network_list(
+    store: &Store,
+    first: u128,
+    last: u128,
+    list: &str,
+    page: Page,
+) -> Option<Value> {
+    let within = |table| Some(facts_inside(store, table, first, last, page));
+    match list {
+        "more_specific" => Some(more_specific(store, first, last, page)),
+        "registered_inside" => within("registered"),
+        "transfers_inside" => within("transfers"),
+        "clouds_inside" => within("clouds"),
+        "relays" => within("relays"),
+        "observed" => within("observed"),
+        "websites" => Some(websites_between(store, first, last, page)),
+        _ => None,
+    }
 }
 
 pub fn domain(store: &Store, name: &str) -> Option<Value> {
@@ -260,11 +370,11 @@ pub fn describe_domain(
     facts.insert("ending".into(), link("tld", ending(name)));
     let websites = |table: &str, key: &str| {
         let ranks = store.table(table).get(key);
-        json!(ranks.map(|ranks| website_page(store, ranks, 0)))
+        json!(ranks.map(|ranks| website_page(store, ranks, Page::default())))
     };
     let mut lists = json!({
         "addresses": { "total": addresses.len(), "items": addresses },
-        "ranges": range_page(store, name, 0),
+        "ranges": range_page(store, name, Page::default()),
     });
     for table in DOMAIN_USERS {
         lists[table] = websites(table, operator(name).unwrap_or(name));
@@ -291,17 +401,12 @@ pub fn used_by(store: &Store, link: &Value) -> Option<u64> {
         }
         "service" => count("service_users", id.as_bytes()),
         "asn" | "company" => {
-            let facts = raw(entity(store, kind, id)?.as_bytes())["facts"].take();
+            let facts = stored(store, kind, id)?["facts"].take();
             facts["websites"].as_u64().max(facts["addresses"].as_u64())
         }
         "network" => link["count"].as_u64(),
         _ => None,
     }
-}
-
-pub fn reverse_ranges(store: &Store, name: &str) -> Option<String> {
-    let ranges = unpack_ranges(store.table("reverse").get(name.to_lowercase())?);
-    Some(ranges.map(|(first, last)| range(first, last) + "\n").collect())
 }
 
 fn operator_link(domain: &str) -> Value {
@@ -315,6 +420,10 @@ fn operator_link(domain: &str) -> Value {
 
 fn users_table(kind: &str) -> Option<&'static str> {
     match kind {
+        "asn" => Some("asn_users"),
+        "company" => Some("company_users"),
+        "country" => Some("country_users"),
+        "tld" => Some("tld_users"),
         "service" => Some("service_users"),
         "category" => Some("category_users"),
         _ => None,
@@ -324,6 +433,7 @@ fn users_table(kind: &str) -> Option<&'static str> {
 pub fn known_id(kind: &str, id: &str) -> String {
     match kind {
         "country" => id.to_uppercase(),
+        "domain" => id.trim_end_matches('.').to_lowercase(),
         "tld" | "service" | "category" => id.trim_start_matches('.').to_lowercase(),
         "asn" => id.trim_start_matches(['A', 'a', 'S', 's']).to_string(),
         _ => id.to_string(),
@@ -335,29 +445,37 @@ fn range(first: u32, last: u32) -> String {
     if first == last { first.to_string() } else { format!("{first}-{last}") }
 }
 
-fn range_page(store: &Store, name: &str, page: usize) -> Option<Value> {
+fn listed(total: usize, items: impl Iterator<Item = Value>) -> Value {
+    json!({ "total": total, "items": items.collect::<Vec<_>>() })
+}
+
+pub fn part_of(all: &Value, page: Page) -> Value {
+    listed(items(all).count(), page.of(items(all).cloned()))
+}
+
+fn range_page(store: &Store, name: &str, page: Page) -> Option<Value> {
     let packed = store.table("reverse").get(name)?;
-    let total = unpack_ranges(packed).count();
-    let items = unpack_ranges(packed).skip(page.saturating_mul(PAGE)).take(PAGE);
-    let items = items.map(|(first, last)| {
+    let is_described = page.format != Format::Txt;
+    let items = page.of(unpack_ranges(packed)).map(|(first, last)| {
         json!({
             "kind": "ip",
             "id": Ipv4Addr::from(first),
             "name": range(first, last),
             "count": u64::from(last - first) + 1,
-            "network": origin(store, Ipv4Addr::from(first).into()),
+            "network": is_described.then(|| origin(store, Ipv4Addr::from(first).into())),
         })
     });
-    Some(json!({ "total": total, "items": items.collect::<Vec<_>>() }))
+    Some(listed(unpack_ranges(packed).count(), items))
 }
 
-fn website_page(store: &Store, mut packed: &[u8], page: usize) -> Value {
+fn website_page(store: &Store, mut packed: &[u8], page: Page) -> Value {
     let total = read_varint(&mut packed).unwrap_or(0);
-    let ranks = unpack_ranks(packed);
-    let ranks = ranks.skip(page.saturating_mul(PAGE)).take(PAGE);
-    let table = store.table("ranks");
-    let items = ranks.filter_map(|rank| website(table, rank));
-    json!({ "total": total, "items": items.collect::<Vec<_>>() })
+    websites(store, total as usize, page.of(unpack_ranks(packed)))
+}
+
+pub fn websites(store: &Store, total: usize, ranks: impl Iterator<Item = u32>) -> Value {
+    let names = store.table("ranks");
+    listed(total, ranks.filter_map(|rank| website(names, rank)))
 }
 
 pub fn unpack_ranks(mut packed: &[u8]) -> impl Iterator<Item = u32> {
@@ -368,37 +486,44 @@ pub fn unpack_ranks(mut packed: &[u8]) -> impl Iterator<Item = u32> {
     })
 }
 
-pub fn website(ranks: Table, rank: u32) -> Option<Value> {
+fn website(ranks: Table, rank: u32) -> Option<Value> {
     let name = text(ranks.get(rank.to_be_bytes())?);
     Some(json!({ "kind": "domain", "id": name, "note": format!("#{}", rank + 1) }))
 }
 
-fn hosted(store: &Store, number: u128, page: usize) -> Option<Value> {
-    let ranks = store.table("hosted").get(number.to_be_bytes())?;
+fn hosted(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
+    let ranks = store.table("hosted").get(number(address).to_be_bytes())?;
     Some(website_page(store, ranks, page))
 }
 
-fn websites_between(store: &Store, first: u128, last: u128) -> Value {
-    let last = last.to_be_bytes();
-    let hosted = store.table("hosted").starting_at(&first.to_be_bytes());
-    let hosted = hosted.take_while(|(key, _)| key[..] <= last[..]);
-    let mut total = 0;
-    let mut best: Vec<(u32, u128)> = Vec::new();
-    for (key, mut packed) in hosted.take(SCANNED_ADDRESSES) {
-        let address = u128::from_be_bytes(key.try_into().unwrap_or_default());
-        total += read_varint(&mut packed).unwrap_or(0);
-        best.extend(unpack_ranks(packed).take(PAGE).map(|rank| (rank, address)));
-    }
-    best.sort_unstable();
-    best.dedup_by_key(|(rank, _)| *rank);
+fn nearby(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
+    let number = number(address);
+    let is_v4 = address.is_ipv4();
+    is_v4.then(|| websites_between(store, number & !0xff, number | 0xff, page))
+}
 
-    let ranks = store.table("ranks");
-    let items = best.iter().take(PAGE).filter_map(|&(rank, address)| {
-        let mut website = website(ranks, rank)?;
+fn websites_between(store: &Store, first: u128, last: u128, page: Page) -> Value {
+    let hosted = store.table("hosted");
+    let records = records_between(hosted, &first.to_be_bytes(), last);
+    let mut found: Vec<(u32, usize)> = records
+        .filter_map(|position| Some((position, hosted.record(position)?.1)))
+        .flat_map(|(position, mut packed)| {
+            read_varint(&mut packed);
+            unpack_ranks(packed).map(move |rank| (rank, position))
+        })
+        .collect();
+    found.sort_unstable();
+    found.dedup_by_key(|(rank, _)| *rank);
+
+    let names = store.table("ranks");
+    let items = page.of(found.iter()).filter_map(|&(rank, position)| {
+        let mut website = website(names, rank)?;
+        let (address, _) = hosted.record(position)?;
+        let address = u128::from_be_bytes(address.try_into().ok()?);
         website["address"] = json!(address_of(address));
         Some(website)
     });
-    json!({ "total": total, "items": items.collect::<Vec<_>>() })
+    listed(found.len(), items)
 }
 
 pub fn origin(store: &Store, address: IpAddr) -> Option<Value> {
@@ -438,20 +563,32 @@ fn ranges_around(store: &Store, table: &str, first: u128, last: u128) -> Vec<Val
     found
 }
 
-fn ranges_inside(store: &Store, table: &str, first: u128, last: u128) -> Value {
+fn records_between(table: Table, start: &[u8], last: u128) -> Range<usize> {
+    let end = last.checked_add(1).map(|next| table.position(&next.to_be_bytes()));
+    table.position(start)..end.unwrap_or(table.len())
+}
+
+fn more_specific(store: &Store, first: u128, last: u128, page: Page) -> Value {
+    let table = store.table("routes");
+    let length = (first ^ last).leading_zeros() as u8;
+    let start = [&first.to_be_bytes()[..], &[length + 1]].concat();
+    let routes = records_between(table, &start, last);
+    let total = routes.len();
+    let routes = page.of(routes).filter_map(|position| table.record(position));
+    listed(total, routes.map(|(_, route)| raw(route)))
+}
+
+fn facts_inside(store: &Store, name: &str, first: u128, last: u128, page: Page) -> Value {
+    let table = store.table(name);
     let whole = [first.to_be_bytes(), (!last).to_be_bytes()].concat();
-    let inside = store.table(table).starting_at(&first.to_be_bytes());
-    let last = last.to_be_bytes();
-    let mut inside = inside
-        .take_while(|(key, _)| key.get(..16).is_some_and(|start| start <= &last[..]))
-        .filter(|(key, _)| *key != whole && key[16..] >= whole[16..]);
-    let items: Vec<Value> = inside
-        .by_ref()
-        .filter_map(|(_, value)| value.get(4..).map(raw))
-        .take(LISTED_FACTS)
-        .collect();
-    let more = inside.take(SCANNED_ADDRESSES).count();
-    json!({ "total": items.len() + more, "items": items })
+    let mut ranges = records_between(table, &whole, last);
+    let has_own_field = ["registered", "transfers", "clouds"].contains(&name);
+    if has_own_field && table.get(&whole).is_some() {
+        ranges.start += 1;
+    }
+    let total = ranges.len();
+    let ranges = page.of(ranges).filter_map(|position| table.record(position));
+    listed(total, ranges.filter_map(|(_, value)| value.get(4..).map(raw)))
 }
 
 fn bits(address: IpAddr) -> u8 {

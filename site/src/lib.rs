@@ -49,7 +49,6 @@ const DESCRIBED_AT_ONCE: usize = 4;
 const MOST_THINGS: usize = 50;
 const MOST_POSTED: usize = 1000;
 const MOST_COMPARED: usize = 10;
-const MOST_PAGES: usize = 1000;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
 const LONGEST_HOST: usize = 253;
 const LONGEST_TEXT: usize = 1 << 20;
@@ -72,6 +71,10 @@ const UNKNOWN_KIND: Failure = Failure::invalid(
      provider, tld, service and category",
 );
 const NOTHING_ASKED: Failure = Failure::invalid("missing_query", "q is empty");
+const TOO_SHORT: Failure =
+    Failure::invalid("too_short", "names are found by at least 2 letters");
+const NOTHING_TO_COMPARE: Failure =
+    Failure::invalid("not_two_things", "name 2 to 10 things to compare");
 const TOO_MANY: Failure = Failure::invalid(
     "too_many_things",
     "at most 50 things at once, 1,000 with POST, 10 to compare",
@@ -118,6 +121,7 @@ impl Data {
 
 #[derive(Serialize)]
 struct Lookup {
+    ip: IpAddr,
     #[serde(flatten)]
     answer: Answer,
     ptr: Option<Vec<String>>,
@@ -174,6 +178,7 @@ fn routes(data: Data) -> Router {
         .route("/ipv6", get(|visitor| own_address(visitor, IpAddr::is_ipv6)))
         .route("/country", get(own_country))
         .route("/country/{address}", get(country))
+        .route("/lookup", get(own_lookup))
         .route("/lookup/{address}", get(lookup))
         .route("/ptr/{address}", get(ptr))
         .route("/country/{address}/{length}", get(to_network))
@@ -186,6 +191,7 @@ fn routes(data: Data) -> Router {
         .route("/api/overview", get(overview))
         .route("/api/websites", get(find_websites))
         .route("/api/networks", get(find_networks))
+        .route("/api/companies", get(find_companies))
         .route("/api/path", get(find_path))
         .route("/api/summary", post(summarize).layer(DefaultBodyLimit::max(LONGEST_TEXT)))
         .route("/api/dns/{host}", get(dns_records))
@@ -194,9 +200,10 @@ fn routes(data: Data) -> Router {
         .route("/api/ip/{address}", get(explore_address))
         .route("/api/ip/{address}/detection", get(address_detection))
         .route("/api/network/{address}/{length}", get(explore_network))
+        .route("/api/network/{address}/{length}/{list}", get(explore_network_list))
         .route("/api/report", get(where_to_report))
         .route("/api/domain/{name}", get(explore_domain))
-        .route("/api/domain/{name}/addresses.txt", get(domain_addresses))
+        .route("/api/domain/{name}/addresses.txt", get(old_addresses))
         .route("/api/domain/{name}/registration", get(domain_registration))
         .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/domain/{name}/similar", get(similar_domains))
@@ -282,6 +289,15 @@ async fn own_country(
     Ok((Keep::Never.header(), find_country(&data.database, visitor.ip())?))
 }
 
+async fn own_lookup(
+    State(data): State<Data>,
+    ConnectInfo(visitor): Visitor,
+) -> Result<Kept<Json<Lookup>>, Failure> {
+    let address = visitor.ip().to_canonical();
+    let names = find_names(&data, address).await.ok();
+    Ok((Keep::Never.header(), Json(find_everything(&data, address, names)?)))
+}
+
 async fn country(
     State(data): State<Data>,
     Path(address): Path<String>,
@@ -363,12 +379,13 @@ fn as_json(body: String, keep: Keep) -> Text {
 }
 
 async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    let found = atlas::search(&*current(&data.atlas)?, search.asked()?, &search.kind);
-    as_json(found.to_string(), Keep::UntilNewData)
+    let store = current(&data.atlas)?;
+    let found = explore::search(&store, search.asked()?, &search.kind)?;
+    as_json(json!(found).to_string(), Keep::UntilNewData)
 }
 
 async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    let matches = explore::matches(&*current(&data.atlas)?, search.asked()?);
+    let matches = explore::search(&*current(&data.atlas)?, search.asked()?, "")?;
     let best = matches.first().ok_or(UNKNOWN)?;
     let found = json!({ "kind": best["kind"], "id": best["id"], "matches": matches });
     as_json(found.to_string(), Keep::UntilNewData)
@@ -438,7 +455,8 @@ async fn explore(
 async fn explore_list(
     State(data): State<Data>,
     Path((kind, id, list)): Path<(String, String, String)>,
-    Query(Page { page }): Query<Page>,
+    Query(page): Query<Page>,
+    RawQuery(query): RawQuery,
 ) -> Result<Response, Failure> {
     explore::check(&kind, &id)?;
     if kind == "ip"
@@ -446,12 +464,33 @@ async fn explore_list(
     {
         return Ok(moved_to_network(address, length));
     }
-    if let Some(list) = list.strip_suffix(".txt").map(String::from) {
-        let ids = data.in_background(move |data| list_ids(data, &kind, &id, &list));
-        return Ok((Keep::UntilNewData.header(), ids.await?).into_response());
+    if let Some(list) = list.strip_suffix(".txt") {
+        return Ok(moved_to_text(&kind, &id, list));
     }
-    let found = list_page(&data, &Thing { kind, id }, &list, page)?;
+    let query = query.unwrap_or_default();
+    let found = list_page(&data, Thing { kind, id }, list, page, query).await?;
     Ok(as_json(found.to_string(), Keep::UntilNewData).into_response())
+}
+
+async fn explore_network_list(
+    State(data): State<Data>,
+    Path((address, length, list)): Path<(String, String, String)>,
+    Query(page): Query<Page>,
+    RawQuery(query): RawQuery,
+) -> Text {
+    let (address, length) = network_in(&address, &length)?;
+    let thing = Thing { kind: "network".into(), id: format!("{address}/{length}") };
+    let found = list_page(&data, thing, list, page, query.unwrap_or_default()).await?;
+    as_json(found.to_string(), Keep::UntilNewData)
+}
+
+fn moved_to_text(kind: &str, id: &str, list: &str) -> Response {
+    let place = format!("/api/{kind}/{}/{}?format=txt", encoded(id), encoded(list));
+    (StatusCode::MOVED_PERMANENTLY, [(LOCATION, place)]).into_response()
+}
+
+async fn old_addresses(Path(name): Path<String>) -> Response {
+    moved_to_text("domain", &name, "ranges")
 }
 
 async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> Text {
@@ -487,21 +526,38 @@ async fn find_websites(
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
         let names = &filter::WEBSITE_PARAMETERS;
-        Ok(filter::paged(found, "websites", &query, filters.page, names))
+        Ok(filter::paged(found, "websites", &query, filters.page(), names))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
 
 async fn find_networks(
+    state: State<Data>,
+    filters: Query<filter::Members>,
+    query: RawQuery,
+) -> Text {
+    find_members("networks", state, filters, query).await
+}
+
+async fn find_companies(
+    state: State<Data>,
+    filters: Query<filter::Members>,
+    query: RawQuery,
+) -> Text {
+    find_members("companies", state, filters, query).await
+}
+
+async fn find_members(
+    kind: &'static str,
     State(data): State<Data>,
-    Query(filters): Query<filter::Networks>,
+    Query(filters): Query<filter::Members>,
     RawQuery(query): RawQuery,
 ) -> Text {
     let found = data.in_background(move |data| {
-        let found = filter::networks(&*current(&data.atlas)?, &filters)?;
+        let found = filter::members(&*current(&data.atlas)?, kind, &filters)?;
         let query = query.unwrap_or_default();
-        let names = &filter::NETWORK_PARAMETERS;
-        Ok(filter::paged(found, "networks", &query, filters.page, names))
+        let names = &filter::MEMBER_PARAMETERS;
+        Ok(filter::paged(found, kind, &query, filters.page(), names))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -538,16 +594,6 @@ async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>)
     as_json(report::find(&data, search.asked()?).await?.to_string(), Keep::Minutes)
 }
 
-async fn domain_addresses(
-    State(data): State<Data>,
-    Path(name): Path<String>,
-) -> Result<Kept<String>, Failure> {
-    explore::check("domain", &name)?;
-    let atlas = current(&data.atlas)?;
-    let ranges = atlas::reverse_ranges(&atlas, name.trim()).ok_or(UNKNOWN)?;
-    Ok((Keep::UntilNewData.header(), ranges))
-}
-
 async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
     let name = name.trim().to_lowercase();
     data.live.registration(registrable(&name).ok_or(NOT_A_DOMAIN)?).await
@@ -579,6 +625,9 @@ async fn describe_domain(data: &Data, name: &str) -> Result<Value, Failure> {
             facts.insert("is_asked_now".into(), true.into());
             facts.extend(records?.as_object().cloned().unwrap_or_default());
         }
+    } else if !facts.contains_key("name_servers") {
+        let mut records = data.live.records(&name).await.unwrap_or_default();
+        facts.insert("name_servers".into(), records["name_servers"].take());
     }
     data.in_background(move |_| {
         Ok(summarized("domain", atlas::describe_domain(&store, &name, facts)))
@@ -588,7 +637,6 @@ async fn describe_domain(data: &Data, name: &str) -> Result<Value, Failure> {
 
 fn describe_entity(data: &Data, kind: &str, id: &str) -> Result<Value, Failure> {
     let found = atlas::entity(&*current(&data.atlas)?, kind, id).ok_or(UNKNOWN)?;
-    let found = serde_json::from_str(&found).map_err(|_| FAILED)?;
     Ok(if DESCRIBED.contains(&kind) { summarized(kind, found) } else { found })
 }
 
@@ -597,36 +645,29 @@ fn summarized(kind: &str, mut found: Value) -> Value {
     found
 }
 
-fn list_ids(data: &Data, kind: &str, id: &str, list: &str) -> Result<String, Failure> {
-    let store = current(&data.atlas)?;
-    let mut text = String::new();
-    for page in 0..MOST_PAGES {
-        let found = atlas::list(&store, kind, id, list, page);
-        let found = found.and_then(|found| serde_json::from_str::<Value>(&found).ok());
-        let ids = found.iter().flat_map(|found| items(&found["items"]));
-        let length = text.len();
-        for id in ids.filter_map(|item| item["id"].as_str()) {
-            text.push_str(id);
-            text.push('\n');
-        }
-        if text.len() == length {
-            break;
-        }
-    }
-    if text.is_empty() { Err(UNKNOWN) } else { Ok(text) }
-}
-
-fn list_page(
+async fn list_page(
     data: &Data,
-    thing: &Thing,
-    list: &str,
-    page: usize,
+    Thing { kind, id }: Thing,
+    list: String,
+    page: Page,
+    query: String,
 ) -> Result<Value, Failure> {
-    let Thing { kind, id } = thing;
-    let found = atlas::list(&*current(&data.atlas)?, kind, id, list, page);
-    let found = serde_json::from_str(&found.ok_or(UNKNOWN)?).map_err(|_| FAILED)?;
-    let address = format!("/api/{kind}/{}/{list}", encoded(id));
-    Ok(atlas::paged(found, page, &address))
+    let id = atlas::known_id(&kind, id.trim());
+    let is_live = kind == "domain" && list == "addresses";
+    let addresses = match is_live {
+        true => Some(describe_domain(data, &id).await?["lists"][&list]["items"].take()),
+        false => None,
+    };
+    data.in_background(move |data| {
+        let found = match &addresses {
+            Some(all) => Some(atlas::part_of(all, page)),
+            None => atlas::list(&*current(&data.atlas)?, &kind, &id, &list, page),
+        };
+        let place = id.split('/').map(encoded).collect::<Vec<_>>().join("/");
+        let path = format!("/api/{kind}/{place}/{}", encoded(&list));
+        Ok(atlas::paged(found.ok_or(UNKNOWN)?, page, &path, &query))
+    })
+    .await
 }
 
 fn describe_address(
@@ -640,10 +681,7 @@ fn describe_address(
     facts.extend(more);
     let categories = explore::address_categories(address, facts);
     facts.insert("categories".into(), json!(categories));
-    facts.insert("ip".into(), json!(address));
-    let mut description = summarized("ip", description);
-    description.as_object_mut().and_then(|facts| facts.remove("ip"));
-    Ok(description)
+    Ok(summarized("ip", description))
 }
 
 fn describe_network(data: &Data, start: IpAddr, length: u8) -> Result<Value, Failure> {
@@ -677,7 +715,7 @@ fn find_everything(
     address: IpAddr,
     ptr: Option<Vec<String>>,
 ) -> Result<Lookup, Failure> {
-    Ok(Lookup { answer: find(&data.database, address)?, ptr })
+    Ok(Lookup { ip: address, answer: find(&data.database, address)?, ptr })
 }
 
 fn is_unreachable(address: IpAddr) -> bool {
@@ -837,7 +875,11 @@ mod tests {
             ("/api/a/b/c/d", 404, "unknown_path"),
             ("/api/websites?page=x", 400, "invalid_request"),
             ("/api/summary", 405, "method_not_allowed"),
-            ("/api/asn/3320/prefixes.txt", 503, "not_loaded"),
+            ("/api/asn/3320/prefixes?format=txt", 503, "not_loaded"),
+            ("/api/asn/3320/prefixes?format=xml", 400, "invalid_request"),
+            ("/api/network/8.8.8.0/24/websites", 503, "not_loaded"),
+            ("/api/network/8.8.8.0/x/websites", 400, "invalid_network"),
+            ("/api/companies?country=DE", 503, "not_loaded"),
             ("/api/batch", 400, "missing_query"),
             ("/api/batch?q=", 400, "missing_query"),
             ("/api/shared?q=", 400, "missing_query"),
@@ -895,5 +937,28 @@ mod tests {
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
         assert_eq!(answer["network"]["asn"], 13335);
         assert_eq!(answer["ptr"], serde_json::json!([]));
+        let (_, own) = ask("/lookup", "1.1.1.1").await;
+        let own: Value = serde_json::from_str(&own).unwrap();
+        assert_eq!((&own["ip"], &own), (&json!("1.1.1.1"), &answer));
+    }
+
+    #[tokio::test]
+    async fn old_text_files_lead_to_the_same_list_as_text() {
+        for (path, place) in [
+            ("/api/asn/3320/prefixes.txt", "/api/asn/3320/prefixes?format=txt"),
+            ("/api/domain/a.com/addresses.txt", "/api/domain/a.com/ranges?format=txt"),
+        ] {
+            let found = answer(Request::get(path).body(Body::empty()).unwrap()).await;
+            assert_eq!(found.status(), StatusCode::MOVED_PERMANENTLY);
+            assert_eq!(found.headers()[LOCATION], place);
+        }
+    }
+
+    #[tokio::test]
+    async fn own_lookups_need_a_database_but_never_a_page() {
+        let (status, body) = ask("/lookup", "192.0.2.1").await;
+        let is_loaded = std::env::var("IPLORE_DATABASE").is_ok();
+        assert_eq!(status == StatusCode::OK, is_loaded);
+        assert!(serde_json::from_str::<Value>(&body).is_ok());
     }
 }

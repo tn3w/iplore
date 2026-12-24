@@ -3,7 +3,9 @@ use std::collections::{BTreeMap, VecDeque};
 use serde_json::{Value, json};
 use store::Store;
 
-use crate::{Data, Failure, UNKNOWN, atlas, current, explore::Thing, items, link};
+use crate::{
+    Data, Failure, UNKNOWN, atlas, atlas::Page, current, explore::Thing, items, link,
+};
 
 const MOST_CLIMBED: usize = 300;
 const LONGEST_CLIMB: usize = 5;
@@ -46,8 +48,8 @@ fn network_of(data: &Data, store: &Store, text: &str) -> Result<String, Failure>
 }
 
 fn neighbours(store: &Store, asn: &str, list: &str) -> Vec<String> {
-    let pages = (0..).map_while(|page| atlas::list(store, "asn", asn, list, page));
-    let pages = pages.filter_map(|page| serde_json::from_str::<Value>(&page).ok());
+    let pages =
+        (0..).map_while(|page| atlas::list(store, "asn", asn, list, Page::number(page)));
     let ids = pages.flat_map(|page| {
         let ids = items(&page["items"]).filter_map(|it| it["id"].as_str());
         ids.map(String::from).collect::<Vec<_>>()
@@ -113,15 +115,7 @@ fn way_down(climb: &Climb, from: &str) -> Vec<String> {
 }
 
 fn described(store: &Store, asn: &str) -> Value {
-    let found = atlas::entity(store, "asn", asn).unwrap_or_default();
-    let found: Value = serde_json::from_str(&found).unwrap_or_default();
-    let mut described = link("asn", asn);
-    for field in ["name", "country"] {
-        if found["facts"][field].is_string() {
-            described[field] = found["facts"][field].clone();
-        }
-    }
-    described
+    atlas::named(store, "asn", asn).unwrap_or_else(|| link("asn", asn))
 }
 
 #[cfg(test)]

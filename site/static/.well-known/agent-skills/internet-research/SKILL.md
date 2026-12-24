@@ -10,19 +10,21 @@ tools have the names in the last column.
 
 | Question | Request | Tool |
 | --- | --- | --- |
-| What is this? | `GET /api/resolve?q={anything}` gives `kind` and `id` | `describe` |
+| What is this? | `GET /api/search?q={anything}`, the first entry is the best guess | `describe` |
 | Everything about it | `GET /api/{kind}/{id}` | `describe` |
 | An address block | `GET /api/network/{address}/{length}` | `describe` |
 | More of a list | `GET /api/{kind}/{id}/{list}?page=1` | `list` |
+| A whole list | `GET /api/{kind}/{id}/{list}?format=txt` or `csv` | |
 | Name to id | `GET /api/search?q={start of a name}&kind=company,asn`, `kind` is optional | `search` |
 | Up to 50 things at once | `GET /api/batch?q=1.1.1.1,AS3320,github.com` | `batch` |
 | Up to 1,000 things at once | `POST /api/batch`, one per line in the body | `batch`, at most 100 |
 | What do they share? | `GET /api/shared?q=github.com,npmjs.com` | `shared` |
 | Which websites use this? | `GET /api/websites?service=stripe&ending=de` | `find_websites` |
 | Which networks are like this? | `GET /api/networks?category=hosting&country=DE` | `find_networks` |
+| Which companies are in this trade? | `GET /api/companies?category=banking&country=DE` | `find_companies` |
 | Who is in this log? | `POST /api/summary`, the text in the body | `summarize` |
 | How does data get there? | `GET /api/path?q=AS3320,github.com` | `path` |
-| All addresses of a domain | `GET /api/domain/{name}/addresses.txt` | `list`, list `ranges` |
+| All addresses of a domain | `GET /api/domain/{name}/ranges?format=txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Which names imitate a domain? | `GET /api/domain/{name}/similar` | `similar_domains` |
 | Are its DNS and mail set up well? | `GET /api/domain/{name}/check` | `check_domain` |
@@ -36,18 +38,20 @@ tools have the names in the last column.
 
 Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `provider`, `tld`, `service`, `category`.
 
-Filters of `websites`: `category`, `service`, `dns`, `mail`, `sender`, `issuer`, `not` and `ending`. Of
-`networks`: `category`, `country` and `not`. Separate several values with commas.
+Filters of `websites`: `category`, `service`, `dns`, `mail`, `sender`, `issuer`, `network`, `ending` and
+`not`. Of `networks` and `companies`: `category`, `country` and `not`. Separate several values with commas.
 
 Every page of a list has `page`, `pages` and `next`, the path of the next page or null. `?format=csv`
-answers batches, search, lists, `shared`, `websites`, `networks` and `similar` as a table.
+answers batches, search, lists, `shared`, `websites`, `networks`, `companies` and `similar` as a table,
+`?format=txt` as one id or range per line. Both hold up to 50,000 entries, then the header `Link` names the
+next page. `batch` and `shared` do not guess names: write them as `kind:id`.
 
 The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` and `find_impersonators`.
 
 ## How to work
 
-1. Start with `resolve` and read the whole answer before asking more. A name can mean several things:
-   look at all `matches`.
+1. Start with `search` and read the whole answer before asking more. A name can mean several things:
+   look at all entries.
 2. Follow the links: every object with `kind` and `id` is the next request.
 3. Compare suspects with `shared` and read `strength`: `strong` connections are used by at most 100 websites
    or addresses and mean a lot, `weak` ones such as a large mail provider or a country mean little. `used_by`

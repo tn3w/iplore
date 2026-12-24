@@ -2,6 +2,9 @@ use serde_json::Value;
 
 use crate::items;
 
+const LIKELY_PERCENT: u64 = 50;
+const CITY_KM: f64 = 100.0;
+
 pub fn of(kind: &str, found: &Value) -> Option<String> {
     match kind {
         "ip" => address(found),
@@ -19,7 +22,7 @@ fn address(found: &Value) -> Option<String> {
         return Some(format!("{id} is a special address ({}).", plain(special)));
     }
     let abuse = &found["abuse"];
-    let mut sentence = format!("{id} {}", holder(&found["network"], &found["place"])?);
+    let mut sentence = format!("{id} {}", holder(found)?);
     if let Some(service) = abuse["service"].as_str() {
         sentence += &format!(" It is used as {}.", plain(service));
     } else if let Some(provider) = abuse["provider"].as_str() {
@@ -34,8 +37,7 @@ fn address(found: &Value) -> Option<String> {
 fn network(found: &Value) -> Option<String> {
     let prefix = found["prefix"].as_str()?;
     let first = &found["first_address"];
-    let mut sentence =
-        format!("{prefix} {}", holder(&first["network"], &first["place"])?);
+    let mut sentence = format!("{prefix} {}", holder(first)?);
     if let Some(risky) = found["contents"]["risky"].as_u64().filter(|count| *count > 0) {
         let all = &found["contents"]["addresses"];
         sentence += &format!(" {risky} of its {all} addresses are risky.");
@@ -43,7 +45,8 @@ fn network(found: &Value) -> Option<String> {
     Some(sentence)
 }
 
-fn holder(network: &Value, place: &Value) -> Option<String> {
+fn holder(address: &Value) -> Option<String> {
+    let network = &address["network"];
     let asn = network["asn"].as_u64();
     let company = network["operator"]["company"].as_str().or(network["handle"].as_str());
     let holder = match (company, asn) {
@@ -52,12 +55,24 @@ fn holder(network: &Value, place: &Value) -> Option<String> {
         (None, Some(asn)) => format!("belongs to AS{asn}"),
         (None, None) => return None,
     };
-    let places = [&place["city"]["name"], &place["country"]["name"]];
-    let places: Vec<&str> = places.into_iter().filter_map(Value::as_str).collect();
-    Some(match places.is_empty() {
-        true => format!("{holder}."),
-        false => format!("{holder}. Probable location: {}.", places.join(", ")),
-    })
+    let location = location(address).map(|location| format!(" {location}."));
+    Some(format!("{holder}.{}", location.unwrap_or_default()))
+}
+
+fn location(address: &Value) -> Option<String> {
+    let place = &address["place"];
+    let country = place["country"]["name"].as_str()?;
+    if items(&address["abuse"]["flags"]).any(|flag| flag == "anycast") {
+        return Some(format!("Served from many locations, registered in {country}"));
+    }
+    let is_exact = place["confidence"].as_u64() >= Some(LIKELY_PERCENT)
+        && place["accuracy"].as_f64().is_none_or(|radius| radius <= CITY_KM);
+    let city = place["city"]["name"].as_str().filter(|_| is_exact);
+    let city = city.map(|city| format!("{city}, ")).unwrap_or_default();
+    let certainty = place["confidence"].as_u64();
+    let certainty = certainty.map(|percent| format!(" ({percent}% certain)"));
+    let certainty = certainty.unwrap_or_default();
+    Some(format!("Probable location: {city}{country}{certainty}"))
 }
 
 fn autonomous(found: &Value) -> Option<String> {
@@ -152,6 +167,22 @@ mod tests {
             It is used as tor exit node. It was reported for spam.";
         assert_eq!(of("ip", &found).unwrap(), expected);
         assert_eq!(of("ip", &json!({ "ip": "192.0.2.1" })), None);
+
+        let located = |confidence: u64, accuracy: u64, flags: &[&str]| {
+            let (city, country) =
+                (json!({ "name": "Lenti" }), json!({ "name": "Hungary" }));
+            let place = json!({
+                "city": city, "country": country,
+                "confidence": confidence, "accuracy": accuracy,
+            });
+            location(&json!({ "place": place, "abuse": { "flags": flags } })).unwrap()
+        };
+        let expected = "Probable location: Lenti, Hungary (70% certain)";
+        assert_eq!(located(70, 20, &[]), expected);
+        assert_eq!(located(70, 500, &[]), "Probable location: Hungary (70% certain)");
+        assert_eq!(located(35, 20, &[]), "Probable location: Hungary (35% certain)");
+        let anycast = "Served from many locations, registered in Hungary";
+        assert_eq!(located(70, 20, &["anycast"]), anycast);
 
         let found = json!({
             "id": "1",

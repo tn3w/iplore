@@ -1,6 +1,8 @@
-import { full, nameOf, words } from "./dom.js";
+import { full, nameOf, source, words } from "./dom.js";
 import { explain } from "./hints.js";
-import { bits, blocklistNames, day, filterNames } from "./values.js";
+import {
+  bits, blocklistNames, day, dayOf, filterNames, registryName,
+} from "./values.js";
 
 const SECTIONS = [
   {
@@ -94,7 +96,7 @@ const SECTIONS = [
     title: "Location",
     fields: ["code", "country", "region", "region_code", "city", "district", "postal",
       "metro",
-      "position", "confidence", "timezone", "population", "capital", "continent",
+      "city_guess", "position", "confidence", "timezone", "population", "capital", "continent",
       "square_kilometers", "internet_users", "addresses_per_person", "currency",
       "calling_code", "languages", "eu", "top_level_domain"],
     lists: ["countries", "cities"],
@@ -106,6 +108,19 @@ const SECTIONS = [
       "same_purpose"],
   },
 ];
+
+const KEY_FACTS = {
+  ip: ["asn", "ptr", "user_type", "service", "provider", "address_risk", "network_risk",
+    "rpki", "abuse_email"],
+  network: ["asn", "origins", "addresses", "network_risk", "risky_addresses", "rpki",
+    "abuse_email"],
+};
+const ABOUT_COUNTRY = ["continent", "currency", "calling_code", "languages", "eu"];
+const LIKELY_PERCENT = 50;
+const CITY_KM = 100;
+const MUCH_MORE = 1.25;
+const NEWS_DAYS = 90;
+const DAY_MS = 24 * 3600 * 1000;
 
 const LABELS = {
   abuse_phone: "Phone for abuse", age_days: "Age", expires_in_days: "Time left",
@@ -119,7 +134,7 @@ const LABELS = {
   block_websites: "Websites",
   blocked_by: "Blocked by",
   cloud_region: "Cloud region", clouds: "Cloud ranges",
-  changed: "Last change", checks: "Checked just now",
+  changed: "Last change", city_guess: "City, only a guess", checks: "Checked just now",
   clouds_inside: "Cloud ranges inside",
   cone: "Networks behind it",
   country_share_percent: "Share of the country's users", dns_users: "Uses its DNS",
@@ -128,9 +143,9 @@ const LABELS = {
   is_signed: "Signed with DNSSEC",
   issuer_users: "Lets it issue certificates", last_seen_days: "Last reported",
   lei: "LEI", listed_by: "Listed by", live_blocklists: "Blocklists of others",
-  mail_server_for: "Mail server for websites",
+  mail_server_for: "Websites that name it as mail server",
   mail_users: "Uses its mail", more_specific: "Announced inside",
-  name_server_for: "Name server for websites",
+  name_server_for: "Websites that name it as name server",
   network_risk: "Risk of the network", names: "Reverse names",
   nearby_websites: "Websites nearby", observed: "Seen by our sensors",
   ptr: "Reverse name",
@@ -156,6 +171,7 @@ const LABELS = {
   world_share_percent: "Share of the world's users", year: "Given out",
 };
 const SAME_TEXT = {
+  city_guess: "city",
   block: "prefix", block_websites: "websites",
   operator_category: "category", operator_country: "country", organisation: "company",
   position: "lat",
@@ -166,14 +182,20 @@ const SAME_TEXT = {
 };
 const SHARES = ["user_types", "threats", "services", "rpki"];
 const MOVED = {
+  ip: {
+    overview: ["ptr", "address_risk", "network_risk", "rpki", "abuse_email"],
+  },
+  network: {
+    overview: ["origins", "network_risk", "risky_addresses", "rpki", "abuse_email"],
+  },
   domain: { registration: ["abuse_email"] }, tld: { overview: ["type"] },
 };
 const HIDDEN = ["name", "categories", "geonames_id", "is_asked_now"];
 
 const MAPS = {
   ip: [["Announced in", "block"], ["Network of", "asn"], ["Registered to", "holder"],
-    ["Located in", "place"], ["Run by", "provider"], ["Named", "ptr"],
-    ["Serves", "websites", 3]],
+    ["Located in", "place"], ["Registered in", "home"], ["Run by", "provider"], ["Named", "ptr"],
+    ["Pointed to by", "websites", 3]],
   network: [["Announced by", "origins", 2], ["Registered to", "holder"],
     ["Part of", "covering"], ["Starts in", "place"], ["Splits into", "more_specific", 2],
     ["Serves", "websites", 3]],
@@ -249,18 +271,39 @@ function registeredItem(entry) {
   return {
     ...rangeLink(range),
     via: [company],
-    lines: [joined(words(status), registry, country, since)],
+    lines: [joined(words(status), registryName(registry ?? ""), country, since)],
   };
 }
 
 function transferText(transfer) {
   const { date, from, to, from_registry: before, to_registry: after } = transfer;
-  const registries = before === after ? before : `${before} to ${after}`;
+  const names = [...new Set([before, after].filter(Boolean).map(registryName))];
   return {
     note: `${date} ${from || "unknown"} to ${to || "unknown"}`,
-    lines: [joined(transfer.is_merger ? "Merger" : "Transfer", registries)],
+    lines: [joined(transfer.is_merger ? "Merger" : "Transfer", names.join(" to "))],
   };
 }
+
+function transferNews(transfers = []) {
+  const facts = transfers.flatMap((range) => range.facts);
+  const [latest] = facts.toSorted((left, right) => right.date.localeCompare(left.date));
+  const days = latest && Math.floor((Date.now() - Date.parse(latest.date)) / DAY_MS);
+  if (!latest || days > NEWS_DAYS) return "";
+  const { from, to, date } = latest;
+  return `Changed hands on ${dayOf(date)}: ${from || "unknown"} to ${to || "unknown"}`;
+}
+
+function wideningLists(lists) {
+  let most = 0;
+  return Object.fromEntries(Object.entries(lists).map(([key, list]) => {
+    const isWorthShowing = list?.total > most * MUCH_MORE;
+    if (isWorthShowing) most = list.total;
+    return [key, isWorthShowing ? list : null];
+  }));
+}
+
+const websitesIn = (route) => route?.websites &&
+  { ...route.websites, source: `/api/network/${route.prefix}/websites` };
 
 const perFact = (describe) => ({ range, facts }) =>
   facts.map((fact) => ({ ...(range && rangeLink(range)), ...describe(fact) }));
@@ -299,10 +342,12 @@ export function seenAddress({ kind, id, country, mentions, ...facts }) {
   };
 }
 
-const serverUse = (host) => ({
-  ...domain(host.host),
-  note: joined(host.name_server_for && `DNS of ${full(host.name_server_for)} websites`,
-    host.mail_server_for && `mail of ${full(host.mail_server_for)} websites`),
+const websiteCount = (count) => `${full(count)} ${count === 1 ? "website" : "websites"}`;
+
+const serverUse = ({ host, name_server_for: dns, mail_server_for: mail }) => ({
+  ...domain(host),
+  note: joined(dns && `DNS of ${websiteCount(dns)}`,
+    mail && `mail of ${websiteCount(mail)}`),
 });
 
 const checkItem = ({ id, result, found, advice }) => ({
@@ -321,6 +366,7 @@ function similarItem({ change, rank, has_mail: hasMail, ...item }) {
 }
 
 const RENAMED = { reverse: "ranges" };
+const LISTS_OF_ADDRESS = ["websites", "nearby_websites"];
 
 const CONVERSIONS = {
   checks: checkItem,
@@ -356,23 +402,27 @@ function listOf(kind, key, value, origin) {
   const isRaw = !entries[0]?.kind || Array.isArray(entries[0]);
   const convert = isRaw && CONVERSIONS[key] ? CONVERSIONS[key] : asLink;
   const total = value.total ?? entries.length;
+  const address = value.source ?? (origin && `${origin}/${RENAMED[key] ?? key}`);
   return {
     total,
-    reachable: origin ? value.listed ?? total : entries.length,
+    reachable: address ? value.listed ?? total : entries.length,
     items: entries.flatMap(convert),
-    source: origin && `${origin}/${RENAMED[key] ?? key}`,
+    source: address,
     convert,
   };
 }
 
 function placeFacts(place) {
-  const { city, region, country } = place ?? {};
+  const { confidence = 0, accuracy, country } = place ?? {};
   const isLocated = place?.lat != null && place.lon != null;
+  const isCityKnown = confidence >= LIKELY_PERCENT && (accuracy ?? 0) <= CITY_KM;
+  const { city, region } = isCityKnown ? place : {};
   return {
     country: country?.code && { kind: "country", id: country.code, name: country.name },
     region: region?.name,
     region_code: region?.iso,
     city: city && { kind: "city", id: String(city.geonames_id), name: city.name },
+    city_guess: isCityKnown ? null : place?.city?.name,
     district: city?.district,
     postal: city?.postal,
     metro: city?.metro,
@@ -430,6 +480,7 @@ function blockFacts(route) {
     visibility: origins[0]?.visibility,
     named_addresses: route?.named_addresses,
     ...route?.summary,
+    anycast_addresses: route?.summary?.anycast_addresses || null,
   };
 }
 
@@ -452,10 +503,12 @@ function blockTitles(prefix) {
 const holderOf = (registered) => registered?.find((entry) => entry.company)?.company;
 
 function ipPage(id, data) {
-  const { place, network, abuse, server, special, routes = [], ...others } = data;
+  const { ip, place, network, abuse, server, special, routes = [], ...others } = data;
   const { address_risk, network_risk, detection, ...lists } = others;
   const [route] = routes;
   const located = placeFacts(place);
+  const isAnycast = abuse?.flags?.includes("anycast");
+  if (isAnycast) located.confidence = null;
   const { origins, ...block } = blockFacts(route);
   const { hosts, ...uses } = server ?? {};
   const facts = {
@@ -471,15 +524,22 @@ function ipPage(id, data) {
     lists: {
       ...lists, routes, hosts, cities: route?.cities,
       reverse_domains: route?.reverse_domains,
-      block_websites: route?.websites,
+      ...wideningLists({
+        websites: lists.websites, nearby_websites: lists.nearby_websites,
+        block_websites: websitesIn(route),
+      }),
     },
+    news: transferNews(lists.transfers),
+    sectionTitles: isAnycast ? { location: "Registered in" } : {},
+    moved: MOVED.ip,
     categories: lists.categories,
     about: special && `Reserved for a special use in ${special.network} ` +
       `(${special.reference}), so it belongs to nobody on the internet.`,
-    titles: route && blockTitles(route.prefix),
+    titles: route ? blockTitles(route.prefix) : {},
     extra: {
       holder: holderOf(lists.registered),
-      place: located.city || located.country,
+      place: isAnycast ? null : located.city || located.country,
+      home: isAnycast ? located.country : null,
     },
   };
 }
@@ -512,8 +572,12 @@ function networkPage(id, data) {
       providers_inside: contents?.providers.map(({ id, addresses: count }) => (
         { kind: "provider", id, count })),
       ...lists, routes, cities: route?.cities, reverse_domains: route?.reverse_domains,
-      block_websites: isAnnounced ? null : route?.websites,
+      ...wideningLists({
+        websites: lists.websites, block_websites: isAnnounced ? null : websitesIn(route),
+      }),
     },
+    news: transferNews([...lists.transfers, ...lists.transfers_inside.items]),
+    moved: MOVED.network,
     about: isAnnounced ? "" : "Not announced as this block.",
     sectionTitles: { location: `Location of ${first.id}` },
     titles: {
@@ -568,7 +632,7 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
   const services = Array.isArray(facts.services) ? facts.services : null;
   const networks = Array.isArray(facts.networks) ? facts.networks : null;
   const named = kind === "domain"
-    ? { addresses: lists.addresses?.items, ranges: null, reverse: lists.ranges } : {};
+    ? { addresses: lists.addresses, ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
 
   return {
@@ -586,7 +650,8 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
       position: latitude == null ? null : { latitude, longitude },
       reverse_addresses: reverse?.addresses,
       reverse_ranges: reverse?.ranges,
-      reverse_file: reverse && `/api/domain/${encodeURIComponent(id)}/addresses.txt`,
+      reverse_file: reverse &&
+        `/api/domain/${encodeURIComponent(id)}/ranges?format=txt`,
     },
     lists: {
       ...lists, ...(networks && { networks }), ...named, services,
@@ -620,7 +685,9 @@ function textOf(key, isList) {
 }
 
 function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved = {} }) {
-  const origin = kind === "network" ? null : `/api/${kind}/${encodeURIComponent(id)}`;
+  const origin = source({ kind, id });
+  const isKey = (key) => (KEY_FACTS[kind] ?? []).includes(key);
+  const isMinor = ({ key }) => KEY_FACTS[kind] && ABOUT_COUNTRY.includes(key);
   const titleOf = (key) => titles[key] ?? labelOf(key);
   const isListed = (key) => key === "websites" &&
     (!facts.websites || lists.websites?.items?.length > 0);
@@ -640,15 +707,18 @@ function sectionsOf({ kind, id, facts, lists, titles, sectionTitles = {}, moved 
     const fields = [...own, ...(index ? [] : unknown)]
       .filter((key) => !away.includes(key));
     const names = [...section.lists, ...(index ? [] : others)];
+    const shown = fields.filter(isShown).map((key) => (
+      { key, label: titleOf(key), text: textOf(key), value: facts[key],
+        isKey: !index && isKey(key) }));
     return {
       ...section,
       title: sectionTitles[section.id] ?? section.title,
-      facts: fields.filter(isShown).map((key) => (
-        { key, label: titleOf(key), text: textOf(key), value: facts[key] })),
+      facts: shown.filter((fact) => !isMinor(fact)),
+      minor: shown.filter(isMinor),
       shares: (section.shares ?? []).filter(isShare).map((key) => (
         { title: titleOf(key), text: textOf(key), counts: facts[key] })),
       lists: names.map((key) => {
-        const isPaged = origin && (kind !== "ip" || key === "websites") &&
+        const isPaged = (kind !== "ip" || LISTS_OF_ADDRESS.includes(key)) &&
           !Array.isArray(lists[key]);
         const found = listOf(kind, key, lists[key], isPaged && origin);
         return found?.items.length && {

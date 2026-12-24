@@ -11,6 +11,8 @@ use serde_json::Value;
 
 use crate::space::parse_range;
 
+const REGISTRIES: [&str; 5] = ["afrinic", "apnic", "arin", "lacnic", "ripencc"];
+
 pub struct Sources {
     pub directory: PathBuf,
 }
@@ -168,7 +170,7 @@ impl Sources {
                 registrations.insert(
                     asn,
                     Registration {
-                        registry: registry.to_uppercase(),
+                        registry: registry.to_string(),
                         date: [&date[..4], &date[4..6], &date[6..]].join("-"),
                         status: status.to_string(),
                     },
@@ -264,14 +266,7 @@ fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registere
     else {
         return None;
     };
-    let registry = match registry {
-        "afrinic" => "AFRINIC",
-        "apnic" => "APNIC",
-        "arin" => "ARIN",
-        "lacnic" => "LACNIC",
-        "ripencc" => "RIPE",
-        _ => return None,
-    };
+    let registry = REGISTRIES.into_iter().find(|known| *known == registry)?;
     if !matches!(status, "allocated" | "assigned") {
         return None;
     }
@@ -318,7 +313,7 @@ mod tests {
         let holders = HashMap::from([("ripencc/x".to_string(), one)]);
         let line = "ripencc|NL|ipv4|37.0.8.0|2048|20111207|assigned|x|e-stats";
         let range = delegation(line, &holders).unwrap();
-        assert_eq!((&*range.company, range.registry), ("one", "RIPE"));
+        assert_eq!((&*range.company, range.registry), ("one", "ripencc"));
         assert_eq!((range.last - range.first, &*range.created), (2047, "2011-12-07"));
     }
 }

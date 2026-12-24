@@ -5,7 +5,7 @@ use axum::{
     http::{HeaderName, header::CONTENT_TYPE},
     response::Html,
 };
-use serde_json::{Value, json};
+use serde_json::json;
 use store::Store;
 
 use crate::{
@@ -98,7 +98,6 @@ fn summary(data: &Data, kind: &str, id: &str) -> Result<Summary, Failure> {
 
     let kind = if kind == "place" { "country" } else { kind };
     let entity = atlas::entity(&store, kind, id).ok_or(UNKNOWN)?;
-    let entity: Value = serde_json::from_str(&entity).map_err(|_| UNKNOWN)?;
     let name = entity["facts"]["name"].as_str().unwrap_or(id).replace('_', " ");
     let name = if kind == "asn" { format!("AS{id} {name}") } else { name };
     let (short, long) = contents(kind);

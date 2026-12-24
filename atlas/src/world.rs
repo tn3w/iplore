@@ -21,7 +21,7 @@ use crate::{
     space::{MAPPED, Prefix, address, is_public, number},
 };
 
-const WEBSITES_PER_LIST: usize = 1000;
+const ALL: usize = usize::MAX;
 const WEBSITES_PER_ROUTE: usize = 20;
 const DOMAINS_PER_ROUTE: usize = 10;
 const RISKY: f64 = 0.4;
@@ -779,7 +779,7 @@ impl World {
                 route.websites.add(rank, WEBSITES_PER_ROUTE);
             }
             let of_ending = self.endings.entry(end.to_string()).or_default();
-            of_ending.websites.add(rank, WEBSITES_PER_LIST);
+            of_ending.websites.add(rank, ALL);
             of_ending.signed_websites += u64::from(website.policies().is_signed);
             increase(&mut of_ending.networks, &networks);
             increase(&mut of_ending.name_servers, &name_servers);
@@ -787,13 +787,13 @@ impl World {
 
             for asn in networks {
                 let network = self.networks.entry(asn).or_default();
-                network.websites.add(rank, WEBSITES_PER_LIST);
+                network.websites.add(rank, ALL);
                 increase(&mut network.hosting.endings, &[end_number]);
                 increase(&mut network.hosting.name_servers, &name_servers);
                 increase(&mut network.hosting.mail_servers, &mail_servers);
                 let country = network.operator["country"].as_str().unwrap_or_default();
                 if let Some(area) = self.countries.get_mut(country) {
-                    area.websites.add(rank, WEBSITES_PER_LIST);
+                    area.websites.add(rank, ALL);
                 }
             }
         }
@@ -834,9 +834,14 @@ impl World {
     }
 }
 
-fn website_name(address: &str) -> Option<&str> {
+pub fn host_of(address: &str) -> &str {
     let (_, rest) = address.split_once("://").unwrap_or(("", address));
-    let host = rest.split(['/', ':', '?']).next()?;
+    let host = rest.split(['/', ':', '?']).next().unwrap_or_default();
+    host.strip_prefix("www.").unwrap_or(host)
+}
+
+fn website_name(address: &str) -> Option<&str> {
+    let host = host_of(address);
     let name = registrable(host)?;
     (name == host || !is_shared(host)).then_some(name)
 }

@@ -4,21 +4,27 @@ use std::{
     net::IpAddr,
 };
 
+use axum::http::StatusCode;
 use reader::parse_address;
 use serde_json::{Map, Value, json};
 use store::{Store, registrable};
 
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
-    NOTHING_ASKED, TOO_MANY, UNKNOWN, UNKNOWN_KIND, address_in, atlas, current,
-    describe_address, describe_domain, describe_entity, describe_network,
-    inspect_network, items, link, names, network_in, summarized,
+    NOTHING_ASKED, NOTHING_TO_COMPARE, TOO_MANY, TOO_SHORT, UNKNOWN, UNKNOWN_KIND,
+    address_in, atlas, current, describe_address, describe_domain, describe_entity,
+    describe_network, inspect_network, items, link, names, network_in, summarized,
 };
 
 const KINDS: [&str; 10] = [
     "asn", "company", "country", "city", "provider", "tld", "service", "category",
     "domain", "overview",
 ];
+const NUMERIC: [&str; 2] = ["ip", "network"];
+const SHORTEST_SEARCH: usize = 2;
+const NOTHING_FOUND: [StatusCode; 2] = [StatusCode::NOT_FOUND, StatusCode::BAD_REQUEST];
+const NOT_RECOGNIZED: &str =
+    "not recognized: name the kind like company:name, /api/search finds names";
 pub const RISKY: f64 = 0.4;
 const BROAD_KINDS: [&str; 5] = ["country", "city", "tld", "category", "provider"];
 const FEW: u64 = 100;
@@ -38,10 +44,13 @@ impl Thing {
     pub fn recognize(text: &str) -> Option<Self> {
         let text = text.trim().trim_matches(['"', '\'', '<', '>', ',']);
         let text = text.split_once("://").map_or(text, |(_, rest)| rest);
-        if let Some((kind, id)) = text.split_once(':')
-            && KINDS.contains(&kind)
-        {
-            return Some(Self::new(kind, id));
+        if let Some((kind, id)) = text.split_once(':') {
+            if KINDS.contains(&kind) {
+                return Some(Self::new(kind, id));
+            }
+            if NUMERIC.contains(&kind) {
+                return Self::recognize(id).filter(|thing| thing.kind == kind);
+            }
         }
         if let Some((address, length)) = text.split_once('/')
             && let Some(address) = parse_address(address)
@@ -67,14 +76,18 @@ impl Thing {
     }
 
     pub fn find(store: &Store, text: &str) -> Option<Self> {
-        let best = matches(store, text).into_iter().next()?;
+        let best = search(store, text, "").ok()?.into_iter().next()?;
         Some(Self::new(best["kind"].as_str()?, best["id"].as_str()?))
+    }
+
+    fn exact(store: &Store, text: &str) -> Option<Self> {
+        Self::recognize(text).or_else(|| Self::by_code(store, text))
     }
 
     fn by_code(store: &Store, text: &str) -> Option<Self> {
         let text = text.trim();
         let kind = if text.starts_with('.') { "tld" } else { "country" };
-        let is_known = atlas::entity(store, kind, text).is_some();
+        let is_known = atlas::has_entity(store, kind, text);
         is_known.then(|| Self::new(kind, atlas::known_id(kind, text)))
     }
 
@@ -114,17 +127,32 @@ impl Thing {
     }
 }
 
-pub fn matches(store: &Store, text: &str) -> Vec<Value> {
-    if let Some(Thing { kind, id }) = Thing::recognize(text) {
-        return vec![link(&kind, id)];
+pub fn search(store: &Store, text: &str, kinds: &str) -> Result<Vec<Value>, Failure> {
+    let is_kind = |kind: &str| KINDS.contains(&kind) || NUMERIC.contains(&kind);
+    if !kinds.is_empty() && !kinds.split(',').all(|kind| is_kind(kind.trim())) {
+        return Err(UNKNOWN_KIND);
     }
-    let found: Vec<Value> = items(&atlas::search(store, text, "")).cloned().collect();
-    let Some(Thing { kind, id }) = Thing::by_code(store, text) else {
-        return found;
-    };
-    let is_other = |other: &Value| other["kind"] != kind || other["id"] != id;
-    let others = found.into_iter().filter(is_other);
-    [link(&kind, &id)].into_iter().chain(others).collect()
+    let exact = Thing::exact(store, text);
+    if exact.is_none() && text.trim().chars().count() < SHORTEST_SEARCH {
+        return Err(TOO_SHORT);
+    }
+
+    let exact = exact.and_then(|Thing { kind, id }| match &kind[..] {
+        "ip" | "network" | "domain" => Some(link(&kind, &id)),
+        kind => atlas::named(store, kind, &id),
+    });
+    let mut found = atlas::search(store, text);
+    if let Some(exact) = exact {
+        found
+            .retain(|other| other["kind"] != exact["kind"] || other["id"] != exact["id"]);
+        found.insert(0, exact);
+    }
+    found.retain(|link| has_kind(kinds, link["kind"].as_str().unwrap_or_default()));
+    Ok(found)
+}
+
+fn has_kind(kinds: &str, kind: &str) -> bool {
+    kinds.is_empty() || kinds.split(',').any(|wanted| wanted.trim() == kind)
 }
 
 pub fn check(kind: &str, id: &str) -> Result<(), Failure> {
@@ -159,8 +187,8 @@ pub fn things(query: &str, most: usize) -> Result<Vec<String>, Failure> {
 pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
     let store = current(&data.atlas)?;
     let described = things.iter().map(|text| {
-        let Some(thing) = Thing::find(&store, text) else {
-            return json!({ "query": text, "error": "not recognized" });
+        let Some(thing) = Thing::exact(&store, text) else {
+            return json!({ "query": text, "error": NOT_RECOGNIZED });
         };
         let mut answer = json!({ "query": text, "kind": thing.kind, "id": thing.id });
         match thing.describe(data) {
@@ -217,13 +245,29 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
 pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     type Places = BTreeMap<usize, BTreeSet<String>>;
     let store = current(&data.atlas)?;
-    let found = things.iter().filter_map(|text| Thing::find(&store, text));
-    let found: Vec<Thing> = found.collect();
+    if things.len() < 2 {
+        return Err(NOTHING_TO_COMPARE);
+    }
+    let mut found: Vec<Thing> = Vec::new();
+    let mut unknown: Vec<&String> = Vec::new();
     let mut links: BTreeMap<(String, String), (Value, Places)> = BTreeMap::new();
 
-    for (position, thing) in found.iter().enumerate() {
-        let description = thing.clone().describe_now(data).await;
-        collect(&description.unwrap_or_default(), "", &mut |place, link| {
+    for asked in things {
+        let description = match Thing::exact(&store, asked) {
+            Some(thing) => thing.clone().describe_now(data).await.map(|it| (thing, it)),
+            None => Err(UNKNOWN),
+        };
+        let (thing, description) = match description {
+            Ok(described) => described,
+            Err(failure) if NOTHING_FOUND.contains(&failure.status) => {
+                unknown.push(asked);
+                continue;
+            }
+            Err(failure) => return Err(failure),
+        };
+        let position = found.len();
+        found.push(thing);
+        collect(&description, "", &mut |place, link| {
             let key = (text(&link["kind"]), text(&link["id"]));
             let entry = links.entry(key).or_insert((json!({}), Places::new()));
             for field in ["kind", "id", "name", "country"] {
@@ -263,7 +307,12 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     });
     let items: Value = items.collect();
     let things = found.iter().map(|thing| link(&thing.kind, &thing.id));
-    Ok(json!({ "things": things.collect::<Value>(), "total": total, "items": items }))
+    let mut shared =
+        json!({ "things": things.collect::<Value>(), "total": total, "items": items });
+    if !unknown.is_empty() {
+        shared["unknown"] = json!(unknown);
+    }
+    Ok(shared)
 }
 
 fn strength(kind: &str, used_by: Option<u64>) -> &'static str {
@@ -349,10 +398,12 @@ mod tests {
             ("someone@mail.example.com", "domain", "example.com"),
             ("asn:3320", "asn", "3320"),
             ("category:hosting", "category", "hosting"),
+            ("ip:2606:4700::1", "ip", "2606:4700::1"),
+            ("network:1.1.1.0/24", "network", "1.1.1.0/24"),
         ] {
             assert_eq!(Thing::recognize(text), Some(Thing::new(kind, id)), "{text}");
         }
-        for text in ["", "deutsche telekom", "ä", "a"] {
+        for text in ["", "deutsche telekom", "banana", "de.", "ä", "a"] {
             assert_eq!(Thing::recognize(text), None, "{text}");
         }
     }

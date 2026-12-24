@@ -1,11 +1,11 @@
 import {
-  ask, dot, element, entity, full, outside, short, withFormat, words,
+  ask, dot, element, entity, full, link, outside, short, withFormat, words,
 } from "./dom.js";
 import { explain, hinted } from "./hints.js";
 import { present } from "./values.js";
 
 const ROWS = 6;
-const PAGE_SIZE = 50;
+const MOST_IN_FILE = 50_000;
 const LINKS_AT_ONCE = 14;
 const SHORT_NOTE = 14;
 
@@ -105,11 +105,16 @@ export function listBlock(list, rows = list.rows ?? ROWS) {
   return element("div", { className: "list" },
     element("h3", {}, hinted(title, text),
       element("small", { textContent: full(total) })),
-    node, more, source && element("a", {
-      className: "csv", href: withFormat(source), download: `${title}.csv`,
-      label: `CSV: ${title}`,
-      textContent: total > PAGE_SIZE ? `First ${PAGE_SIZE} as CSV` : "CSV",
-    }), end);
+    node, more, source && downloads(list), end);
+}
+
+function downloads({ title, total, source }) {
+  const files = ["csv", "txt"].map((format) => Object.assign(
+    link(format.toUpperCase(), withFormat(source, format)),
+    { download: `${title}.${format}`, ariaLabel: `${title} as ${format}` },
+  ));
+  const amount = total > MOST_IN_FILE ? `First ${full(MOST_IN_FILE)}` : "All of them";
+  return element("p", { className: "csv" }, `${amount} as `, files[0], " or ", files[1]);
 }
 
 function shareBlock({ title, text, counts }) {
@@ -139,9 +144,9 @@ function shareBlock({ title, text, counts }) {
     element("ul", {}, legend));
 }
 
-export function factList(facts) {
+export function factList(facts, className = "") {
   if (!facts.length) return null;
-  return element("dl", {}, facts.map(({ key, label, text, value }) =>
+  return element("dl", { className }, facts.map(({ key, label, text, value }) =>
     element("div", { className: key === "sender_policy" ? "wide" : "" },
       element("dt", {}, hinted(label, text)),
       element("dd", {}, [present(key, value)].flat()))));
@@ -175,14 +180,21 @@ export function inColumns(blocks) {
   return [...columns, isWide && element("div", { className: "wide column" }, last)];
 }
 
-export function section({ id, title, facts, shares, lists }, extra) {
+function minorFacts(facts) {
+  return facts.length > 0 && element("details", { className: "minor" },
+    element("summary", { textContent: "About the country" }), factList(facts));
+}
+
+export function section({ id, title, facts, minor = [], shares, lists }, extra) {
   const blocks = [...shares.map(shareBlock).filter(Boolean),
     ...lists.map((list) => listBlock(list))];
   if (!facts.length && !blocks.length && !extra) return null;
+  const { main = [], other = [] } =
+    Object.groupBy(facts, ({ isKey }) => (isKey ? "main" : "other"));
   const heading = element("h2", { id: `${id}-title`, textContent: title });
   const node = element("section", { id }, heading,
     element("div", { className: "content" },
-      factList(facts), extra,
+      factList(main, "key"), factList(other), extra, minorFacts(minor),
       blocks.length > 0 && element("div", { className: "lists" }, inColumns(blocks))));
   node.setAttribute("aria-labelledby", heading.id);
   return node;
@@ -242,7 +254,8 @@ export function screenshot(host) {
   return figure;
 }
 
-export function heading({ kind, title, lead, line = [], labels, about, isAddress }) {
+export function heading(page) {
+  const { kind, title, lead, line = [], labels, about, news, isAddress } = page;
   const { length } = title;
   const size = length > 26 ? "long" : length > 15 ? "medium" : "short";
   const name = element("h1", { tabIndex: -1, textContent: title });
@@ -253,6 +266,7 @@ export function heading({ kind, title, lead, line = [], labels, about, isAddress
     name,
     line.length > 0 && element("p", { className: "line" }, line.map(entity)),
     about && element("p", { className: "about", textContent: about }),
+    news && element("p", { className: "news", role: "note", textContent: news }),
     labels);
 }
 

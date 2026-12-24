@@ -12,6 +12,7 @@ const FILTERS = {
   service: { label: "Services", list: "services", space: "-" },
   dns: { label: "DNS run by", list: "dns_operators" },
   mail: { label: "Mail run by", list: "mail_operators" },
+  network: { label: "Hosted in network", list: "networks_by_websites" },
   country: { label: "Countries", list: "countries" },
   ending: { label: "Ending", list: "website_endings" },
   not: { label: "Without categories", list: "categories", space: "_" },
@@ -74,7 +75,8 @@ async function filterPage({ name, kind, title, about, filters }, query, open) {
     asked.size > 0 && ask(source).catch(failed),
   ]);
   const knownTo = (filter) => overview?.lists[FILTERS[filter].list]?.items ?? [];
-  const { total, items = [] } = found || {};
+  const { total, items = [], unknown } = found || {};
+  const missing = unknown && `Nothing known has: ${unknown.join(", ")}.`;
   const shown = total == null ? title : `${total ? full(total) : "Nothing"} found`;
   const fields = filters.map((filter) => ({
     name: filter, label: FILTERS[filter].label, value: asked.get(filter) ?? "",
@@ -90,7 +92,7 @@ async function filterPage({ name, kind, title, about, filters }, query, open) {
   return {
     title: shown,
     nodes: [
-      hero(kind, shown, title, found?.about ?? about),
+      hero(kind, shown, title, missing ?? found?.about ?? about),
       fieldForm("Find", fields, submit),
       items.length > 0 && element("section", { className: "panel", label: "Found" },
         listBlock({
@@ -104,12 +106,18 @@ async function filterPage({ name, kind, title, about, filters }, query, open) {
 export const websitesPage = (_, open, query) => filterPage({
   name: "websites", kind: "domain", title: "Filter websites",
   about: "Websites that match everything you fill in, the most popular first.",
-  filters: ["category", "service", "dns", "mail", "ending", "not"],
+  filters: ["category", "service", "dns", "mail", "network", "ending", "not"],
 }, query, open);
 
 export const networksPage = (_, open, query) => filterPage({
   name: "networks", kind: "asn", title: "Filter networks",
   about: "Networks that match everything you fill in, the largest first.",
+  filters: ["category", "country", "not"],
+}, query, open);
+
+export const companiesPage = (_, open, query) => filterPage({
+  name: "companies", kind: "company", title: "Filter companies",
+  about: "Companies that match everything you fill in, the largest first.",
   filters: ["category", "country", "not"],
 }, query, open);
 

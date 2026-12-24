@@ -32,6 +32,11 @@ export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
 export const megabytes = (bytes) => `${short(bytes / 1e6)} MB`;
 export const day = (seconds) => dates.format(seconds * 1000);
 
+export const dayOf = (date) =>
+  date && dates.format(new Date(date)).replaceAll(" ", "\u00a0");
+
+export const registryName = (id) => REGISTRIES[id.toLowerCase()] ?? id;
+
 export const countryName = (code) => regions.of(code);
 
 export function country(code) {
@@ -67,6 +72,18 @@ function page(address) {
 export function mail(address) {
   if (!/^[^\s@?]+@[^\s@?]+$/.test(address)) return String(address);
   return element("a", { href: `mailto:${address}`, textContent: address });
+}
+
+const RISKS = [[0.7, "high"], [0.4, "raised"], [0.2, "moderate"], [0, "low"]];
+const TIERS = {
+  1: "1, reaches everyone without paying", 2: "2, buys some connections",
+  3: "3, buys all connections",
+};
+
+function risk(value) {
+  const [bar, number] = meter(value);
+  const [, level] = RISKS.find(([least]) => value >= least);
+  return [bar, `${number}, ${level}`];
 }
 
 function meter(value) {
@@ -121,7 +138,7 @@ const FORMATS = {
   abuse_email: mail,
   accuracy: (value) => `${full(value)} km`,
   addresses_per_person: (value) => value.toFixed(2),
-  built: day,
+  built: dayOf,
   capacity_mbps: (value) => `${(value / 1e6).toFixed(1)} Tbit/s`,
   confidence: percent,
   continent: (value) => CONTINENTS[value] ?? value,
@@ -135,7 +152,7 @@ const FORMATS = {
   last_seen_days: (value) => (value > 1 ? `within ${value} days` : "today"),
   live_blocklists: blocklistScore,
   look_up_at: checks,
-  network_risk: meter,
+  network_risk: risk,
   operator_country: country,
   position,
   prefix: (value) => `/${value}`,
@@ -146,14 +163,15 @@ const FORMATS = {
   rank_tranco: rank,
   rank_umbrella: rank,
   registered_country: country,
-  registry: (value) => REGISTRIES[value.toLowerCase()] ?? value,
+  registry: registryName,
   reverse_file: (value) => element("a", { href: value, textContent: "Text file" }),
-  address_risk: meter,
-  risk: meter,
+  address_risk: risk,
+  risk,
   security_filters: filterScore,
   sender_policy: mono,
   since: String,
   square_kilometers: (value) => full(Math.round(value)),
+  tier: (value) => TIERS[value] ?? value,
   top_level_domain: (value) => entity({ kind: "tld", id: value, name: `.${value}` }),
   visibility: (value) => `${value}% of peers`,
   website,

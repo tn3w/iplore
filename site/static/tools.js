@@ -5,7 +5,7 @@ import { explain } from "./hints.js";
 import { drawMap } from "./map.js";
 import { labelOf } from "./pages.js";
 import {
-  checksOf, country, countryName, day, filterNames, mail, megabytes,
+  checksOf, country, countryName, day, dayOf, filterNames, mail, megabytes,
 } from "./values.js";
 import { heading, inColumns, listBlock } from "./sections.js";
 
@@ -216,15 +216,16 @@ function relationText({ shared_by: sharedBy }) {
 
 export async function sharedPage(query, open) {
   const asked = splitThings(query).slice(0, MOST_COMPARED);
-  const given = asked.length ? await ask(withQuery("/api/shared", ...asked)) : null;
+  const given = asked.length > 1 ? await ask(withQuery("/api/shared", ...asked)) : null;
+  const unknown = given?.unknown && `Not recognized: ${given.unknown.join(", ")}.`;
   const things = given?.things ?? [];
   const items = given?.items ?? [];
   const title = things.length > 1
     ? `${given.total ? full(given.total) : "Nothing"} in common` : "What do they share?";
   const hero = element("div", { className: "hero asn" },
     heading({ kind: "asn", title, lead: "Compare 2 to 10 things", line: things,
-      about: things.length > 1 && !items.length &&
-        "We know no network, server, company or service that links them." }));
+      about: unknown ?? (things.length > 1 && !items.length &&
+        "We know no network, server, company or service that links them.") }));
   const isComparable = things.length > 1 && items.length > 0;
   const named = items.filter(({ kind }) => kind !== "ip");
   const entries = (named.length ? named : items).slice(0, MAP_ENTRIES).map((item) => ({
@@ -479,9 +480,6 @@ function comparedSection(accuracy) {
       "MaxMind and DB-IP call their paid versions more accurate, we did not test " +
       "those. IPinfo Lite has no cities." }));
 }
-
-const dayOf = (date) =>
-  date && day(Date.parse(date) / 1000).replaceAll(" ", "\u00a0");
 
 function downloadsSection(files) {
   const rows = files.map(({ name, description, url, bytes, modified }) => [
