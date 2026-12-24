@@ -93,6 +93,7 @@ export async function emailPage(query, open) {
     ask("/api/downloads").catch(() => []),
   ]);
   const title = domain || "Is this email address disposable?";
+  const hosting = { kind: "domain", id: domain, name: "Hosting and DNS" };
   const about = found?.summary ?? "Finds throwaway addresses, forwarding services and " +
     "mailbox providers. Only the part after the @ is sent.";
   return {
@@ -100,7 +101,7 @@ export async function emailPage(query, open) {
     nodes: [
       element("div", { className: "hero domain" }, heading({
         kind: "domain", title, lead: "Email domain", about,
-        line: found?.type ? [{ kind: "domain", id: domain, name: "Hosting and DNS" }] : [],
+        line: found?.type ? [hosting] : [],
       })),
       emailForm(domain, open),
       found?.type && foundSection(found),
