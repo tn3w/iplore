@@ -247,7 +247,7 @@ private, loopback and all other reserved addresses `special` says what they are 
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same
   addresses across a whole country. Never rely on a place for anything precise.
 - **Speed** with the full file on one core, lookups per second: Rust 360,000, Go 230,000,
-  Python 160,000, JavaScript 110,000.
+  Python 110,000 to 160,000, JavaScript 110,000. Keeping every answer in memory is slower.
 
 [ip.tn3w.dev/sources](https://ip.tn3w.dev/sources) shows the age of every source and today's test.
 
