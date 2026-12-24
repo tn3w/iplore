@@ -2,4 +2,4 @@ module github.com/tn3w/iplore/integrations
 
 go 1.25
 
-require github.com/tn3w/iplore/go v0.4.1
+require github.com/tn3w/iplore/go v0.5.0
