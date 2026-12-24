@@ -1495,6 +1495,123 @@
           }
         },
         {
+          "id": "3b6b3d7f-ed62-4a03-8a3d-a4cb336ab678",
+          "name": "Is an email domain disposable?",
+          "request": {
+            "name": "Is an email domain disposable?",
+            "description": {
+              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "email",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "yopmail.com",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain, or an address with one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "131398ef-6678-422c-ac68-30355ee7bd16",
+          "name": "Check a list of email domains",
+          "request": {
+            "name": "Check a list of email domains",
+            "description": {
+              "content": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "email"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "yopmail.com\ngmail.com",
+              "options": {
+                "raw": {
+                  "headerFamily": "text",
+                  "language": "text"
+                }
+              }
+            },
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "10b27b6a-341e-440d-a0ea-d986616c4cef",
           "name": "DNS records of a host name",
           "request": {
