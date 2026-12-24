@@ -121,8 +121,10 @@ pub fn write(
     write_netset("dist/crawlers.netset", "crawlers", description, &blocks)?;
 
     let answers = answers(abuse);
-    let anonymizers = File::create("dist/anonymizers.csv")?;
-    write_anonymizers(&answers, &abuse.records, &reserved, anonymizers)?;
+    let output = create("dist/anonymizers.csv.gz")?;
+    let mut anonymizers = GzEncoder::new(output, Compression::best());
+    write_anonymizers(&answers, &abuse.records, &reserved, &mut anonymizers)?;
+    anonymizers.finish()?;
     for List { name, description, holds } in &LISTS {
         let ranges = selected(&answers, |&id| holds(&abuse.records[id as usize]));
         let blocks = public_blocks(ranges, &reserved);

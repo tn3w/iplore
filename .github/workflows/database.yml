@@ -193,7 +193,7 @@ jobs:
               ("clouds.csv", open, {"region": "us-east-1"}),
               ("crawlers.csv", open, {"crawler": "OpenAI GPTBot"}),
               ("services.csv", open, {"service": "SendGrid"}),
-              ("anonymizers.csv", open, {"service": "tor_exit_node"}),
+              ("anonymizers.csv.gz", gzip.open, {"service": "tor_exit_node"}),
               ("relations.csv.gz", gzip.open, {"asn": "3320", "neighbour_is": "peer"}),
           ]
           for name, opened, fact in facts:

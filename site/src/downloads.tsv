@@ -15,7 +15,7 @@ iplore-abuse.mmdb	Risk, threats, services and providers, for MaxMind readers
 networks.csv	Every AS number with company, category, country, abuse contact and risk
 relations.csv.gz	Customers and peers of every network, seen in public routes
 routes.csv.gz	Every announced block with its AS number and RPKI state
-anonymizers.csv	VPNs, proxies, Tor and private relays with the name of the provider
+anonymizers.csv.gz	VPNs, proxies, Tor and private relays with the name of the provider
 clouds.csv	Clouds and content delivery networks with provider and region
 crawlers.csv	Search engines and AI crawlers with their names
 services.csv	Mail senders, webhooks, monitoring and other online services with their names

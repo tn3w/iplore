@@ -48,7 +48,7 @@ and what it is.
 - Lists built several times a day, in the same folder: `networks.csv` (every AS number), `relations.csv.gz` (customers and
   peers of networks), `routes.csv.gz` (every announced block with its AS number and RPKI state),
   `clouds.csv` (cloud ranges with provider and region), `crawlers.csv`, `services.csv` and
-  `anonymizers.csv` (ranges with the name of the crawler, online service, VPN or proxy),
+  `anonymizers.csv.gz` (ranges with the name of the crawler, online service, VPN or proxy),
   `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
   `crawlers` and `scanners`, each as `.netset`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the

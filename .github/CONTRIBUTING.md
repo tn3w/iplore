@@ -154,7 +154,7 @@ characters.
 | `routes.csv.gz` | `bulk`: every announced block with its AS number and RPKI state, one row per origin |
 | `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the cloud region where it is known |
 | `crawlers.csv`, `services.csv` | `bulk`: ranges of trusted crawlers and of online services with their names |
-| `anonymizers.csv` | `bulk`: every range with an `abuse.service`, its provider and evidence |
+| `anonymizers.csv.gz` | `bulk`: every range with an `abuse.service`, its provider and evidence |
 | `relations.csv.gz` | `bulk`: customers and peers of networks from the public routes |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.service` |
 | `hosting.netset` | `bulk`: addresses with the `abuse.user_type` hosting |
