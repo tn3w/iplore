@@ -27,6 +27,8 @@ class FakeServer:
         reply = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, io.BytesIO):
+            return reply
         return io.BytesIO(json.dumps(reply).encode())
 
 
@@ -92,17 +94,43 @@ def test_items_go_through_all_pages(server):
     assert server.requests[1].full_url == "https://ip.tn3w.dev/api/websites?page=1"
 
 
+def file(content, length=None):
+    response = io.BytesIO(content)
+    response.headers = Message()
+    response.headers["Content-Length"] = str(length or len(content))
+    response.headers["Last-Modified"] = "Tue, 14 Nov 2023 22:13:20 GMT"
+    return response
+
+
 def test_files_are_downloaded_only_when_they_are_new(server, tmp_path):
-    files = [{"name": "tor.netset", "modified": 1700000000}]
-    server.replies = [files, "1.2.3.4", files]
+    server.replies = [file(b"1.2.3.4"), http_error(304, b"")]
     target = tmp_path / "tor.netset"
 
     assert iplore.download("tor.netset", target)
     assert not iplore.download("tor.netset", target)
 
-    assert target.read_text() == '"1.2.3.4"'
+    assert target.read_bytes() == b"1.2.3.4"
     assert [path.name for path in tmp_path.iterdir()] == ["tor.netset"]
-    assert server.requests[1].full_url == "https://ip.tn3w.dev/downloads/tor.netset"
+    first, second = server.requests
+    assert first.full_url == "https://ip.tn3w.dev/downloads/tor.netset"
+    assert second.get_header("If-modified-since") == "Tue, 14 Nov 2023 22:13:20 GMT"
+
+
+def test_files_come_from_github_if_the_server_fails(server, tmp_path):
+    client = iplore.Client(retries=0)
+    server.replies = [http_error(521, b""), file(b"1.2.3.4")]
+    assert client.download("tor.netset", tmp_path / "tor.netset")
+    assert server.requests[1].full_url == (
+        "https://github.com/tn3w/iplore/releases/latest/download/tor.netset"
+    )
+
+
+def test_files_cut_short_are_not_kept(server, tmp_path):
+    client = iplore.Client(retries=0)
+    server.replies = [file(b"1.2", 7), http_error(404, b"")]
+    with pytest.raises(iplore.NetworkError, match="ended early"):
+        client.download("tor.netset", tmp_path / "tor.netset")
+    assert not list(tmp_path.iterdir())
 
 
 def test_temporary_failures_are_retried(server, delays):

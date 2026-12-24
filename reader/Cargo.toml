@@ -1,6 +1,6 @@
 [package]
 name = "iplore"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.88"
 description = "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor"
@@ -14,9 +14,10 @@ include = ["src", "README.md", "LICENSE"]
 
 [features]
 default = ["api"]
-api = ["dep:ureq"]
+api = ["dep:httpdate", "dep:ureq"]
 
 [dependencies]
+httpdate = { version = "1.0.4", optional = true }
 lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

@@ -24,11 +24,7 @@ func (e *Error) Error() string {
 func (e *Error) Unwrap() error { return e.cause }
 
 func (e *Error) isTemporary() bool {
-	switch e.Status {
-	case 0, 429, 502, 503, 504:
-		return true
-	}
-	return false
+	return e.Status == 0 || e.Status == 429 || e.Status >= 502
 }
 
 func (e *Error) delay(attempt int) time.Duration {

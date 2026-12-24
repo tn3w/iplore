@@ -1,6 +1,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, UNIX_EPOCH};
 
 use iplore::Client;
 use iplore::api::{Error, Websites};
@@ -10,12 +11,18 @@ type Requests = Arc<Mutex<Vec<String>>>;
 fn reply(status: u16, body: &str) -> String {
     let length = body.len();
     format!(
-        "HTTP/1.1 {status} Reply\r\nRetry-After: 0\r\nConnection: close\r\n\
+        "HTTP/1.1 {status} Reply\r\nRetry-After: 0\r\n\
+         Last-Modified: Tue, 14 Nov 2023 22:13:20 GMT\r\nConnection: close\r\n\
          Content-Length: {length}\r\n\r\n{body}"
     )
 }
 
 fn serve(replies: Vec<String>) -> (Client, Requests) {
+    let (address, requests) = serve_at(replies);
+    (Client::new().with_base_url(&address), requests)
+}
+
+fn serve_at(replies: Vec<String>) -> (String, Requests) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let requests = Requests::default();
@@ -41,7 +48,7 @@ fn serve(replies: Vec<String>) -> (Client, Requests) {
             stream.write_all(reply.as_bytes()).unwrap();
         }
     });
-    (Client::new().with_base_url(&address), requests)
+    (address, requests)
 }
 
 #[test]
@@ -98,18 +105,36 @@ fn items_go_through_all_pages() {
 
 #[test]
 fn files_are_downloaded_only_when_they_are_new() {
-    let files = r#"[{"name": "tor.netset", "modified": 1700000000}]"#;
-    let replies = [files, "1.2.3.4", files].map(|body| reply(200, body));
-    let (client, requests) = serve(replies.into());
+    let (client, requests) = serve(vec![reply(200, "1.2.3.4"), reply(304, "")]);
     let path = std::env::temp_dir().join("iplore-download-test.netset");
     let _ = std::fs::remove_file(&path);
 
     assert!(client.download("tor.netset", &path).unwrap());
+    let modified = path.metadata().unwrap().modified().unwrap();
+    assert_eq!(modified, UNIX_EPOCH + Duration::from_secs(1_700_000_000));
     assert!(!client.download("tor.netset", &path).unwrap());
 
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "1.2.3.4");
     std::fs::remove_file(&path).unwrap();
-    assert_eq!(requests.lock().unwrap()[1], "/downloads/tor.netset");
+    assert_eq!(requests.lock().unwrap()[0], "/downloads/tor.netset");
+}
+
+#[test]
+fn files_come_from_the_mirror_if_the_server_fails() {
+    let cut = reply(200, "1.2.3.4").replace("Length: 7", "Length: 9");
+    let (server, _) = serve(vec![cut, reply(521, "")]);
+    let (mirror, requests) = serve_at(vec![reply(200, "1.2.3.4"), reply(404, "")]);
+    let client = server.with_retries(0).with_mirror_url(&mirror);
+    let path = std::env::temp_dir().join("iplore-mirror-test.netset");
+    let _ = std::fs::remove_file(&path);
+
+    assert!(client.download("tor.netset", &path).unwrap());
+    std::fs::remove_file(&path).unwrap();
+    let failure = client.download("tor.netset", &path).unwrap_err();
+
+    assert!(matches!(failure, Error::Api { status: 521, .. }));
+    assert!(!path.exists());
+    assert_eq!(*requests.lock().unwrap(), ["/tor.netset", "/tor.netset"]);
 }
 
 #[test]

@@ -3,14 +3,16 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Iterable, Iterator
+from contextlib import suppress
+from email.utils import formatdate, parsedate_to_datetime
 from functools import partial
-from http.client import HTTPException
+from http.client import HTTPException, HTTPResponse
 from importlib.metadata import version
 from itertools import chain, islice
 from pathlib import Path
 from shutil import copyfileobj
 from time import sleep
-from typing import IO, TYPE_CHECKING, Any, TypedDict, TypeVar
+from typing import TYPE_CHECKING, Any, TypedDict, TypeVar
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -42,10 +44,12 @@ if TYPE_CHECKING:
     from typing_extensions import Unpack
 
 BASE_URL = "https://ip.tn3w.dev"
+MIRROR_URL = "https://github.com/tn3w/iplore/releases/latest/download"
 HEADERS = {
     "User-Agent": f"iplore-python/{version('iplore')}",
     "Content-Type": "text/plain",
 }
+NOT_MODIFIED = 304
 MAX_RETRY_DELAY = 30
 MOST_AT_ONCE = 1000
 Result = TypeVar("Result")
@@ -106,10 +110,8 @@ ERRORS = {
     400: InvalidParameterError,
     404: NotFoundError,
     429: RateLimitError,
-    502: UnavailableError,
-    503: UnavailableError,
-    504: UnavailableError,
 }
+FIRST_OUTAGE_STATUS = 502
 TEMPORARY_ERRORS = (RateLimitError, UnavailableError, NetworkError)
 
 
@@ -122,7 +124,8 @@ def _seconds(value: str) -> float | None:
 
 def _http_error(error: HTTPError) -> ApiError:
     retry_after = _seconds(error.headers.get("Retry-After", ""))
-    kind = ERRORS.get(error.code, ApiError)
+    is_outage = error.code >= FIRST_OUTAGE_STATUS
+    kind = UnavailableError if is_outage else ERRORS.get(error.code, ApiError)
     try:
         details = json.loads(error.read())
         return kind(error.code, details["error"], details["message"], retry_after)
@@ -131,7 +134,7 @@ def _http_error(error: HTTPError) -> ApiError:
 
 
 def _send(
-    request: Request, timeout: float, read: Callable[[IO[bytes]], Result]
+    request: Request, timeout: float, read: Callable[[HTTPResponse], Result]
 ) -> Result:
     try:
         with urlopen(request, timeout=timeout) as response:
@@ -144,9 +147,15 @@ def _send(
 
 class Client:
     def __init__(
-        self, base_url: str = BASE_URL, *, timeout: float = 10, retries: int = 2
+        self,
+        base_url: str = BASE_URL,
+        *,
+        mirror_url: str = MIRROR_URL,
+        timeout: float = 10,
+        retries: int = 2,
     ):
         self.base_url = base_url.rstrip("/")
+        self.mirror_url = mirror_url.rstrip("/")
         self.timeout = timeout
         self.retries = retries
 
@@ -158,7 +167,9 @@ class Client:
         request = Request(url, body, HEADERS)
         return self._retried(request, lambda response: response.read().decode())
 
-    def _retried(self, request: Request, read: Callable[[IO[bytes]], Result]) -> Result:
+    def _retried(
+        self, request: Request, read: Callable[[HTTPResponse], Result]
+    ) -> Result:
         for attempt in range(self.retries):
             try:
                 return _send(request, self.timeout, read)
@@ -232,20 +243,31 @@ class Client:
         return self._json("api", "downloads")
 
     def download(self, name: str, path: str | os.PathLike[str] | None = None) -> bool:
-        """Fetches a file if it is missing or older, and tells whether it did."""
-        target = Path(path or name)
-        files = {file["name"]: file["modified"] for file in self.downloads()}
-        modified = files.get(name)
-        if target.exists() and int(target.stat().st_mtime) == modified:
-            return False
+        """Fetches a file if it is missing or older, and tells whether it did.
 
-        address = f"{self.base_url}/downloads/{quote(name, safe='')}"
+        If the server fails, the file comes from the releases on GitHub."""
+        target = Path(path or name)
+        try:
+            return self._fetch(f"{self.base_url}/downloads", name, target)
+        except ApiError:
+            with suppress(ApiError):
+                return self._fetch(self.mirror_url, name, target)
+            raise
+
+    def _fetch(self, source: str, name: str, target: Path) -> bool:
+        headers = dict(HEADERS)
+        if target.exists():
+            modified = target.stat().st_mtime
+            headers["If-Modified-Since"] = formatdate(modified, usegmt=True)
+        request = Request(f"{source}/{quote(name, safe='')}", headers=headers)
         part = target.with_name(f"{target.name}.part")
         try:
-            self._retried(Request(address, headers=HEADERS), partial(_save, part))
-            if modified is not None:
-                os.utime(part, (modified, modified))
+            self._retried(request, partial(_save, part))
             part.replace(target)
+        except ApiError as error:
+            if error.status == NOT_MODIFIED:
+                return False
+            raise
         finally:
             part.unlink(missing_ok=True)
         return True
@@ -302,9 +324,16 @@ class Client:
         return self._retried(request, json.load)
 
 
-def _save(target: Path, response: IO[bytes]) -> None:
+def _save(target: Path, response: HTTPResponse) -> None:
     with target.open("wb") as file:
         copyfileobj(response, file)
+
+    size = target.stat().st_size
+    if size != int(response.headers.get("Content-Length", size)):
+        raise OSError("the file ended early")
+    if modified := response.headers.get("Last-Modified"):
+        timestamp = parsedate_to_datetime(modified).timestamp()
+        os.utime(target, (timestamp, timestamp))
 
 
 def _without(categories: str) -> dict[str, str]:

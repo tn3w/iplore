@@ -20,23 +20,26 @@ import (
 const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
-	userAgent      = "iplore-go/0.4.0"
+	mirrorURL      = "https://github.com/tn3w/iplore/releases/latest/download"
+	userAgent      = "iplore-go/0.4.1"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
 // one. It is safe for concurrent use.
 type Client struct {
-	BaseURL string
-	HTTP    *http.Client
-	Retries int // extra attempts after rate limits, outages and network failures
+	BaseURL   string
+	MirrorURL string // where Download finds the files if the server fails
+	HTTP      *http.Client
+	Retries   int // extra attempts after rate limits, outages and network failures
 }
 
 // New returns a client with a timeout of 10 seconds and 2 retries.
 func New() *Client {
 	return &Client{
-		BaseURL: defaultBaseURL,
-		HTTP:    &http.Client{Timeout: 10 * time.Second},
-		Retries: 2,
+		BaseURL:   defaultBaseURL,
+		MirrorURL: mirrorURL,
+		HTTP:      &http.Client{Timeout: 10 * time.Second},
+		Retries:   2,
 	}
 }
 
@@ -321,18 +324,27 @@ func (c *Client) address(query url.Values, path []string) string {
 }
 
 func (c *Client) retry(ctx context.Context, method, address, text string) ([]byte, error) {
-	for attempt := 0; ; attempt++ {
-		body, err := c.send(ctx, method, address, text)
+	var body []byte
+	err := c.retried(ctx, func() (err error) {
+		body, err = c.send(ctx, method, address, text)
+		return err
+	})
+	return body, err
+}
+
+func (c *Client) retried(ctx context.Context, attempt func() error) error {
+	for failures := 0; ; failures++ {
+		err := attempt()
 
 		var failure *Error
-		if !errors.As(err, &failure) || !failure.isTemporary() || attempt >= c.Retries {
-			return body, err
+		if !errors.As(err, &failure) || !failure.isTemporary() || failures >= c.Retries {
+			return err
 		}
 
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(failure.delay(attempt)):
+			return ctx.Err()
+		case <-time.After(failure.delay(failures)):
 		}
 	}
 }

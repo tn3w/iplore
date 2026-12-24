@@ -79,7 +79,9 @@ blocks, err := client.EntryIDs(ctx, "asn", "3320", "prefixes")
 ## Offline
 
 `Download` fetches the newest file, built several times a day, and does nothing if you
-already have it: call it as often as you like. No lookup leaves your machine.
+already have it: call it as often as you like. If the server fails, the file comes from
+the [releases on GitHub](https://github.com/tn3w/iplore/releases). No lookup leaves your
+machine.
 
 ```go
 if _, err := client.Download(ctx, "iplore-full.ipl", "iplore-full.ipl"); err != nil {

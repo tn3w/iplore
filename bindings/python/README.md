@@ -60,7 +60,9 @@ iplore.entry_ids("asn", "3320", "prefixes")  # ["2.58.100.0/24", ...]
 ## Offline
 
 `download` fetches the newest file, built several times a day, and does nothing if you
-already have it: call it as often as you like. No lookup leaves your machine.
+already have it: call it as often as you like. If the server fails, the file comes from
+the [releases on GitHub](https://github.com/tn3w/iplore/releases). No lookup leaves your
+machine.
 
 ```python
 iplore.download("iplore-full.ipl")

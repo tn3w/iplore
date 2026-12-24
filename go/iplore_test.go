@@ -130,6 +130,7 @@ func serve(t *testing.T, replies ...reply) (*Client, *[]string) {
 		if next.retryAfter != "" {
 			writer.Header().Set("Retry-After", next.retryAfter)
 		}
+		writer.Header().Set("Last-Modified", "Tue, 14 Nov 2023 22:13:20 GMT")
 		writer.WriteHeader(next.status)
 		_, _ = writer.Write([]byte(next.body))
 	}
@@ -197,8 +198,7 @@ func TestItemsGoThroughAllPages(t *testing.T) {
 }
 
 func TestFilesAreDownloadedOnlyWhenTheyAreNew(t *testing.T) {
-	files := reply{status: 200, body: `[{"name": "tor.netset", "modified": 1700000000}]`}
-	client, requests := serve(t, files, reply{status: 200, body: "1.2.3.4"}, files)
+	client, requests := serve(t, reply{status: 200, body: "1.2.3.4"}, reply{status: 304})
 	path := filepath.Join(t.TempDir(), "tor.netset")
 
 	for _, expected := range []bool{true, false} {
@@ -212,8 +212,29 @@ func TestFilesAreDownloadedOnlyWhenTheyAreNew(t *testing.T) {
 	if err != nil || string(content) != "1.2.3.4" {
 		t.Errorf("got %q, %v", content, err)
 	}
-	if (*requests)[1] != "/downloads/tor.netset" {
+	if present, err := os.Stat(path); err != nil || present.ModTime().Unix() != 1700000000 {
+		t.Errorf("got %v, %v", present, err)
+	}
+	if (*requests)[0] != "/downloads/tor.netset" {
 		t.Errorf("asked for %q", *requests)
+	}
+}
+
+func TestFilesComeFromTheMirrorIfTheServerFails(t *testing.T) {
+	client, _ := serve(t, reply{status: 521})
+	mirror, requests := serve(t, reply{status: 200, body: "1.2.3.4"}, reply{status: 404})
+	client.MirrorURL, client.Retries = mirror.BaseURL, 0
+	folder := t.TempDir()
+
+	isNew, err := client.Download(t.Context(), "tor.netset", filepath.Join(folder, "one"))
+	if err != nil || !isNew || (*requests)[0] != "/tor.netset" {
+		t.Errorf("got %v, %v from %q", isNew, err, *requests)
+	}
+
+	_, err = client.Download(t.Context(), "tor.netset", filepath.Join(folder, "two"))
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Status != 521 {
+		t.Errorf("got %v", err)
 	}
 }
 

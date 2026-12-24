@@ -21,9 +21,10 @@ import type {
   Summary,
 } from "./models.js";
 
-const retryStatuses = new Set([0, 429, 502, 503, 504]);
 const maxRetrySeconds = 30;
 const mostAtOnce = 1000;
+
+const isOutage = (status: number) => status === 0 || status === 429 || status >= 502;
 
 export interface ClientOptions {
   baseUrl?: string;
@@ -306,7 +307,7 @@ export class Client {
       try {
         return await this.#send(url, request);
       } catch (error) {
-        const isTemporary = error instanceof ApiError && retryStatuses.has(error.status);
+        const isTemporary = error instanceof ApiError && isOutage(error.status);
         if (!isTemporary || attempt >= this.#retries) throw error;
         await sleep(Math.min(error.retryAfter ?? 2 ** attempt, maxRetrySeconds));
       }

@@ -58,7 +58,7 @@ pub fn accept(answer: Answer) -> Attempt<Response<Body>> {
     let header = response.headers().get("retry-after");
     Err(Failure {
         error: api_error(status, &body),
-        is_temporary: matches!(status.as_u16(), 429 | 502 | 503 | 504),
+        is_temporary: matches!(status.as_u16(), 429 | 502..),
         retry_after: header.and_then(|value| value.to_str().ok()?.parse().ok()),
     })
 }

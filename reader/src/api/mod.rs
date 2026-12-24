@@ -9,6 +9,7 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
+use httpdate::{fmt_http_date, parse_http_date};
 use serde::de::DeserializeOwned;
 use ureq::Agent;
 
@@ -19,6 +20,8 @@ pub use models::*;
 pub type Result<T> = std::result::Result<T, Error>;
 
 const BASE_URL: &str = "https://ip.tn3w.dev";
+const MIRROR_URL: &str = "https://github.com/tn3w/iplore/releases/latest/download";
+const NOT_MODIFIED: u16 = 304;
 const MOST_AT_ONCE: usize = 1000;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -65,12 +68,18 @@ pub struct Networks<'a> {
 pub struct Client {
     agent: Agent,
     base_url: String,
+    mirror_url: String,
     retries: u32,
 }
 
 impl Default for Client {
     fn default() -> Self {
-        Client { agent: agent(TIMEOUT), base_url: BASE_URL.into(), retries: 2 }
+        Client {
+            agent: agent(TIMEOUT),
+            base_url: BASE_URL.into(),
+            mirror_url: MIRROR_URL.into(),
+            retries: 2,
+        }
     }
 }
 
@@ -82,6 +91,11 @@ impl Client {
 
     pub fn with_base_url(self, base_url: &str) -> Self {
         Client { base_url: base_url.trim_end_matches('/').into(), ..self }
+    }
+
+    /// Where [`Client::download`] finds the files if the server fails.
+    pub fn with_mirror_url(self, mirror_url: &str) -> Self {
+        Client { mirror_url: mirror_url.trim_end_matches('/').into(), ..self }
     }
 
     /// The time one attempt may take.
@@ -291,35 +305,52 @@ impl Client {
     }
 
     /// Fetches a file of [`Client::downloads`] if it is missing at the path or older,
-    /// and tells whether it did.
+    /// and tells whether it did. If the server fails, the file comes from the releases
+    /// on GitHub.
     pub fn download(&self, name: &str, path: impl AsRef<Path>) -> Result<bool> {
         let path = path.as_ref();
-        let file = self.downloads()?.into_iter().find(|file| file.name == name);
-        let modified =
-            file.map(|file| SystemTime::UNIX_EPOCH + Duration::from_secs(file.modified));
-        let present = path.metadata().and_then(|file| file.modified()).ok();
-        if present.is_some() && present == modified {
-            return Ok(false);
-        }
+        let own = self.address_of(&["downloads", name]);
+        let mirrored = format!("{}/{}", self.mirror_url, segment(name));
+        self.fetch(&own, path).or_else(|error| match error {
+            Error::File(_) => Err(error),
+            _ => self.fetch(&mirrored, path).map_err(|_| error),
+        })
+    }
 
+    fn fetch(&self, address: &str, path: &Path) -> Result<bool> {
         let mut part = path.as_os_str().to_owned();
         part.push(".part");
         let part = Path::new(&part);
+        let present = path.metadata().and_then(|file| file.modified()).ok();
         let saved = self
-            .save(name, part, modified)
+            .save(address, part, present)
             .and_then(|()| fs::rename(part, path).map_err(Error::File));
         if saved.is_err() {
             let _ = fs::remove_file(part);
         }
-        saved.map(|()| true)
+        match saved {
+            Err(Error::Api { status: NOT_MODIFIED, .. }) => Ok(false),
+            saved => saved.map(|()| true),
+        }
     }
 
-    fn save(&self, name: &str, path: &Path, modified: Option<SystemTime>) -> Result<()> {
-        let address = self.address_of(&["downloads", name]);
+    fn save(
+        &self,
+        address: &str,
+        path: &Path,
+        present: Option<SystemTime>,
+    ) -> Result<()> {
         let mut response = http::retry(self.retries, || {
-            let request = self.agent.get(&address).config().timeout_global(None).build();
-            accept(request.call())
+            let mut request = self.agent.get(address);
+            if let Some(present) = present {
+                request = request.header("If-Modified-Since", fmt_http_date(present));
+            }
+            accept(request.config().timeout_global(None).build().call())
         })?;
+        let modified = response.headers().get("last-modified");
+        let modified =
+            modified.and_then(|date| parse_http_date(date.to_str().ok()?).ok());
+
         let mut file = File::create(path).map_err(Error::File)?;
         io::copy(&mut response.body_mut().as_reader(), &mut file)
             .map_err(Error::Network)?;
