@@ -1225,3 +1225,41 @@ pub fn collect_geofeeds(
     rows.retain(|row| known.insert((row.family, row.first, row.last)));
     rows
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_range_without_city_borrows_every_city_of_the_other_source() {
+        let mut geography = Geography::default();
+        geography.rules.confidence.borrowed_city = 35;
+        let vote = |city, lat| Vote {
+            lat,
+            lon: 0.0,
+            radius: 0.0,
+            country: 0,
+            region: None,
+            city,
+        };
+        let source = |votes: Vec<(Address, Address, Vote)>| {
+            let mut source = VoteSource::default();
+            votes
+                .into_iter()
+                .for_each(|(first, last, vote)| source.push(4, first, last, vote));
+            source
+        };
+        let leader = source(vec![(0, 99, vote(None, 9.0))]);
+        let lender =
+            source(vec![(0, 69, vote(Some(1), 1.0)), (70, 99, vote(Some(2), 2.0))]);
+
+        let mut known = Known::default();
+        let voted = vote_family(&geography, &mut known, [&leader, &lender], &[], 0);
+
+        let cities: Vec<_> = voted
+            .iter()
+            .map(|span| (span.range(), known.points.list[span.value as usize].city))
+            .collect();
+        assert_eq!(cities, [((0, 69), Some(1)), ((70, 99), Some(2))]);
+    }
+}
