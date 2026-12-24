@@ -193,7 +193,7 @@
             "method": "POST",
             "body": {
               "mode": "raw",
-              "raw": "[\n  \"string\"\n]",
+              "raw": "[\n  \"1.1.1.1\",\n  \"AS3320\",\n  \"github.com\"\n]",
               "options": {
                 "raw": {
                   "headerFamily": "json",
@@ -274,7 +274,7 @@
           }
         },
         {
-          "id": "84832f73-fa53-5e1f-af0d-666d0f1d823c",
+          "id": "2e7ee1ef-5474-462f-94e0-2fc5c5921116",
           "name": "Find websites by what they use",
           "request": {
             "name": "Find websites by what they use",
@@ -419,7 +419,7 @@
           }
         },
         {
-          "id": "60a444f9-b38e-5926-8ddc-b95598b9a6b0",
+          "id": "b13941ab-3a44-4768-a363-33c24d19e57b",
           "name": "Find networks by category and country",
           "request": {
             "name": "Find networks by category and country",
@@ -510,7 +510,7 @@
           }
         },
         {
-          "id": "9e2e778a-2335-535f-8d66-72cd69161154",
+          "id": "3fe636e5-6ca6-4ace-8567-50cbd0e2342f",
           "name": "Find companies by category and country",
           "request": {
             "name": "Find companies by category and country",
@@ -601,7 +601,7 @@
           }
         },
         {
-          "id": "0204337a-98ce-5879-89ef-6ee5d6895734",
+          "id": "0e64ee35-827f-4329-92bc-10f5df17e8c7",
           "name": "How data gets from one network to another",
           "request": {
             "name": "How data gets from one network to another",
@@ -656,7 +656,7 @@
           }
         },
         {
-          "id": "5c3f080e-c721-5bc6-8cac-17be72d6c3da",
+          "id": "4cbaebc7-73bb-44bb-860f-0cf49e0423a1",
           "name": "Who is in a log",
           "request": {
             "name": "Who is in a log",
@@ -862,7 +862,7 @@
           }
         },
         {
-          "id": "261e3aa5-495e-4824-bced-3f2995b6a5e4",
+          "id": "60f6e19d-3dbb-4dea-a6e4-e6ec81f7a199",
           "name": "Files to download",
           "request": {
             "name": "Files to download",
@@ -966,7 +966,7 @@
           }
         },
         {
-          "id": "b37f5c8d-99a6-4fb2-b2ca-18083b3ac748",
+          "id": "de93c98d-d0dc-4222-9f1e-4f3a8713490c",
           "name": "Which blocklists list an address right now",
           "request": {
             "name": "Which blocklists list an address right now",
@@ -1094,7 +1094,7 @@
           }
         },
         {
-          "id": "e52c997b-7b3e-5769-9f2c-5b6bb774b0f6",
+          "id": "79636675-58cf-458f-8199-9dd25fa6d3c8",
           "name": "A whole list of a block of addresses",
           "request": {
             "name": "A whole list of a block of addresses",
@@ -1368,7 +1368,7 @@
           }
         },
         {
-          "id": "8ac3395f-5b9e-52d1-832c-1f51657f105e",
+          "id": "0b246ba1-e7f2-4536-b213-71e0c360e7a4",
           "name": "Names that can be mistaken for a domain",
           "request": {
             "name": "Names that can be mistaken for a domain",
@@ -1436,7 +1436,7 @@
           }
         },
         {
-          "id": "81cdaa0b-ea0d-5929-8a67-c797cfebba72",
+          "id": "dc73e4ec-53fb-48b7-8fd8-14fc1dff0c3e",
           "name": "Check the DNS and mail settings of a domain",
           "request": {
             "name": "Check the DNS and mail settings of a domain",
@@ -1495,7 +1495,7 @@
           }
         },
         {
-          "id": "77be50c4-05db-53dc-ad76-afb044cb64f8",
+          "id": "10b27b6a-341e-440d-a0ea-d986616c4cef",
           "name": "DNS records of a host name",
           "request": {
             "name": "DNS records of a host name",
@@ -1881,7 +1881,7 @@
       "description": "Facts about the address the request comes from, never cached",
       "item": [
         {
-          "id": "69c1df65-f4ca-5eb4-a341-2d82671a9902",
+          "id": "7e068327-4c45-49bb-a6de-6496676f3b0d",
           "name": "Everything about your address",
           "request": {
             "name": "Everything about your address",
@@ -2010,7 +2010,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew every day, websites and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. With `format=csv` or `format=txt` a page has up to 50,000 entries, so nearly every list comes whole. If there is more, the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
       "type": "text/plain"
     }
   }
