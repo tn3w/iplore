@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/caddyserver/caddy/v2 v2.11.9
-	github.com/tn3w/iplore/integrations v0.2.0
+	github.com/tn3w/iplore/integrations v0.2.1
 )
 
 require (
