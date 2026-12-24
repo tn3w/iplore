@@ -157,6 +157,8 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.Lookup(ctx, "")
 	_, _ = client.MyLookup(ctx)
 	_, _ = client.Companies(ctx, Companies{Category: "banking", Country: "DE"})
+	_, _ = client.CheckEmail(ctx, "someone@example.org")
+	_, _ = client.CheckEmails(ctx, []string{"someone@example.org", "", "a.com"})
 
 	expected := []string{
 		"/lookup/2606:4700::1",
@@ -166,6 +168,8 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 		"/lookup/%20",
 		"/lookup",
 		"/api/companies?category=banking&country=DE&page=0",
+		"/api/email/example.org",
+		`/api/email["example.org","","a.com"]`,
 	}
 	if !slices.Equal(*requests, expected) {
 		t.Errorf("got %q, want %q", *requests, expected)
@@ -350,6 +354,13 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	check("similar", similar, err)
 	settings, err := client.Check(ctx, "github.com")
 	check("check", settings, err)
+	email, err := client.CheckEmail(ctx, "someone@yopmail.com")
+	check("check email", email, err)
+	emails, err := client.CheckEmails(ctx, []string{"yopmail.com", "", "gmail.com"})
+	check("check emails", emails, err)
+	if !email.IsDisposable || len(emails) != 3 || emails[2].Type != "mailbox" {
+		t.Errorf("emails: %+v %+v", email, emails)
+	}
 	records, err := client.DNS(ctx, "github.com")
 	check("dns", records, err)
 	entries, err := client.Entries(ctx, "asn", "3320", "prefixes", 1)

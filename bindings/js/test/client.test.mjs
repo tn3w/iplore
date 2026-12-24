@@ -32,6 +32,8 @@ test("calls build the documented URL", () =>
     await client.lookup("");
     await client.myLookup();
     await client.companies({ category: "banking", country: "DE" });
+    await client.checkEmail("someone@example.org");
+    await client.checkEmails(["someone@example.org", "", "a.com"]);
     assert.deepEqual(requests, [
       "/lookup/2606%3A4700%3A%3A1",
       "/api/websites?category=ipv6&not=no_mail&page=2",
@@ -40,6 +42,8 @@ test("calls build the documented URL", () =>
       "/lookup/%20",
       "/lookup",
       "/api/companies?category=banking&country=DE",
+      "/api/email/example.org",
+      '/api/email["example.org","","a.com"]',
     ]);
   }));
 
@@ -130,6 +134,10 @@ test("live answers", { skip: !live }, async () => {
   ]);
   assert.ok(answers.every((answer) => Object.keys(answer).length > 0));
   await assert.rejects(client.lookup(""), { status: 400, code: "invalid_address" });
+  assert.equal((await client.checkEmail("someone@yopmail.com")).is_disposable, true);
+  const emails = await client.checkEmails(["yopmail.com", "", "gmail.com"]);
+  const types = emails.map((email) => email.type);
+  assert.deepEqual(types, ["disposable", undefined, "mailbox"]);
   assert.equal(await client.country("8.8.8.8"), "US");
   assert.deepEqual(await client.ptr("8.8.8.8"), ["dns.google"]);
 

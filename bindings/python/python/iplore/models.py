@@ -312,6 +312,42 @@ class DomainCheck(TypedDict):
     checks: list[Check]
 
 
+class EmailDomain(TypedDict):
+    id: NotRequired[str]
+    type: NotRequired[str]
+    is_disposable: NotRequired[bool]
+    evidence: NotRequired[str]
+    status: NotRequired[str]
+    service: NotRequired[str | None]
+    mail_server: NotRequired[str]
+    lists: NotRequired[int]
+    first_seen: NotRequired[str]
+    listed_as: NotRequired[str]
+    name: NotRequired[str]
+    cost: NotRequired[str]
+    query: NotRequired[str]
+    error: NotRequired[str]
+
+
+class EmailCheck(EmailDomain):
+    kind: str
+    can_receive_mail: bool
+    mail_servers: list[MailServer]
+    spf: MailPolicy
+    dmarc: MailPolicy
+    summary: str
+
+
+class MailServer(TypedDict):
+    host: str
+    operator: Link | None
+
+
+class MailPolicy(TypedDict):
+    result: str
+    found: str | None
+
+
 class DnsRecord(TypedDict):
     type: str
     value: str

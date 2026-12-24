@@ -235,6 +235,44 @@ answers! {
         checks: Vec<Check>,
     }
 
+    EmailDomain {
+        id: String,
+        r#type: String,
+        is_disposable: bool,
+        evidence: Option<String>,
+        status: Option<String>,
+        service: Option<String>,
+        mail_server: Option<String>,
+        lists: Option<u64>,
+        first_seen: Option<String>,
+        listed_as: Option<String>,
+        name: Option<String>,
+        cost: Option<String>,
+        query: Option<String>,
+        error: Option<String>,
+    }
+
+    EmailCheck {
+        #[serde(flatten)]
+        domain: EmailDomain,
+        kind: String,
+        can_receive_mail: bool,
+        mail_servers: Vec<MailServer>,
+        spf: MailPolicy,
+        dmarc: MailPolicy,
+        summary: String,
+    }
+
+    MailServer {
+        host: String,
+        operator: Option<Link>,
+    }
+
+    MailPolicy {
+        result: String,
+        found: Option<String>,
+    }
+
     DnsRecord {
         #[serde(rename = "type")]
         kind: String,

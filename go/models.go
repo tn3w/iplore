@@ -303,6 +303,44 @@ type DomainCheck struct {
 	Checks  []Check `json:"checks"`
 }
 
+// EmailDomain is what is known about an email domain. Fields that do not apply are empty.
+type EmailDomain struct {
+	ID           string `json:"id"`
+	Type         string `json:"type"` // disposable, forwarding, mailbox, isp, hosting, other
+	IsDisposable bool   `json:"is_disposable"`
+	Evidence     string `json:"evidence"` // mail_server is the surest, collected_list a hint
+	Status       string `json:"status"`
+	Service      string `json:"service"`
+	MailServer   string `json:"mail_server"`
+	Lists        int    `json:"lists"`
+	FirstSeen    string `json:"first_seen"`
+	ListedAs     string `json:"listed_as"`
+	Name         string `json:"name"`
+	Cost         string `json:"cost"`
+	Query        string `json:"query"` // what was asked, only if it holds no domain
+	Error        string `json:"error"`
+}
+
+type EmailCheck struct {
+	EmailDomain
+	Kind           string       `json:"kind"`
+	CanReceiveMail bool         `json:"can_receive_mail"`
+	MailServers    []MailServer `json:"mail_servers"`
+	SPF            MailPolicy   `json:"spf"`
+	DMARC          MailPolicy   `json:"dmarc"`
+	Summary        string       `json:"summary"`
+}
+
+type MailServer struct {
+	Host     string `json:"host"`
+	Operator *Link  `json:"operator"`
+}
+
+type MailPolicy struct {
+	Result string `json:"result"`
+	Found  string `json:"found"`
+}
+
 type DNSRecord struct {
 	Type  string `json:"type"`
 	Value string `json:"value"`

@@ -25,6 +25,8 @@ from iplore.models import (
     DnsRecords,
     DomainCheck,
     Download,
+    EmailCheck,
+    EmailDomain,
     Link,
     Listings,
     ListPage,
@@ -309,6 +311,17 @@ class Client:
     def check(self, name: str) -> DomainCheck:
         return self._json("api", "domain", name, "check")
 
+    def check_email(self, address: str) -> EmailCheck:
+        """Whether an email domain is disposable. Only the part after the @ is sent."""
+        return self._json("api", "email", _domain_of(address))
+
+    def check_emails(self, addresses: Iterable[str]) -> list[EmailDomain]:
+        """The same for any number, in the same order, without asking DNS."""
+        waiting = map(_domain_of, addresses)
+        parts = iter(lambda: list(islice(waiting, MOST_AT_ONCE)), [])
+        answers = (self._json("api", "email", text=json.dumps(part)) for part in parts)
+        return list(chain.from_iterable(answers))
+
     def dns(self, host: str) -> DnsRecords:
         return self._json("api", "dns", host)
 
@@ -357,6 +370,10 @@ def _save(target: Path, response: HTTPResponse) -> None:
     if modified := response.headers.get("Last-Modified"):
         timestamp = parsedate_to_datetime(modified).timestamp()
         os.utime(target, (timestamp, timestamp))
+
+
+def _domain_of(address: str) -> str:
+    return address.rpartition("@")[2]
 
 
 def _without(categories: str) -> dict[str, str]:

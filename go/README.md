@@ -43,9 +43,9 @@ func main() {
 }
 ```
 
-There are calls for domains, networks, companies and places, DNS records and mail settings, similar
-names, registrations, logs and abuse contacts, see the
-[reference](https://pkg.go.dev/github.com/tn3w/iplore/go).
+There are calls for domains, networks, companies and places, DNS records and mail settings, disposable
+email domains (`CheckEmail`, `CheckEmails`), similar names, registrations, logs and abuse contacts,
+see the [reference](https://pkg.go.dev/github.com/tn3w/iplore/go).
 
 ```go
 var failure *iplore.Error

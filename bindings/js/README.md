@@ -47,6 +47,7 @@ for (const website of websites.items) console.log(website.id);
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |
 | `check`, `dns`, `registration`, `similar` | DNS and mail settings, records, owner and lookalikes of a domain |
+| `checkEmail`, `checkEmails` | Whether email domains are disposable, a mailbox or a forwarding service. Of an address only the part after the @ is sent |
 | `detection`, `listings`, `report` | Whether security filters and blocklists know it, and where to report it |
 | `overview`, `sources` | Rankings, age and accuracy of the data |
 

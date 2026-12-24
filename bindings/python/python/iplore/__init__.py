@@ -22,6 +22,8 @@ __all__ = [
     "address",
     "batch",
     "check",
+    "check_email",
+    "check_emails",
     "companies",
     "country",
     "detection",
@@ -57,6 +59,8 @@ default_client = Client()
 address = default_client.address
 batch = default_client.batch
 check = default_client.check
+check_email = default_client.check_email
+check_emails = default_client.check_emails
 companies = default_client.companies
 country = default_client.country
 detection = default_client.detection

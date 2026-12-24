@@ -221,6 +221,46 @@ export interface DomainCheck {
   checks: Check[];
 }
 
+export interface EmailDomain {
+  id?: string;
+  type?: "disposable" | "forwarding" | "mailbox" | "isp" | "hosting" | "other";
+  is_disposable?: boolean;
+  /** From sure to unsure, only of disposable domains. */
+  evidence?: "mail_server" | "careful_list" | "checked_list" | "collected_list";
+  status?: "active" | "other_mail_server" | "no_mail_server" | "gone" | "unknown";
+  service?: string | null;
+  mail_server?: string;
+  lists?: number;
+  first_seen?: string;
+  listed_as?: string;
+  name?: string;
+  cost?: "free" | "freemium" | "paid";
+  /** What was asked, only if it holds no domain. */
+  query?: string;
+  error?: string;
+}
+
+export interface EmailCheck extends EmailDomain {
+  kind: string;
+  id: string;
+  is_disposable: boolean;
+  can_receive_mail: boolean;
+  mail_servers: MailServer[];
+  spf: MailPolicy;
+  dmarc: MailPolicy;
+  summary: string;
+}
+
+export interface MailServer {
+  host: string;
+  operator: Link | null;
+}
+
+export interface MailPolicy {
+  result: "passed" | "warning" | "failed";
+  found: string | null;
+}
+
 export interface DnsRecord {
   type: string;
   value: string;

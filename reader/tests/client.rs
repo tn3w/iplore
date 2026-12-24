@@ -62,6 +62,8 @@ fn calls_build_the_documented_url() {
         reply(400, ""),
         reply(200, "{}"),
         reply(200, "{}"),
+        reply(200, "{}"),
+        reply(200, "[]"),
     ]);
 
     client.lookup("2606:4700::1").unwrap();
@@ -74,6 +76,8 @@ fn calls_build_the_documented_url() {
     client.my_lookup().unwrap();
     let filters = Companies { category: "banking", country: "DE", ..<_>::default() };
     client.companies(filters).unwrap();
+    client.check_email("someone@example.org").unwrap();
+    client.check_emails(&["someone@example.org", "", "a.com"]).unwrap();
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
@@ -83,6 +87,8 @@ fn calls_build_the_documented_url() {
         "/lookup/%20",
         "/lookup",
         "/api/companies?category=banking&country=de&page=0",
+        "/api/email/example.org",
+        r#"/api/email["example.org","","a.com"]"#,
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
 }
@@ -214,6 +220,11 @@ fn live_answers_fit_the_types() {
     client.detection("github.com").unwrap();
     assert!(!client.similar("paypal.com").unwrap().items.is_empty());
     assert_eq!(client.check("github.com").unwrap().checks.len(), 10);
+    let email = client.check_email("someone@yopmail.com").unwrap();
+    assert!(email.domain.is_disposable && !email.mail_servers.is_empty());
+    let emails = client.check_emails(&["yopmail.com", "", "gmail.com"]).unwrap();
+    assert_eq!(emails.len(), 3);
+    assert!(emails[1].error.is_some() && emails[2].r#type == "mailbox");
     assert!(!client.dns("github.com").unwrap().records.is_empty());
     let kinds = [("asn", "3320"), ("country", "de"), ("tld", "de"), ("category", "ipv6")];
     for (kind, id) in kinds {

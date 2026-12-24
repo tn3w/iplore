@@ -55,6 +55,7 @@ def delays(monkeypatch):
             lambda: iplore.companies(category="banking", country="DE"),
             "/api/companies?category=banking&country=DE",
         ),
+        (lambda: iplore.check_email("someone@a.com"), "/api/email/a.com"),
         (lambda: iplore.page("company", "a/b c"), "/api/company/a%2Fb%20c"),
         (lambda: iplore.path("AS3320", "x.org"), "/api/path?q=AS3320%2Cx.org"),
         (
@@ -83,6 +84,12 @@ def test_batch_sends_the_things_as_text(server):
     iplore.batch(["1.1.1.1", "AS3320"])
     assert server.requests[0].get_method() == "POST"
     assert server.requests[0].data == b"1.1.1.1\nAS3320"
+
+
+def test_only_the_domains_of_emails_are_sent(server):
+    iplore.check_emails(["someone@a.com", "", "b.org"])
+    assert server.requests[0].full_url == "https://ip.tn3w.dev/api/email"
+    assert json.loads(server.requests[0].data) == ["a.com", "", "b.org"]
 
 
 def test_large_batches_are_split(server):
@@ -199,6 +206,12 @@ def test_live_answers_have_the_documented_keys():
     for name, answer in answers.items():
         model = getattr(iplore.models, name)
         assert {*answer, "unknown"} == {*model.__annotations__, "unknown"}, name
+
+    email = client.check_email("someone@yopmail.com")
+    assert {*email} <= {*iplore.models.EmailCheck.__annotations__}
+    assert email["is_disposable"]
+    emails = client.check_emails(["yopmail.com", "", "gmail.com"])
+    assert [found.get("type") for found in emails] == ["disposable", None, "mailbox"]
 
     with pytest.raises(ValueError, match="invalid_address"):
         client.lookup("")

@@ -11,6 +11,7 @@ use std::time::{Duration, SystemTime};
 
 use httpdate::{fmt_http_date, parse_http_date};
 use serde::de::DeserializeOwned;
+use serde_json::json;
 use ureq::Agent;
 
 pub use error::Error;
@@ -262,6 +263,25 @@ impl Client {
         self.get(&["api", "domain", name, "check"], &[])
     }
 
+    /// Whether an email domain is disposable, with its mail servers, SPF and DMARC asked
+    /// right now. Of an address only the part after the @ is sent.
+    pub fn check_email(&self, address: &str) -> Result<EmailCheck> {
+        self.get(&["api", "email", domain_of(address)], &[])
+    }
+
+    /// Whether any number of email domains or addresses are disposable, in the same order
+    /// and without asking DNS. Only the parts after the @ are sent, 1,000 at a time.
+    pub fn check_emails(&self, addresses: &[&str]) -> Result<Vec<EmailDomain>> {
+        let mut answers = Vec::with_capacity(addresses.len());
+        for part in addresses.chunks(MOST_AT_ONCE) {
+            let domains: Vec<&str> = part.iter().map(|it| domain_of(it)).collect();
+            let answer: Vec<EmailDomain> =
+                self.post(&["api", "email"], &json!(domains).to_string())?;
+            answers.extend(answer);
+        }
+        Ok(answers)
+    }
+
     /// DNS records of a host name, asked right now.
     pub fn dns(&self, host: &str) -> Result<DnsRecords> {
         self.get(&["api", "dns", host], &[])
@@ -433,6 +453,10 @@ fn agent(timeout: Duration) -> Agent {
 
 fn decode<T: DeserializeOwned>(body: &str) -> Result<T> {
     serde_json::from_str(body).map_err(Error::Decode)
+}
+
+fn domain_of(address: &str) -> &str {
+    address.rsplit('@').next().unwrap_or_default()
 }
 
 fn segment(text: &str) -> String {

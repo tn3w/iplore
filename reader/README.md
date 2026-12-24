@@ -27,9 +27,9 @@ fn main() -> iplore::api::Result<()> {
 }
 ```
 
-There are calls for domains, networks, companies and places, DNS records and mail settings, similar
-names, registrations, logs and abuse contacts, see the [reference](https://docs.rs/iplore). The client
-blocks and needs no async runtime. From async code, call it in `tokio::task::spawn_blocking`.
+There are calls for domains, networks, companies and places, DNS records and mail settings, disposable
+email domains (`check_email`, `check_emails`), similar names, registrations, logs and abuse contacts,
+see the [reference](https://docs.rs/iplore). The client blocks and needs no async runtime. From async code, call it in `tokio::task::spawn_blocking`.
 
 Rate limits, outages and network failures are retried first. `Client::with_retries` and
 `Client::with_timeout` change the defaults. `api::Error::Api` holds the status, code and message of the

@@ -21,7 +21,7 @@ const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
 	mirrorURL      = "https://github.com/tn3w/iplore/releases/latest/download"
-	userAgent      = "iplore-go/0.5.0"
+	userAgent      = "iplore-go/0.6.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
@@ -232,6 +232,41 @@ func (c *Client) Similar(ctx context.Context, name string) (SimilarDomains, erro
 // Check checks the DNS and mail settings of a domain right now.
 func (c *Client) Check(ctx context.Context, name string) (DomainCheck, error) {
 	return get[DomainCheck](ctx, c, nil, "api", "domain", name, "check")
+}
+
+// CheckEmail tells whether an email domain is disposable, and asks DNS right now for its
+// mail servers, SPF and DMARC. Of an address only the part after the @ is sent.
+func (c *Client) CheckEmail(ctx context.Context, address string) (EmailCheck, error) {
+	return get[EmailCheck](ctx, c, nil, "api", "email", domainOf(address))
+}
+
+// CheckEmails tells for any number of email domains or addresses whether they are
+// disposable, in the same order and without asking DNS. Only the parts after the @ are
+// sent, 1,000 at a time. It stops at the first error.
+func (c *Client) CheckEmails(
+	ctx context.Context, addresses []string,
+) ([]EmailDomain, error) {
+	var answers []EmailDomain
+	for part := range slices.Chunk(addresses, mostAtOnce) {
+		domains := make([]string, len(part))
+		for i, address := range part {
+			domains[i] = domainOf(address)
+		}
+		body, err := json.Marshal(domains)
+		if err != nil {
+			return answers, err
+		}
+		answer, err := post[[]EmailDomain](ctx, c, string(body), "api", "email")
+		if err != nil {
+			return answers, err
+		}
+		answers = append(answers, answer...)
+	}
+	return answers, nil
+}
+
+func domainOf(address string) string {
+	return address[strings.LastIndex(address, "@")+1:]
 }
 
 // DNS returns the DNS records of a host name, asked right now.

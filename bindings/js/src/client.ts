@@ -5,6 +5,8 @@ import type {
   DnsRecords,
   DomainCheck,
   Download,
+  EmailCheck,
+  EmailDomain,
   Link,
   ListPage,
   Listings,
@@ -22,6 +24,8 @@ import type {
 
 const maxRetrySeconds = 30;
 const mostAtOnce = 1000;
+
+const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1);
 
 const isOutage = (status: number) => status === 0 || status === 429 || status >= 502;
 
@@ -252,6 +256,28 @@ export class Client {
   /** Checks the DNS and mail settings of a domain right now. */
   check(name: string): Promise<DomainCheck> {
     return this.#get(["api", "domain", name, "check"]);
+  }
+
+  /**
+   * Whether an email domain is disposable, with its mail servers, SPF and DMARC asked right
+   * now. Of an address only the part after the @ is sent.
+   */
+  checkEmail(address: string): Promise<EmailCheck> {
+    return this.#get(["api", "email", domainOf(address)]);
+  }
+
+  /**
+   * Whether any number of email domains or addresses are disposable, in the same order and
+   * without asking DNS. Only the parts after the @ are sent, 1,000 at a time.
+   */
+  async checkEmails(addresses: string[]): Promise<EmailDomain[]> {
+    const answers: EmailDomain[] = [];
+    for (let start = 0; start < addresses.length; start += mostAtOnce) {
+      const domains = addresses.slice(start, start + mostAtOnce).map(domainOf);
+      const body = JSON.stringify(domains);
+      answers.push(...(await this.#post<EmailDomain[]>(["api", "email"], body)));
+    }
+    return answers;
   }
 
   /** DNS records of a host name, asked right now. */
