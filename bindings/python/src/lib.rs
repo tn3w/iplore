@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
+use pythonize::pythonize;
 use reader::{Error, Reader};
 use serde::Serialize;
 
@@ -26,8 +27,7 @@ fn to_python<'py>(
     python: Python<'py>,
     value: &impl Serialize,
 ) -> PyResult<Bound<'py, PyAny>> {
-    let text = serde_json::to_string(value).map_err(database_error)?;
-    python.import("json")?.call_method1("loads", (text,))
+    Ok(pythonize(python, value)?)
 }
 
 #[pymethods]

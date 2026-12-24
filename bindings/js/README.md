@@ -63,8 +63,8 @@ const database = await open("https://ip.tn3w.dev/downloads/iplore-country.ipl");
 database.lookup("8.8.8.8").place?.country?.code; // "US"
 ```
 
-Offline answers have only `place`, `network` and `abuse`. `ptr` and `special` exist
-only online, where `address_risk` and `network_risk` repeat `abuse.risk` and `network.risk`.
+Offline answers have the fields of the online ones except `ptr`, the reverse names. For private,
+loopback and all other reserved addresses `special` says what they are for.
 
 It also takes a `Response` or bytes, such as `await readFile("iplore-full.ipl")`. Open it once and keep it.
 `iplore-country.ipl` has 0.5 MB, `iplore-full.ipl` everything:

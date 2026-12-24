@@ -13,7 +13,6 @@ mod prompts;
 mod report;
 mod sentence;
 mod similar;
-mod special;
 mod summary;
 mod table;
 
@@ -33,10 +32,9 @@ use axum::{
 };
 use explore::Thing;
 use live::{Live, VISITOR};
-use reader::{Answer, Reader, parse_address};
+use reader::{Answer, Reader, Special, parse_address};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use special::Special;
 use std::{
     fs, io,
     net::{IpAddr, SocketAddr},
@@ -123,9 +121,6 @@ struct Lookup {
     #[serde(flatten)]
     answer: Answer,
     ptr: Option<Vec<String>>,
-    special: Option<Special>,
-    address_risk: Option<f64>,
-    network_risk: Option<f64>,
 }
 
 type Kept<T> = ([(HeaderName, String); 1], T);
@@ -560,7 +555,7 @@ async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
 
 async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
     let address = address_in(address)?.to_canonical();
-    if special::find(address).is_some() {
+    if is_unreachable(address) {
         return Err(UNKNOWN);
     }
     data.live.listings(address).await
@@ -682,15 +677,15 @@ fn find_everything(
     address: IpAddr,
     ptr: Option<Vec<String>>,
 ) -> Result<Lookup, Failure> {
-    let answer = find(&data.database, address)?;
-    let address_risk = answer.abuse.as_ref().and_then(|abuse| abuse.risk);
-    let network_risk = answer.network.as_ref().and_then(|network| network.risk);
-    let special = special::find(address);
-    Ok(Lookup { answer, ptr, special, address_risk, network_risk })
+    Ok(Lookup { answer: find(&data.database, address)?, ptr })
+}
+
+fn is_unreachable(address: IpAddr) -> bool {
+    Special::of(address).is_some_and(|special| !special.reachable)
 }
 
 async fn find_names(data: &Data, address: IpAddr) -> Result<Vec<String>, Failure> {
-    if special::find(address).is_some() {
+    if is_unreachable(address) {
         return Ok(Vec::new());
     }
     match names::scanned(&data.names, address) {

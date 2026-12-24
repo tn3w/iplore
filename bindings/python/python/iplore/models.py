@@ -85,22 +85,20 @@ class Answer(TypedDict):
     place: Place | None
     network: Network | None
     abuse: Abuse | None
-
-
-class Lookup(TypedDict):
-    place: Place | None
-    network: Network | None
-    abuse: Abuse | None
-    ptr: list[str]
     special: Special | None
     address_risk: float | None
     network_risk: float | None
+
+
+class Lookup(Answer):
+    ptr: list[str]
 
 
 class Special(TypedDict):
     kind: str
     network: str
     reference: str
+    reachable: bool
 
 
 class Link(TypedDict):

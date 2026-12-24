@@ -225,8 +225,8 @@ Rules: `block_risk`, `block_service`, `block_country`, `allow_country`, `block_c
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
 | `abuse` | `risk` `threat` `reports` `last_seen_days` `service` `evidence` `provider` `cloud_region` `user_type` `flags` |
 
-50 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. Private
-and reserved addresses have no answer.
+50 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. For
+private, loopback and all other reserved addresses `special` says what they are for.
 
 ## Accuracy
 
@@ -243,7 +243,11 @@ and reserved addresses have no answer.
   others may have known the hidden ranges already.
 - **Risk** comes from 497 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
-- **Speed**: about 150,000 lookups per second on one core with the full file.
+- **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
+  owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same
+  addresses across a whole country. Never rely on a place for anything precise.
+- **Speed** with the full file on one core, lookups per second: Rust 360,000, Go 230,000,
+  Python 160,000, JavaScript 110,000.
 
 [ip.tn3w.dev/sources](https://ip.tn3w.dev/sources) shows the age of every source and today's test.
 

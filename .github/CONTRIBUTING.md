@@ -397,7 +397,7 @@ is silent and otherwise votes once per MaxMind range (majority by address mass) 
 confidence. Where MaxMind knows only the country (or region), DB-IP lends its city if it
 agrees on country and region: MaxMind keeps its radius, confidence drops to
 `borrowed_city` (35; such cities are within 25 km of the geofeed city for 52% of v4 and
-42% of v6 rows).
+42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
 MaxMind's city-less coordinates are one fixed point per country (Dublin for all of IE), so
 they are never snapped to a city. DB-IP overrides MaxMind's country only on DB-IP ranges
 where IPinfo Lite names DB-IP's country (alone DB-IP is right 11–37% of the time when they
@@ -618,6 +618,12 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
   seats, ROR, shared by networks of one company), `region.iso` 95.8 → 97.2% / 92.6 → 94.2%,
   `cloud_region` on 5.3% / 1.5%. Any risk: ThreatFox 32.9 → 37.1%, AbuseIPDB 78.7 → 80.5%, forum
   spam 36.6 → 37.0%; large websites stay below 0.4. Full file +362 KB, blocklist +5,532 CIDRs.
+- Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
+  terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
+  73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
+  57% in blocks where no probe was before: it contains the probes. Test only with new blocks.
+  Without gain: majority votes with IP2Location, ipapi.is (47%), place words in reverse names (2% of
+  the blocks, 81% right where iplore has 83%).
 - `geolocatemuch_geofeeds` (2026-12-22) collects the geofeeds of thousands of operators and replaces those
   found through the closed registry databases. It makes the held-out test harder: city
   v4 82.5 → 77.1%, v6 94.0 → 74.1%, because ranges of few large operators no longer dominate it.
@@ -653,7 +659,7 @@ public and the nested modules are tagged `integrations/v0.1.0` and `integrations
   98.97.0.1 Starlink satellite.
 - Union vs full (100k addresses): 0 mismatches for place, network, abuse;
   place.country.code 27 (/24 snapping).
-- Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 256k/s (full), 700k/s (place),
+- Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
 - Every header carries the license list of all 532 sources and feeds (~5 KB).

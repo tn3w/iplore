@@ -7524,7 +7524,7 @@
       },
       "Special": {
         "type": "object",
-        "description": "Set if the address is reserved for a special use and belongs to nobody on the internet",
+        "description": "Set if the address is reserved for a special use, more kinds may follow",
         "properties": {
           "kind": {
             "type": "string",
@@ -7540,7 +7540,21 @@
               "broadcast",
               "this_network",
               "protocol",
-              "discard"
+              "discard",
+              "service_continuity",
+              "dummy",
+              "port_control",
+              "turn_relay",
+              "service_registration",
+              "nat64",
+              "nat64_discovery",
+              "as112",
+              "multicast_tunnel",
+              "6to4",
+              "6to4_relay",
+              "teredo",
+              "orchid",
+              "drone_id"
             ]
           },
           "network": {
@@ -7554,12 +7568,17 @@
             "examples": [
               "RFC 1918"
             ]
+          },
+          "reachable": {
+            "type": "boolean",
+            "description": "Whether the internet can reach it"
           }
         },
         "required": [
           "kind",
           "network",
-          "reference"
+          "reference",
+          "reachable"
         ],
         "additionalProperties": false
       },

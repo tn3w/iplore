@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+pub use crate::Special;
 use crate::{Abuse, Network, Place};
 
 macro_rules! answers {
@@ -25,12 +26,6 @@ answers! {
         special: Option<Special>,
         address_risk: Option<f64>,
         network_risk: Option<f64>,
-    }
-
-    Special {
-        kind: String,
-        network: String,
-        reference: String,
     }
 
     Link {

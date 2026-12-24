@@ -1,6 +1,6 @@
 {
   "name": "iplore-js",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor",
   "keywords": [
     "ip",
@@ -35,7 +35,7 @@
     "dist"
   ],
   "scripts": {
-    "build:wasm": "cargo build --profile wasm --target wasm32-unknown-unknown -p wasm --manifest-path ../../Cargo.toml && wasm-opt -Oz --all-features -o dist/iplore.wasm ../../target/wasm32-unknown-unknown/wasm/wasm.wasm && node embed.mjs",
+    "build:wasm": "cargo build --profile wasm --target wasm32-unknown-unknown -p wasm --manifest-path ../../Cargo.toml && wasm-opt -O3 --all-features -o dist/iplore.wasm ../../target/wasm32-unknown-unknown/wasm/wasm.wasm && node embed.mjs",
     "build": "tsc && npm run build:wasm",
     "test": "node --test test/iplore.test.mjs test/client.test.mjs",
     "test:deno": "deno test --allow-read --allow-write --allow-env --allow-run test/iplore.test.mjs",

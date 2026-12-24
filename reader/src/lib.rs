@@ -3,8 +3,10 @@
 
 #[cfg(feature = "api")]
 pub mod api;
+mod found;
 mod packed;
 pub mod rdns;
+mod special;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -16,10 +18,12 @@ use std::sync::OnceLock;
 
 #[cfg(feature = "api")]
 pub use api::Client;
+use found::Found;
 use lzma_rust2::LzmaReader;
 use packed::Packed;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::Value;
+pub use special::Special;
 
 const MAX_DECOMPRESSED: usize = 1 << 24;
 const MAX_DICTIONARY: u32 = 1 << 26;
@@ -60,7 +64,14 @@ macro_rules! group {
     };
 }
 
-group!(Answer { place: Place, network: Network, abuse: Abuse });
+group!(Answer {
+    place: Place,
+    network: Network,
+    abuse: Abuse,
+    special: Special,
+    address_risk: f64,
+    network_risk: f64,
+});
 
 group!(Place {
     lat: f64,
@@ -229,7 +240,12 @@ struct Plan {
     spine: Option<usize>,
     hosts: Option<usize>,
     links: Vec<Node>,
-    leaves: Vec<(String, Node)>,
+    leaves: Vec<(String, Leaf)>,
+}
+
+enum Leaf {
+    Value(Node),
+    Group(Vec<(String, Leaf)>),
 }
 
 pub struct Reader {
@@ -457,7 +473,7 @@ impl Header {
                 plan.links.push(node);
             }
             if let Some(node) = self.node(last, family, parent) {
-                plan.leaves.push((field.name.clone(), node));
+                insert(&mut plan.leaves, &field.name, node);
             }
         }
         plan
@@ -575,14 +591,13 @@ impl Reader {
         values.get(offset).ok_or_else(|| corrupt("row out of range"))
     }
 
-    fn text(&self, index: usize) -> Result<String> {
+    fn text(&self, index: usize) -> Result<&str> {
         let section = self.header.sections.len().saturating_sub(1);
         let (block, offset) = self.locate(section, index)?;
         let Block::Strings(texts) = self.block(section, block)? else {
             return Err(corrupt("not a string section"));
         };
-        let text = texts.get(offset).ok_or_else(|| corrupt("string out of range"))?;
-        Ok(text.to_string())
+        texts.get(offset).ok_or_else(|| corrupt("string out of range"))
     }
 
     fn find(
@@ -606,31 +621,52 @@ impl Reader {
         Ok((!exact || key == address).then_some(found))
     }
 
-    fn decode(&self, decode: &Decode, value: u32) -> Result<Option<Value>> {
+    fn decode<'a>(&'a self, decode: &'a Decode, value: u32) -> Result<Option<Found<'a>>> {
         Ok(match decode {
             Decode::Link => None,
-            Decode::Text => Some(json!(self.text(row(value))?)),
-            Decode::Vocab(members) => members.get(row(value)).map(|member| json!(member)),
+            Decode::Text => Some(Found::Text(self.text(row(value))?)),
+            Decode::Vocab(members) => {
+                members.get(row(value)).map(|member| Found::Text(member))
+            }
             Decode::Flags(names) => {
                 let set = names.iter().take(32).enumerate();
                 let set = set.filter(|(bit, _)| value >> bit & 1 == 1);
-                Some(json!(set.map(|(_, name)| name).collect::<Vec<_>>()))
+                Some(Found::Flags(set.map(|(_, name)| name.as_str()).collect()))
             }
-            Decode::Bool => Some(json!(value == 1)),
+            Decode::Bool => Some(Found::Truth(value == 1)),
             Decode::Number(scale, signed) => {
                 let number =
                     if *signed { unzigzag(u64::from(value)) } else { i64::from(value) };
-                Some(
-                    scale.map_or(json!(number), |scale| {
-                        json!(number as f64 / scale as f64)
-                    }),
-                )
+                Some(match scale {
+                    Some(scale) => Found::Decimal(number as f64 / *scale as f64),
+                    None => Found::Whole(number),
+                })
             }
         })
     }
 
-    pub fn lookup_json(&self, text: &str) -> Result<Value> {
-        let (plan, address) = match parse_address(text).ok_or(Error::InvalidAddress)? {
+    fn collect<'a>(
+        &'a self,
+        leaves: &'a [(String, Leaf)],
+        read: &impl Fn(&Node) -> Result<Option<u32>>,
+    ) -> Result<Vec<(&'a str, Found<'a>)>> {
+        let mut fields = Vec::with_capacity(leaves.len());
+        for (name, leaf) in leaves {
+            let value = match leaf {
+                Leaf::Group(leaves) => Some(Found::Group(self.collect(leaves, read)?))
+                    .filter(|group| !matches!(group, Found::Group(fields) if fields.is_empty())),
+                Leaf::Value(node) => match read(node)? {
+                    Some(value) => self.decode(&node.decode, value)?,
+                    None => None,
+                },
+            };
+            fields.extend(value.map(|value| (name.as_str(), value)));
+        }
+        Ok(fields)
+    }
+
+    fn found(&self, address: IpAddr) -> Result<Found<'_>> {
+        let (plan, address) = match address {
             IpAddr::V4(v4) => (&self.plans[0], u128::from(u32::from(v4))),
             IpAddr::V6(v6) => (&self.plans[1], u128::from(v6)),
         };
@@ -654,18 +690,23 @@ impl Reader {
         for node in &plan.links {
             rows.push(read(node, &rows)?.map(row));
         }
-        let mut tree = Map::new();
-        for (name, node) in &plan.leaves {
-            let Some(value) = read(node, &rows)? else { continue };
-            if let Some(value) = self.decode(&node.decode, value)? {
-                insert(&mut tree, name, value);
-            }
-        }
-        Ok(Value::Object(tree))
+        Ok(Found::Group(self.collect(&plan.leaves, &|node| read(node, &rows))?))
+    }
+
+    pub fn lookup_json(&self, text: &str) -> Result<Value> {
+        let address = parse_address(text).ok_or(Error::InvalidAddress)?;
+        serde_json::to_value(self.found(address)?).map_err(corrupt)
     }
 
     pub fn lookup(&self, text: &str) -> Result<Answer> {
-        Answer::deserialize(self.lookup_json(text)?).map_err(corrupt)
+        let address = parse_address(text).ok_or(Error::InvalidAddress)?;
+        let found = Answer::deserialize(self.found(address)?).map_err(corrupt)?;
+        Ok(Answer {
+            special: Special::of(address),
+            address_risk: found.abuse.as_ref().and_then(|abuse| abuse.risk),
+            network_risk: found.network.as_ref().and_then(|network| network.risk),
+            ..found
+        })
     }
 }
 
@@ -678,14 +719,17 @@ fn strip_offsets(about: &mut Value) {
     }
 }
 
-fn insert(tree: &mut Map<String, Value>, name: &str, value: Value) {
+fn insert(leaves: &mut Vec<(String, Leaf)>, name: &str, node: Node) {
     let Some((head, rest)) = name.split_once('.') else {
-        tree.insert(name.to_string(), value);
-        return;
+        return leaves.push((name.to_string(), Leaf::Value(node)));
     };
-    let child = tree.entry(head).or_insert_with(|| Value::Object(Map::new()));
-    if let Value::Object(child) = child {
-        insert(child, rest, value);
+    let known = leaves.iter().position(|(name, _)| name == head);
+    let index = known.unwrap_or_else(|| {
+        leaves.push((head.to_string(), Leaf::Group(Vec::new())));
+        leaves.len() - 1
+    });
+    if let Leaf::Group(group) = &mut leaves[index].1 {
+        insert(group, rest, node);
     }
 }
 
@@ -741,6 +785,8 @@ pub fn parse_address(text: &str) -> Option<IpAddr> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     fn message(result: Result<Block>) -> String {
@@ -896,7 +942,9 @@ mod tests {
         let result = reader.lookup("0.0.0.9");
         assert_eq!(result, Err(Error::Corrupt("string out of range".into())));
         assert_eq!(reader.lookup("nope"), Err(Error::InvalidAddress));
-        assert_eq!(reader.lookup("::1").unwrap(), Answer::default());
+        assert_eq!(reader.lookup("2600::1").unwrap(), Answer::default());
+        let loopback = reader.lookup("::1").unwrap().special.unwrap();
+        assert_eq!(loopback.kind, "loopback");
     }
 
     fn broken(pointer: &str, replacement: Value) -> Result<()> {

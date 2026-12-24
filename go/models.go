@@ -76,25 +76,24 @@ type Abuse struct {
 }
 
 type Answer struct {
-	Place   Place   `json:"place"`
-	Network Network `json:"network"`
-	Abuse   Abuse   `json:"abuse"`
+	Place       Place   `json:"place"`
+	Network     Network `json:"network"`
+	Abuse       Abuse   `json:"abuse"`
+	Special     Special `json:"special"`
+	AddressRisk float64 `json:"address_risk"`
+	NetworkRisk float64 `json:"network_risk"`
 }
 
 type Lookup struct {
-	Place       Place    `json:"place"`
-	Network     Network  `json:"network"`
-	Abuse       Abuse    `json:"abuse"`
-	PTR         []string `json:"ptr"`
-	Special     Special  `json:"special"`
-	AddressRisk float64  `json:"address_risk"`
-	NetworkRisk float64  `json:"network_risk"`
+	Answer
+	PTR []string `json:"ptr"`
 }
 
 type Special struct {
 	Kind      string `json:"kind"`
 	Network   string `json:"network"`
 	Reference string `json:"reference"`
+	Reachable bool   `json:"reachable"`
 }
 
 type Link struct {

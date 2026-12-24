@@ -15,6 +15,8 @@ CLI = os.environ.get("IPLORE_CLI", ROOT / "target" / "release" / "iplore")
 
 KNOWN = [
     "1.1.1.1",
+    "192.168.1.1",
+    "::1",
     "8.8.8.8",
     "185.220.101.1",
     "66.249.66.1",
@@ -81,8 +83,24 @@ def test_country_database_answers_only_the_country(country):
     assert answer["network"] is None
 
 
-def test_reserved_space_answers_null(full):
-    assert full.lookup("10.0.0.1") == {"place": None, "network": None, "abuse": None}
+RESERVED = {
+    "10.0.0.1": "private",
+    "127.0.0.1": "loopback",
+    "169.254.1.1": "link_local",
+    "100.64.0.1": "carrier_nat",
+    "224.0.0.1": "multicast",
+    "fe80::1": "link_local",
+    "2001:db8::1": "documentation",
+    "2002::1": "6to4",
+}
+
+
+@pytest.mark.parametrize("address, kind", RESERVED.items())
+def test_reserved_addresses_say_what_they_are_for(full, address, kind):
+    answer = full.lookup(address)
+    assert answer["special"]["kind"] == kind
+    assert answer["special"]["reachable"] is False
+    assert answer["place"] is answer["network"] is answer["abuse"] is None
 
 
 @pytest.mark.parametrize("spelling, canonical", ADDRESSES["valid"].items())

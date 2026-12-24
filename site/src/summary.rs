@@ -4,10 +4,10 @@ use std::{
     net::{IpAddr, Ipv4Addr},
 };
 
-use reader::parse_address;
+use reader::{Special, parse_address};
 use serde_json::{Value, json};
 
-use crate::{Data, FAILED, Failure, NOTHING_ASKED, explore::RISKY, find, special};
+use crate::{Data, FAILED, Failure, NOTHING_ASKED, explore::RISKY, find};
 
 const MOST_ADDRESSES: usize = 5000;
 const LISTED: usize = 20;
@@ -69,7 +69,7 @@ fn sum_up(data: &Data, found: &[(IpAddr, usize)]) -> Result<Value, Failure> {
     let mut special = 0;
 
     for &(address, mentions) in found.iter().take(MOST_ADDRESSES) {
-        if special::find(address).is_some() {
+        if Special::of(address).is_some() {
             special += 1;
             continue;
         }

@@ -68,8 +68,8 @@ database = iplore.open("iplore-full.ipl")
 database.lookup("1.1.1.1")["network"]["asn"]  # 13335
 ```
 
-Offline answers have only `place`, `network` and `abuse`. `ptr` and `special` exist
-only online, where `address_risk` and `network_risk` repeat `abuse.risk` and `network.risk`.
+Offline answers have the fields of the online ones except `ptr`, the reverse names. For private,
+loopback and all other reserved addresses `special` says what they are for.
 
 `iplore.downloads()` lists all files, also the lists of VPNs, clouds, crawlers and networks.
 

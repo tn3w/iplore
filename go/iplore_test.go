@@ -29,6 +29,7 @@ func database(t *testing.T, name string) []byte {
 func randomAddresses(count int) []string {
 	random := rand.New(rand.NewSource(7))
 	addresses := []string{"1.1.1.1", "185.220.101.1", "2606:4700:4700::1111", "10.0.0.1"}
+	addresses = append(addresses, "255.255.255.255", "::1", "fe80::1", "::ffff:192.168.1.1")
 	for range count {
 		octets := make([]byte, 4)
 		if random.Intn(4) == 0 {

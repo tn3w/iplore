@@ -1,19 +1,15 @@
-import type { Abuse, Network, Place } from "./index.js";
+import type { Abuse, Answer, Network, Place } from "./index.js";
 
-export interface Lookup {
-  place: Place | null;
-  network: Network | null;
-  abuse: Abuse | null;
+export interface Lookup extends Answer {
   ptr: string[];
-  special: Special | null;
-  address_risk: number | null;
-  network_risk: number | null;
 }
 
 export interface Special {
   kind: string;
   network: string;
   reference: string;
+  /** Whether the internet can reach it. */
+  reachable: boolean;
 }
 
 export interface Link {

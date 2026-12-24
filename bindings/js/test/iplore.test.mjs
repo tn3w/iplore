@@ -19,6 +19,8 @@ const addresses = JSON.parse(readFileSync(here("../../../reader/tests/addresses.
 
 const known = [
   "1.1.1.1",
+  "192.168.1.1",
+  "::1",
   "8.8.8.8",
   "185.220.101.1",
   "66.249.66.1",
@@ -63,9 +65,22 @@ test("country database answers only the country", async () => {
   assert.equal(answer.network, null);
 });
 
-test("reserved space answers null everywhere", async () => {
-  const answer = (await load("full")).lookup("10.0.0.1");
-  assert.deepEqual(answer, { place: null, network: null, abuse: null });
+const reserved = {
+  "10.0.0.1": "private",
+  "127.0.0.1": "loopback",
+  "224.0.0.1": "multicast",
+  "fe80::1": "link_local",
+  "2001:db8::1": "documentation",
+};
+
+test("reserved addresses say what they are for", async () => {
+  const database = await load("full");
+  for (const [address, kind] of Object.entries(reserved)) {
+    const { place, network, abuse, special } = database.lookup(address);
+    assert.deepEqual([place, network, abuse], [null, null, null]);
+    assert.equal(special.kind, kind);
+    assert.equal(special.reachable, false);
+  }
 });
 
 test("address grammar matches the shared cases", async () => {

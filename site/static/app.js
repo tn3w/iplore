@@ -41,7 +41,9 @@ const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_pr
   "hosts_websites", "has_reverse_name", "botnet", "malware", "phishing", "bruteforce",
   "web_attack", "abuse", "spam", "scanner", "private", "loopback", "link_local",
   "carrier_nat", "documentation", "benchmarking", "multicast", "reserved", "broadcast",
-  "this_network", "protocol", "discard"];
+  "this_network", "protocol", "discard", "service_continuity", "dummy", "port_control",
+  "turn_relay", "service_registration", "nat64", "nat64_discovery", "as112",
+  "multicast_tunnel", "6to4", "6to4_relay", "teredo", "orchid", "drone_id"];
 const HOME_TITLE = "What is my IP address, and what is it connected to?";
 
 const page = document.querySelector("#page");

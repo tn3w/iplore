@@ -1,6 +1,7 @@
 export { ApiError, Client } from "./client.js";
 export type { ClientOptions, NetworkFilters, WebsiteFilters } from "./client.js";
 export type * from "./models.js";
+import type { Special } from "./models.js";
 
 type Group<Fields> = { [Name in keyof Fields]: Fields[Name] | null };
 
@@ -75,7 +76,14 @@ export type Abuse = Group<{
   flags: string[];
 }>;
 
-export type Answer = Group<{ place: Place; network: Network; abuse: Abuse }>;
+export type Answer = Group<{
+  place: Place;
+  network: Network;
+  abuse: Abuse;
+  special: Special;
+  address_risk: number;
+  network_risk: number;
+}>;
 
 export interface Database {
   lookup(address: string): Answer;
@@ -92,6 +100,8 @@ export class DatabaseError extends Error {
 const okStatus = 0;
 const invalidAddressStatus = 1;
 const maxDatabaseBytes = 1 << 30;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 interface Exports {
   memory: WebAssembly.Memory;
@@ -144,7 +154,7 @@ function write(wasm: Exports, bytes: Uint8Array): number {
 
 function read(wasm: Exports): string {
   const bytes = new Uint8Array(wasm.memory.buffer, wasm.output(), wasm.output_length());
-  return new TextDecoder().decode(bytes);
+  return decoder.decode(bytes);
 }
 
 /** Reads an `.ipl` file, such as `https://ip.tn3w.dev/downloads/iplore-country.ipl`. */
@@ -181,7 +191,7 @@ export async function open(
   return {
     lookup(address) {
       if (typeof address !== "string") throw new TypeError("address must be a string");
-      const encoded = new TextEncoder().encode(address);
+      const encoded = encoder.encode(address);
       const run = () => wasm.lookup(write(wasm, encoded), encoded.length);
       return JSON.parse(call(run, address));
     },

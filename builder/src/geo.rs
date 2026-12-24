@@ -804,14 +804,18 @@ fn vote_family(
             let (first, last) = (piece.first.max(span.first), piece.last.min(span.last));
             let challenger = sources[follower].votes[piece.value as usize];
             let arbiter_country = majority(arbiter, &mut cursors[2], first, last);
-            if !overruled(&winner, &challenger, arbiter_country) {
+            let (leading, second) = if overruled(&winner, &challenger, arbiter_country) {
+                (&challenger, &winner)
+            } else if lends_city(&winner, &challenger) {
+                (&winner, &challenger)
+            } else {
                 continue;
-            }
+            };
             if let Some(start) = next.filter(|&start| start < first) {
                 push_merged(&mut voted, start, first - 1, point);
             }
-            let swapped = combine(geography, &challenger, Some(&winner));
-            push_merged(&mut voted, first, last, known.points.id(&swapped));
+            let refined = combine(geography, leading, Some(second));
+            push_merged(&mut voted, first, last, known.points.id(&refined));
             next = last.checked_add(1);
         }
         if let Some(start) = next.filter(|&start| start <= span.last) {

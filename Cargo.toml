@@ -10,7 +10,6 @@ codegen-units = 1
 
 [profile.wasm]
 inherits = "release"
-opt-level = "z"
 lto = true
 panic = "abort"
 strip = true

@@ -5,15 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"math/big"
 	"net/netip"
 	"os"
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
+	"sync/atomic"
 )
 
 type column struct {
@@ -71,7 +71,12 @@ type node struct {
 type plan struct {
 	spine, hosts int
 	links        []node
-	leaves       map[string]node
+	leaves       []leaf
+}
+
+type leaf struct {
+	node
+	field []int
 }
 
 // Reader answers from an .ipl file without the network. It is safe for concurrent use.
@@ -81,8 +86,7 @@ type Reader struct {
 	header    header
 	firsts    [][]key
 	plans     [2]plan
-	mutex     sync.Mutex
-	cache     map[[2]int]block
+	cache     [][]atomic.Pointer[block]
 }
 
 // Open reads an .ipl file. Open it once and keep it.
@@ -108,7 +112,6 @@ func NewReader(bytes []byte) (*Reader, error) {
 		return nil, err
 	}
 	reader := &Reader{bytes: bytes, dataStart: 12 + int(length)}
-	reader.cache = map[[2]int]block{}
 	if err := json.Unmarshal(raw, &reader.header); err != nil {
 		return nil, err
 	}
@@ -129,6 +132,7 @@ func (r *Reader) prepare() error {
 			return fmt.Errorf("section %d: %w", index, err)
 		}
 		r.firsts = append(r.firsts, firsts)
+		r.cache = append(r.cache, make([]atomic.Pointer[block], len(spec.Offsets)-1))
 	}
 	r.plans = [2]plan{r.header.plan(4), r.header.plan(6)}
 	for _, spec := range r.plans {
@@ -189,7 +193,7 @@ func (h *header) validatePlan(spec plan) error {
 			return errors.New("key table without key section")
 		}
 	}
-	steps := append(slices.Clone(spec.links), slices.Collect(maps.Values(spec.leaves))...)
+	steps := append(slices.Clone(spec.links), spec.leafNodes()...)
 	for _, step := range steps {
 		if !h.hasSection(step.section, "ints") ||
 			step.hostSection >= 0 && !h.hasSection(step.hostSection, "ints") ||
@@ -223,7 +227,7 @@ func (h *header) plan(family int) plan {
 		}
 		return *spec.Keys
 	}
-	result := plan{spine: keys("spine"), hosts: keys("hosts"), leaves: map[string]node{}}
+	result := plan{spine: keys("spine"), hosts: keys("hosts")}
 	nodes := map[string]int{}
 	for _, spec := range h.Fields {
 		if len(spec.Path) == 0 {
@@ -246,11 +250,39 @@ func (h *header) plan(family int) plan {
 			}
 			parent = index
 		}
-		if step, found := h.node(last, suffix, parent); usable && found {
-			result.leaves[spec.Name] = step
+		step, found := h.node(last, suffix, parent)
+		field := fieldOf(reflect.TypeFor[Answer](), spec.Name)
+		if usable && found && field != nil {
+			result.leaves = append(result.leaves, leaf{step, field})
 		}
 	}
 	return result
+}
+
+func (p plan) leafNodes() []node {
+	nodes := make([]node, len(p.leaves))
+	for index, leaf := range p.leaves {
+		nodes[index] = leaf.node
+	}
+	return nodes
+}
+
+func fieldOf(group reflect.Type, name string) []int {
+	var path []int
+	for step := range strings.SplitSeq(name, ".") {
+		if group.Kind() != reflect.Struct {
+			return nil
+		}
+		field, found := group.FieldByNameFunc(func(name string) bool {
+			candidate, _ := group.FieldByName(name)
+			return candidate.Tag.Get("json") == step
+		})
+		if !found {
+			return nil
+		}
+		path, group = append(path, field.Index...), field.Type
+	}
+	return path
 }
 
 func (h *header) node(step, suffix string, parent int) (node, bool) {
@@ -280,11 +312,9 @@ func (r *Reader) block(sectionIndex, blockIndex int, encoding string) (block, er
 	if blockIndex < 0 || blockIndex >= len(spec.Offsets)-1 {
 		return block{}, errors.New("row outside the section")
 	}
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	identity := [2]int{sectionIndex, blockIndex}
-	if cached, found := r.cache[identity]; found {
-		return cached, nil
+	slot := &r.cache[sectionIndex][blockIndex]
+	if cached := slot.Load(); cached != nil {
+		return *cached, nil
 	}
 	start := r.dataStart + spec.Offsets[blockIndex]
 	end := r.dataStart + spec.Offsets[blockIndex+1]
@@ -305,7 +335,7 @@ func (r *Reader) block(sectionIndex, blockIndex int, encoding string) (block, er
 	if err != nil {
 		return block{}, err
 	}
-	r.cache[identity] = decoded
+	slot.Store(&decoded)
 	return decoded, nil
 }
 
@@ -544,42 +574,13 @@ func parseAddress(text string) netip.Addr {
 	return parseHost(host)
 }
 
-// Lookup returns place, network and abuse of an address. What is not known is zero.
-func (r *Reader) Lookup(address string) (Answer, error) {
+// Lookup returns all that is known about an address except its reverse names. What is
+// not known is zero.
+func (r *Reader) Lookup(text string) (Answer, error) {
 	var answer Answer
-	values, err := r.values(address)
-	if err != nil {
-		return answer, err
-	}
-	content, err := json.Marshal(tree(values))
-	if err != nil {
-		return answer, err
-	}
-	return answer, json.Unmarshal(content, &answer)
-}
-
-func tree(values map[string]any) map[string]any {
-	root := map[string]any{}
-	for name, value := range values {
-		steps := strings.Split(name, ".")
-		branch := root
-		for _, step := range steps[:len(steps)-1] {
-			child, found := branch[step].(map[string]any)
-			if !found {
-				child = map[string]any{}
-				branch[step] = child
-			}
-			branch = child
-		}
-		branch[steps[len(steps)-1]] = value
-	}
-	return root
-}
-
-func (r *Reader) values(text string) (map[string]any, error) {
 	address := parseAddress(text)
 	if !address.IsValid() {
-		return nil, ErrAddress
+		return answer, ErrAddress
 	}
 	spec := r.plans[0]
 	if address.Is6() {
@@ -588,11 +589,11 @@ func (r *Reader) values(text string) (map[string]any, error) {
 	target := addressKey(address)
 	spine, err := r.find(spec.spine, target, false)
 	if err != nil {
-		return nil, err
+		return answer, err
 	}
 	host, err := r.find(spec.hosts, target, true)
 	if err != nil {
-		return nil, err
+		return answer, err
 	}
 	read := func(step node, rows []int) (uint64, bool, error) {
 		row, hostRow := spine, host
@@ -613,22 +614,41 @@ func (r *Reader) values(text string) (map[string]any, error) {
 	for _, step := range spec.links {
 		value, found, err := read(step, rows)
 		if err != nil {
-			return nil, err
+			return answer, err
 		}
 		rows = append(rows, pick(found, int(value), -1))
 	}
-	values := map[string]any{}
-	for name, step := range spec.leaves {
-		value, found, err := read(step, rows)
+	fields := reflect.ValueOf(&answer).Elem()
+	for _, step := range spec.leaves {
+		value, found, err := read(step.node, rows)
 		if err != nil {
-			return nil, err
+			return answer, err
 		}
 		if !found {
 			continue
 		}
-		if values[name], err = r.decode(step, value); err != nil {
-			return nil, err
+		decoded, err := r.decode(step.node, value)
+		if err != nil {
+			return answer, err
+		}
+		if err := assign(fields.FieldByIndex(step.field), decoded); err != nil {
+			return answer, err
 		}
 	}
-	return values, nil
+	answer.Special = specialOf(address)
+	answer.AddressRisk = answer.Abuse.Risk
+	answer.NetworkRisk = answer.Network.Risk
+	return answer, nil
+}
+
+func assign(field reflect.Value, decoded any) error {
+	if decoded == nil {
+		return nil
+	}
+	value := reflect.ValueOf(decoded)
+	if !value.CanConvert(field.Type()) {
+		return errors.New("field of another type")
+	}
+	field.Set(value.Convert(field.Type()))
+	return nil
 }

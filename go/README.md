@@ -93,8 +93,8 @@ answer, err := reader.Lookup("1.1.1.1")
 fmt.Println(answer.Network.ASN) // 13335
 ```
 
-Offline answers have only `Place`, `Network` and `Abuse`. `PTR` and `Special` exist
-only online, where `AddressRisk` and `NetworkRisk` repeat `Abuse.Risk` and `Network.Risk`.
+Offline answers have the fields of the online ones except `PTR`, the reverse names. For private,
+loopback and all other reserved addresses `Special` says what they are for.
 
 `client.Downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
 database once and keep it. An invalid address answers `iplore.ErrAddress`.

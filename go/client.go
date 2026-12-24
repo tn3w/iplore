@@ -20,7 +20,7 @@ import (
 const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
-	userAgent      = "iplore-go/0.3.1"
+	userAgent      = "iplore-go/0.4.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
