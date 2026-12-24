@@ -5,7 +5,7 @@ use axum::http::request::Parts;
 use crate::{
     Data, Failure, MOST_COMPARED, UNKNOWN, address_in,
     atlas::Page,
-    check, current,
+    check, current, emails,
     explore::{self, Thing, batch, shared, things},
     filter, find_everything, find_listings, find_names, find_records, find_registration,
     list_page,
@@ -38,7 +38,7 @@ const INSTRUCTIONS: &str = "Connects the dots of the internet: IP addresses, net
     domain, where_to_report finds who can take a harmful website down, explain says what \
     a field means. find_websites, find_networks and find_companies filter by category, \
     service, operator, network and country. similar_domains finds imitations of a domain, check_domain and dns_records ask \
-    DNS right now, path connects two networks, summarize reads a whole log at once. Locations are estimates. Reverse DNS names are set \
+    DNS right now, check_email recognizes disposable email domains, path connects two networks, summarize reads a whole log at once. Locations are estimates. Reverse DNS names are set \
     by whoever holds the address and prove nothing.";
 const LARGEST_LIST: usize = 10;
 const MOST_BATCHED: usize = 100;
@@ -483,6 +483,27 @@ impl Tools {
     }
 
     #[tool(
+        description = "Whether an email domain is disposable (throwaway), a free mailbox, a \
+            forwarding service or an internet provider, with the evidence, and whether it \
+            can receive mail right now, its mail servers, SPF and DMARC. Send only the \
+            part after the @",
+        annotations(
+            title = "Check an email domain",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = true
+        )
+    )]
+    async fn check_email(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(query): Parameters<Name>,
+    ) -> CallToolResult {
+        answer_visitor(&parts, emails::find(&self.data, &query.domain)).await
+    }
+
+    #[tool(
         description = "All DNS records of a host name right now: A, AAAA, CNAME, NS, MX, TXT, CAA, \
             SOA, SRV and HTTPS",
         annotations(
@@ -571,7 +592,7 @@ impl ServerHandler for Tools {
         let abilities =
             ServerCapabilities::builder().enable_tools().enable_prompts().build();
         ServerConfig::new(abilities)
-            .with_server_info(Implementation::new("ip.tn3w.dev", "2.3.0"))
+            .with_server_info(Implementation::new("ip.tn3w.dev", "2.4.0"))
             .with_instructions(INSTRUCTIONS)
     }
 }

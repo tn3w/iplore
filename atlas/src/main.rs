@@ -2,6 +2,7 @@ mod build;
 mod bulk;
 mod categories;
 mod domains;
+mod emails;
 mod names;
 mod output;
 mod resolve;
@@ -13,8 +14,10 @@ mod world;
 
 const USAGE: &str = "usage:
   atlas domains <directory of sources> <output>
-  atlas resolve <websites | policies | servers> <resolvers> <domains> <output>
-  atlas build <directory of sources> <output>";
+  atlas resolve <websites | policies | servers | mail> <resolvers> <domains> <output>
+  atlas build <directory of sources> <output>
+  atlas emails list <directory of sources> <output>
+  atlas emails build <directory of sources> <output directory>";
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -24,6 +27,8 @@ fn main() {
             resolve::run(mode, resolvers, domains, output)
         }
         ["domains", sources, output] => domains::run(sources, output),
+        ["emails", "list", sources, output] => emails::list(sources, output),
+        ["emails", "build", sources, output] => emails::build(sources, output),
         ["build", sources, output] => build::run(sources, output),
         _ => Err(std::io::Error::other(USAGE)),
     };

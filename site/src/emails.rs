@@ -1,0 +1,233 @@
+use std::sync::Arc;
+
+use serde_json::{Map, Value, json};
+use store::{Store, operator, operator_name, registrable};
+
+use crate::{
+    Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY,
+    check::{judge_dmarc, judge_spf, record, starts_with, values},
+    current, texts,
+};
+
+const DISPOSABLE: &str = "disposable";
+const OTHER: &str = "other";
+const LONGEST_DOMAIN: usize = 253;
+const SERVERS_RESOLVED: usize = 3;
+
+pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
+    let domain = domain_of(address).ok_or(NOT_A_DOMAIN)?;
+    let store = current(&data.emails)?;
+    let organisation = registrable(&domain).ok_or(NOT_A_DOMAIN)?;
+    let (own, dmarc) = tokio::join!(
+        data.live.dns(&domain),
+        data.live.dns_text(format!("_dmarc.{organisation}")),
+    );
+    let (own, dmarc) = (own?, dmarc?);
+
+    let hosts: Vec<String> = values(&own, "MX")
+        .iter()
+        .filter_map(|server| server.split(' ').nth(1))
+        .filter(|host| *host != ".")
+        .map(String::from)
+        .collect();
+    let mut found = known(&store, &domain);
+    if found["type"] == OTHER
+        && let Some(service) = throwaway_service(data, &store, &hosts).await
+    {
+        found = json!({
+            "type": DISPOSABLE,
+            "is_disposable": true,
+            "evidence": "mail_server",
+            "status": "active",
+            "service": service,
+        });
+    }
+
+    let policies = values(&own, "TXT");
+    let policies: Vec<&String> =
+        policies.iter().filter(|text| starts_with(text, "v=spf1")).collect();
+    let judged = |(result, found)| json!({ "result": result, "found": found });
+    let has_address = !values(&own, "A").is_empty() || !values(&own, "AAAA").is_empty();
+    let is_implicit = values(&own, "MX").is_empty() && has_address;
+    let servers = hosts.iter().map(|host| {
+        let operator = operator(host);
+        let named = operator.map(|id| {
+            let name = operator_name(id);
+            let name = if name.is_empty() { id } else { name };
+            json!({ "kind": "domain", "id": id, "name": name })
+        });
+        json!({ "host": host, "operator": named })
+    });
+
+    let facts = found.as_object_mut().expect("known gives an object");
+    facts.extend(Map::from_iter([
+        ("kind".into(), "email".into()),
+        ("id".into(), domain.clone().into()),
+        ("can_receive_mail".into(), (!hosts.is_empty() || is_implicit).into()),
+        ("mail_servers".into(), servers.collect()),
+        ("spf".into(), judged(judge_spf(&policies))),
+        ("dmarc".into(), judged(judge_dmarc(record(&dmarc, "v=dmarc1")))),
+    ]));
+    found["summary"] = sentence(&domain, &found).into();
+    Ok(found)
+}
+
+pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> {
+    let store = current(&data.emails)?;
+    let asked: Vec<String> = serde_json::from_str(body)
+        .unwrap_or_else(|_| body.split([',', '\n']).map(String::from).collect());
+    let asked: Vec<&str> =
+        asked.iter().map(|it| it.trim()).filter(|it| !it.is_empty()).collect();
+    if asked.is_empty() {
+        return Err(NOTHING_ASKED);
+    }
+    if asked.len() > most {
+        return Err(TOO_MANY);
+    }
+    let found = asked.into_iter().map(|address| match domain_of(address) {
+        Some(domain) => {
+            let mut found = known(&store, &domain);
+            found["id"] = domain.into();
+            found
+        }
+        None => json!({ "query": address, "error": NOT_A_DOMAIN.message }),
+    });
+    Ok(found.collect())
+}
+
+pub fn of_domain(data: &Data, domain: &str) -> Option<Value> {
+    let found = known(&*current(&data.emails).ok()?, domain);
+    (found["type"] != OTHER).then_some(found)
+}
+
+fn domain_of(address: &str) -> Option<String> {
+    let address = address.trim().trim_matches(['<', '>']);
+    let domain = address.rsplit('@').next()?.trim_end_matches('.').to_lowercase();
+    let is_domain = domain.len() <= LONGEST_DOMAIN && registrable(&domain).is_some();
+    is_domain.then_some(domain)
+}
+
+fn known(store: &Store, domain: &str) -> Value {
+    let domains = store.table("domains");
+    let parents = std::iter::successors(Some(domain), |name| {
+        name.split_once('.').map(|(_, parent)| parent)
+    });
+    let listed = parents.into_iter().find_map(|name| Some((name, domains.get(name)?)));
+    let Some((name, facts)) = listed else {
+        return json!({ "type": OTHER, "is_disposable": false });
+    };
+    let mut facts: Map<String, Value> = serde_json::from_slice(facts).unwrap_or_default();
+    let kind = facts.remove("kind").unwrap_or_default();
+    facts.insert("is_disposable".into(), (kind == DISPOSABLE).into());
+    facts.insert("type".into(), kind);
+    if name != domain {
+        facts.insert("listed_as".into(), name.into());
+    }
+    facts.into()
+}
+
+async fn throwaway_service(
+    data: &Data,
+    store: &Arc<Store>,
+    hosts: &[String],
+) -> Option<Value> {
+    let named = |server: &str| {
+        let service = store.table("servers").get(server)?;
+        let service = String::from_utf8_lossy(service);
+        Some(Some(service).filter(|name| !name.is_empty()).into())
+    };
+    let by_name =
+        |host: &String| named(host).or_else(|| named(registrable(host.as_str())?));
+    if let Some(service) = hosts.iter().find_map(by_name) {
+        return Some(service);
+    }
+    for host in hosts.iter().take(SERVERS_RESOLVED) {
+        let records = data.live.records(host).await.unwrap_or_default();
+        let service = texts(&records["addresses"]).iter().find_map(|it| named(it));
+        if service.is_some() {
+            return service;
+        }
+    }
+    None
+}
+
+fn sentence(domain: &str, found: &Value) -> String {
+    let service = found["service"].as_str().map(|name| format!(" of {name}"));
+    let service = service.unwrap_or_default();
+    let what = match (found["type"].as_str(), found["evidence"].as_str()) {
+        (Some(DISPOSABLE), Some("mail_server")) => {
+            format!("receives mail for disposable addresses{service}")
+        }
+        (Some(DISPOSABLE), Some("collected_list")) => {
+            "is on lists of disposable email domains, which we could not confirm".into()
+        }
+        (Some(DISPOSABLE), _) => "is a known disposable email domain".into(),
+        (Some("forwarding"), _) => "forwards mail to a mailbox elsewhere".into(),
+        (Some("isp"), _) => "belongs to an internet provider with mailboxes".into(),
+        (Some("mailbox"), _) => "belongs to a mailbox provider".into(),
+        _ => "is not known as disposable".into(),
+    };
+    let receives = match found["can_receive_mail"].as_bool() {
+        Some(true) => "",
+        _ => " It cannot receive mail.",
+    };
+    format!("{domain} {what}.{receives}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use store::Writer;
+
+    #[test]
+    fn only_the_domain_of_an_address_counts() {
+        for (address, domain) in [
+            ("Someone@Mail.Example.org", Some("mail.example.org")),
+            (" <a@example.org> ", Some("example.org")),
+            ("example.org.", Some("example.org")),
+            ("someone@localhost", None),
+            ("", None),
+        ] {
+            assert_eq!(domain_of(address).as_deref(), domain, "{address}");
+        }
+    }
+
+    #[test]
+    fn a_domain_is_known_by_itself_or_its_parent() {
+        let path = std::env::temp_dir().join("iplore-emails-test.db");
+        let mut writer = Writer::create(&path).unwrap();
+        let facts = r#"{"kind":"disposable","evidence":"mail_server","service":"One"}"#;
+        let mailbox = r#"{"kind":"mailbox","cost":"free"}"#;
+        writer.table("domains", [("a.com", facts), ("b.org", mailbox)]).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+
+        let child = known(&store, "x.a.com");
+        assert_eq!(
+            (&child["is_disposable"], &child["listed_as"]),
+            (&true.into(), &"a.com".into())
+        );
+        assert_eq!(
+            known(&store, "b.org"),
+            json!({ "type": "mailbox", "is_disposable": false, "cost": "free" })
+        );
+        assert_eq!(
+            known(&store, "c.net"),
+            json!({ "type": OTHER, "is_disposable": false })
+        );
+    }
+
+    #[test]
+    fn the_sentence_says_how_sure_it_is() {
+        let found = json!({
+            "type": DISPOSABLE, "evidence": "mail_server", "service": "YOPmail",
+            "can_receive_mail": true,
+        });
+        let expected = "a.com receives mail for disposable addresses of YOPmail.";
+        assert_eq!(sentence("a.com", &found), expected);
+        let found = json!({ "type": OTHER, "can_receive_mail": false });
+        let expected = "a.com is not known as disposable. It cannot receive mail.";
+        assert_eq!(sentence("a.com", &found), expected);
+    }
+}

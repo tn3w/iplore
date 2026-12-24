@@ -25,7 +25,7 @@ pub fn run(inputs: &str, output: &str) -> io::Result<()> {
     output.flush()
 }
 
-fn is_domain(name: &str) -> bool {
+pub fn is_domain(name: &str) -> bool {
     let is_label = |label: &str| {
         let is_known =
             |letter: u8| letter.is_ascii_alphanumeric() || b"-_".contains(&letter);

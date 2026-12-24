@@ -1,4 +1,5 @@
 import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
+import { emailPage } from "./emails.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
 import {
   companiesPage, logPage, networksPage, pathAddress, pathPage, websitesPage,
@@ -21,6 +22,7 @@ const TOOLS = {
   "/batch": batchPage, "/report": reportPage, "/shared": sharedPage,
   "/sources": sourcesPage, "/websites": websitesPage, "/networks": networksPage,
   "/companies": companiesPage, "/log": logPage, "/path": pathPage,
+  "/email": emailPage,
 };
 const ISSUES = "https://github.com/tn3w/iplore/issues/new";
 const LEADS = {

@@ -17,7 +17,8 @@ JSON with a stable code in `error`. `GET /lookup` tells about your own address. 
 
 `GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and
 `GET /api/companies?category=banking&country=DE` find what matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of
-phishing. `GET /api/domain/{name}/check` checks DNS and mail settings, `GET /api/dns/{host}` reads the
+phishing. `GET /api/email/{domain}` says whether an email domain is disposable, a free mailbox or a forwarding service and
+whether it can receive mail, `POST /api/email` does it for up to 1,000 domains. `GET /api/domain/{name}/check` checks DNS and mail settings, `GET /api/dns/{host}` reads the
 records of any host name. `GET /api/path?q=AS3320,github.com` estimates the way between two networks.
 `POST /api/summary` takes text up to 1 MB, such as a log, and sums up its addresses without storing it.
 `GET /api/shared?q=github.com,npmjs.com` says what things have in common, with the `strength` of each
@@ -33,7 +34,7 @@ and what it is.
   every request, ready to run
 - [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
   `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip`,
-  `reverse_dns`, `find_websites`, `find_networks`, `find_companies`, `similar_domains`, `check_domain`, `dns_records`,
+  `reverse_dns`, `find_websites`, `find_networks`, `find_companies`, `similar_domains`, `check_domain`, `check_email`, `dns_records`,
   `path`, `summarize` and `blocklists`, prompts `investigate`, `triage_log`, `audit_domain` and
   `find_impersonators`
 - [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md):
@@ -55,6 +56,9 @@ and what it is.
   `anonymizers.csv.gz` (ranges with the name of the crawler, online service, VPN or proxy),
   `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
   `crawlers` and `scanners`, each as `.netset`
+- Email domains, new every day, in the same folder: `disposable-domains.csv.gz` (every disposable domain with
+  evidence and status), `disposable-domains-strict.txt` (those to block at a signup), `disposable-domains.txt`,
+  `disposable-mail-servers.csv` and `mail-providers.csv`
 - [Sources and accuracy](https://ip.tn3w.dev/api/sources): date of every source, tested accuracy of the
   locations. Threats, proxies and Tor are built several times a day,
   websites twice a week, reverse names weekly

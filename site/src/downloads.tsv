@@ -28,6 +28,11 @@ relays.netset	Private relays such as iCloud Private Relay
 hosting.netset	Servers, clouds and data centres, without content delivery networks and crawlers
 crawlers.netset	Crawlers published by their operator or verified by reverse DNS
 scanners.netset	Addresses that scan the internet
+disposable-domains.csv.gz	Disposable email domains with evidence, status, service and mail server, new every day
+disposable-domains.txt	Every disposable email domain, one per line, also those that are gone
+disposable-domains-strict.txt	Disposable email domains with good evidence that still exist, for signup forms
+disposable-mail-servers.csv	Mail servers of throwaway services, to recognize new domains
+mail-providers.csv	Domains of mailboxes, forwarding services and internet providers
 rdns-v4.rdns	Reverse DNS names of all IPv4 addresses, new on Sundays
 rdns-v6.tsv.zst	Reverse DNS names of IPv6 addresses found so far
 abuse.json	Attackers of our own servers with score and kinds of attack, new every 5 minutes and so without checksum

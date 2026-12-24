@@ -2,12 +2,12 @@
 set -euo pipefail
 
 scope=$1
+lists=$(dirname "$(realpath "$0")")/../data/emails.json
 mkdir -p "$2"
 cd "$2"
 agent='iplore (+https://github.com/tn3w/iplore)'
 release=https://github.com/tn3w/iplore/releases/latest/download
 raw=https://raw.githubusercontent.com
-disposable=disposable-email-domains/disposable-email-domains
 
 download() {
     local file=$1 address=$2
@@ -106,6 +106,21 @@ fetch_wikidata() {
         }'
 }
 
+fetch_emails() {
+    local known=https://github.com/tn3w/iplore/releases/download/emails
+    download tranco.zip https://tranco-list.eu/top-1m.csv.zip
+    jq -r '.[] | "\(.name) \(.url)"' "$lists" | download_all
+    gh release view emails > /dev/null || return 0
+    download known-domains.csv.gz $known/disposable-domains.csv.gz || true
+    download known-servers.csv $known/disposable-mail-servers.csv || true
+    download website-mail.tsv.zst $known/website-mail.tsv.zst
+}
+
+if [ "$scope" = emails ]; then
+    fetch_emails
+    exit
+fi
+
 fetch_common_crawl &
 common_crawl=$!
 download tranco.zip https://tranco-list.eu/top-1m.csv.zip
@@ -127,7 +142,7 @@ rpki.json https://console.rpki-client.org/rpki.json
 endings.json https://data.iana.org/TLD/v1/tlds.json
 chrome.csv.gz $raw/zakird/crux-top-lists/main/data/global/current.csv.gz
 government.csv $raw/cisagov/dotgov-data/main/current-full.csv
-disposable.txt $raw/$disposable/main/disposable_email_blocklist.conf
+disposable.txt https://github.com/tn3w/iplore/releases/download/emails/disposable-domains-strict.txt
 blocked.txt $raw/StevenBlack/hosts/master/hosts
 transfers-ripe.json https://ftp.ripe.net/pub/stats/ripencc/transfers/transfers_latest.json
 transfers-arin.json https://ftp.arin.net/pub/stats/arin/transfers/transfers_latest.json

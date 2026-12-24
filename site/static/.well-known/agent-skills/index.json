@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "Find out who is behind an IP address, network, AS number, company or domain and how they are connected - hosting, DNS, mail, registrations, routing, peering, websites on the same server, all addresses named after a domain. Use for security investigations, infrastructure research and questions about who runs something on the internet.",
       "url": "/.well-known/agent-skills/internet-research/SKILL.md",
-      "digest": "sha256:bbe34d056793bb5b69a6440096a46024171d2dbcb117e04e957856f4eb724428"
+      "digest": "sha256:eeba7a7a1b006def6a57ac5f977c38d30418870f5e873a221e1e4e40d579c44d"
     },
     {
       "name": "ip-lookup",

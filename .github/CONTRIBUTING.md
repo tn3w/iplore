@@ -227,6 +227,7 @@ A new request usually also becomes a tool in `mcp.rs`.
 | `site/src/filter.rs` | `/api/websites` intersects the sorted website ranks of categories, services and operators; `/api/networks` reads the atlas table `networks` |
 | `site/src/similar.rs` | `/api/domain/{name}/similar`: about 2,000 changed names, looked up in the atlas |
 | `site/src/check.rs` | `/api/domain/{name}/check`: judges DNS and mail settings asked right now |
+| `site/src/emails.rs` | `/api/email`: what `emails.db` knows about a domain, and its mail servers, SPF and DMARC right now |
 | `site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |
 | `site/src/summary.rs` | `/api/summary` and `contents` of a network: counts who many addresses are |
 | `site/src/sentence.rs`, `table.rs` | `summary` of an answer, `?format=csv` of a list |
@@ -239,6 +240,48 @@ result goes into the release `atlas`, encrypted with `age` for the keys in `atla
 
 An industry needs at least 30 companies, or its page is not worth a visit. Members come from the
 name of the company and its industries in Wikidata.
+
+## Email domains
+
+`.github/workflows/emails.yml` builds the lists of disposable email domains and mail providers every
+day into the release `emails`:
+
+```sh
+atlas/fetch.sh emails sources
+cd atlas && cargo build --release
+target/release/atlas emails list ../sources ../domains.txt
+target/release/atlas resolve mail resolvers.txt ../domains.txt ../sources/mail.tsv
+target/release/atlas resolve servers resolvers.txt ../servers.txt ../sources/server-addresses.tsv
+target/release/atlas emails build ../sources ../release
+```
+
+`servers.txt` holds the mail servers in `mail.tsv` and those in `throwaway_mail_servers`.
+
+| evidence | a domain is listed because | not if |
+| --- | --- | --- |
+| `mail_server` | its mail goes to a throwaway service, known by name, by address or learned | it is a mail provider |
+| `careful_list` | a list names it whose keepers check every entry | also a university or government |
+| `checked_list` | a list names it that was collected first-hand, or a service was seen before | also in the Tranco list, or many owners share it |
+| `collected_list` | only lists name it that were put together from others | as above |
+
+A mail server is learned if it serves at least 10 domains, 95% of them are on lists and 30% on good
+ones or generated subdomains. The atlas run adds `website-mail.tsv.zst`, the mail servers of all
+websites: without it, an ordinary mail host could look like a throwaway one. It also finds domains no
+list has. `first_seen` and the service are taken over from the day before.
+
+Sources are in `data/emails.json`. `use` is the evidence they give (`careful`, `checked`,
+`collected`), `mailbox` and `old_mailbox` for domains that are not disposable, `provider` for described
+providers or `servers`. A new source needs a license that allows this. Forwarding services such as
+SimpleLogin are never disposable: their users can be reached.
+
+| file | content |
+| --- | --- |
+| `disposable-domains.csv.gz` | every domain with status, evidence, service, mail server, number of lists and first day |
+| `disposable-domains.txt` | the same domains, also those that are gone |
+| `disposable-domains-strict.txt` | without `collected_list` and without those that are gone |
+| `disposable-mail-servers.csv` | servers of throwaway services with their number of domains |
+| `mail-providers.csv` | domain, kind, name and cost of mailboxes, forwarding services and internet providers |
+| `emails.db` | all of it for `site/`, which reads it beside `iplore-full.ipl` |
 
 ## Quick start
 
@@ -623,6 +666,7 @@ former (its `replace` only serves local builds).
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
 | `feeds.json` | 497 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |

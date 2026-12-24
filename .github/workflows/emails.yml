@@ -1,0 +1,103 @@
+name: emails
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: emails
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: atlas
+
+      - run: cargo build --release --locked --manifest-path atlas/Cargo.toml
+
+      - name: Fetch lists
+        run: atlas/fetch.sh emails sources
+
+      - name: Ask DNS
+        run: |
+          atlas=atlas/target/release/atlas
+          resolvers=atlas/resolvers.txt
+          $atlas emails list sources domains.txt
+          $atlas resolve mail $resolvers domains.txt sources/mail.tsv
+          cut -f 2 sources/mail.tsv | tr ',' '\n' | sed -n 's/^[0-9]* \(.\{2,\}\)/\1/p' |
+            cat - <(sed -n 's/^    - //p' sources/throwaway_mail_servers) |
+            sort -u > servers.txt
+          $atlas resolve servers $resolvers servers.txt sources/server-addresses.tsv
+          wc -l domains.txt sources/mail.tsv servers.txt sources/server-addresses.tsv
+
+      - name: Build
+        run: atlas/target/release/atlas emails build sources release
+
+      - name: Check
+        run: |
+          python3 - <<'PYTHON'
+          import csv
+          import gzip
+          import os
+          import sys
+
+          def disposable(path):
+              if not os.path.exists(path):
+                  return {}
+              with gzip.open(path, "rt") as lines:
+                  return {row["domain"]: row for row in csv.DictReader(lines)}
+
+          with open("release/mail-providers.csv") as lines:
+              providers = {row["domain"]: row["kind"] for row in csv.DictReader(lines)}
+          found = disposable("release/disposable-domains.csv.gz")
+          before = disposable("sources/known-domains.csv.gz")
+
+          ordinary = ["gmail.com", "outlook.com", "proton.me", "github.com", "web.de"]
+          throwaway = ["mailinator.com", "yopmail.com", "guerrillamail.com"]
+          failures = [f"{name} is listed" for name in ordinary if name in found]
+          for name in throwaway:
+              if found.get(name, {}).get("status") != "active":
+                  failures.append(f"{name} is not active")
+          if providers.get("gmail.com") != "mailbox":
+              failures.append("gmail.com is not a mailbox")
+          if providers.get("duck.com") != "forwarding":
+              failures.append("duck.com does not forward")
+
+          def active(rows):
+              return sum(row["status"] == "active" for row in rows.values())
+
+          print(f"domains: {len(before)} -> {len(found)}")
+          print(f"active: {active(before)} -> {active(found)}")
+          if len(found) < 0.9 * len(before) or active(found) < 0.7 * active(before):
+              failures.append("the list shrank")
+
+          for failure in failures:
+              print(f"::error::{failure}")
+          sys.exit(1 if failures else 0)
+          PYTHON
+
+      - name: Publish
+        run: |
+          cd release
+          sha256sum * | tee SHA256SUMS
+          gh release view emails > /dev/null 2>&1 || gh release create emails \
+            --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains"
+          gh release upload emails * --clobber
+          gh release edit emails --notes "Disposable email domains, their mail servers and
+          mail providers, new every day. https://ip.tn3w.dev/email
+
+          Sources: https://github.com/tn3w/iplore/blob/master/data/LICENSES"

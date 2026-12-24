@@ -121,6 +121,14 @@ jobs:
           rm -r dns
           atlas/fetch.sh all sources
 
+      - name: Share mail servers with the email lists
+        run: |
+          gh release view emails > /dev/null 2>&1 || gh release create emails \
+            --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains"
+          cut -f 1,5 sources/dns.tsv | awk -F '\t' '$2 ~ / /' |
+            zstd -q -T0 -12 -o website-mail.tsv.zst
+          gh release upload emails website-mail.tsv.zst --clobber
+
       - name: Build
         run: |
           atlas/target/release/atlas build sources atlas.db

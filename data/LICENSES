@@ -42,6 +42,8 @@ Keep the copyright notice.
 
 BSD-3-Clause (commercial use: yes)
 Keep the copyright notice.
+  https://github.com/7c/fakefilter
+    fakefilter
   https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
     riskdb_asn_hosting, riskdb_asn_education, riskdb_net_hosting, riskdb_asn_isp, riskdb_net_education
 
@@ -56,6 +58,8 @@ Name the source.
     dbip_city
   https://github.com/Fontaine-Cloud/threat-intel/blob/main/LICENSE
     fontaine_attackers
+  https://github.com/GeroldSetz/emailondeck.com-domains
+    emailondeck_domains
   https://github.com/Trontech-Inc/cyberspf-blocklists/blob/HEAD/LICENSE
     cyberspf_honeypot
   https://github.com/kubehive-net/blocklists
@@ -91,6 +95,8 @@ CC0-1.0 (commercial use: yes)
     argus_honeypot
   https://github.com/NaiWuPu/honeypot-blocklist/blob/main/LICENSE
     naiwupu_honeypot
+  https://github.com/disposable-email-domains/disposable-email-domains
+    disposable_email_domains
   https://github.com/jacobyoby/honeypot-blocklist/blob/main/LICENSE
     jacobyoby_honeypot
   https://github.com/lord-alfred/ipranges/blob/main/LICENSE
@@ -139,6 +145,8 @@ ISC (commercial use: yes)
 Keep the copyright notice.
   http://www.uceprotect.net/
     uceprotect
+  https://github.com/willwhite/freemail
+    mailboxes_of_freemail
 
 LGPL-2.1 (commercial use: yes)
 Share adapted lists under the same license.
@@ -151,8 +159,14 @@ Keep the copyright notice.
     hup_scanners
   https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds/blob/master/LICENSE
     cps_cobaltstrike
+  https://github.com/FFraud-com/disposable-email-domains
+    ffraud
+  https://github.com/FGRibreau/mailchecker
+    mailchecker
   https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE
     phishing_active
+  https://github.com/Validemailchecker/disposable-email-domains
+    valid_email_checker
   https://github.com/WestComputing/mcc-mnc-table/blob/master/LICENSE
     mcc_mnc_table
   https://github.com/X4BNet/lists_vpn#license
@@ -161,14 +175,26 @@ Keep the copyright notice.
     zaeem20_http
   https://github.com/airnity/geofeed
     airnity_geofeed
+  https://github.com/disposable/static-disposable-lists
+    generator_email_hosts, mail_data_hosts, static_disposable_list, mail_services
   https://github.com/emth361h/honeypot-iocs/blob/master/LICENSE
     emth361h_honeypot, emth361h_intrusion
+  https://github.com/fnando/email_data
+    email_data, mailboxes_of_email_data
+  https://github.com/groundcat/disposable-email-domain-list
+    mailboxes_of_groundcat
   https://github.com/growlfm/ipcat/blob/main/LICENSE
     ipcat_datacenters
+  https://github.com/gtkppr/email-disposable
+    email_disposable
   https://github.com/iplocate/free-proxy-list/blob/main/LICENSE
     iplocate_proxies
   https://github.com/josephrocca/is-vpn/blob/main/LICENSE
     is_vpn_v4, is_vpn_v6
+  https://github.com/locksec/throwlist
+    throwlist, mailboxes_of_throwlist, throwaway_mail_servers
+  https://github.com/manavdoshi-dev/burner-radar
+    burner_radar
   https://github.com/monosans/proxy-list/blob/main/LICENSE
     monosans_http, monosans_socks5, monosans_socks4
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
@@ -179,6 +205,8 @@ Keep the copyright notice.
     gluetun_torguard, gluetun_cyberghost, gluetun_expressvpn, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
   https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
     sefinek
+  https://github.com/shrinathsnayak/disposable-domains
+    disposable_domains
   https://github.com/shucayb-sec/honeypot-threat-intel/blob/main/LICENSE
     shucayb_honeypot
   https://github.com/stamparm/maltrail/blob/master/LICENSE
@@ -189,6 +217,8 @@ Keep the copyright notice.
     previous_iplore
   https://github.com/tobilg/public-cloud-provider-ip-ranges/blob/main/LICENSE
     azure_regions
+  https://github.com/wesbos/burner-email-providers
+    burner_email_providers
   https://github.com/yuexuan521/honeypot-blocklist/blob/main/LICENSE
     hfish_honeypot
   https://github.com/zenmorro/Scanner-List/blob/main/LICENSE

@@ -31,6 +31,7 @@ const RECORDS_PER_TYPE: usize = 250;
 const LONGEST_POLICY: usize = 600;
 const LARGEST_PACKET: u16 = 1232;
 pub const UNANSWERED: &str = "?";
+pub const GONE: &str = "gone";
 const DETAILS: [RecordType; 3] = [RecordType::AAAA, RecordType::NS, RecordType::MX];
 
 #[derive(Clone, Copy)]
@@ -38,6 +39,7 @@ enum Mode {
     Websites,
     Policies,
     Servers,
+    Mail,
 }
 
 struct Resolver {
@@ -63,7 +65,8 @@ pub async fn run(
         "websites" => Mode::Websites,
         "policies" => Mode::Policies,
         "servers" => Mode::Servers,
-        _ => return Err(io::Error::other("ask for websites, policies or servers")),
+        "mail" => Mode::Mail,
+        _ => return Err(io::Error::other("ask for websites, policies, servers or mail")),
     };
     let pool = Arc::new(Pool::start(&fs::read_to_string(resolvers)?).await?);
     let places = Arc::new(Semaphore::new(CONCURRENT_DOMAINS));
@@ -118,6 +121,7 @@ impl Pool {
             Mode::Websites => self.website(&name).await?,
             Mode::Policies => self.policies(&name).await,
             Mode::Servers => self.server(&name).await,
+            Mode::Mail => self.mail(&name).await,
         };
         let is_empty = columns.iter().all(String::is_empty);
         (!is_empty || matches!(mode, Mode::Websites))
@@ -151,6 +155,15 @@ impl Pool {
             issuers(permits.as_ref()),
             column(signed.as_ref(), RecordType::DS),
         ]
+    }
+
+    async fn mail(&self, name: &Name) -> Vec<String> {
+        let reply = self.resolve(name, RecordType::MX).await;
+        let code = reply.as_ref().map(|reply| reply.metadata.response_code);
+        match code {
+            Some(ResponseCode::NXDomain) => vec![GONE.into()],
+            _ => vec![column(reply.as_ref(), RecordType::MX)],
+        }
     }
 
     async fn server(&self, name: &Name) -> Vec<String> {

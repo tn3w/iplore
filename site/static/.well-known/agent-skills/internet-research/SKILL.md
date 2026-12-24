@@ -28,6 +28,8 @@ tools have the names in the last column.
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Which names imitate a domain? | `GET /api/domain/{name}/similar` | `similar_domains` |
 | Are its DNS and mail set up well? | `GET /api/domain/{name}/check` | `check_domain` |
+| Is an email domain disposable? | `GET /api/email/{domain}` | `check_email` |
+| Up to 1,000 email domains | `POST /api/email`, one per line in the body | |
 | DNS records of any host name | `GET /api/dns/{host}` | `dns_records` |
 | Do security filters block it? | `GET /api/domain/{name}/detection` | `where_to_report` |
 | Do blocklists list an IPv4 address? | `GET /api/ip/{address}/detection` | `blocklists` |
@@ -57,7 +59,7 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
    or addresses and mean a lot, `weak` ones such as a large mail provider or a country mean little. `used_by`
    has the number.
 4. Addresses and threats are built several times a day, websites twice a week. Only domains outside of it
-   (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`,
+   (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`, `email`,
    `detection` and `report` are asked right now.
 5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
 
@@ -82,6 +84,9 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 - `similar` is a hint and no proof of phishing. `is_same_operator` probably belongs to the owner. Look at
   the others with `detection` and `registration` before you call one harmful.
 - `path` is an estimate from the business relations of networks, not a measured route.
+- `is_disposable` of an email domain is sure with the evidence `mail_server` and only a hint with
+  `collected_list`. `forwarding` is not disposable: such an address reaches a real person. Send only the
+  part after the @.
 - `check` looks only at DNS, not at the website, its certificate or the mail servers themselves.
 - `POST /api/summary` takes text up to 1 MB and looks at the first 5,000 different addresses. `left_out` counts the rest.
   It stores nothing. Split larger logs.

@@ -64,7 +64,7 @@ const SECTIONS = [
     title: "DNS and mail",
     fields: ["ptr", "host_count", "name_server_for", "mail_server_for", "report_action",
       "report_readers", "senders", "certificate_issuers", "is_signed", "aliases",
-      "sender_policy", "unanswered",
+      "email_domain", "sender_policy", "unanswered",
       "reverse_addresses", "reverse_ranges", "reverse_file"],
     lists: ["name_servers", "mail_servers", "dns_users", "mail_users", "sender_users",
       "report_users", "issuer_users", "website_dns", "website_mail", "hosts", "names",
@@ -628,7 +628,7 @@ function detected(detection, host) {
 function entityPage(id, { kind, facts: given, lists, ...later }) {
   const { registration, detection, check, similar } = later;
   const { reverse, ranks, latitude, longitude, ...others } = given;
-  const { exchange, transfers, name_servers, mail_servers, ...facts } = others;
+  const { exchange, transfers, name_servers, mail_servers, email, ...facts } = others;
   const services = Array.isArray(facts.services) ? facts.services : null;
   const networks = Array.isArray(facts.networks) ? facts.networks : null;
   const named = kind === "domain"
@@ -641,6 +641,7 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
       ...facts,
       ...registered(registration),
       ...(kind === "domain" && detected(detection, id)),
+      email_domain: email && emailText(email),
       passed: check && `${check.passed} of ${check.checked}`,
       names_found: similar && `${full(similar.total)} of ${full(similar.checked)}`,
       services: services ? null : facts.services,

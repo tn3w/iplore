@@ -60,6 +60,8 @@ function actions({ lists }) {
       link("Banks in Germany", "/companies?category=banking&country=DE")),
     action("Find a path", "/path",
       link("AS3320 to github.com", withQuery("/path", "AS3320", "github.com"))),
+    action("Check an email domain", "/email",
+      link("yopmail.com", withQuery("/email", "yopmail.com"))),
     action("Report a website", "/report", link("Who can take it down", "/report")),
     action("Browse categories", listAddress("categories"),
       entity({ kind: "category", id: "government" })),

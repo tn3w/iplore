@@ -58,7 +58,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 532 sources, 267 allow commercial use in their license. The other 265 state no license, mostly
+Of 553 sources, 288 allow commercial use in their license. The other 265 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -86,6 +86,8 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders and webhooks | about 0.2 and 0.3 MB | |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
 | `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 5.6, 0.1 and 3.5 MB | |
+| [`disposable-domains.csv.gz`](https://ip.tn3w.dev/downloads/disposable-domains.csv.gz) | 310,000 disposable email domains with evidence, status and service, new every day. Also as [`.txt`](https://ip.tn3w.dev/downloads/disposable-domains.txt), and [`-strict.txt`](https://ip.tn3w.dev/downloads/disposable-domains-strict.txt) with the 70,000 to block at a signup | about 3 MB | |
+| [`disposable-mail-servers.csv`](https://ip.tn3w.dev/downloads/disposable-mail-servers.csv), [`mail-providers.csv`](https://ip.tn3w.dev/downloads/mail-providers.csv) | mail servers of throwaway services, and domains of mailboxes, forwarding services and internet providers | about 0.1 and 0.2 MB | |
 | `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
 | [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |
@@ -135,11 +137,12 @@ claude mcp add --transport http ip https://ip.tn3w.dev/mcp
 ```sh
 curl https://ip.tn3w.dev/lookup/1.1.1.1
 curl https://ip.tn3w.dev/api/domain/paypal.com/similar
+curl https://ip.tn3w.dev/api/email/yopmail.com
 curl --data-binary @access.log https://ip.tn3w.dev/api/summary
 ```
 
 The API and the MCP server also find websites by the services, DNS or mail they use and networks by
-category and country, check the DNS and mail settings of a domain, read DNS records, estimate the way
+category and country, recognize [disposable email domains](https://ip.tn3w.dev/email), check the DNS and mail settings of a domain, read DNS records, estimate the way
 between two networks, find names that imitate a domain and sum up who is in a log. The text of a log is
 not stored. Lists also come as CSV with `?format=csv`.
 

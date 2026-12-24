@@ -2,6 +2,7 @@ mod answer;
 mod atlas;
 mod check;
 mod downloads;
+mod emails;
 mod explore;
 mod filter;
 mod live;
@@ -54,6 +55,7 @@ const LONGEST_HOST: usize = 253;
 const LONGEST_TEXT: usize = 1 << 20;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const SOURCES: &str = "sources.json";
+const EMAILS: &str = "emails.db";
 type Loaded<T> = Arc<RwLock<Option<Arc<T>>>>;
 type Database = Loaded<Reader>;
 type Visitor = ConnectInfo<SocketAddr>;
@@ -102,6 +104,7 @@ struct Data {
     atlas: Loaded<Store>,
     sitemaps: Loaded<pages::Sitemaps>,
     sources: Loaded<Value>,
+    emails: Loaded<Store>,
     live: Live,
     names: PathBuf,
     downloads: PathBuf,
@@ -136,19 +139,22 @@ pub async fn router(
 ) -> Router {
     let database = database.into();
     let sources = database.with_file_name(SOURCES);
+    let emails = database.with_file_name(EMAILS);
     let downloads = database.with_file_name("");
     let atlas = atlas.into();
-    let (database, sitemaps, atlas, sources) = tokio::join!(
+    let (database, sitemaps, atlas, sources, emails) = tokio::join!(
         keep_loaded(database, |path| Reader::open(path)),
         keep_loaded(atlas.clone(), pages::sitemaps),
         keep_loaded(atlas, |path| Store::open(path)),
         keep_loaded(sources, |path| Ok(serde_json::from_slice(&fs::read(path)?)?)),
+        keep_loaded(emails, |path| Store::open(path)),
     );
     routes(Data {
         database,
         atlas,
         sitemaps,
         sources,
+        emails,
         live: Live::default(),
         names: names.into(),
         downloads,
@@ -208,6 +214,8 @@ fn routes(data: Data) -> Router {
         .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/domain/{name}/similar", get(similar_domains))
         .route("/api/domain/{name}/check", get(domain_check))
+        .route("/api/email", get(no_domain).post(check_emails))
+        .route("/api/email/{address}", get(check_email))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
         .route("/sitemap/{file}", get(pages::sitemap))
@@ -573,6 +581,16 @@ async fn domain_check(State(data): State<Data>, Path(name): Path<String>) -> Tex
     as_json(check::find(&data, &name).await?.to_string(), Keep::Minutes)
 }
 
+async fn check_email(State(data): State<Data>, Path(address): Path<String>) -> Text {
+    as_json(emails::find(&data, &address).await?.to_string(), Keep::Minutes)
+}
+
+async fn check_emails(State(data): State<Data>, body: String) -> Text {
+    let found =
+        data.in_background(move |data| emails::find_all(data, &body, MOST_POSTED));
+    as_json(found.await?.to_string(), Keep::Never)
+}
+
 async fn dns_records(State(data): State<Data>, Path(host): Path<String>) -> Text {
     as_json(find_records(&data, &host).await?.to_string(), Keep::Minutes)
 }
@@ -629,7 +647,10 @@ async fn describe_domain(data: &Data, name: &str) -> Result<Value, Failure> {
         let mut records = data.live.records(&name).await.unwrap_or_default();
         facts.insert("name_servers".into(), records["name_servers"].take());
     }
-    data.in_background(move |_| {
+    data.in_background(move |data| {
+        if let Some(email) = emails::of_domain(data, &name) {
+            facts.insert("email".into(), email);
+        }
         Ok(summarized("domain", atlas::describe_domain(&store, &name, facts)))
     })
     .await
@@ -804,6 +825,7 @@ mod tests {
             atlas,
             sitemaps: Loaded::default(),
             sources: Loaded::default(),
+            emails: Loaded::default(),
             live: Live::default(),
             names: "missing".into(),
             downloads: "missing".into(),
@@ -889,6 +911,9 @@ mod tests {
             ("/api/networks?country=DE", 503, "not_loaded"),
             ("/api/path?q=", 400, "missing_query"),
             ("/api/dns/localhost", 400, "invalid_domain"),
+            ("/api/email", 400, "invalid_domain"),
+            ("/api/email/someone@localhost", 400, "invalid_domain"),
+            ("/api/email/someone@example.org", 503, "not_loaded"),
             ("/api/domain/not_a_domain/similar", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/check", 400, "invalid_domain"),
         ] {

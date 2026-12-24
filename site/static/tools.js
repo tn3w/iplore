@@ -535,7 +535,8 @@ export async function sourcesPage() {
           ["Source", "Published", "Fetched", "License", "Commercial use"],
           listed.map((source) => [
             words(source.name), dayOf(source.published),
-            dayOf(source.fetched) ?? "Not available",
+            dayOf(source.fetched)
+              ?? (source.is_fetched_daily ? "Every day" : "Not available"),
             element("a", { textContent: source.license, href: source.license_url }),
             element("span", {
               textContent: words(source.commercial_use), title: source.terms ?? "",

@@ -232,7 +232,8 @@
     "age_days": "Time since the domain was registered.",
     "expires_in_days": "Time until the registration ends unless renewed.",
     "is_new": "Registered in the last 30 days. New names are often used for phishing and scams, but most are harmless.",
-    "unanswered": "Fields whose DNS question got no answer. Nothing is known about them, so a missing value does not mean none."
+    "unanswered": "Fields whose DNS question got no answer. Nothing is known about them, so a missing value does not mean none.",
+    "email_domain": "What kind of email addresses the domain gives out, such as disposable ones that are used once and thrown away."
   },
   "lists": {
     "prefixes": "Blocks it announces. The note is the RPKI state.",
@@ -442,5 +443,32 @@
     "dmarc": "Tells receivers what to do with forged mail.",
     "mta_sts": "Tells other mail servers to deliver only over encrypted connections.",
     "tls_reports": "Address that receives reports when encrypted delivery fails."
+  },
+  "emails": {
+    "type": "What kind of email addresses the domain gives out.",
+    "disposable": "Throwaway addresses that anyone can read or that expire after a short time.",
+    "forwarding": "Aliases that pass mail on to a real mailbox and hide it. Many careful people use them.",
+    "mailbox": "Mailboxes for everyone, free or paid.",
+    "isp": "Mailboxes an internet provider gives to its customers.",
+    "hosting": "Mail servers rented to many other domains.",
+    "other": "Not on any list and no known throwaway mail server, such as the domain of a company.",
+    "is_disposable": "Whether the domain gives out throwaway addresses.",
+    "service": "Throwaway service that receives the mail, where it is known.",
+    "evidence": "What says that the domain is disposable.",
+    "mail_server": "Its mail goes to a server of a throwaway service. This is the surest sign.",
+    "careful_list": "On a list whose keepers check every entry.",
+    "checked_list": "On a list collected first-hand from throwaway services.",
+    "collected_list": "Only on lists put together from other lists. Some of these domains may have new, honest owners.",
+    "status": "Where mail to the domain goes today.",
+    "active": "To a throwaway service.",
+    "other_mail_server": "To a server that is not known as throwaway.",
+    "no_mail_server": "Nowhere, the domain names no mail server.",
+    "gone": "Nowhere, the domain does not exist any more.",
+    "unknown": "DNS did not answer.",
+    "lists": "How many of the lists we read name the domain.",
+    "first_seen": "Day the domain came onto our list.",
+    "listed_as": "The listed domain it belongs to.",
+    "cost": "Whether a mailbox costs money. Freemium is free with paid extras.",
+    "can_receive_mail": "Whether the domain has a mail server or an address right now."
   }
 }

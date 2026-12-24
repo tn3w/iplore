@@ -4,7 +4,7 @@
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
     "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -1974,6 +1974,172 @@
           },
           "502": {
             "$ref": "#/components/responses/NoAnswer"
+          }
+        }
+      }
+    },
+    "/api/email/{address}": {
+      "get": {
+        "operationId": "checkEmail",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Is an email domain disposable?",
+        "description": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "required": true,
+            "description": "Domain, or an address with one",
+            "schema": {
+              "type": "string"
+            },
+            "example": "yopmail.com"
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Is an email domain disposable?",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailAnswer"
+                },
+                "example": {
+                  "evidence": "mail_server",
+                  "first_seen": "2026-12-24",
+                  "status": "active",
+                  "lists": 11,
+                  "mail_server": "smtp.yopmail.com",
+                  "service": "YOPmail",
+                  "is_disposable": true,
+                  "type": "disposable",
+                  "kind": "email",
+                  "id": "yopmail.com",
+                  "can_receive_mail": true,
+                  "mail_servers": [
+                    {
+                      "host": "smtp.yopmail.com",
+                      "operator": {
+                        "kind": "domain",
+                        "id": "yopmail.com",
+                        "name": "yopmail.com"
+                      }
+                    }
+                  ],
+                  "spf": {
+                    "result": "passed",
+                    "found": "v=spf1 ip4:87.98.176.232 -all"
+                  },
+                  "dmarc": {
+                    "result": "passed",
+                    "found": "v=DMARC1;p=quarantine"
+                  },
+                  "summary": "yopmail.com receives mail for disposable addresses of YOPmail."
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "$ref": "#/components/responses/NoAnswer"
+          }
+        }
+      }
+    },
+    "/api/email": {
+      "post": {
+        "operationId": "checkEmails",
+        "tags": [
+          "Connect the dots"
+        ],
+        "summary": "Check a list of email domains",
+        "description": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "One domain per line, or a JSON array",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              },
+              "example": "yopmail.com\ngmail.com"
+            },
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 1000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check a list of email domains",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailsAnswer"
+                },
+                "example": [
+                  {
+                    "evidence": "mail_server",
+                    "first_seen": "2026-12-24",
+                    "status": "active",
+                    "lists": 11,
+                    "mail_server": "smtp.yopmail.com",
+                    "service": "YOPmail",
+                    "is_disposable": true,
+                    "type": "disposable",
+                    "id": "yopmail.com"
+                  },
+                  {
+                    "cost": "free",
+                    "name": "gmail.com",
+                    "is_disposable": false,
+                    "type": "mailbox",
+                    "id": "gmail.com"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "413": {
+            "description": "The text is larger than 1 MB"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         }
       }
@@ -4616,6 +4782,9 @@
                   "type": "string"
                 },
                 "description": "Fields whose DNS question got no answer. Nothing is known about them, so a missing value does not mean none."
+              },
+              "email": {
+                "$ref": "#/components/schemas/EmailDomain"
               }
             },
             "additionalProperties": false
@@ -7998,6 +8167,292 @@
             "sha256"
           ],
           "additionalProperties": false
+        }
+      },
+      "EmailDomain": {
+        "type": "object",
+        "description": "What is known about an email domain without asking DNS. Missing fields are unknown or do not apply",
+        "required": [
+          "type",
+          "is_disposable"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "disposable",
+              "forwarding",
+              "mailbox",
+              "isp",
+              "hosting",
+              "other"
+            ],
+            "description": "`disposable` gives out throwaway addresses, `forwarding` passes mail on to a real mailbox, `mailbox` and `isp` have ordinary mailboxes, `hosting` receives mail for many other domains, `other` is on no list, such as the domain of a company"
+          },
+          "is_disposable": {
+            "type": "boolean",
+            "description": "Whether the domain gives out throwaway addresses"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": [
+              "mail_server",
+              "careful_list",
+              "checked_list",
+              "collected_list"
+            ],
+            "description": "Only if disposable, from sure to unsure: its mail goes to a throwaway service, it is on a list whose keepers check every entry, on a list collected first-hand from such services, or only on lists put together from others"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "other_mail_server",
+              "no_mail_server",
+              "gone",
+              "unknown"
+            ],
+            "description": "Only if disposable: where its mail went when the list was built. `active` is a throwaway service"
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Throwaway service that receives the mail, where it is known",
+            "examples": [
+              "YOPmail"
+            ]
+          },
+          "mail_server": {
+            "type": "string",
+            "description": "Mail server when the list was built"
+          },
+          "lists": {
+            "type": "integer",
+            "description": "How many of the lists we read name the domain"
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date",
+            "description": "Day the domain came onto our list"
+          },
+          "listed_as": {
+            "type": "string",
+            "description": "The listed parent, if the domain itself is not listed"
+          },
+          "name": {
+            "type": "string",
+            "description": "Provider of the mailboxes or of the forwarding"
+          },
+          "cost": {
+            "type": "string",
+            "enum": [
+              "free",
+              "freemium",
+              "paid"
+            ],
+            "description": "What a mailbox costs"
+          }
+        }
+      },
+      "EmailAnswer": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EmailDomain"
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "id",
+              "can_receive_mail",
+              "mail_servers",
+              "spf",
+              "dmarc",
+              "summary"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "email"
+              },
+              "id": {
+                "type": "string",
+                "description": "The domain"
+              },
+              "can_receive_mail": {
+                "type": "boolean",
+                "description": "Whether it has a mail server or, without one, an address right now"
+              },
+              "mail_servers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "operator": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Link"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Who runs the server"
+                    }
+                  }
+                }
+              },
+              "spf": {
+                "type": "object",
+                "description": "Servers that may send mail for the domain. Passed if it ends in -all, ~all or a redirect",
+                "properties": {
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "warning",
+                      "failed"
+                    ]
+                  },
+                  "found": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The record"
+                  }
+                }
+              },
+              "dmarc": {
+                "type": "object",
+                "description": "What receivers do with forged mail. Passed for quarantine or reject, a warning for none",
+                "properties": {
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "warning",
+                      "failed"
+                    ]
+                  },
+                  "found": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The record"
+                  }
+                }
+              },
+              "summary": {
+                "type": "string",
+                "description": "The answer in a sentence"
+              }
+            }
+          }
+        ]
+      },
+      "EmailsAnswer": {
+        "type": "array",
+        "description": "One entry for every line, in the same order",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "disposable",
+                "forwarding",
+                "mailbox",
+                "isp",
+                "hosting",
+                "other"
+              ],
+              "description": "`disposable` gives out throwaway addresses, `forwarding` passes mail on to a real mailbox, `mailbox` and `isp` have ordinary mailboxes, `hosting` receives mail for many other domains, `other` is on no list, such as the domain of a company"
+            },
+            "is_disposable": {
+              "type": "boolean",
+              "description": "Whether the domain gives out throwaway addresses"
+            },
+            "evidence": {
+              "type": "string",
+              "enum": [
+                "mail_server",
+                "careful_list",
+                "checked_list",
+                "collected_list"
+              ],
+              "description": "Only if disposable, from sure to unsure: its mail goes to a throwaway service, it is on a list whose keepers check every entry, on a list collected first-hand from such services, or only on lists put together from others"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "other_mail_server",
+                "no_mail_server",
+                "gone",
+                "unknown"
+              ],
+              "description": "Only if disposable: where its mail went when the list was built. `active` is a throwaway service"
+            },
+            "service": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Throwaway service that receives the mail, where it is known",
+              "examples": [
+                "YOPmail"
+              ]
+            },
+            "mail_server": {
+              "type": "string",
+              "description": "Mail server when the list was built"
+            },
+            "lists": {
+              "type": "integer",
+              "description": "How many of the lists we read name the domain"
+            },
+            "first_seen": {
+              "type": "string",
+              "format": "date",
+              "description": "Day the domain came onto our list"
+            },
+            "listed_as": {
+              "type": "string",
+              "description": "The listed parent, if the domain itself is not listed"
+            },
+            "name": {
+              "type": "string",
+              "description": "Provider of the mailboxes or of the forwarding"
+            },
+            "cost": {
+              "type": "string",
+              "enum": [
+                "free",
+                "freemium",
+                "paid"
+              ],
+              "description": "What a mailbox costs"
+            },
+            "id": {
+              "type": "string",
+              "description": "The domain"
+            },
+            "query": {
+              "type": "string",
+              "description": "What was asked, only if it holds no domain"
+            },
+            "error": {
+              "type": "string",
+              "description": "Why there is no answer"
+            }
+          }
         }
       }
     },

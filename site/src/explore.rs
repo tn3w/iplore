@@ -13,7 +13,8 @@ use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, NOTHING_TO_COMPARE, TOO_MANY, TOO_SHORT, UNKNOWN, UNKNOWN_KIND,
     address_in, atlas, current, describe_address, describe_domain, describe_entity,
-    describe_network, inspect_network, items, link, names, network_in, summarized,
+    describe_network, emails, inspect_network, items, link, names, network_in,
+    summarized,
 };
 
 const KINDS: [&str; 10] = [
@@ -119,7 +120,10 @@ impl Thing {
                 describe_network(data, address, length)
             }
             "domain" => {
-                let found = atlas::domain(&store, &self.id).ok_or(UNKNOWN)?;
+                let mut found = atlas::domain(&store, &self.id).ok_or(UNKNOWN)?;
+                if let Some(email) = emails::of_domain(data, &self.id) {
+                    found["facts"]["email"] = email;
+                }
                 Ok(summarized("domain", found))
             }
             kind => describe_entity(data, kind, &self.id),

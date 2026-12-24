@@ -137,7 +137,7 @@ fn judge(own: &Value, [dmarc, mta_sts, tls_reports]: [&Value; 3]) -> Vec<Check> 
     ]
 }
 
-fn judge_spf(policies: &[&String]) -> (&'static str, Option<String>) {
+pub fn judge_spf(policies: &[&String]) -> (&'static str, Option<String>) {
     let result = match policies {
         [policy] => {
             let policy = policy.to_lowercase();
@@ -152,7 +152,7 @@ fn judge_spf(policies: &[&String]) -> (&'static str, Option<String>) {
     (result, joined(policies))
 }
 
-fn judge_dmarc(record: Option<String>) -> (&'static str, Option<String>) {
+pub fn judge_dmarc(record: Option<String>) -> (&'static str, Option<String>) {
     let policy = record.as_ref().and_then(|record| {
         let tags = record.split(';').filter_map(|tag| tag.split_once('='));
         let mut tags = tags.map(|(name, value)| (name.trim(), value.trim()));
@@ -167,15 +167,15 @@ fn judge_dmarc(record: Option<String>) -> (&'static str, Option<String>) {
     (result, record)
 }
 
-fn record(answer: &Value, start: &str) -> Option<String> {
+pub fn record(answer: &Value, start: &str) -> Option<String> {
     values(answer, "TXT").into_iter().find(|text| starts_with(text, start))
 }
 
-fn starts_with(text: &str, start: &str) -> bool {
+pub fn starts_with(text: &str, start: &str) -> bool {
     text.get(..start.len()).is_some_and(|found| found.eq_ignore_ascii_case(start))
 }
 
-fn values(answer: &Value, kind: &str) -> Vec<String> {
+pub fn values(answer: &Value, kind: &str) -> Vec<String> {
     let records = items(&answer["records"]).filter(|record| record["type"] == kind);
     records.filter_map(|record| record["value"].as_str().map(String::from)).collect()
 }
