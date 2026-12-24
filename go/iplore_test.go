@@ -148,12 +148,14 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail", Page: 2})
 	_, _ = client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
 	_, _ = client.Page(ctx, "company", "a/b c")
+	_, _ = client.Lookup(ctx, "")
 
 	expected := []string{
 		"/lookup/2606:4700::1",
 		"/api/websites?category=ipv6%2Cown_dns&not=no_mail&page=2",
 		"/api/batch1.1.1.1\nAS3320",
 		"/api/company/a%2Fb%20c",
+		"/lookup/%20",
 	}
 	if !slices.Equal(*requests, expected) {
 		t.Errorf("got %q, want %q", *requests, expected)

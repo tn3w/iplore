@@ -47,8 +47,13 @@ fn serve(replies: Vec<String>) -> (Client, Requests) {
 #[test]
 fn calls_build_the_documented_url() {
     let page = reply(200, r#"{"total": 0, "page": 2, "pages": 0, "items": []}"#);
-    let (client, requests) =
-        serve(vec![reply(200, "{}"), page, reply(200, "[]"), reply(404, "")]);
+    let (client, requests) = serve(vec![
+        reply(200, "{}"),
+        page,
+        reply(200, "[]"),
+        reply(404, ""),
+        reply(400, ""),
+    ]);
 
     client.lookup("2606:4700::1").unwrap();
     let filters =
@@ -56,12 +61,14 @@ fn calls_build_the_documented_url() {
     client.websites(filters).unwrap();
     client.batch(&["1.1.1.1", "AS3320"]).unwrap();
     client.page("company", "a/b c").unwrap_err();
+    client.lookup("").unwrap_err();
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
         "/api/websites?category=ipv6&not=no_mail&page=2",
         "/api/batch1.1.1.1\nAS3320",
         "/api/company/a%2fb%20c",
+        "/lookup/%20",
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
 }

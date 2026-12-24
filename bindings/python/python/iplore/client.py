@@ -151,7 +151,7 @@ class Client:
         self.retries = retries
 
     def _text(self, *path: str, text: str | None = None, **query: Any) -> str:
-        url = "/".join([self.base_url, *(quote(part, safe="") for part in path)])
+        url = "/".join([self.base_url, *(quote(part or " ", safe="") for part in path)])
         if query:
             url += f"?{urlencode(query)}"
         body = None if text is None else text.encode()

@@ -62,6 +62,16 @@ def test_calls_build_the_documented_url(server, call, path):
     assert server.requests[0].get_method() == "GET"
 
 
+def test_empty_values_are_sent_as_a_blank(server):
+    iplore.lookup("")
+    iplore.check("")
+    urls = [request.full_url for request in server.requests]
+    assert urls == [
+        "https://ip.tn3w.dev/lookup/%20",
+        "https://ip.tn3w.dev/api/domain/%20/check",
+    ]
+
+
 def test_batch_sends_the_things_as_text(server):
     iplore.batch(["1.1.1.1", "AS3320"])
     assert server.requests[0].get_method() == "POST"
@@ -146,6 +156,10 @@ def test_live_answers_have_the_documented_keys():
     for name, answer in answers.items():
         assert set(answer) == set(getattr(iplore.models, name).__annotations__), name
 
+    with pytest.raises(ValueError, match="invalid_address"):
+        client.lookup("")
+    with pytest.raises(ValueError, match="invalid_domain"):
+        client.domain("")
     assert client.country("8.8.8.8") == "US"
     assert client.ptr("8.8.8.8") == ["dns.google"]
     assert client.my_address()

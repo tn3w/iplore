@@ -3,6 +3,7 @@
 package iplore
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,7 @@ import (
 const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
-	userAgent      = "iplore-go/0.3.0"
+	userAgent      = "iplore-go/0.3.1"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
@@ -311,7 +312,7 @@ func (c *Client) lines(ctx context.Context, path ...string) ([]string, error) {
 func (c *Client) address(query url.Values, path []string) string {
 	address := c.BaseURL
 	for _, part := range path {
-		address += "/" + url.PathEscape(part)
+		address += "/" + url.PathEscape(cmp.Or(part, " "))
 	}
 	if len(query) > 0 {
 		address += "?" + query.Encode()

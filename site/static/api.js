@@ -20,6 +20,13 @@ print(answer["network"]["operator"]["company"])`],
 const client = new Client();
 const { network } = await client.lookup("1.1.1.1");
 console.log(network.operator.company);`],
+  "Web page": [`<script type="module">
+  import { Client } from "https://cdn.jsdelivr.net/npm/iplore-js/dist/index.js";
+
+  const client = new Client();
+  const answer = await client.lookup(await client.myAddress());
+  console.log(answer.place?.country?.name);
+</script>`],
   Go: ["go get github.com/tn3w/iplore/go", `package main
 
 import (
@@ -56,7 +63,7 @@ const TOKENS = new RegExp([
   /(?<string>"(?:[^"\\]|\\.)*")/,
   /(?<number>(?<![\w./:-])-?\d+(?:\.\d+)?(?:e[+-]?\d+)?(?![\w.]))/,
   new RegExp(`(?<keyword>\\b(?:${KEYWORDS})\\b(?!\\())`),
-  /(?<call>^(?:cargo|claude|curl|go|npm|pip)\b|\b\w+!?(?=\())/,
+  /(?<call><\/?[a-z]+|^(?:cargo|claude|curl|go|npm|pip)\b|\b\w+!?(?=\())/,
 ].map(({ source }) => source).join("|"), "gm");
 
 function highlight(text) {

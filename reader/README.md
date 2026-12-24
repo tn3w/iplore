@@ -75,6 +75,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+Offline answers have only `place`, `network` and `abuse`. `ptr` and `special` exist
+only online, where `address_risk` and `network_risk` repeat `abuse.risk` and `network.risk`.
+
 `Client::downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
 database once and keep it. Without the online part there is no HTTP client to compile:
 `cargo add iplore --no-default-features`.

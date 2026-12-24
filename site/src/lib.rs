@@ -211,6 +211,12 @@ fn routes(data: Data) -> Router {
         .route("/sitemap/{file}", get(pages::sitemap))
         .route("/network/{address}/{length}", get(pages::network_page))
         .route("/{kind}/{id}", get(pages::page))
+        .route("/lookup/", get(no_address))
+        .route("/country/", get(no_address))
+        .route("/ptr/", get(no_address))
+        .route("/api/ip", get(no_address))
+        .route("/api/domain", get(no_domain))
+        .route("/api/dns", get(no_domain))
         .route("/api/{path}", get(no_such_path))
         .route("/api/{kind}/{id}/{list}/{*rest}", get(no_such_path))
         .layer(from_fn(finish))
@@ -301,6 +307,14 @@ fn moved_to_network(address: IpAddr, length: u8) -> Response {
     let message = format!("networks are described at {place}");
     let body = Json(json!({ "error": "is_a_network", "message": message }));
     (StatusCode::PERMANENT_REDIRECT, [(LOCATION, place)], body).into_response()
+}
+
+async fn no_address() -> Failure {
+    NOT_AN_ADDRESS
+}
+
+async fn no_domain() -> Failure {
+    NOT_A_DOMAIN
 }
 
 async fn no_such_path() -> Failure {
@@ -806,6 +820,12 @@ mod tests {
         for (path, status, code) in [
             ("/lookup/x", 400, "invalid_address"),
             ("/ptr/x", 400, "invalid_address"),
+            ("/lookup/", 400, "invalid_address"),
+            ("/country/", 400, "invalid_address"),
+            ("/ptr/", 400, "invalid_address"),
+            ("/api/ip", 400, "invalid_address"),
+            ("/api/domain", 400, "invalid_domain"),
+            ("/api/dns", 400, "invalid_domain"),
             ("/lookup/8.8.8.0/99", 400, "invalid_network"),
             ("/lookup/8.8.8.0/24", 308, "is_a_network"),
             ("/api/ip/8.8.8.0/24", 308, "is_a_network"),

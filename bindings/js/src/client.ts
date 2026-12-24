@@ -296,7 +296,8 @@ export class Client {
   ): Promise<string> {
     const given = Object.entries(query).filter(([, value]) => value !== undefined);
     const parameters = new URLSearchParams(given);
-    const address = [this.#baseUrl, ...path.map(encodeURIComponent)].join("/");
+    const parts = path.map((part) => encodeURIComponent(part || " "));
+    const address = [this.#baseUrl, ...parts].join("/");
     return this.#retried(given.length ? `${address}?${parameters}` : address, request);
   }
 

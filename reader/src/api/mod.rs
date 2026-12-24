@@ -384,5 +384,6 @@ fn segment(text: &str) -> String {
         }
         _ => format!("%{byte:02X}"),
     };
+    let text = if text.is_empty() { " " } else { text };
     text.bytes().map(encode).collect()
 }

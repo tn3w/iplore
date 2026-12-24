@@ -28,11 +28,13 @@ test("calls build the documented URL", () =>
     await client.websites({ category: "ipv6", not: "no_mail", page: 2 });
     await client.batch(["1.1.1.1", "AS3320"]);
     await client.page("company", "a/b c");
+    await client.lookup("");
     assert.deepEqual(requests, [
       "/lookup/2606%3A4700%3A%3A1",
       "/api/websites?category=ipv6&not=no_mail&page=2",
       "/api/batch1.1.1.1\nAS3320",
       "/api/company/a%2Fb%20c",
+      "/lookup/%20",
     ]);
   }));
 
@@ -108,6 +110,7 @@ test("live answers", { skip: !live }, async () => {
     client.myAddress(),
   ]);
   assert.ok(answers.every((answer) => Object.keys(answer).length > 0));
+  await assert.rejects(client.lookup(""), { status: 400, code: "invalid_address" });
   assert.equal(await client.country("8.8.8.8"), "US");
   assert.deepEqual(await client.ptr("8.8.8.8"), ["dns.google"]);
 
