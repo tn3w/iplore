@@ -1,6 +1,7 @@
 import type { Abuse, Answer, Network, Place } from "./index.js";
 
 export interface Lookup extends Answer {
+  ip: string;
   ptr: string[];
 }
 
@@ -49,12 +50,6 @@ export interface Page {
   lists: Record<string, LinkList | null>;
 }
 
-export interface Match {
-  kind: string;
-  id: string;
-  matches: Link[];
-}
-
 export interface BatchEntry {
   query: string;
   kind?: string;
@@ -80,6 +75,8 @@ export interface SharedBy {
 
 export interface Shared {
   things: Link[];
+  /** What nothing is known about. */
+  unknown?: string[];
   total: number;
   items: SharedThing[];
 }
@@ -390,6 +387,7 @@ export interface Server {
 }
 
 export interface AddressPage {
+  ip: string;
   summary: string | null;
   place: Place | null;
   network: Network | null;

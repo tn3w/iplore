@@ -7,11 +7,12 @@ import { ApiError, Client, open } from "../dist/index.js";
 async function serve(replies, action) {
   const requests = [];
   const server = createServer(async (request, response) => {
-    const [status, body] = replies[Math.min(requests.length, replies.length - 1)];
+    const [status, body, link] = replies[Math.min(requests.length, replies.length - 1)];
     let text = "";
     for await (const part of request) text += part;
     requests.push(request.url + text);
-    response.writeHead(status, { "retry-after": "0" }).end(body);
+    const headers = { "retry-after": "0", ...(link && { link }) };
+    response.writeHead(status, headers).end(body);
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -29,12 +30,16 @@ test("calls build the documented URL", () =>
     await client.batch(["1.1.1.1", "AS3320"]);
     await client.page("company", "a/b c");
     await client.lookup("");
+    await client.myLookup();
+    await client.companies({ category: "banking", country: "DE" });
     assert.deepEqual(requests, [
       "/lookup/2606%3A4700%3A%3A1",
       "/api/websites?category=ipv6&not=no_mail&page=2",
       "/api/batch1.1.1.1\nAS3320",
       "/api/company/a%2Fb%20c",
       "/lookup/%20",
+      "/lookup",
+      "/api/companies?category=banking&country=DE",
     ]);
   }));
 
@@ -54,6 +59,18 @@ test("items go through all pages", () => {
     for await (const item of client.items(await client.websites({}))) names.push(item.id);
     assert.deepEqual(names, ["a", "b"]);
     assert.equal(requests[1], "/api/websites?page=1");
+  });
+});
+
+test("entry ids follow the pages", () => {
+  const first = [200, "a.com\nb.com\n", '</second?page=1>; rel="next"'];
+  return serve([first, [200, "c.com\n"]], async (client, requests) => {
+    const ids = await client.entryIds("network", "1.1.1.0/24", "websites");
+    assert.deepEqual(ids, ["a.com", "b.com", "c.com"]);
+    assert.deepEqual(requests, [
+      "/api/network/1.1.1.0/24/websites?format=txt",
+      "/second?page=1",
+    ]);
   });
 });
 
@@ -86,11 +103,13 @@ test("live answers", { skip: !live }, async () => {
   const client = new Client({ baseUrl: live });
   const answers = await Promise.all([
     client.lookup("185.220.101.1"),
-    client.resolve("https://github.com/tn3w"),
+    client.myLookup(),
     client.search("cloudflare"),
     client.batch(["1.1.1.1", "AS3320"]),
     client.shared(["github.com", "npmjs.com"]),
     client.websites({ category: "ipv6", ending: "de" }),
+    client.networks({ category: "hosting", country: "DE" }),
+    client.companies({ category: "banking" }),
     client.path("AS3320", "github.com"),
     client.summary("1.1.1.1 GET /\n8.8.8.8 GET /"),
     client.report("https://example.pages.dev/login"),
@@ -100,7 +119,7 @@ test("live answers", { skip: !live }, async () => {
     client.listings("1.1.1.1"),
     client.network("140.82.121.0", 24),
     client.domain("github.com"),
-    client.domainAddresses("github.com"),
+    client.entryIds("domain", "github.com", "addresses"),
     client.registration("github.com"),
     client.detection("github.com"),
     client.similar("paypal.com"),

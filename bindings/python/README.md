@@ -22,15 +22,16 @@ for website in iplore.websites(category="ipv6", ending="de")["items"]:
 
 | Call | Answer |
 | --- | --- |
-| `lookup`, `country`, `ptr`, `my_address` | Main facts of an address |
+| `lookup`, `country`, `ptr` | Main facts of an address |
+| `my_lookup`, `my_address` | The same for the own address |
 | `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
-| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for thousands at once, find what they share |
-| `websites`, `networks` | Lists by category, service, operator or country |
+| `search`, `batch`, `shared` | Find things by any name, address or URL, ask for thousands at once, find what they share |
+| `websites`, `networks`, `companies` | Lists by category, service, operator or country |
 | `items`, `entry_ids` | All entries of a list page after page, or all their ids at once |
 | `downloads`, `download` | Databases and lists for offline use |
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |
-| `check`, `dns`, `registration`, `similar`, `domain_addresses` | DNS and mail settings, records, owner, lookalikes and hosts of a domain |
+| `check`, `dns`, `registration`, `similar` | DNS and mail settings, records, owner and lookalikes of a domain |
 | `detection`, `listings`, `report` | Whether security filters and blocklists know it, and where to report it |
 | `overview`, `sources` | Rankings, age and accuracy of the data |
 
@@ -50,11 +51,12 @@ for website in itertools.islice(websites, 200):
     print(website["id"])
 ```
 
-A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, such as
-all blocks of a network for a firewall:
+A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, however
+long, such as all blocks of a network for a firewall or all hosts of a domain:
 
 ```python
 iplore.entry_ids("asn", "3320", "prefixes")  # ["2.58.100.0/24", ...]
+iplore.entry_ids("domain", "github.com", "addresses")
 ```
 
 ## Offline

@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
 use iplore::Client;
-use iplore::api::{Error, Websites};
+use iplore::api::{Companies, Error, Networks, Websites};
 
 type Requests = Arc<Mutex<Vec<String>>>;
 
@@ -60,6 +60,8 @@ fn calls_build_the_documented_url() {
         reply(200, "[]"),
         reply(404, ""),
         reply(400, ""),
+        reply(200, "{}"),
+        reply(200, "{}"),
     ]);
 
     client.lookup("2606:4700::1").unwrap();
@@ -69,6 +71,9 @@ fn calls_build_the_documented_url() {
     client.batch(&["1.1.1.1", "AS3320"]).unwrap();
     client.page("company", "a/b c").unwrap_err();
     client.lookup("").unwrap_err();
+    client.my_lookup().unwrap();
+    let filters = Companies { category: "banking", country: "DE", ..<_>::default() };
+    client.companies(filters).unwrap();
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
@@ -76,6 +81,8 @@ fn calls_build_the_documented_url() {
         "/api/batch1.1.1.1\nAS3320",
         "/api/company/a%2fb%20c",
         "/lookup/%20",
+        "/lookup",
+        "/api/companies?category=banking&country=de&page=0",
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
 }
@@ -101,6 +108,19 @@ fn items_go_through_all_pages() {
 
     assert_eq!(names, ["a", "b"]);
     assert_eq!(requests.lock().unwrap()[1], "/api/websites?page=1");
+}
+
+#[test]
+fn entry_ids_follow_the_pages() {
+    let link = "Reply\r\nLink: </second?page=1>; rel=\"next\"";
+    let first = reply(200, "a.com\nb.com\n").replacen("Reply", link, 1);
+    let (client, requests) = serve(vec![first, reply(200, "c.com\n")]);
+
+    let ids = client.entry_ids("network", "1.1.1.0/24", "websites").unwrap();
+
+    assert_eq!(ids, ["a.com", "b.com", "c.com"]);
+    let expected = ["/api/network/1.1.1.0/24/websites?format=txt", "/second?page=1"];
+    assert_eq!(*requests.lock().unwrap(), expected);
 }
 
 #[test]
@@ -168,13 +188,16 @@ fn live_answers_fit_the_types() {
     assert!(client.lookup("185.220.101.1").unwrap().network.is_some());
     assert_eq!(client.country("8.8.8.8").unwrap(), "US");
     assert_eq!(client.ptr("8.8.8.8").unwrap(), ["dns.google"]);
-    client.my_address().unwrap();
-    assert_eq!(client.resolve("https://github.com/tn3w").unwrap().id, "github.com");
+    assert_eq!(client.my_lookup().unwrap().ip, client.my_address().unwrap());
     assert!(!client.search("cloudflare").unwrap().is_empty());
     assert_eq!(client.batch(&["1.1.1.1", "AS3320"]).unwrap().len(), 2);
     assert!(client.shared(&["github.com", "npmjs.com"]).unwrap().total > 0);
     let filters = Websites { category: "ipv6", ending: "de", ..<_>::default() };
     assert_eq!(client.websites(filters).unwrap().items.len(), 50);
+    let filters = Networks { category: "hosting", country: "DE", ..<_>::default() };
+    assert_eq!(client.networks(filters).unwrap().items.len(), 50);
+    let filters = Companies { category: "banking", ..<_>::default() };
+    assert_eq!(client.companies(filters).unwrap().items.len(), 50);
     assert!(client.path("AS3320", "github.com").unwrap().hops.len() > 1);
     assert_eq!(client.summary("1.1.1.1 GET /\n8.8.8.8").unwrap().addresses, 2);
     client.report("https://example.pages.dev/login").unwrap();
@@ -186,7 +209,7 @@ fn live_answers_fit_the_types() {
     assert!(!client.network("140.82.121.0", 24).unwrap().routes.is_empty());
     client.network("8.0.0.0", 9).unwrap();
     client.domain("github.com").unwrap();
-    assert!(!client.domain_addresses("github.com").unwrap().is_empty());
+    assert!(!client.entry_ids("domain", "github.com", "addresses").unwrap().is_empty());
     assert!(client.registration("github.com").unwrap().registrar.is_some());
     client.detection("github.com").unwrap();
     assert!(!client.similar("paypal.com").unwrap().items.is_empty());

@@ -91,6 +91,7 @@ class Answer(TypedDict):
 
 
 class Lookup(Answer):
+    ip: str
     ptr: list[str]
 
 
@@ -137,12 +138,6 @@ class Page(TypedDict):
     lists: dict[str, LinkList | None]
 
 
-class Match(TypedDict):
-    kind: str
-    id: str
-    matches: list[Link]
-
-
 class BatchEntry(TypedDict):
     query: str
     kind: NotRequired[str]
@@ -168,6 +163,7 @@ class SharedBy(TypedDict):
 
 class Shared(TypedDict):
     things: list[Link]
+    unknown: NotRequired[list[str]]
     total: int
     items: list[SharedThing]
 
@@ -486,6 +482,7 @@ class Server(TypedDict):
 
 
 class AddressPage(TypedDict):
+    ip: str
     summary: str | None
     place: Place | None
     network: Network | None

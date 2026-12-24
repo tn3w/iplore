@@ -85,6 +85,7 @@ type Answer struct {
 }
 
 type Lookup struct {
+	IP string `json:"ip"`
 	Answer
 	PTR []string `json:"ptr"`
 }
@@ -132,12 +133,6 @@ type Page struct {
 	Lists   map[string]LinkList `json:"lists"`
 }
 
-type Match struct {
-	Kind    string `json:"kind"`
-	ID      string `json:"id"`
-	Matches []Link `json:"matches"`
-}
-
 type BatchEntry struct {
 	Query string         `json:"query"`
 	Kind  string         `json:"kind"`
@@ -162,9 +157,10 @@ type SharedBy struct {
 }
 
 type Shared struct {
-	Things []Link        `json:"things"`
-	Total  int           `json:"total"`
-	Items  []SharedThing `json:"items"`
+	Things  []Link        `json:"things"`
+	Unknown []string      `json:"unknown"` // what nothing is known about
+	Total   int           `json:"total"`
+	Items   []SharedThing `json:"items"`
 }
 
 type Hop struct {
@@ -473,6 +469,7 @@ type Server struct {
 }
 
 type AddressPage struct {
+	IP             string             `json:"ip"`
 	Summary        string             `json:"summary"`
 	Place          Place              `json:"place"`
 	Network        Network            `json:"network"`

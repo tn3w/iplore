@@ -36,16 +36,17 @@ for (const website of websites.items) console.log(website.id);
 
 | Call | Answer |
 | --- | --- |
-| `lookup`, `country`, `ptr`, `myAddress` | Main facts of an address |
+| `lookup`, `country`, `ptr` | Main facts of an address |
+| `myLookup`, `myAddress` | The same for the own address |
 | `address`, `network`, `domain`, `page`, `entries` | Everything about an address, block, website, network, company or place |
-| `resolve`, `search`, `batch`, `shared` | Recognize things, find them by name, ask for thousands at once, find what they share |
-| `websites`, `networks` | Lists by category, service, operator or country |
+| `search`, `batch`, `shared` | Find things by any name, address or URL, ask for thousands at once, find what they share |
+| `websites`, `networks`, `companies` | Lists by category, service, operator or country |
 | `items` | All entries of such a list, page after page: `for await (const item of client.items(websites))` |
-| `entryIds` | All ids of a list at once: `await client.entryIds("asn", "3320", "prefixes")` for a firewall |
+| `entryIds` | All ids of a list at once, however long: `await client.entryIds("asn", "3320", "prefixes")` for a firewall |
 | `downloads` | Databases and lists for offline use, with size, date and checksum |
 | `path` | How data gets from one network to another |
 | `summary` | Who the addresses in a log are |
-| `check`, `dns`, `registration`, `similar`, `domainAddresses` | DNS and mail settings, records, owner, lookalikes and hosts of a domain |
+| `check`, `dns`, `registration`, `similar` | DNS and mail settings, records, owner and lookalikes of a domain |
 | `detection`, `listings`, `report` | Whether security filters and blocklists know it, and where to report it |
 | `overview`, `sources` | Rankings, age and accuracy of the data |
 

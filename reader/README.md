@@ -51,8 +51,9 @@ fn main() -> iplore::api::Result<()> {
 }
 ```
 
-A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, such as
-all blocks of a network for a firewall:
+A misspelled filter is named in `unknown` of the answer. `networks` and
+`companies` filter by category and country. A whole list of ids comes at once, however long, such as
+all blocks of a network for a firewall or all `addresses` of a `domain`:
 
 ```rust,no_run
 let blocks = iplore::Client::new().entry_ids("asn", "3320", "prefixes");

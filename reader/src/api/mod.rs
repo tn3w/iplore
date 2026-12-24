@@ -14,7 +14,7 @@ use serde::de::DeserializeOwned;
 use ureq::Agent;
 
 pub use error::Error;
-use http::{Attempt, USER_AGENT, accept, send};
+use http::{Attempt, USER_AGENT, accept, send, send_page};
 pub use models::*;
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -29,7 +29,7 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// by commas and all of them must match.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Websites<'a> {
-    /// Like `ipv6` or `strict_sender_policy`.
+    /// Like `ipv6` or `strict_senders`.
     pub category: &'a str,
     /// Services the website proved its domain to, like `openai`.
     pub service: &'a str,
@@ -41,6 +41,8 @@ pub struct Websites<'a> {
     pub sender: &'a str,
     /// Domain of a certificate authority that may issue for the website.
     pub issuer: &'a str,
+    /// AS number of a network the website is in, like `13335`.
+    pub network: &'a str,
     /// Categories to leave out.
     pub not: &'a str,
     /// Last part of the name, like `de`.
@@ -61,6 +63,9 @@ pub struct Networks<'a> {
     /// Page of 50 entries, the first is 0.
     pub page: u32,
 }
+
+/// What the companies of [`Client::companies`] must have.
+pub type Companies<'a> = Networks<'a>;
 
 /// Asks the API and blocks until it answers. Cheap to clone, and clones share their
 /// connections.
@@ -113,6 +118,11 @@ impl Client {
         self.get(&["lookup", address], &[])
     }
 
+    /// What [`Client::lookup`] tells about the address this client connects from.
+    pub fn my_lookup(&self) -> Result<Lookup> {
+        self.get(&["lookup"], &[])
+    }
+
     /// Two-letter country code of an address, empty if it is unknown.
     pub fn country(&self, address: &str) -> Result<String> {
         self.text(&["country", address])
@@ -128,12 +138,8 @@ impl Client {
         self.text(&["ip"])
     }
 
-    /// Recognizes an address, network, AS number, domain, URL, email address or name.
-    pub fn resolve(&self, thing: &str) -> Result<Match> {
-        self.get(&["api", "resolve"], &[("q", thing)])
-    }
-
-    /// Finds networks, companies, places, services and websites by their name.
+    /// Finds networks, companies, places, services and websites by their name. An
+    /// address, AS number, domain, URL or email address is recognized and comes first.
     pub fn search(&self, name: &str) -> Result<Vec<Link>> {
         self.get(&["api", "search"], &[("q", name)])
     }
@@ -163,6 +169,7 @@ impl Client {
             ("mail", filters.mail),
             ("sender", filters.sender),
             ("issuer", filters.issuer),
+            ("network", filters.network),
             ("not", filters.not),
             ("ending", filters.ending),
             ("page", &filters.page.to_string()),
@@ -172,13 +179,22 @@ impl Client {
 
     /// Networks that match all filters, the largest first.
     pub fn networks(&self, filters: Networks<'_>) -> Result<ListPage> {
+        self.members("networks", filters)
+    }
+
+    /// Companies that match all filters, those with the most addresses first.
+    pub fn companies(&self, filters: Companies<'_>) -> Result<ListPage> {
+        self.members("companies", filters)
+    }
+
+    fn members(&self, kind: &str, filters: Networks<'_>) -> Result<ListPage> {
         let query = [
             ("category", filters.category),
             ("country", filters.country),
             ("not", filters.not),
             ("page", &filters.page.to_string()),
         ];
-        self.get(&["api", "networks"], &query)
+        self.get(&["api", kind], &query)
     }
 
     /// Estimates how data gets from one network to another.
@@ -226,11 +242,6 @@ impl Client {
         self.page("domain", name)
     }
 
-    /// Every IPv4 address or range whose reverse DNS name ends in the domain.
-    pub fn domain_addresses(&self, name: &str) -> Result<Vec<String>> {
-        self.lines(&["api", "domain", name, "addresses.txt"])
-    }
-
     /// Who registered a domain, asked right now.
     pub fn registration(&self, name: &str) -> Result<Registration> {
         self.get(&["api", "domain", name, "registration"], &[])
@@ -272,9 +283,25 @@ impl Client {
         self.get(&["api", kind, id, list], &[("page", &page.to_string())])
     }
 
-    /// Ids of up to 50,000 entries of a list, such as all `prefixes` of a network.
+    /// Ids of all entries of a list, such as all `prefixes` of the kind `asn`, all
+    /// `addresses` of a `domain` or all `websites` of a `network` like `1.1.1.0/24`.
     pub fn entry_ids(&self, kind: &str, id: &str, list: &str) -> Result<Vec<String>> {
-        self.lines(&["api", kind, id, &format!("{list}.txt")])
+        let path = match id.split_once('/') {
+            Some((address, length)) if kind == "network" => {
+                self.address_of(&["api", kind, address, length, list])
+            }
+            _ => self.address_of(&["api", kind, id, list]),
+        };
+
+        let mut ids = Vec::new();
+        let mut next = Some(format!("{path}?format=txt"));
+        while let Some(address) = next {
+            let request = || send_page(self.agent.get(&address).call());
+            let (text, following) = http::retry(self.retries, request)?;
+            ids.extend(text.lines().map(String::from));
+            next = following.map(|path| format!("{}{path}", self.base_url));
+        }
+        Ok(ids)
     }
 
     /// Every entry of a list, asking for its next pages when they are needed.

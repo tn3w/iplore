@@ -1,5 +1,10 @@
 export { ApiError, Client } from "./client.js";
-export type { ClientOptions, NetworkFilters, WebsiteFilters } from "./client.js";
+export type {
+  ClientOptions,
+  CompanyFilters,
+  NetworkFilters,
+  WebsiteFilters,
+} from "./client.js";
 export type * from "./models.js";
 import type { Special } from "./models.js";
 

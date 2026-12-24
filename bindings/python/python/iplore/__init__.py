@@ -22,11 +22,11 @@ __all__ = [
     "address",
     "batch",
     "check",
+    "companies",
     "country",
     "detection",
     "dns",
     "domain",
-    "domain_addresses",
     "download",
     "downloads",
     "entries",
@@ -35,6 +35,7 @@ __all__ = [
     "listings",
     "lookup",
     "my_address",
+    "my_lookup",
     "network",
     "networks",
     "open",
@@ -44,7 +45,6 @@ __all__ = [
     "ptr",
     "registration",
     "report",
-    "resolve",
     "search",
     "shared",
     "similar",
@@ -57,11 +57,11 @@ default_client = Client()
 address = default_client.address
 batch = default_client.batch
 check = default_client.check
+companies = default_client.companies
 country = default_client.country
 detection = default_client.detection
 dns = default_client.dns
 domain = default_client.domain
-domain_addresses = default_client.domain_addresses
 download = default_client.download
 downloads = default_client.downloads
 entries = default_client.entries
@@ -70,6 +70,7 @@ items = default_client.items
 listings = default_client.listings
 lookup = default_client.lookup
 my_address = default_client.my_address
+my_lookup = default_client.my_lookup
 network = default_client.network
 networks = default_client.networks
 overview = default_client.overview
@@ -78,7 +79,6 @@ path = default_client.path
 ptr = default_client.ptr
 registration = default_client.registration
 report = default_client.report
-resolve = default_client.resolve
 search = default_client.search
 shared = default_client.shared
 similar = default_client.similar

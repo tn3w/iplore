@@ -95,10 +95,10 @@ const SECTIONS = [
     id: "location",
     title: "Location",
     fields: ["code", "country", "region", "region_code", "city", "district", "postal",
-      "metro",
-      "city_guess", "position", "confidence", "timezone", "population", "capital", "continent",
-      "square_kilometers", "internet_users", "addresses_per_person", "currency",
-      "calling_code", "languages", "eu", "top_level_domain"],
+      "metro", "city_guess", "position", "confidence", "timezone", "population",
+      "capital", "continent", "square_kilometers", "internet_users",
+      "addresses_per_person", "currency", "calling_code", "languages", "eu",
+      "top_level_domain"],
     lists: ["countries", "cities"],
   },
   {
@@ -194,8 +194,8 @@ const HIDDEN = ["name", "categories", "geonames_id", "is_asked_now"];
 
 const MAPS = {
   ip: [["Announced in", "block"], ["Network of", "asn"], ["Registered to", "holder"],
-    ["Located in", "place"], ["Registered in", "home"], ["Run by", "provider"], ["Named", "ptr"],
-    ["Pointed to by", "websites", 3]],
+    ["Located in", "place"], ["Registered in", "home"],
+    ["Run by", "provider"], ["Named", "ptr"], ["Pointed to by", "websites", 3]],
   network: [["Announced by", "origins", 2], ["Registered to", "holder"],
     ["Part of", "covering"], ["Starts in", "place"], ["Splits into", "more_specific", 2],
     ["Serves", "websites", 3]],

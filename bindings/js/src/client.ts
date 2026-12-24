@@ -9,7 +9,6 @@ import type {
   ListPage,
   Listings,
   Lookup,
-  Match,
   NetworkPage,
   NetworkPath,
   Page,
@@ -36,7 +35,7 @@ export interface ClientOptions {
 
 /** Several values are separated by commas and all of them must match. */
 export interface WebsiteFilters {
-  /** Like `ipv6` or `strict_sender_policy`. */
+  /** Like `ipv6` or `strict_senders`. */
   category?: string;
   /** Services the website proved its domain to, like `openai`. */
   service?: string;
@@ -48,6 +47,8 @@ export interface WebsiteFilters {
   sender?: string;
   /** Domain of a certificate authority that may issue for the website. */
   issuer?: string;
+  /** AS number of a network the website is in, like `13335`. */
+  network?: string;
   /** Categories to leave out. */
   not?: string;
   /** Last part of the name, like `de`. */
@@ -67,6 +68,8 @@ export interface NetworkFilters {
   page?: number;
 }
 
+export type CompanyFilters = NetworkFilters;
+
 export class ApiError extends Error {
   override name = "ApiError";
 
@@ -82,6 +85,11 @@ export class ApiError extends Error {
   ) {
     super(message, options);
   }
+}
+
+interface Answered {
+  body: string;
+  next?: string;
 }
 
 const sleep = (seconds: number) =>
@@ -118,6 +126,11 @@ export class Client {
     return this.#get(["lookup", address]);
   }
 
+  /** What `lookup` tells about the address this client connects from. */
+  myLookup(): Promise<Lookup> {
+    return this.#get(["lookup"]);
+  }
+
   /** Two-letter country code of an address, empty if it is unknown. */
   async country(address: string): Promise<string> {
     return (await this.#text(["country", address])).trim();
@@ -133,12 +146,10 @@ export class Client {
     return (await this.#text(["ip"])).trim();
   }
 
-  /** Recognizes an address, network, AS number, domain, URL, email address or name. */
-  resolve(thing: string): Promise<Match> {
-    return this.#get(["api", "resolve"], { q: thing });
-  }
-
-  /** Finds networks, companies, places, services and websites by their name. */
+  /**
+   * Finds networks, companies, places, services and websites by their name. An address,
+   * AS number, domain, URL or email address is recognized and comes first.
+   */
   search(name: string): Promise<Link[]> {
     return this.#get(["api", "search"], { q: name });
   }
@@ -166,6 +177,11 @@ export class Client {
   /** Networks that match all filters, the largest first. */
   networks(filters: NetworkFilters): Promise<ListPage> {
     return this.#get(["api", "networks"], filters);
+  }
+
+  /** Companies that match all filters, those with the most addresses first. */
+  companies(filters: CompanyFilters): Promise<ListPage> {
+    return this.#get(["api", "companies"], filters);
   }
 
   /** Estimates how data gets from one network to another. */
@@ -218,11 +234,6 @@ export class Client {
     return this.page("domain", name);
   }
 
-  /** Every IPv4 address or range whose reverse DNS name ends in the domain. */
-  async domainAddresses(name: string): Promise<string[]> {
-    return lines(await this.#text(["api", "domain", name, "addresses.txt"]));
-  }
-
   /** Who registered a domain, asked right now. */
   registration(name: string): Promise<Registration> {
     return this.#get(["api", "domain", name, "registration"]);
@@ -258,16 +269,30 @@ export class Client {
     return this.#get(["api", kind, id, list], { page });
   }
 
-  /** Ids of up to 50,000 entries of a list, such as all `prefixes` of a network. */
+  /**
+   * Ids of all entries of a list, such as all `prefixes` of the kind `asn`, all
+   * `addresses` of a `domain` or all `websites` of a `network` like `1.1.1.0/24`.
+   */
   async entryIds(kind: string, id: string, list: string): Promise<string[]> {
-    return lines(await this.#text(["api", kind, id, `${list}.txt`]));
+    const ids: string[] = [];
+    const parts = kind === "network" ? id.split("/") : [id];
+    let next: string | undefined = this.#url(["api", kind, ...parts, list], {
+      format: "txt",
+    });
+    while (next) {
+      const page: Answered = await this.#retried(next);
+      ids.push(...lines(page.body));
+      next = page.next && this.#baseUrl + page.next;
+    }
+    return ids;
   }
 
   /** Every entry of a list, asking for its next pages when they are needed. */
   async *items(first: ListPage): AsyncGenerator<Link, void, void> {
     yield* first.items;
     for (let { next } = first; next; ) {
-      const page: ListPage = this.#parse(await this.#retried(this.#baseUrl + next));
+      const { body } = await this.#retried(this.#baseUrl + next);
+      const page: ListPage = this.#parse(body);
       yield* page.items;
       next = page.next;
     }
@@ -295,14 +320,18 @@ export class Client {
     query: object = {},
     request?: RequestInit,
   ): Promise<string> {
+    return (await this.#retried(this.#url(path, query), request)).body;
+  }
+
+  #url(path: string[], query: object): string {
     const given = Object.entries(query).filter(([, value]) => value !== undefined);
     const parameters = new URLSearchParams(given);
     const parts = path.map((part) => encodeURIComponent(part || " "));
     const address = [this.#baseUrl, ...parts].join("/");
-    return this.#retried(given.length ? `${address}?${parameters}` : address, request);
+    return given.length ? `${address}?${parameters}` : address;
   }
 
-  async #retried(url: string, request?: RequestInit): Promise<string> {
+  async #retried(url: string, request?: RequestInit): Promise<Answered> {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.#send(url, request);
@@ -314,7 +343,7 @@ export class Client {
     }
   }
 
-  async #send(url: string, request?: RequestInit): Promise<string> {
+  async #send(url: string, request?: RequestInit): Promise<Answered> {
     const signal = AbortSignal.timeout(this.#timeout);
     let response: Response;
     let body: string;
@@ -325,6 +354,7 @@ export class Client {
       throw new ApiError(0, "network_error", String(cause), undefined, { cause });
     }
     if (!response.ok) throw errorOf(response, body);
-    return body;
+    const link = response.headers.get("link") ?? "";
+    return { body, next: /^<(.+)>; rel="next"$/.exec(link)?.[1] };
   }
 }

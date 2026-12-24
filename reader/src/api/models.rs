@@ -19,6 +19,7 @@ macro_rules! answers {
 
 answers! {
     Lookup {
+        ip: String,
         place: Option<Place>,
         network: Option<Network>,
         abuse: Option<Abuse>,
@@ -64,12 +65,6 @@ answers! {
         lists: BTreeMap<String, Option<LinkList>>,
     }
 
-    Match {
-        kind: String,
-        id: String,
-        matches: Vec<Link>,
-    }
-
     BatchEntry {
         query: String,
         kind: Option<String>,
@@ -95,6 +90,7 @@ answers! {
 
     Shared {
         things: Vec<Link>,
+        unknown: Vec<String>,
         total: u64,
         items: Vec<SharedThing>,
     }
@@ -406,6 +402,7 @@ answers! {
     }
 
     AddressPage {
+        ip: String,
         summary: Option<String>,
         place: Option<Place>,
         network: Option<Network>,

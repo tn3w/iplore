@@ -44,6 +44,15 @@ pub fn send(answer: Answer) -> Attempt<String> {
     Ok(text(&mut accept(answer)?)?)
 }
 
+pub fn send_page(answer: Answer) -> Attempt<(String, Option<String>)> {
+    let mut response = accept(answer)?;
+    let link = response.headers().get("link").and_then(|link| link.to_str().ok());
+    let next = link.and_then(|link| {
+        link.strip_prefix('<')?.strip_suffix(">; rel=\"next\"").map(String::from)
+    });
+    Ok((text(&mut response)?, next))
+}
+
 fn text(response: &mut Response<Body>) -> std::result::Result<String, ureq::Error> {
     response.body_mut().with_config().limit(LARGEST_ANSWER).read_to_string()
 }

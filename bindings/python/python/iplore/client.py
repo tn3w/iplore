@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from email.utils import formatdate, parsedate_to_datetime
@@ -28,7 +29,6 @@ from iplore.models import (
     Listings,
     ListPage,
     Lookup,
-    Match,
     NetworkPage,
     NetworkPath,
     Page,
@@ -61,6 +61,9 @@ class NetworkFilters(TypedDict, total=False):
     page: int
 
 
+CompanyFilters = NetworkFilters
+
+
 class WebsiteFilters(TypedDict, total=False):
     category: str
     service: str
@@ -68,6 +71,7 @@ class WebsiteFilters(TypedDict, total=False):
     mail: str
     sender: str
     issuer: str
+    network: str
     ending: str
     page: int
 
@@ -159,12 +163,15 @@ class Client:
         self.timeout = timeout
         self.retries = retries
 
-    def _text(self, *path: str, text: str | None = None, **query: Any) -> str:
+    def _request(self, *path: str, text: str | None = None, **query: Any) -> Request:
         url = "/".join([self.base_url, *(quote(part or " ", safe="") for part in path)])
         if query:
             url += f"?{urlencode(query)}"
         body = None if text is None else text.encode()
-        request = Request(url, body, HEADERS)
+        return Request(url, body, HEADERS)
+
+    def _text(self, *path: str, text: str | None = None, **query: Any) -> str:
+        request = self._request(*path, text=text, **query)
         return self._retried(request, lambda response: response.read().decode())
 
     def _retried(
@@ -189,6 +196,10 @@ class Client:
     def lookup(self, address: str) -> Lookup:
         return self._json("lookup", address)
 
+    def my_lookup(self) -> Lookup:
+        """What lookup tells about the address this client connects from."""
+        return self._json("lookup")
+
     def country(self, address: str) -> str:
         return self._text("country", address).strip()
 
@@ -197,9 +208,6 @@ class Client:
 
     def my_address(self) -> str:
         return self._text("ip").strip()
-
-    def resolve(self, thing: str) -> Match:
-        return self._json("api", "resolve", q=thing)
 
     def search(self, name: str) -> list[Link]:
         return self._json("api", "search", q=name)
@@ -223,6 +231,11 @@ class Client:
         self, *, exclude: str = "", **filters: Unpack[NetworkFilters]
     ) -> ListPage:
         return self._json("api", "networks", **filters, **_without(exclude))
+
+    def companies(
+        self, *, exclude: str = "", **filters: Unpack[CompanyFilters]
+    ) -> ListPage:
+        return self._json("api", "companies", **filters, **_without(exclude))
 
     def path(self, start: str, end: str) -> NetworkPath:
         return self._json("api", "path", q=f"{start},{end}")
@@ -284,9 +297,6 @@ class Client:
     def domain(self, name: str) -> Page:
         return self.page("domain", name)
 
-    def domain_addresses(self, name: str) -> list[str]:
-        return self._text("api", "domain", name, "addresses.txt").split()
-
     def registration(self, name: str) -> Registration:
         return self._json("api", "domain", name, "registration")
 
@@ -309,8 +319,16 @@ class Client:
         return self._json("api", kind, entry_id, name, page=page)
 
     def entry_ids(self, kind: str, entry_id: str, name: str) -> list[str]:
-        """Ids of up to 50,000 entries of a list, such as all prefixes of a network."""
-        return self._text("api", kind, entry_id, f"{name}.txt").splitlines()
+        """Ids of all entries of a list, such as the prefixes of an asn, the addresses
+        of a domain or the websites of a network like 1.1.1.0/24."""
+        parts = entry_id.split("/") if kind == "network" else [entry_id]
+        request = self._request("api", kind, *parts, name, format="txt")
+        ids, following = self._retried(request, _id_page)
+        while following:
+            request = Request(self.base_url + following, headers=HEADERS)
+            more, following = self._retried(request, _id_page)
+            ids += more
+        return ids
 
     def items(self, page: ListPage) -> Iterator[Link]:
         """Every entry of a list, asking for its next pages when they are needed."""
@@ -322,6 +340,11 @@ class Client:
     def _page_at(self, address: str) -> ListPage:
         request = Request(self.base_url + address, headers=HEADERS)
         return self._retried(request, json.load)
+
+
+def _id_page(response: HTTPResponse) -> tuple[list[str], str | None]:
+    following = re.fullmatch('<(.+)>; rel="next"', response.headers.get("Link", ""))
+    return response.read().decode().split(), following and following[1]
 
 
 def _save(target: Path, response: HTTPResponse) -> None:

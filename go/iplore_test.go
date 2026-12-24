@@ -118,6 +118,7 @@ type reply struct {
 	status     int
 	body       string
 	retryAfter string
+	link       string
 }
 
 func serve(t *testing.T, replies ...reply) (*Client, *[]string) {
@@ -129,6 +130,9 @@ func serve(t *testing.T, replies ...reply) (*Client, *[]string) {
 		requests = append(requests, request.URL.RequestURI()+string(body))
 		if next.retryAfter != "" {
 			writer.Header().Set("Retry-After", next.retryAfter)
+		}
+		if next.link != "" {
+			writer.Header().Set("Link", next.link)
 		}
 		writer.Header().Set("Last-Modified", "Tue, 14 Nov 2023 22:13:20 GMT")
 		writer.WriteHeader(next.status)
@@ -151,6 +155,8 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
 	_, _ = client.Page(ctx, "company", "a/b c")
 	_, _ = client.Lookup(ctx, "")
+	_, _ = client.MyLookup(ctx)
+	_, _ = client.Companies(ctx, Companies{Category: "banking", Country: "DE"})
 
 	expected := []string{
 		"/lookup/2606:4700::1",
@@ -158,6 +164,8 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 		"/api/batch1.1.1.1\nAS3320",
 		"/api/company/a%2Fb%20c",
 		"/lookup/%20",
+		"/lookup",
+		"/api/companies?category=banking&country=DE&page=0",
 	}
 	if !slices.Equal(*requests, expected) {
 		t.Errorf("got %q, want %q", *requests, expected)
@@ -194,6 +202,20 @@ func TestItemsGoThroughAllPages(t *testing.T) {
 
 	if !slices.Equal(names, []string{"a", "b"}) || (*requests)[1] != "/api/websites?page=1" {
 		t.Errorf("got %q from %q", names, *requests)
+	}
+}
+
+func TestEntryIDsFollowThePages(t *testing.T) {
+	client, requests := serve(t,
+		reply{status: 200, body: "a.com\nb.com\n", link: `</second?page=1>; rel="next"`},
+		reply{status: 200, body: "c.com\n"},
+	)
+
+	ids, err := client.EntryIDs(t.Context(), "network", "1.1.1.0/24", "websites")
+
+	expected := []string{"/api/network/1.1.1.0/24/websites?format=txt", "/second?page=1"}
+	if err != nil || len(ids) != 3 || !slices.Equal(*requests, expected) {
+		t.Errorf("got %q, %v from %q", ids, err, *requests)
 	}
 }
 
@@ -286,8 +308,8 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	check("ptr", names, err)
 	own, err := client.MyAddress(ctx)
 	check("my address", own, err)
-	match, err := client.Resolve(ctx, "https://github.com/tn3w")
-	check("resolve", match, err)
+	mine, err := client.MyLookup(ctx)
+	check("my lookup", mine, err)
 	found, err := client.Search(ctx, "cloudflare")
 	check("search", found, err)
 	batch, err := client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
@@ -296,6 +318,10 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	check("shared", shared, err)
 	websites, err := client.Websites(ctx, Websites{Category: "ipv6", Ending: "de"})
 	check("websites", websites, err)
+	networks, err := client.Networks(ctx, Networks{Category: "hosting", Country: "DE"})
+	check("networks", networks, err)
+	companies, err := client.Companies(ctx, Companies{Category: "banking"})
+	check("companies", companies, err)
 	path, err := client.Path(ctx, "AS3320", "github.com")
 	check("path", path, err)
 	summary, err := client.Summary(ctx, "1.1.1.1 GET /\n8.8.8.8 GET /")
@@ -314,8 +340,8 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	check("network", network, err)
 	domain, err := client.Domain(ctx, "github.com")
 	check("domain", domain, err)
-	hosts, err := client.DomainAddresses(ctx, "github.com")
-	check("domain addresses", hosts, err)
+	hosts, err := client.EntryIDs(ctx, "domain", "github.com", "addresses")
+	check("entry ids", hosts, err)
 	registration, err := client.Registration(ctx, "github.com")
 	check("registration", registration, err)
 	detection, err := client.Detection(ctx, "github.com")

@@ -50,6 +50,11 @@ def delays(monkeypatch):
     ("call", "path"),
     [
         (lambda: iplore.lookup("2606:4700::1"), "/lookup/2606%3A4700%3A%3A1"),
+        (iplore.my_lookup, "/lookup"),
+        (
+            lambda: iplore.companies(category="banking", country="DE"),
+            "/api/companies?category=banking&country=DE",
+        ),
         (lambda: iplore.page("company", "a/b c"), "/api/company/a%2Fb%20c"),
         (lambda: iplore.path("AS3320", "x.org"), "/api/path?q=AS3320%2Cx.org"),
         (
@@ -92,6 +97,17 @@ def test_items_go_through_all_pages(server):
     names = [item["id"] for item in iplore.items(iplore.websites(category="ipv6"))]
     assert names == ["a", "b"]
     assert server.requests[1].full_url == "https://ip.tn3w.dev/api/websites?page=1"
+
+
+def test_entry_ids_follow_the_pages(server):
+    server.replies = [file(b"a.com\nb.com\n"), file(b"c.com\n")]
+    server.replies[0].headers["Link"] = '</second?page=1>; rel="next"'
+    ids = iplore.entry_ids("network", "1.1.1.0/24", "websites")
+    assert ids == ["a.com", "b.com", "c.com"]
+    assert [request.full_url for request in server.requests] == [
+        "https://ip.tn3w.dev/api/network/1.1.1.0/24/websites?format=txt",
+        "https://ip.tn3w.dev/second?page=1",
+    ]
 
 
 def file(content, length=None):
@@ -166,7 +182,6 @@ def test_live_answers_have_the_documented_keys():
     client = iplore.Client(os.environ["IPLORE_LIVE"])
     answers = {
         "Lookup": client.lookup("185.220.101.1"),
-        "Match": client.resolve("https://github.com/tn3w"),
         "Shared": client.shared(["github.com", "npmjs.com"]),
         "NetworkPath": client.path("AS3320", "github.com"),
         "Summary": client.summary("1.1.1.1 GET /\n8.8.8.8 GET /"),
@@ -182,7 +197,8 @@ def test_live_answers_have_the_documented_keys():
         "DnsRecords": client.dns("github.com"),
     }
     for name, answer in answers.items():
-        assert set(answer) == set(getattr(iplore.models, name).__annotations__), name
+        model = getattr(iplore.models, name)
+        assert {*answer, "unknown"} == {*model.__annotations__, "unknown"}, name
 
     with pytest.raises(ValueError, match="invalid_address"):
         client.lookup("")
@@ -190,11 +206,13 @@ def test_live_answers_have_the_documented_keys():
         client.domain("")
     assert client.country("8.8.8.8") == "US"
     assert client.ptr("8.8.8.8") == ["dns.google"]
-    assert client.my_address()
+    assert client.my_lookup()["ip"] == client.my_address()
+    assert client.networks(category="hosting", country="DE")["items"]
+    assert client.companies(category="banking")["items"]
     assert client.search("cloudflare")
     assert len(client.batch(["1.1.1.1", "AS3320"])) == 2
     assert len(client.websites(category="ipv6", ending="de")["items"]) == 50
     assert client.overview()["lists"]
     assert client.domain("github.com")["lists"]
-    assert client.domain_addresses("github.com")
+    assert client.entry_ids("domain", "github.com", "addresses")
     assert client.entries("asn", "3320", "prefixes", 1)["page"] == 1
