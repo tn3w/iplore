@@ -1,6 +1,7 @@
 package caddyiplore
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -46,6 +47,8 @@ func TestCaddyfileRejectsBadDirectives(t *testing.T) {
 		"allow_provider",
 		"trusted_proxies",
 		"trusted_proxies ::/0\n trusted_proxies ::/0",
+		"dry_run yes",
+		"update daily",
 	}
 	for _, text := range []string{"iplore", "iplore db.ipl extra"} {
 		if _, err := parse(text); err == nil {
@@ -65,14 +68,16 @@ func TestCaddyfileParsesRules(t *testing.T) {
 		block_service tor_exit_node anonymous_vpn
 		allow_country US DE
 		allow_provider Googlebot
+		update
+		dry_run
 	}`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if handler.File != "db.ipl" || handler.BlockRisk != 0.5 ||
 		len(handler.BlockService) != 2 || len(handler.AllowCountry) != 2 ||
-		handler.AllowProvider[0] != "Googlebot" {
-		t.Errorf("parsed %+v", handler.Config)
+		handler.AllowProvider[0] != "Googlebot" || !handler.Update || !handler.DryRun {
+		t.Errorf("parsed %+v", handler)
 	}
 }
 
@@ -83,6 +88,15 @@ func TestProvisionRejectsBadConfig(t *testing.T) {
 		if handler.Provision(caddy.Context{}) == nil {
 			t.Errorf("risk %v accepted", risk)
 		}
+		handler.Cleanup()
+	}
+	for _, country := range []string{"UK", "AU,"} {
+		handler := &Handler{}
+		handler.File, handler.BlockCountry = databasePath(t), []string{country}
+		if handler.Provision(caddy.Context{}) == nil {
+			t.Errorf("country %s accepted", country)
+		}
+		handler.Cleanup()
 	}
 	if (&Handler{}).Provision(caddy.Context{}) == nil {
 		t.Error("missing file accepted")
@@ -97,6 +111,7 @@ func serve(t *testing.T, proxies []string, peer string, forwarded ...string) int
 	if err := handler.Provision(caddy.Context{}); err != nil {
 		t.Fatal(err)
 	}
+	defer handler.Cleanup()
 	request := httptest.NewRequest("GET", "/", nil)
 	request.RemoteAddr = peer
 	for _, line := range forwarded {
@@ -160,6 +175,7 @@ func TestHandlerStripsClientHeaders(t *testing.T) {
 	if err := handler.Provision(caddy.Context{}); err != nil {
 		t.Fatal(err)
 	}
+	defer handler.Cleanup()
 	request := httptest.NewRequest("GET", "/", nil)
 	request.RemoteAddr = "10.0.0.1:5"
 	request.Header = header
@@ -174,5 +190,62 @@ func TestHandlerStripsClientHeaders(t *testing.T) {
 	}
 	if len(header) != 1 || header.Get("X-Other") != "kept" {
 		t.Errorf("headers %v", header)
+	}
+}
+
+func TestCaddyWideTrustedProxiesAreUsed(t *testing.T) {
+	handler := &Handler{}
+	handler.File, handler.BlockCountry = databasePath(t), []string{"AU"}
+	if err := handler.Provision(caddy.Context{}); err != nil {
+		t.Fatal(err)
+	}
+	defer handler.Cleanup()
+	for client, isBlocked := range map[string]bool{"1.1.1.1": true, "8.8.8.8": false} {
+		request := httptest.NewRequest("GET", "/", nil)
+		variables := map[string]any{caddyhttp.ClientIPVarKey: client}
+		ctx := context.WithValue(request.Context(), caddyhttp.VarsCtxKey, variables)
+		err := handler.ServeHTTP(httptest.NewRecorder(), request.WithContext(ctx), passThrough)
+		if (err != nil) != isBlocked {
+			t.Errorf("%s: got %v", client, err)
+		}
+	}
+}
+
+func TestDryRunBlocksOnlyUnreadableAddresses(t *testing.T) {
+	handler := &Handler{}
+	handler.File, handler.BlockCountry = databasePath(t), []string{"AU"}
+	handler.DryRun = true
+	if err := handler.Provision(caddy.Context{}); err != nil {
+		t.Fatal(err)
+	}
+	defer handler.Cleanup()
+	for peer, isBlocked := range map[string]bool{"1.1.1.1:5": false, "garbage": true} {
+		request := httptest.NewRequest("GET", "/", nil)
+		request.RemoteAddr = peer
+		err := handler.ServeHTTP(httptest.NewRecorder(), request, passThrough)
+		if (err != nil) != isBlocked {
+			t.Errorf("%s: got %v", peer, err)
+		}
+	}
+}
+
+func TestDirectivesShareTheDatabase(t *testing.T) {
+	first, second := &Handler{}, &Handler{}
+	for _, handler := range []*Handler{first, second} {
+		handler.File = databasePath(t)
+		if err := handler.Provision(caddy.Context{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if first.guard != second.guard {
+		t.Error("the same file was opened twice")
+	}
+	first.Cleanup()
+	if users, _ := guards.References(second.source); users != 1 {
+		t.Errorf("%d users left, want 1", users)
+	}
+	second.Cleanup()
+	if _, isOpen := guards.References(second.source); isOpen {
+		t.Error("the database is still open")
 	}
 }

@@ -1,47 +1,51 @@
+// Package iplore holds what the Caddy plugin and iplore-server share: the rules, the
+// address of the visitor and a database that stays fresh.
 package iplore
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/netip"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
+
+	online "github.com/tn3w/iplore/go"
 )
 
 const (
 	headerPrefix   = "X-Iplore-"
 	headerLimit    = 128
 	reloadInterval = 5 * time.Second
+	updateInterval = 6 * time.Hour
+	updateTimeout  = 10 * time.Minute
 )
 
-type Config struct {
-	File          string   `json:"file"`
-	BlockRisk     float64  `json:"block_risk,omitempty"`
-	BlockService  []string `json:"block_service,omitempty"`
-	BlockCountry  []string `json:"block_country,omitempty"`
-	AllowCountry  []string `json:"allow_country,omitempty"`
-	BlockCategory []string `json:"block_category,omitempty"`
-	AllowProvider []string `json:"allow_provider,omitempty"`
-}
+var client = online.New()
 
+// Info is what the rules and the X-Iplore headers need to know about an address. What
+// is not known is zero.
 type Info struct {
 	Country  string
 	ASN      uint64
 	Category string
-	Risk     *float64
+	Risk     float64
 	Service  string
 	Provider string
 }
 
+// Guard answers from a database file and reads it again when it changes.
 type Guard struct {
-	config   Config
+	file     string
 	mutex    sync.Mutex
 	reader   *Reader
 	modified time.Time
@@ -49,23 +53,62 @@ type Guard struct {
 	failure  string
 }
 
-func NewGuard(config Config) (*Guard, error) {
-	guard := &Guard{config: config}
+// NewGuard opens the database file. With update it downloads a missing file first and
+// then looks for a newer one every 6 hours until the context ends.
+func NewGuard(ctx context.Context, file string, update bool) (*Guard, error) {
+	if file == "" {
+		return nil, errors.New("database file missing")
+	}
+	guard := &Guard{file: file}
+
+	_, err := os.Stat(file)
+	if update && errors.Is(err, fs.ErrNotExist) {
+		err = guard.update(ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
+
 	if err := guard.reload(); err != nil {
 		return nil, err
+	}
+	if update {
+		go guard.keepUpdated(ctx)
 	}
 	return guard, nil
 }
 
+func (g *Guard) update(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, updateTimeout)
+	defer cancel()
+	if _, err := client.Download(ctx, filepath.Base(g.file), g.file); err != nil {
+		return fmt.Errorf("download of %s: %w", g.file, err)
+	}
+	return nil
+}
+
+func (g *Guard) keepUpdated(ctx context.Context) {
+	for ctx.Err() == nil {
+		if err := g.update(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("iplore: keeping previous database: %v", err)
+		}
+
+		select {
+		case <-ctx.Done():
+		case <-time.After(updateInterval):
+		}
+	}
+}
+
 func (g *Guard) reload() error {
-	stat, err := os.Stat(g.config.File)
+	stat, err := os.Stat(g.file)
 	if err != nil {
 		return err
 	}
 	if g.reader != nil && stat.ModTime().Equal(g.modified) {
 		return nil
 	}
-	reader, err := Open(g.config.File)
+	reader, err := Open(g.file)
 	if err != nil {
 		return err
 	}
@@ -96,23 +139,23 @@ func (g *Guard) report(err error) {
 	g.failure = err.Error()
 }
 
+// Inspect looks up an address. Reserved addresses such as 10.0.0.1 are not in the
+// database, so no rule matches them.
 func (g *Guard) Inspect(address string) (Info, error) {
 	values, err := g.current().Lookup(address)
 	if err != nil {
 		return Info{}, err
 	}
-	info := Info{
+	asn, _ := values["network.asn"].(float64)
+	risk, _ := values["abuse.risk"].(float64)
+	return Info{
 		Country:  text(values["place.country.code"]),
+		ASN:      uint64(asn),
 		Category: text(values["network.operator.category"]),
+		Risk:     risk,
 		Service:  text(values["abuse.service"]),
 		Provider: text(values["abuse.provider"]),
-	}
-	asn, _ := values["network.asn"].(float64)
-	info.ASN = uint64(asn)
-	if risk, found := values["abuse.risk"].(float64); found {
-		info.Risk = &risk
-	}
-	return info, nil
+	}, nil
 }
 
 func text(value any) string {
@@ -120,12 +163,66 @@ func text(value any) string {
 	return result
 }
 
+// Check finds mistakes in rules, also values and fields that this database lacks, since
+// such a rule would never match.
+func (g *Guard) Check(rules Rules) error {
+	if !(rules.BlockRisk >= 0 && rules.BlockRisk <= 1) {
+		return fmt.Errorf("block_risk %v must be in (0, 1]", rules.BlockRisk)
+	}
+
+	fields := g.current().plans[0].leaves
+	if _, found := fields["abuse.risk"]; rules.BlockRisk > 0 && !found {
+		return fmt.Errorf("block_risk: %s has no abuse.risk", g.file)
+	}
+	for name, list := range rules.lists() {
+		if len(*list.values) == 0 {
+			continue
+		}
+		field, found := fields[list.field]
+		if !found {
+			return fmt.Errorf("%s: %s has no %s", name, g.file, list.field)
+		}
+		if err := checkValues(name, *list.values, field.vocabulary); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// StripHeaders removes X-Iplore headers that a visitor sent, also those with
+// underscores, which many applications read as the same name.
+func StripHeaders(header http.Header) {
+	for name := range header {
+		normalized := http.CanonicalHeaderKey(strings.ReplaceAll(name, "_", "-"))
+		if strings.HasPrefix(normalized, headerPrefix) {
+			delete(header, name)
+		}
+	}
+}
+
+// Apply sets the X-Iplore headers of all known values.
 func (i Info) Apply(header http.Header) {
 	for name, value := range i.headers() {
 		if value = sanitize(value); value != "" {
 			header.Set(headerPrefix+name, value)
 		}
 	}
+}
+
+func (i Info) headers() map[string]string {
+	headers := map[string]string{
+		"Country":  i.Country,
+		"Category": i.Category,
+		"Service":  i.Service,
+		"Provider": i.Provider,
+	}
+	if i.ASN > 0 {
+		headers["Asn"] = strconv.FormatUint(i.ASN, 10)
+	}
+	if i.Risk > 0 {
+		headers["Risk"] = strconv.FormatFloat(i.Risk, 'f', -1, 64)
+	}
+	return headers
 }
 
 func sanitize(value string) string {
@@ -141,105 +238,34 @@ func sanitize(value string) string {
 	return value
 }
 
-func (i Info) headers() map[string]string {
-	headers := map[string]string{
-		"Country":  i.Country,
-		"Category": i.Category,
-		"Service":  i.Service,
-		"Provider": i.Provider,
-	}
-	if i.ASN > 0 {
-		headers["Asn"] = strconv.FormatUint(i.ASN, 10)
-	}
-	if i.Risk != nil {
-		headers["Risk"] = strconv.FormatFloat(*i.Risk, 'f', -1, 64)
-	}
-	return headers
-}
-
-func ParseRisk(text string) (float64, error) {
-	risk, err := strconv.ParseFloat(text, 64)
-	if err != nil || !(risk > 0 && risk <= 1) {
-		return 0, fmt.Errorf("block_risk %q must be a number in (0, 1]", text)
-	}
-	return risk, nil
-}
-
-func (c Config) Validate() error {
-	if c.File == "" {
-		return errors.New("database file missing")
-	}
-	if !(c.BlockRisk >= 0 && c.BlockRisk <= 1) {
-		return fmt.Errorf("block_risk %v must be in (0, 1]", c.BlockRisk)
-	}
-	return nil
-}
-
-func (c Config) Blocks(info Info) bool {
-	if info.Service == "" && contains(c.AllowProvider, info.Provider) {
-		return false
-	}
-	highRisk := c.BlockRisk > 0 && info.Risk != nil && *info.Risk >= c.BlockRisk
-	foreign := len(c.AllowCountry) > 0 && info.Country != "" &&
-		!contains(c.AllowCountry, info.Country)
-	return highRisk || foreign ||
-		contains(c.BlockService, info.Service) ||
-		contains(c.BlockCountry, info.Country) ||
-		contains(c.BlockCategory, info.Category)
-}
-
-func isInternalHeader(name string) bool {
-	normalized := strings.ReplaceAll(strings.ToLower(name), "_", "-")
-	return strings.HasPrefix(normalized, strings.ToLower(headerPrefix))
-}
-
-func (g *Guard) Protect(request *http.Request, address string) (bool, error) {
-	for name := range request.Header {
-		if isInternalHeader(name) {
-			delete(request.Header, name)
-		}
-	}
-	info, err := g.Inspect(address)
-	if err != nil {
-		return false, err
-	}
-	info.Apply(request.Header)
-	return g.config.Blocks(info), nil
-}
-
+// ClientAddress returns the last address in X-Forwarded-For that is not a trusted proxy,
+// or the address of the connection if that is not a trusted proxy itself. It returns ""
+// if a proxy sent something unreadable.
 func ClientAddress(request *http.Request, proxies []netip.Prefix) string {
 	peer := parseAddress(request.RemoteAddr)
 	if !peer.IsValid() {
 		return ""
 	}
-	if !isProxy(peer, proxies) {
-		return peer.String()
-	}
 	lines := request.Header.Values("X-Forwarded-For")
-	if len(lines) == 0 {
+	if !IsProxy(peer, proxies) || len(lines) == 0 {
 		return peer.String()
 	}
 	hops := strings.Split(strings.Join(lines, ","), ",")
-	for index := len(hops) - 1; index >= 0; index-- {
-		hop := parseAddress(strings.TrimSpace(hops[index]))
+	for _, text := range slices.Backward(hops) {
+		hop := parseAddress(strings.TrimSpace(text))
 		if !hop.IsValid() {
 			return ""
 		}
-		if !isProxy(hop, proxies) {
+		if !IsProxy(hop, proxies) {
 			return hop.String()
 		}
 	}
 	return peer.String()
 }
 
-func isProxy(address netip.Addr, proxies []netip.Prefix) bool {
+// IsProxy tells whether an address is in one of the networks.
+func IsProxy(address netip.Addr, proxies []netip.Prefix) bool {
 	return slices.ContainsFunc(proxies, func(network netip.Prefix) bool {
 		return network.Contains(address)
-	})
-}
-
-func contains(list []string, value string) bool {
-	return value != "" && slices.ContainsFunc(list, func(item string) bool {
-		return strings.EqualFold(item, value)
 	})
 }

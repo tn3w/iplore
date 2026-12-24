@@ -24,7 +24,7 @@ func newHandler(t *testing.T) http.Handler {
 	if path == "" {
 		t.Skip("iplore-country.ipl not available")
 	}
-	guard, err := iplore.NewGuard(iplore.Config{File: path})
+	guard, err := iplore.NewGuard(t.Context(), path, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,6 +76,12 @@ func TestRuleQueryFailsClosed(t *testing.T) {
 		"block_country=%zz",
 		"block_country=AU;block_service=x",
 		"block_country=AU&unknown=1",
+		"block_country=UK",
+		"block_service=tor",
+		"block_category=hosts",
+		"dry_run=",
+		"dry_run=maybe",
+		"block_country=AU&dry_run=true&dry_run=true",
 	}
 	for _, query := range queries {
 		got := call{query: query, peer: "172.18.0.1:1", forwarded: []string{"1.1.1.1"}}
@@ -95,9 +101,12 @@ func TestRulesApply(t *testing.T) {
 		{"block_country=au", http.StatusForbidden},
 		{"block_country=US,AU", http.StatusForbidden},
 		{"block_country=us", http.StatusNoContent},
+		{"block_country=US,%20AU", http.StatusForbidden},
+		{"block_country=AU&dry_run=true", http.StatusNoContent},
+		{"block_country=AU&dry_run=false", http.StatusForbidden},
 		{"allow_country=us", http.StatusForbidden},
 		{"allow_country=AU", http.StatusNoContent},
-		{"block_risk=0.5", http.StatusNoContent},
+		{"block_risk=0.5", http.StatusBadRequest},
 	}
 	for _, c := range cases {
 		got := call{query: c.query, peer: "172.18.0.1:1", forwarded: []string{"1.1.1.1"}}
@@ -138,6 +147,29 @@ func TestForwardedHeaderNeedsTrustedPeer(t *testing.T) {
 	multiple := call{query: query, peer: "127.0.0.1:1", forwarded: lines}
 	if code := multiple.serve(handler).Code; code != http.StatusNoContent {
 		t.Errorf("rightmost hop must win over earlier lines: status %d", code)
+	}
+}
+
+func TestMisconfiguredProxyIsBlocked(t *testing.T) {
+	handler := newHandler(t)
+	cases := []struct {
+		name string
+		call call
+		want int
+	}{
+		{"trusted without header", call{peer: "127.0.0.1:1"}, http.StatusBadRequest},
+		{"private and not trusted", call{
+			peer: "10.0.0.5:1", forwarded: []string{"1.1.1.1"},
+		}, http.StatusBadRequest},
+		{"health check", call{peer: "10.0.0.5:1"}, http.StatusNoContent},
+		{"local visitor", call{
+			peer: "127.0.0.1:1", forwarded: []string{"127.0.0.1"},
+		}, http.StatusNoContent},
+	}
+	for _, c := range cases {
+		if code := c.call.serve(handler).Code; code != c.want {
+			t.Errorf("%s: status %d, want %d", c.name, code, c.want)
+		}
 	}
 }
 

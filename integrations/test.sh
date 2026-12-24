@@ -180,13 +180,16 @@ sidecar_tests() {
     local query status want
     for query in "?unknown=1" "?block_country=AU&block_country=US" "?block_risk=NaN" \
         "?block_risk=-1" "?block_risk=0" "?block_risk=2" "?block_risk=" \
-        "?block_country=" "?block_country=%zz" "?Block_Country=AU" "?block_risk=0.5&x"; do
+        "?block_country=UK" "?block_service=tor" "?block_category=hosts" \
+        "?dry_run=maybe" "?block_country=" "?block_country=%zz" "?Block_Country=AU" \
+        "?block_risk=0.5&x"; do
         status=$(sidecar_get GET "$query")
         [ "$status" = 400 ] && report ok "sidecar $query -> 400" \
             || report fail "sidecar $query -> $status, want 400"
     done
     for want in "GET ?block_country=au 403" "GET ?block_country=us 204" "GET ? 204" \
-        "HEAD ?block_country=AU 403" "POST ?block_country=us 405" "PUT ? 405"; do
+        "GET ?block_country=AU&dry_run=true 204" "HEAD ?block_country=AU 403" \
+        "POST ?block_country=us 405" "PUT ? 405"; do
         set -- $want
         status=$(sidecar_get "$1" "$2")
         [ "$status" = "$3" ] && report ok "sidecar $1 $2 -> $3" \

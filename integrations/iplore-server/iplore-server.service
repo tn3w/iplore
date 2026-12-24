@@ -1,0 +1,14 @@
+[Unit]
+Description=Answers nginx and Traefik who may visit
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/iplore-server -update -file /var/lib/iplore/iplore-full.ipl
+DynamicUser=yes
+StateDirectory=iplore
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

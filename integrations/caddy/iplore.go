@@ -1,7 +1,12 @@
+// Package caddyiplore is a Caddy plugin that blocks visitors by facts about their
+// address.
 package caddyiplore
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/netip"
 
@@ -19,13 +24,45 @@ func init() {
 	httpcaddyfile.RegisterDirectiveOrder("iplore", httpcaddyfile.Before, "header")
 }
 
-type Handler struct {
-	iplore.Config
-	TrustedProxies []string `json:"trusted_proxies,omitempty"`
-	guard          *iplore.Guard
-	proxies        []netip.Prefix
+var guards = caddy.NewUsagePool()
+
+type source struct {
+	File   string `json:"file"`
+	Update bool   `json:"update,omitempty"`
 }
 
+type sharedGuard struct {
+	*iplore.Guard
+	stop context.CancelFunc
+}
+
+func (g sharedGuard) Destruct() error {
+	g.stop()
+	return nil
+}
+
+func (s source) open() (caddy.Destructor, error) {
+	ctx, stop := context.WithCancel(context.Background())
+	guard, err := iplore.NewGuard(ctx, s.File, s.Update)
+	if err != nil {
+		stop()
+		return nil, err
+	}
+	return sharedGuard{guard, stop}, nil
+}
+
+// Handler is the iplore directive. Directives with the same file share one database.
+type Handler struct {
+	source
+	iplore.Rules
+	TrustedProxies []string `json:"trusted_proxies,omitempty"`
+
+	guard   *iplore.Guard
+	proxies []netip.Prefix
+	logger  *slog.Logger
+}
+
+// CaddyModule tells Caddy the name of the plugin.
 func (Handler) CaddyModule() caddy.ModuleInfo {
 	return caddy.ModuleInfo{
 		ID:  "http.handlers.iplore",
@@ -33,10 +70,9 @@ func (Handler) CaddyModule() caddy.ModuleInfo {
 	}
 }
 
-func (h *Handler) Provision(caddy.Context) error {
-	if err := h.Config.Validate(); err != nil {
-		return err
-	}
+// Provision checks the rules and opens the database.
+func (h *Handler) Provision(ctx caddy.Context) error {
+	h.logger = ctx.Slogger()
 	for _, item := range h.TrustedProxies {
 		network, err := netip.ParsePrefix(item)
 		if err != nil {
@@ -44,60 +80,81 @@ func (h *Handler) Provision(caddy.Context) error {
 		}
 		h.proxies = append(h.proxies, network)
 	}
-	guard, err := iplore.NewGuard(h.Config)
-	h.guard = guard
+
+	shared, _, err := guards.LoadOrNew(h.source, h.source.open)
+	if err != nil {
+		return err
+	}
+	h.guard = shared.(sharedGuard).Guard
+	return h.guard.Check(h.Rules)
+}
+
+// Cleanup closes the database if no other directive uses it.
+func (h *Handler) Cleanup() error {
+	if h.guard == nil {
+		return nil
+	}
+	_, err := guards.Delete(h.source)
 	return err
+}
+
+func (h *Handler) clientAddress(request *http.Request) string {
+	client := caddyhttp.GetVar(request.Context(), caddyhttp.ClientIPVarKey)
+	address, isKnown := client.(string)
+	if isKnown && len(h.proxies) == 0 {
+		return address
+	}
+	return iplore.ClientAddress(request, h.proxies)
 }
 
 func (h *Handler) ServeHTTP(
 	writer http.ResponseWriter, request *http.Request, next caddyhttp.Handler,
 ) error {
-	address := iplore.ClientAddress(request, h.proxies)
-	blocked, err := h.guard.Protect(request, address)
+	iplore.StripHeaders(request.Header)
+
+	address := h.clientAddress(request)
+	info, err := h.guard.Inspect(address)
 	if errors.Is(err, iplore.ErrAddress) {
 		return caddyhttp.Error(http.StatusForbidden, err)
 	}
 	if err != nil {
 		return caddyhttp.Error(http.StatusInternalServerError, err)
 	}
-	if blocked {
-		return caddyhttp.Error(http.StatusForbidden, nil)
+	info.Apply(request.Header)
+
+	rule := h.BlockedBy(info)
+	if rule != "" && !h.DryRun {
+		return caddyhttp.Error(http.StatusForbidden, fmt.Errorf("blocked by %s", rule))
+	}
+	if rule != "" {
+		h.logger.Info("dry run: would block", "rule", rule, "address", address)
 	}
 	return next.ServeHTTP(writer, request)
 }
 
-func (h *Handler) lists() map[string]*[]string {
-	return map[string]*[]string{
-		"block_service":   &h.BlockService,
-		"block_country":   &h.BlockCountry,
-		"allow_country":   &h.AllowCountry,
-		"block_category":  &h.BlockCategory,
-		"allow_provider":  &h.AllowProvider,
-		"trusted_proxies": &h.TrustedProxies,
+func (h *Handler) parseOption(option string, values []string) error {
+	switch option {
+	case "trusted_proxies":
+		h.TrustedProxies = values
+		return requireValues(option, len(values) > 0)
+	case "update":
+		h.Update = true
+		return requireValues(option, len(values) == 0)
+	case "dry_run":
+		h.DryRun = true
+		return requireValues(option, len(values) == 0)
 	}
+	return h.Set(option, values...)
 }
 
-func (h *Handler) parseOption(dispenser *caddyfile.Dispenser, option string) error {
-	if option == "block_risk" {
-		var text string
-		if !dispenser.Args(&text) || dispenser.NextArg() {
-			return dispenser.ArgErr()
-		}
-		risk, err := iplore.ParseRisk(text)
-		h.BlockRisk = risk
-		return err
+func requireValues(option string, isValid bool) error {
+	if isValid {
+		return nil
 	}
-	target, known := h.lists()[option]
-	if !known {
-		return dispenser.Errf("unknown option %q", option)
-	}
-	*target = dispenser.RemainingArgs()
-	if len(*target) == 0 {
-		return dispenser.ArgErr()
-	}
-	return nil
+	return fmt.Errorf("wrong number of values for %s", option)
 }
 
+// UnmarshalCaddyfile reads the directive from a Caddyfile.
 func (h *Handler) UnmarshalCaddyfile(dispenser *caddyfile.Dispenser) error {
 	dispenser.Next()
 	if !dispenser.Args(&h.File) || dispenser.NextArg() {
@@ -110,8 +167,8 @@ func (h *Handler) UnmarshalCaddyfile(dispenser *caddyfile.Dispenser) error {
 			return dispenser.Errf("duplicate option %q", option)
 		}
 		seen[option] = true
-		if err := h.parseOption(dispenser, option); err != nil {
-			return err
+		if err := h.parseOption(option, dispenser.RemainingArgs()); err != nil {
+			return dispenser.WrapErr(err)
 		}
 	}
 	return nil

@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
+	"sync/atomic"
 )
 
 type column struct {
@@ -80,8 +80,7 @@ type Reader struct {
 	header    header
 	firsts    [][]key
 	plans     [2]plan
-	mutex     sync.Mutex
-	cache     map[[2]int]block
+	cache     [][]atomic.Pointer[block]
 }
 
 var wanted = []string{
@@ -114,7 +113,6 @@ func newReader(bytes []byte) (*Reader, error) {
 		return nil, err
 	}
 	reader := &Reader{bytes: bytes, dataStart: 12 + int(length)}
-	reader.cache = map[[2]int]block{}
 	if err := json.Unmarshal(raw, &reader.header); err != nil {
 		return nil, err
 	}
@@ -135,6 +133,7 @@ func (r *Reader) prepare() error {
 			return fmt.Errorf("section %d: %w", index, err)
 		}
 		r.firsts = append(r.firsts, firsts)
+		r.cache = append(r.cache, make([]atomic.Pointer[block], len(spec.Offsets)-1))
 	}
 	r.plans = [2]plan{r.header.plan(4), r.header.plan(6)}
 	for _, spec := range r.plans {
@@ -286,11 +285,9 @@ func (r *Reader) block(sectionIndex, blockIndex int, encoding string) (block, er
 	if blockIndex < 0 || blockIndex >= len(spec.Offsets)-1 {
 		return block{}, errors.New("row outside the section")
 	}
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	identity := [2]int{sectionIndex, blockIndex}
-	if cached, found := r.cache[identity]; found {
-		return cached, nil
+	slot := &r.cache[sectionIndex][blockIndex]
+	if cached := slot.Load(); cached != nil {
+		return *cached, nil
 	}
 	start := r.dataStart + spec.Offsets[blockIndex]
 	end := r.dataStart + spec.Offsets[blockIndex+1]
@@ -311,7 +308,7 @@ func (r *Reader) block(sectionIndex, blockIndex int, encoding string) (block, er
 	if err != nil {
 		return block{}, err
 	}
-	r.cache[identity] = decoded
+	slot.Store(&decoded)
 	return decoded, nil
 }
 

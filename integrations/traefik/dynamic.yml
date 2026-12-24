@@ -37,6 +37,7 @@ http:
       forwardAuth:
         address: http://sidecar:8080/?block_risk=0.5&block_service=tor_exit_node,anonymous_vpn&block_country=AU,US&block_category=hosting&allow_provider=Googlebot,Bingbot
         trustForwardHeader: true
+        authRequestHeaders: [X-Forwarded-For]
         authResponseHeaders: &headers
           - X-Iplore-Country
           - X-Iplore-Asn
@@ -48,14 +49,17 @@ http:
       forwardAuth:
         address: http://sidecar:8080/?block_risk=0.5&block_service=tor_exit_node,anonymous_vpn
         trustForwardHeader: true
+        authRequestHeaders: [X-Forwarded-For]
         authResponseHeaders: *headers
     allow-country:
       forwardAuth:
         address: http://sidecar:8080/?allow_country=US
         trustForwardHeader: true
+        authRequestHeaders: [X-Forwarded-For]
         authResponseHeaders: *headers
     no-hosting:
       forwardAuth:
         address: http://sidecar:8080/?block_category=hosting&allow_provider=Googlebot,Bingbot
         trustForwardHeader: true
+        authRequestHeaders: [X-Forwarded-For]
         authResponseHeaders: *headers

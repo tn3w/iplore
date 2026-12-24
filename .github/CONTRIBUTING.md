@@ -513,32 +513,45 @@ names join with `0x1f`. A block holds about 1 MiB of runs: count, start gaps, le
 
 ## Integrations
 
-`integrations/` holds one pure-Go, stdlib-only package (`github.com/tn3w/iplore/integrations`):
-`lzma.go` (raw LZMA1), `reader.go` (`.ipl` decoder, six fields), `guard.go` (rules, headers,
-client IP, reload on file change). The Caddy module (`caddy/`, own go.mod) and the
+`integrations/` holds one Go package (`github.com/tn3w/iplore/integrations`): `lzma.go` (raw
+LZMA1), `reader.go` (`.ipl` decoder, six fields), `rules.go` (rules), `guard.go` (headers, client
+IP, download and reload of the database). The download comes from the published module `go/`. Its
+reader is not used, because it decodes all 50 fields: 300 instead of 207 MB after 1,000 visitors and
+130 instead of 18 ms for the first. The Caddy module (`caddy/`, own go.mod) and the
 `iplore-server` sidecar (`iplore-server/main.go`, rules come from the query string) wrap it.
 
 Rules (all three): `block_risk` (0 < x <= 1, >=), `block_service`, `block_country`,
 `allow_country`, `block_category`, `allow_provider`. Matching ignores case. Rules fail closed:
-the sidecar answers `400` and Caddy refuses to load on an unknown key, an unparseable, NaN,
-zero, negative or above-1 `block_risk`, an empty list, malformed percent-encoding or a key
-given twice. `allow_provider` skips the other rules only for records without an anonymizer
-`service`; use it for crawler labels (`Googlebot`), never for hosting or VPN providers.
+the sidecar answers `400` and logs why, and Caddy refuses to load on an unknown key, an unknown
+service, category or country, an unparseable, NaN, zero, negative or above-1 `block_risk`, an empty
+list, malformed percent-encoding, a key given twice or a rule on a field the file lacks. The known
+services and categories come from the file. `allow_provider` skips the other rules only for
+records without an anonymizer `service`; use it for crawler labels (`Googlebot`), never for hosting
+or VPN providers. `dry_run` logs a match and lets it pass; wrong rules and unreadable addresses
+still block.
 
 Client address: the sidecar trusts `X-Forwarded-For` (all header lines, rightmost untrusted
 hop) only when the TCP peer is inside `-trusted` (default loopback); other peers are judged by
 their own address. A malformed hop, an invalid peer or an empty address answers `403`; a
-database read error answers `500`. The sidecar must see the proxy as a trusted peer, so
-`-trusted` has to cover it. Caddy's `iplore` block takes the same list as `trusted_proxies`
-(none: the peer is the client). Client-sent
+database read error answers `500`. A trusted peer without `X-Forwarded-For` and a private or
+loopback peer with it that is not in `-trusted` answer `400`: the sidecar would judge the proxy
+instead of the visitor and let everybody through. Caddy's `iplore` block takes the same list as
+`trusted_proxies`; without it the client IP of Caddy counts, which follows the global
+`trusted_proxies`. Client-sent
 `X-Iplore-*` and underscore variants (`X_Iplore_Country`) are stripped; nginx and Traefik
 drop underscore headers, Caddy strips them in the module. Provider strings lose control
 characters and are capped at 128 bytes. Reserved addresses and addresses without a record get
 no headers and pass.
 
+Update: `update` in Caddy and `-update` of the sidecar download a missing file before the start and
+ask for a newer one at the start and every 6 hours (`Download` of `go/`: `If-Modified-Since`, GitHub
+if the server fails). A failed update is logged and the present file stays. The folder must be
+writable.
+
 Reload: the database is re-read at most every 5 s after the file changes. A file that fails
 the structural check (header, offsets, sections, key order) is rejected, the previous
-database keeps serving and the error is logged once per distinct message.
+database keeps serving and the error is logged once per distinct message. All `iplore` blocks of
+Caddy with the same file share one database.
 
 Routing: the examples apply the strictest policy to every path and relax it only for the exact
 routes `/open`, `/allow-country` and `/no-hosting` (case-sensitive, nginx and Traefik match the
@@ -563,7 +576,9 @@ Setup per server: `integrations/caddy/Caddyfile`, `integrations/traefik/*.yml`,
 Traefik needs `trustForwardHeader: true` (otherwise it replaces `X-Forwarded-For` by the
 connection address) together with entrypoint `forwardedHeaders.trustedIPs` (drops the header
 from untrusted peers); `iplore-server -trusted` lists the same proxy CIDRs, nginx passes
-`$http_x_forwarded_for, $realip_remote_addr` so the sidecar applies the same rule. A match
+`$http_x_forwarded_for, $realip_remote_addr` so the sidecar applies the same rule. Both send no
+other header of the visitor to the sidecar. nginx keeps connections to it open (`keepalive`);
+Traefik keeps at most 2 idle ones, which cannot be configured for `forwardAuth`. A match
 answers `403` from the sidecar, a `204` copies the headers, and headers missing from the
 answer are removed from the request. The decoder runs native, cold and warm requests stay
 below 25 ms with `iplore-full.ipl`. Caddyfile paths starting with `/` need the matcher `*`.
@@ -578,9 +593,9 @@ and a truncated database during reload (old data keeps serving).
 CI: `.github/workflows/integrations.yml`.
 
 Publishing: `go install github.com/tn3w/iplore/integrations/iplore-server@latest` and
-`xcaddy build --with github.com/tn3w/iplore/integrations/caddy` resolve once the repo is
-public and the nested modules are tagged `integrations/v0.1.0` and `integrations/caddy/v0.1.0`
-(`caddy/go.mod` requires `integrations v0.1.0`; its `replace` only serves local builds).
+`xcaddy build --with github.com/tn3w/iplore/integrations/caddy` install the newest tags. Tag
+`integrations/vX.Y.Z` first, then `integrations/caddy/vX.Y.Z`, whose `go.mod` must require the
+former (its `replace` only serves local builds).
 
 ## Data files
 

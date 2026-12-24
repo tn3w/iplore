@@ -2,6 +2,7 @@ package iplore
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -27,8 +28,7 @@ func databasePath(t *testing.T, name string) string {
 }
 
 func TestRules(t *testing.T) {
-	risk := 0.7
-	config := Config{
+	rules := Rules{
 		BlockRisk:     0.5,
 		BlockService:  []string{"tor_exit_node", "anonymous_vpn"},
 		BlockCountry:  []string{"ru"},
@@ -37,29 +37,30 @@ func TestRules(t *testing.T) {
 		AllowProvider: []string{"Googlebot"},
 	}
 	cases := []struct {
-		name    string
-		info    Info
-		blocked bool
+		name string
+		info Info
+		rule string
 	}{
-		{"clean", Info{Country: "US", Category: "cdn"}, false},
-		{"risk at threshold", Info{Country: "US", Risk: &risk}, true},
-		{"service", Info{Country: "US", Service: "TOR_EXIT_NODE"}, true},
-		{"denied country", Info{Country: "RU"}, true},
-		{"outside allow list", Info{Country: "FR"}, true},
-		{"unknown country passes", Info{}, false},
-		{"hosting", Info{Country: "DE", Category: "hosting"}, true},
-		{"allowed provider", Info{Provider: "googlebot", Risk: &risk}, false},
-		{"other provider", Info{Country: "FR", Provider: "Hetzner"}, true},
+		{"clean", Info{Country: "US", Category: "cdn"}, ""},
+		{"risk above threshold", Info{Country: "US", Risk: 0.7}, "block_risk"},
+		{"risk at threshold", Info{Country: "US", Risk: 0.5}, "block_risk"},
+		{"service", Info{Country: "US", Service: "TOR_EXIT_NODE"}, "block_service"},
+		{"denied country", Info{Country: "RU"}, "block_country"},
+		{"outside allow list", Info{Country: "FR"}, "allow_country"},
+		{"unknown country passes", Info{}, ""},
+		{"hosting", Info{Country: "DE", Category: "hosting"}, "block_category"},
+		{"allowed provider", Info{Provider: "googlebot", Risk: 0.7}, ""},
+		{"other provider", Info{Country: "FR", Provider: "Hetzner"}, "allow_country"},
 		{"provider label on anonymizer", Info{
 			Country: "US", Provider: "Googlebot", Service: "anonymous_vpn",
-		}, true},
+		}, "block_service"},
 		{"provider label on risky anonymizer", Info{
-			Country: "FR", Provider: "Googlebot", Service: "private_relay", Risk: &risk,
-		}, true},
+			Country: "FR", Provider: "Googlebot", Service: "private_relay", Risk: 0.7,
+		}, "block_risk"},
 	}
 	for _, c := range cases {
-		if got := config.Blocks(c.info); got != c.blocked {
-			t.Errorf("%s: got %v, want %v", c.name, got, c.blocked)
+		if got := rules.BlockedBy(c.info); got != c.rule {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.rule)
 		}
 	}
 }
@@ -146,74 +147,166 @@ func TestApplySanitizesHeaders(t *testing.T) {
 	}
 }
 
-func TestProtectStripsClientHeaders(t *testing.T) {
-	guard, err := NewGuard(Config{File: databasePath(t, "iplore-country.ipl")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	request := httptest.NewRequest("GET", "/", nil)
+func TestStripHeaders(t *testing.T) {
+	header := http.Header{"X-Other": {"kept"}}
 	for _, name := range []string{
 		"X-Iplore-Country", "x-iplore-foo", "X_Iplore_Country", "X-Iplore_Country",
 		"x_iplore-provider", "X_IPLORE_RISK",
 	} {
-		request.Header[name] = []string{"forged"}
+		header[name] = []string{"forged"}
 	}
-	request.Header.Set("X-Other", "kept")
-	if _, err := guard.Protect(request, "10.0.0.1"); err != nil {
-		t.Fatal(err)
-	}
-	if len(request.Header) != 1 || request.Header.Get("X-Other") != "kept" {
-		t.Errorf("headers after protect: %v", request.Header)
-	}
-	if _, err := guard.Protect(request, "1.1.1.1"); err != nil {
-		t.Fatal(err)
-	}
-	if request.Header.Get("X-Iplore-Country") == "" {
-		t.Error("lookup headers missing")
+	if StripHeaders(header); len(header) != 1 {
+		t.Errorf("headers left: %v", header)
 	}
 }
 
-func TestProtectFailsClosedOnBadAddress(t *testing.T) {
-	guard, err := NewGuard(Config{File: databasePath(t, "iplore-country.ipl")})
+func openGuard(t *testing.T, name string) *Guard {
+	t.Helper()
+	guard, err := NewGuard(t.Context(), databasePath(t, name), false)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return guard
+}
+
+func TestInspectFailsOnBadAddress(t *testing.T) {
+	guard := openGuard(t, "iplore-country.ipl")
 	for _, address := range []string{"", " ", "nope", "1.1.1.1,2.2.2.2", "1.1.1.1 "} {
-		request := httptest.NewRequest("GET", "/", nil)
-		blocked, err := guard.Protect(request, address)
-		if err == nil || blocked {
-			t.Errorf("%q: got blocked=%v err=%v, want error", address, blocked, err)
+		if _, err := guard.Inspect(address); err != ErrAddress {
+			t.Errorf("%q: got %v, want %v", address, err, ErrAddress)
 		}
 	}
 }
 
-func TestParseRisk(t *testing.T) {
-	invalid := []string{"", " ", "abc", "NaN", "Inf", "-0.1", "0", "1.01", "1e999"}
-	for _, text := range invalid {
-		if _, err := ParseRisk(text); err == nil {
-			t.Errorf("accepted %q", text)
-		}
+func TestInspectKnowsEveryValue(t *testing.T) {
+	guard := openGuard(t, "iplore-full.ipl")
+	info, err := guard.Inspect("185.220.101.1")
+	if err != nil || info.Service != "tor_exit_node" || info.Country == "" ||
+		info.Category == "" || info.ASN == 0 || info.Risk == 0 {
+		t.Errorf("got %+v %v", info, err)
 	}
-	for _, text := range []string{"0.5", "1", "0.0001", "1e-3"} {
-		if _, err := ParseRisk(text); err != nil {
-			t.Errorf("rejected %q: %v", text, err)
+	if info, _ := guard.Inspect("66.249.66.1"); info.Provider != "Googlebot" {
+		t.Errorf("got %+v", info)
+	}
+}
+
+func TestReservedAddressesPassEveryRule(t *testing.T) {
+	guard := openGuard(t, "iplore-full.ipl")
+	rules := Rules{BlockRisk: 0.01, AllowCountry: []string{"DE"}}
+	for _, address := range []string{
+		"127.0.0.1", "10.0.0.1", "172.18.0.1", "192.168.1.1", "100.64.0.1",
+		"169.254.1.1", "::1", "fd00::1", "fe80::1%eth0", "::ffff:10.0.0.1",
+	} {
+		info, err := guard.Inspect(address)
+		if err != nil || info != (Info{}) || rules.BlockedBy(info) != "" {
+			t.Errorf("%s: got %+v %v", address, info, err)
 		}
 	}
 }
 
-func TestValidate(t *testing.T) {
-	cases := map[string]Config{
-		"no file":  {},
-		"negative": {File: "x", BlockRisk: -0.5},
-		"too high": {File: "x", BlockRisk: 5},
+func TestSetRejectsWrongRules(t *testing.T) {
+	cases := [][]string{
+		{"block_countries", "AU"},
+		{"Block_Country", "AU"},
+		{"block_country"},
+		{"block_risk"},
+		{"block_risk", "0.5", "0.6"},
 	}
-	for name, config := range cases {
-		if config.Validate() == nil {
-			t.Errorf("%s accepted", name)
+	for _, risk := range []string{"", "abc", "NaN", "Inf", "-0.1", "0", "1.01", "1e999"} {
+		cases = append(cases, []string{"block_risk", risk})
+	}
+	for _, words := range cases {
+		if err := new(Rules).Set(words[0], words[1:]...); err == nil {
+			t.Errorf("accepted %q", words)
 		}
 	}
-	if err := (Config{File: "x", BlockRisk: 0.5}).Validate(); err != nil {
+	for _, risk := range []string{"0.5", "1", "0.0001", "1e-3"} {
+		if err := new(Rules).Set("block_risk", risk); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func TestCheckFindsRulesThatNeverMatch(t *testing.T) {
+	guard := openGuard(t, "iplore-full.ipl")
+	wrong := []Rules{
+		{BlockRisk: -0.5},
+		{BlockRisk: 5},
+		{BlockCountry: []string{"UK"}},
+		{BlockCountry: []string{"AU", "Germany"}},
+		{AllowCountry: []string{"DE", ""}},
+		{BlockService: []string{"tor"}},
+		{BlockCategory: []string{"hosts"}},
+		{AllowProvider: []string{" "}},
+	}
+	for _, rules := range wrong {
+		if guard.Check(rules) == nil {
+			t.Errorf("accepted %+v", rules)
+		}
+	}
+	right := Rules{
+		BlockRisk:     0.5,
+		BlockCountry:  []string{"xk", "GB"},
+		BlockService:  []string{"TOR_exit_node"},
+		BlockCategory: []string{"hosting"},
+		AllowProvider: []string{"Googlebot"},
+	}
+	if err := guard.Check(right); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestCheckFindsFieldsTheFileLacks(t *testing.T) {
+	guard := openGuard(t, "iplore-country.ipl")
+	if err := guard.Check(Rules{BlockCountry: []string{"DE"}}); err != nil {
+		t.Error(err)
+	}
+	for _, rules := range []Rules{
+		{BlockRisk: 0.5}, {BlockService: []string{"tor_exit_node"}},
+	} {
+		if guard.Check(rules) == nil {
+			t.Errorf("accepted %+v", rules)
+		}
+	}
+}
+
+func TestUpdateDownloadsAndRefreshes(t *testing.T) {
+	content, err := os.ReadFile(databasePath(t, "iplore-country.ipl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	conditional := make(chan string, 1)
+	server := httptest.NewServer(http.HandlerFunc(
+		func(writer http.ResponseWriter, request *http.Request) {
+			if since := request.Header.Get("If-Modified-Since"); since != "" {
+				conditional <- request.URL.Path
+			}
+			http.ServeContent(writer, request, "", time.Unix(1e9, 0), bytes.NewReader(content))
+		}))
+	defer server.Close()
+	defer func(address string) { client.BaseURL = address }(client.BaseURL)
+	client.BaseURL = server.URL
+
+	path := filepath.Join(t.TempDir(), "iplore-country.ipl")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	guard, err := NewGuard(ctx, path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, err := guard.Inspect("1.1.1.1"); err != nil || info.Country != "AU" {
+		t.Errorf("got %+v %v", info, err)
+	}
+	if asked := <-conditional; asked != "/downloads/iplore-country.ipl" {
+		t.Errorf("asked for %s", asked)
+	}
+}
+
+func TestMissingDatabaseIsAnError(t *testing.T) {
+	for _, file := range []string{"", filepath.Join(t.TempDir(), "missing.ipl")} {
+		if guard, err := NewGuard(t.Context(), file, false); err == nil || guard != nil {
+			t.Errorf("%q: got %v %v", file, guard, err)
+		}
 	}
 }
 
@@ -233,7 +326,7 @@ func TestReloadKeepsPreviousDatabase(t *testing.T) {
 		}
 	}
 	write(original, -time.Hour)
-	guard, err := NewGuard(Config{File: path})
+	guard, err := NewGuard(t.Context(), path, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +359,7 @@ func TestNewGuardRejectsBrokenFile(t *testing.T) {
 	if err := os.WriteFile(path, broken, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if guard, err := NewGuard(Config{File: path}); err == nil || guard != nil {
+	if guard, err := NewGuard(t.Context(), path, false); err == nil || guard != nil {
 		t.Errorf("accepted broken file: %v %v", guard, err)
 	}
 }
