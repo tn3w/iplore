@@ -1495,7 +1495,7 @@
           }
         },
         {
-          "id": "3b6b3d7f-ed62-4a03-8a3d-a4cb336ab678",
+          "id": "b6b4c030-a8b7-4c7f-b384-1b726bbf2a5a",
           "name": "Is an email domain disposable?",
           "request": {
             "name": "Is an email domain disposable?",
@@ -1553,7 +1553,7 @@
           }
         },
         {
-          "id": "131398ef-6678-422c-ac68-30355ee7bd16",
+          "id": "0f22d83b-3a29-4d7b-96c4-9481cbf552de",
           "name": "Check a list of email domains",
           "request": {
             "name": "Check a list of email domains",
