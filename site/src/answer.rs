@@ -1,5 +1,7 @@
 use std::{
+    collections::HashSet,
     hash::{DefaultHasher, Hash, Hasher},
+    sync::LazyLock,
     time::SystemTime,
 };
 
@@ -108,8 +110,19 @@ struct Pages {
     next: Option<String>,
 }
 
+const UNKNOWN_FIELD: Failure = Failure::invalid(
+    "unknown_field",
+    "fields has a name that no answer has, see https://ip.tn3w.dev/docs",
+);
 const NOT_A_LIST: Failure =
     Failure::invalid("not_a_list", "only answers with a list can be CSV or text");
+
+static FIELD_NAMES: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let documents =
+        [include_str!("../static/openapi.json"), include_str!("../static/glossary.json")];
+    let documents = documents.map(|it| serde_json::from_str(it).expect("valid JSON"));
+    documents.iter().flat_map(names).collect()
+});
 
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
@@ -140,7 +153,10 @@ pub async fn finish(request: Request, next: Next) -> Response {
     };
     let next = next_page(&body).filter(|_| is_json(&parts.headers));
     if let Some(fields) = fields.filter(|_| is_json(&parts.headers)) {
-        body = only(&fields, &body);
+        let Some(picked) = only(&fields, &body) else {
+            return UNKNOWN_FIELD.into_response();
+        };
+        body = picked;
         parts.headers.remove(CONTENT_LENGTH);
     }
     if is_table && is_json(&parts.headers) {
@@ -231,14 +247,30 @@ fn tag(body: &[u8]) -> String {
     format!("\"{:016x}\"", hasher.finish())
 }
 
-fn only(fields: &str, body: &Bytes) -> Bytes {
+fn only(fields: &str, body: &Bytes) -> Option<Bytes> {
     let Ok(value) = serde_json::from_slice(body) else {
-        return body.clone();
+        return Some(body.clone());
     };
-    let fields = fields.split(',').map(|field| field.trim().split('.').collect());
-    let fields: Vec<Vec<&str>> = fields.collect();
+    let fields = fields.split(',').map(str::trim).filter(|field| !field.is_empty());
+    let fields: Vec<Vec<&str>> = fields.map(|field| field.split('.').collect()).collect();
+    let answered = names(&value);
+    let is_known = |name: &&str| FIELD_NAMES.contains(*name) || answered.contains(*name);
+    if !fields.iter().flatten().all(is_known) {
+        return None;
+    }
+
     let fields: Vec<&[&str]> = fields.iter().map(Vec::as_slice).collect();
-    pick(value, &fields).to_string().into()
+    Some(pick(value, &fields).to_string().into())
+}
+
+fn names(value: &Value) -> HashSet<String> {
+    match value {
+        Value::Array(items) => items.iter().flat_map(names).collect(),
+        Value::Object(object) => {
+            object.values().flat_map(names).chain(object.keys().cloned()).collect()
+        }
+        _ => HashSet::new(),
+    }
 }
 
 fn pick(value: Value, fields: &[&[&str]]) -> Value {
@@ -315,8 +347,22 @@ mod tests {
         let value =
             json!([{ "a": { "b": 1, "c": 2 }, "d": [{ "e": 3, "f": 4 }], "g": 5 }]);
         let body = Bytes::from(value.to_string());
-        assert_eq!(only("a.b, d.e,missing", &body), r#"[{"a":{"b":1},"d":[{"e":3}]}]"#);
-        assert_eq!(only("a.b,a", &body), r#"[{"a":{"b":1,"c":2}}]"#);
+        let left = |fields| only(fields, &body).unwrap();
+        assert_eq!(left("a.b, d.e,network.asn"), r#"[{"a":{"b":1},"d":[{"e":3}]}]"#);
+        assert_eq!(left("a.b,a,"), r#"[{"a":{"b":1,"c":2}}]"#);
+    }
+
+    #[tokio::test]
+    async fn misspelled_fields_are_refused() {
+        for (fields, status) in [
+            ("items.id", StatusCode::OK),
+            ("network.asn,lists.websites,ptr", StatusCode::OK),
+            ("items.id,netwrk", StatusCode::BAD_REQUEST),
+            ("network.bogus", StatusCode::BAD_REQUEST),
+        ] {
+            let response = ask(&format!("fields={fields}")).await;
+            assert_eq!(response.status(), status, "{fields}");
+        }
     }
 
     #[test]

@@ -33,6 +33,7 @@
     "GS": {"calling_code": "500"},
     "JM": {"calling_code": "1-876 and 1-658"},
     "KM": {"languages": "ar,fr-KM,zdj,wni"},
+    "KZ": {"capital": "Astana"},
     "MW": {"languages": "en-MW,ny,yao,tum,swk"},
     "PN": {"calling_code": "64"},
     "SX": {"calling_code": "1-721"},
@@ -53,8 +54,9 @@
     "VN.44": "VN-25", "VN.48": "VN-DN", "VN.51": "VN-29", "VN.66": "VN-33", "VN.68": "VN-35",
     "VN.75": "VN-39", "VN.79": "VN-SG", "VN.82": "VN-45", "VN.92": "VN-CT"
   },
-  "eu": ["AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU",
-    "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK"],
+  "eu": ["AT", "AX", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GF", "GP",
+    "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MF", "MQ", "MT", "NL", "PL", "PT", "RE",
+    "RO", "SE", "SI", "SK", "YT"],
   "metros": {
     "500": "Portland-Auburn, ME",
     "501": "New York, NY",

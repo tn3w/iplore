@@ -156,7 +156,7 @@ fn tab_columns(name: &str, minimum: usize, mut visit: impl FnMut(&[&str])) {
         if line.starts_with('#') || line.is_empty() {
             continue;
         }
-        let columns: Vec<&str> = line.split('\t').collect();
+        let columns: Vec<&str> = line.split('\t').map(str::trim).collect();
         if columns.len() >= minimum {
             visit(&columns);
         }

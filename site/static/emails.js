@@ -4,7 +4,7 @@ import { factList, heading, inColumns, listBlock } from "./sections.js";
 
 const FACTS = {
   type: "Type", name: "Provider", service: "Service", evidence: "How we know",
-  status: "Mail goes to", lists: "Lists that name it", first_seen: "On our list since",
+  status: "Mail goes to", lists: "Lists that name it", first_seen: "First listed",
   listed_as: "Listed as", cost: "Cost", can_receive_mail: "Can receive mail",
 };
 const NAMES = {

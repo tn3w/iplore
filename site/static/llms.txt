@@ -13,7 +13,7 @@ next one. `?format=txt` answers the whole list, such as all blocks of a network 
 `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
 `/api/domain/github.com/ranges?format=txt`. `?format=csv` stops after 50,000 entries, then the header `Link`
 names the next page. Errors are
-JSON with a stable code in `error`. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
+JSON with a stable code in `error`, only the 429 of the request limit is plain text. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
 
 `GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and
 `GET /api/companies?category=banking&country=DE` find what matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of

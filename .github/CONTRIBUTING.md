@@ -267,7 +267,8 @@ target/release/atlas emails build ../sources ../release
 A mail server is learned if it serves at least 10 domains, 95% of them are on lists and 30% on good
 ones or generated subdomains. The atlas run adds `website-mail.tsv.zst`, the mail servers of all
 websites: without it, an ordinary mail host could look like a throwaway one. It also finds domains no
-list has. `first_seen` and the service are taken over from the day before.
+list has. `first_seen` is the day disposable-email-domains added the domain, otherwise the day our
+list did. The service is taken over from the day before.
 
 Sources are in `data/emails.json`. `use` is the evidence they give (`careful`, `checked`,
 `collected`), `mailbox` and `old_mailbox` for domains that are not disposable, `provider` for described

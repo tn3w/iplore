@@ -11,7 +11,13 @@ use crate::{
     space::{number, parse_range},
 };
 
+const PLACE_RULES: &str = include_str!("../../data/place.json");
 const SERVICES_PER_RANGE: usize = 6;
+
+#[derive(Deserialize)]
+struct PlaceRules {
+    country_fixes: HashMap<String, HashMap<String, String>>,
+}
 
 pub struct Fact {
     pub first: u128,
@@ -274,11 +280,13 @@ impl Sources {
     }
 
     pub fn country_facts(&self) -> io::Result<BTreeMap<String, CountryFacts>> {
+        let fixes = serde_json::from_str::<PlaceRules>(PLACE_RULES)?.country_fixes;
         let rows = self.lines("countries.txt")?.filter(|line| !line.starts_with('#'));
         let facts = rows.filter_map(|row| {
-            let fields: Vec<&str> = row.split('\t').collect();
+            let fields: Vec<&str> = row.split('\t').map(str::trim).collect();
+            let fix = fixes.get(fields[0]).and_then(|fixes| fixes.get("capital"));
             let facts = CountryFacts {
-                capital: fields.get(5)?.to_string(),
+                capital: fix.map_or(*fields.get(5)?, String::as_str).to_string(),
                 square_kilometers: fields.get(6)?.parse().unwrap_or_default(),
                 population: fields.get(7)?.parse().unwrap_or_default(),
                 top_level_domain: fields.get(9)?.trim_start_matches('.').to_string(),

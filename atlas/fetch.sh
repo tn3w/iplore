@@ -72,21 +72,32 @@ fetch_wikidata() {
             OPTIONAL { ?item wdt:P856 ?site }
             OPTIONAL { ?item wdt:P571 ?start }
             OPTIONAL { ?item wdt:P1128 ?staff }
-            OPTIONAL { ?item wdt:P749/rdfs:label ?parentLabel.
+            OPTIONAL { ?item p:P749 ?owned. ?owned a wikibase:BestRank;
+                    ps:P749/rdfs:label ?parentLabel.
+                FILTER NOT EXISTS { ?owned pq:P582 ?sold }
                 FILTER(LANG(?parentLabel) = "en") }
-            OPTIONAL { ?item wdt:P159/rdfs:label ?seatLabel.
+            OPTIONAL { ?item p:P159 ?seated. ?seated a wikibase:BestRank;
+                    ps:P159/rdfs:label ?seatLabel.
+                FILTER NOT EXISTS { ?seated pq:P582 ?moved }
                 FILTER(LANG(?seatLabel) = "en") }
             OPTIONAL { ?item schema:description ?text. FILTER(LANG(?text) = "en") }
         } GROUP BY ?asn ?item'
     ask_wikidata wikidata-facts.csv '
         SELECT DISTINCT ?item ?relation ?valueLabel WHERE {
             ?item wdt:P3797 [].
-            VALUES (?property ?relation) {
-                (wdt:P452 "industry") (wdt:P355 "subsidiary") (wdt:P127 "owner")
-                (wdt:P414 "exchange") (wdt:P169 "chief_executive")
-                (wdt:P1454 "legal_form") (wdt:P112 "founder")
+            VALUES (?claim ?property ?relation) {
+                (p:P452 ps:P452 "industry") (p:P355 ps:P355 "subsidiary")
+                (p:P127 ps:P127 "owner") (p:P414 ps:P414 "exchange")
+                (p:P169 ps:P169 "chief_executive") (p:P1454 ps:P1454 "legal_form")
+                (p:P112 ps:P112 "founder")
             }
-            ?item ?property ?value.
+            ?item ?claim ?statement.
+            ?statement ?property ?value; a wikibase:BestRank.
+            FILTER(!wikibase:isSomeValue(?value))
+            FILTER NOT EXISTS { ?statement pq:P582 ?end }
+            FILTER NOT EXISTS {
+                ?statement ps:P355 ?value; pq:P1107 ?share. FILTER(?share < 0.25)
+            }
             SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
         }'
     ask_wikidata wikidata-ids.csv '
@@ -106,10 +117,23 @@ fetch_wikidata() {
         }'
 }
 
+fetch_first_listed() {
+    [ -s first-listed.tsv ] && return
+    local list=disposable_email_blocklist.conf old_list=disposable_email_blacklist.conf
+    git clone -q --bare \
+        https://github.com/disposable-email-domains/disposable-email-domains.git history
+    git -C history log --reverse --format='day %as' -p -- $list $old_list |
+        tr -d '\r' | awk '/^day / { day = $2 }
+            /^\+[^+]/ && !seen[$0]++ { print substr($0, 2) "\t" day }' > first-listed.part
+    rm -rf history
+    mv first-listed.part first-listed.tsv
+}
+
 fetch_emails() {
     local known=https://github.com/tn3w/iplore/releases/download/emails
     download tranco.zip https://tranco-list.eu/top-1m.csv.zip
     jq -r '.[] | "\(.name) \(.url)"' "$lists" | download_all
+    fetch_first_listed
     gh release view emails > /dev/null || return 0
     download known-domains.csv.gz $known/disposable-domains.csv.gz || true
     download known-servers.csv $known/disposable-mail-servers.csv || true

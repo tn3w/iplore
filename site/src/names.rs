@@ -18,7 +18,8 @@ pub fn scanned(directory: &Path, address: IpAddr) -> Option<Vec<String>> {
     let names = records
         .lines()
         .skip_while(|record| !record.starts_with(&own))
-        .map_while(|record| record.strip_prefix(&own));
+        .map_while(|record| record.strip_prefix(&own))
+        .filter(|name| is_name(name));
     let names: Vec<String> = names.map(String::from).collect();
     (!names.is_empty() || !is_asked_live).then_some(names)
 }
@@ -34,9 +35,13 @@ pub fn of_network(directory: &Path, start: IpAddr, length: u8) -> Vec<[String; 2
     let names = records.lines().filter_map(|record| {
         let (address, name) = record.split_once('\t')?;
         let is_inside = network(address.parse().ok()?) == network(start);
-        is_inside.then(|| [address.into(), name.into()])
+        (is_inside && is_name(name)).then(|| [address.into(), name.into()])
     });
     names.take(MOST_LISTED).collect()
+}
+
+fn is_name(name: &str) -> bool {
+    !matches!(name, "" | ".")
 }
 
 fn read(directory: &Path, address: IpAddr) -> io::Result<String> {
@@ -93,7 +98,8 @@ mod tests {
     fn every_name_of_exactly_this_address_is_found() {
         let directory = std::env::temp_dir().join("iplore-site-names");
         fs::create_dir_all(directory.join("v4/8")).unwrap();
-        let records = "8.8.8.8\tdns.google\n8.8.8.8\tsecond\n8.8.8.80\tother\n";
+        let records =
+            "8.8.8.7\t\n8.8.8.8\tdns.google\n8.8.8.8\tsecond\n8.8.8.80\tother\n";
         let file = file_of_parts(|part| match part {
             1 => records.into(),
             _ => String::new(),
@@ -103,7 +109,7 @@ mod tests {
         let names = |address: &str| scanned(&directory, address.parse().unwrap());
         assert_eq!(names("8.8.8.8").unwrap(), ["dns.google", "second"]);
         assert_eq!(names("8.8.8.80").unwrap(), ["other"]);
-        for unnamed in ["8.8.8.0", "8.8.8.9", "9.9.9.9"] {
+        for unnamed in ["8.8.8.0", "8.8.8.7", "8.8.8.9", "9.9.9.9"] {
             assert!(names(unnamed).unwrap().is_empty(), "{unnamed}");
         }
         assert_eq!(names("2001:db8::1"), None);

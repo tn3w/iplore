@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.4.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -2424,7 +2424,7 @@
         "name": "fields",
         "in": "query",
         "required": false,
-        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
         "schema": {
           "type": "string"
         },
@@ -2486,7 +2486,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds. Or too many questions that DNS or a registry must answer, then the code is `too_many_live_questions`, wait `Retry-After` seconds",
+        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds: this answer is plain text, not JSON. Or too many questions that DNS or a registry must answer, then the code is `too_many_live_questions`, wait `Retry-After` seconds",
         "headers": {
           "Retry-After": {
             "schema": {
@@ -2495,10 +2495,11 @@
           }
         },
         "content": {
-          "text/html": {
+          "text/plain": {
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "error code: 1015"
           },
           "application/json": {
             "schema": {
@@ -2983,7 +2984,7 @@
               "boolean",
               "null"
             ],
-            "description": "Member of the European Union"
+            "description": "Whether European Union law such as the GDPR applies, also in territories like Réunion or Åland"
           }
         },
         "required": [
@@ -3553,7 +3554,7 @@
               },
               "country_share_percent": {
                 "type": "number",
-                "description": "Share of the country's internet users on this network."
+                "description": "Share of the internet users of its country who use this network. Users in other countries do not count."
               },
               "handle": {
                 "type": "string",
@@ -3732,6 +3733,10 @@
               "customers": {
                 "$ref": "#/components/schemas/List",
                 "description": "Networks that pay it for connections."
+              },
+              "user_countries": {
+                "$ref": "#/components/schemas/List",
+                "description": "Countries its users are in, most users first. The note is its share of the country's users."
               },
               "invalid_prefixes": {
                 "$ref": "#/components/schemas/List",
@@ -3923,7 +3928,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Companies it owns, from Wikidata."
+                "description": "Companies it owns now, at least a quarter of each, from Wikidata."
               },
               "threats": {
                 "type": "object",
@@ -4062,11 +4067,11 @@
               },
               "eu": {
                 "type": "boolean",
-                "description": "Whether the country is in the European Union."
+                "description": "Whether European Union law such as the GDPR applies, also in territories like Réunion or Åland."
               },
               "internet_users": {
                 "type": "integer",
-                "description": "Estimated internet users of all networks registered here."
+                "description": "Estimated internet users in this country."
               },
               "languages": {
                 "type": "string",
@@ -4150,7 +4155,7 @@
               },
               "networks_by_users": {
                 "$ref": "#/components/schemas/List",
-                "description": "Networks by the number of people who use them."
+                "description": "Networks by the number of people in this country who use them."
               },
               "websites": {
                 "$ref": "#/components/schemas/List",
@@ -7860,6 +7865,7 @@
               "missing_filter",
               "not_two_things",
               "not_a_list",
+              "unknown_field",
               "too_many_things",
               "other_address_type",
               "unknown",
@@ -8235,7 +8241,7 @@
           "first_seen": {
             "type": "string",
             "format": "date",
-            "description": "Day the domain came onto our list"
+            "description": "Day the domain was first listed as disposable, missing if unknown"
           },
           "listed_as": {
             "type": "string",
@@ -8421,7 +8427,7 @@
             "first_seen": {
               "type": "string",
               "format": "date",
-              "description": "Day the domain came onto our list"
+              "description": "Day the domain was first listed as disposable, missing if unknown"
             },
             "listed_as": {
               "type": "string",

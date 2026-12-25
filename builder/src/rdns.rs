@@ -50,6 +50,9 @@ fn records(input: impl BufRead) -> impl Iterator<Item = Record> {
             let tab = line.iter().position(|&byte| byte == b'\t').expect("tab");
             let ip = parse_ip(&line[..tab]);
             let host = line[tab + 1..].to_vec();
+            if matches!(&host[..], b"" | b".") {
+                continue;
+            }
             match &mut pending {
                 Some(record) if record.ip == ip => record.hosts.push(host),
                 _ => {

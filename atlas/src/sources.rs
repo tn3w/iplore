@@ -12,21 +12,82 @@ use serde_json::Value;
 use crate::space::parse_range;
 
 const REGISTRIES: [&str; 5] = ["afrinic", "apnic", "arin", "lacnic", "ripencc"];
+const UNKNOWN_DATES: [&str; 2] = ["00000000", "19700101"];
 
 pub struct Sources {
     pub directory: PathBuf,
 }
 
 #[derive(Deserialize)]
-pub struct Users {
+struct Measured {
     #[serde(rename = "AS")]
-    pub asn: u32,
+    asn: u32,
+    #[serde(rename = "CC")]
+    country: String,
     #[serde(rename = "Users")]
-    pub users: u64,
+    users: u64,
     #[serde(rename = "Percent of CC Pop")]
-    pub country_percent: f64,
+    country_percent: f64,
     #[serde(rename = "Percent of Internet")]
+    world_percent: f64,
+}
+
+#[derive(Default)]
+pub struct NetworkUsers {
+    pub total: u64,
     pub world_percent: f64,
+    pub countries: HashMap<String, u64>,
+}
+
+#[derive(Default)]
+pub struct CountryUsers {
+    pub networks: HashMap<u32, u64>,
+    percent: f64,
+}
+
+#[derive(Default)]
+pub struct Users {
+    pub networks: HashMap<u32, NetworkUsers>,
+    pub countries: HashMap<String, CountryUsers>,
+}
+
+impl CountryUsers {
+    fn total(&self) -> f64 {
+        self.networks.values().sum::<u64>() as f64
+    }
+
+    pub fn people(&self) -> u64 {
+        (self.total() * 100.0 / self.percent) as u64
+    }
+
+    pub fn percent_of(&self, asn: u32) -> Option<f64> {
+        let users = *self.networks.get(&asn)?;
+        Some(rounded(users as f64 * 100.0 / self.total(), 2))
+    }
+}
+
+impl Users {
+    fn new(measured: Vec<Measured>) -> Self {
+        let mut users = Self::default();
+        for found in measured.into_iter().filter(|found| found.users > 0) {
+            let country = users.countries.entry(found.country.clone()).or_default();
+            country.percent += found.country_percent;
+            *country.networks.entry(found.asn).or_default() += found.users;
+
+            let network = users.networks.entry(found.asn).or_default();
+            network.total += found.users;
+            network.world_percent += found.world_percent;
+            *network.countries.entry(found.country).or_default() += found.users;
+        }
+        for network in users.networks.values_mut() {
+            network.world_percent = rounded(network.world_percent, 4);
+        }
+        users
+    }
+
+    pub fn country_percent(&self, asn: u32, country: &str) -> Option<f64> {
+        self.countries.get(country)?.percent_of(asn)
+    }
 }
 
 pub struct Registration {
@@ -130,25 +191,15 @@ impl Sources {
             .map(|line| text(&line).trim_end().to_string()))
     }
 
-    pub fn users(&self) -> io::Result<HashMap<u32, Users>> {
+    pub fn users(&self) -> io::Result<Users> {
         #[derive(Deserialize)]
         struct Answer {
             #[serde(rename = "Data")]
-            data: Vec<Users>,
+            data: Vec<Measured>,
         }
         let answer: Answer =
             serde_json::from_reader(BufReader::new(self.open("aspop.json")?))?;
-        let mut networks: HashMap<u32, Users> = HashMap::new();
-        for found in answer.data {
-            let Some(known) = networks.get_mut(&found.asn) else {
-                networks.insert(found.asn, found);
-                continue;
-            };
-            known.users += found.users;
-            known.world_percent += found.world_percent;
-            known.country_percent = known.country_percent.max(found.country_percent);
-        }
-        Ok(networks)
+        Ok(Users::new(answer.data))
     }
 
     pub fn registrations(&self) -> io::Result<HashMap<u32, Registration>> {
@@ -163,7 +214,7 @@ impl Sources {
             else {
                 continue;
             };
-            if !matches!(status, "allocated" | "assigned") || date.len() != 8 {
+            if !matches!(status, "allocated" | "assigned") {
                 continue;
             }
             for asn in start..start.saturating_add(count) {
@@ -171,7 +222,7 @@ impl Sources {
                     asn,
                     Registration {
                         registry: registry.to_string(),
-                        date: [&date[..4], &date[4..6], &date[6..]].join("-"),
+                        date: day(date),
                         status: status.to_string(),
                     },
                 );
@@ -260,6 +311,18 @@ fn text(line: &[u8]) -> String {
     }
 }
 
+fn day(date: &str) -> String {
+    if date.len() != 8 || UNKNOWN_DATES.contains(&date) {
+        return String::new();
+    }
+    [&date[..4], &date[4..6], &date[6..]].join("-")
+}
+
+fn rounded(number: f64, digits: i32) -> f64 {
+    let scale = 10_f64.powi(digits);
+    (number * scale).round() / scale
+}
+
 fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registered> {
     let fields: Vec<&str> = line.split('|').collect();
     let &[registry, country, family, start, size, date, status, holder, ..] = &fields[..]
@@ -278,7 +341,6 @@ fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registere
         "ipv6" => parse_range(&format!("{start}/{size}"))?,
         _ => return None,
     };
-    let created = [date.get(..4)?, date.get(4..6)?, date.get(6..8)?].join("-");
     Some(Registered {
         first,
         last,
@@ -289,7 +351,7 @@ fn delegation(line: &str, holders: &HashMap<String, String>) -> Option<Registere
             .into(),
         country: country.into(),
         status: status.into(),
-        created: created.into(),
+        created: day(date).into(),
     })
 }
 
@@ -315,5 +377,34 @@ mod tests {
         let range = delegation(line, &holders).unwrap();
         assert_eq!((&*range.company, range.registry), ("one", "ripencc"));
         assert_eq!((range.last - range.first, &*range.created), (2047, "2011-12-07"));
+    }
+
+    #[test]
+    fn placeholders_are_no_dates() {
+        assert_eq!(day("20111207"), "2011-12-07");
+        for unknown in ["", "00000000", "19700101"] {
+            assert_eq!(day(unknown), "");
+        }
+    }
+
+    #[test]
+    fn users_are_counted_in_the_country_where_they_are() {
+        let measured = |asn, country: &str, users, country_percent| Measured {
+            asn,
+            country: country.into(),
+            users,
+            country_percent,
+            world_percent: 0.0295,
+        };
+        let users = Users::new(vec![
+            measured(1, "US", 60, 90.0),
+            measured(1, "YE", 500, 50.0),
+            measured(2, "US", 20, 30.0),
+        ]);
+        assert_eq!(users.networks[&1].total, 560);
+        assert_eq!(users.networks[&1].world_percent, 0.059);
+        assert_eq!(users.countries["US"].people(), 66);
+        assert_eq!(users.country_percent(1, "US"), Some(75.0));
+        assert_eq!(users.country_percent(2, "YE"), None);
     }
 }

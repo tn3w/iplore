@@ -52,7 +52,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -116,7 +116,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -171,7 +171,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -248,7 +248,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -393,7 +393,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -484,7 +484,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -575,7 +575,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -630,7 +630,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -676,7 +676,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -744,7 +744,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -790,7 +790,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -836,7 +836,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -882,7 +882,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -929,7 +929,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -988,7 +988,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1047,7 +1047,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1135,7 +1135,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1213,7 +1213,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1272,7 +1272,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1331,7 +1331,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1399,7 +1399,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1458,7 +1458,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1516,7 +1516,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1573,7 +1573,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1633,7 +1633,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1691,7 +1691,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1778,7 +1778,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1861,7 +1861,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2017,7 +2017,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Unknown names are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2127,7 +2127,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
       "type": "text/plain"
     }
   }

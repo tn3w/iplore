@@ -267,7 +267,8 @@ impl World {
                 .iter()
                 .filter(|prefix| self.routes.rpki(**prefix, asn) == "invalid");
             let registration = self.registrations.get(&asn);
-            let users = self.users.get(&asn);
+            let users = self.users.networks.get(&asn);
+            let country = self.country_of(asn);
 
             let found = self.network_categories(asn, network);
             let addresses = network.summary.addresses;
@@ -283,7 +284,7 @@ impl World {
                     "categories": found,
                     "name": self.name_of(asn),
                     "handle": network.handle,
-                    "country": self.country_of(asn),
+                    "country": country,
                     "company": self.company_link(&network.company_id),
                     "category": network.operator["category"],
                     "website": network.operator["website"],
@@ -292,8 +293,8 @@ impl World {
                     "tier": network.operator["tier"],
                     "cone": network.operator["cone"],
                     "risk": network.risk,
-                    "users": users.map(|it| it.users).or(some(network.users)),
-                    "country_share_percent": users.map(|users| users.country_percent),
+                    "users": users.map(|it| it.total).or(some(network.users)),
+                    "country_share_percent": self.users.country_percent(asn, country),
                     "world_share_percent": users.map(|users| users.world_percent),
                     "registered": registration.map(|it| &it.date),
                     "registry": registration.map(|it| &it.registry),
@@ -318,6 +319,7 @@ impl World {
                 ("customers", self.neighbours(&network.customers)),
                 ("peers", self.neighbours(&network.peers)),
                 ("countries", self.country_links(&network.countries)),
+                ("user_countries", self.user_countries(asn)),
                 ("cities", self.city_links(&network.cities)),
                 ("website_endings", self.ending_links(&network.hosting.endings)),
                 ("website_dns", self.operator_links(&network.hosting.name_servers)),
@@ -331,6 +333,17 @@ impl World {
             search.add(self.network_link(asn).note(&network.handle), weight(size));
         }
         numbered(listed)
+    }
+
+    fn user_countries(&self, asn: u32) -> List {
+        let Some(users) = self.users.networks.get(&asn) else {
+            return List::default();
+        };
+        ranked(&users.countries, |code, count| {
+            let percent = self.users.country_percent(asn, code)?;
+            let link = self.country_link(code).count(count);
+            Some(link.note(format!("{percent}% of the country")))
+        })
     }
 
     fn companies(&self) -> &HashMap<String, Vec<u32>> {
@@ -474,16 +487,17 @@ impl World {
             let networks =
                 registered.get(code.as_str()).map_or(&[][..], |networks| networks);
             let mut permitted: BTreeMap<&str, u64> = BTreeMap::new();
-            let mut by_users: HashMap<u32, u64> = HashMap::new();
             for asn in networks {
                 for prefix in &self.networks[asn].prefixes {
                     *permitted.entry(self.routes.rpki(*prefix, *asn)).or_default() += 1;
                 }
-                if let Some(users) = self.users.get(asn) {
-                    by_users.insert(*asn, users.users);
-                }
             }
-            let internet_users: u64 = by_users.values().sum();
+            let users = self.users.countries.get(code);
+            let internet_users = users.map(|users| match known.population {
+                0 => users.people(),
+                population => users.people().min(population),
+            });
+            let by_users = users.map(|users| self.network_links(&users.networks));
             let per_person =
                 area.summary.addresses as f64 / known.population.max(1) as f64;
 
@@ -496,7 +510,7 @@ impl World {
                     "population": some(known.population),
                     "square_kilometers": known.square_kilometers,
                     "top_level_domain": known.top_level_domain,
-                    "internet_users": some(internet_users),
+                    "internet_users": internet_users,
                     "addresses_per_person": (known.population > 0)
                         .then(|| (per_person * 100.0).round() / 100.0),
                     "asns": networks.len(),
@@ -507,7 +521,7 @@ impl World {
             let neighbours = known.neighbours.iter().map(|code| self.country_link(code));
             let lists = vec![
                 ("networks", self.network_links(&area.networks)),
-                ("networks_by_users", self.network_links(&by_users)),
+                ("networks_by_users", by_users.unwrap_or_default()),
                 ("cities", self.city_links(&area.cities)),
                 ("neighbours", neighbours.collect()),
             ];
@@ -841,7 +855,7 @@ impl World {
             ),
             (
                 "networks_by_users",
-                by(|world, asn| world.users.get(&asn).map_or(0, |users| users.users)),
+                by(|world, asn| world.users.networks.get(&asn).map_or(0, |it| it.total)),
             ),
             ("networks_by_customers", by(Self::cone)),
             (

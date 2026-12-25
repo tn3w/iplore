@@ -80,7 +80,8 @@ impl World {
             network.prefixes.iter().any(|it| self.routes.origins[it].len() > 1);
         let has_v4 = network.prefixes.iter().any(|prefix| prefix.is_v4());
         let has_v6 = network.prefixes.iter().any(|prefix| !prefix.is_v4());
-        let users = self.users.get(&asn).map_or(network.users, |users| users.users);
+        let users =
+            self.users.networks.get(&asn).map_or(network.users, |users| users.total);
         let service =
             |name: &str| summary.services.iter().any(|(known, _)| *known == name);
         let cone = network.operator["cone"].as_u64().unwrap_or(0);

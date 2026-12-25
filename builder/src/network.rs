@@ -1427,6 +1427,28 @@ mod tests {
     }
 
     #[test]
+    fn only_armed_forces_are_military() {
+        let rules = include_str!("../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../data/text.json"));
+        for (name, expected) in [
+            ("Royal Thai Army", "military"),
+            ("Bangladesh NAVY", "military"),
+            ("New Zealand Defence Forces", "military"),
+            ("Old Navy", "business"),
+            ("The Salvation Army", "non-profit"),
+            ("Military commercial join stock bank", "business"),
+            ("Daemon Defense Systems Inc.", "business"),
+            ("National Institute of Social Defence(NISD), Dwarka", "government"),
+            ("Byteplus Cloud", "hosting"),
+            ("Cloud 9 Wireless LLC", "residential"),
+        ] {
+            let found = keyword_category(&[name.into()], &rules.categories, &text);
+            assert_eq!(found.as_deref(), Some(expected), "{name}");
+        }
+    }
+
+    #[test]
     fn a_company_with_few_users_is_no_provider() {
         let rules = include_str!("../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();

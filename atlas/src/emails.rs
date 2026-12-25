@@ -21,6 +21,8 @@ const LISTS: &str = include_str!("../../data/emails.json");
 const KNOWN: &str = "known-domains.csv.gz";
 const KNOWN_SERVERS: &str = "known-servers.csv";
 const WEBSITES: &str = "website-mail.tsv.zst";
+const FIRST_LISTED: &str = "first-listed.tsv";
+const LIST_BEGAN: &str = "2026-12-24";
 const FEWEST_DOMAINS: usize = 10;
 const LISTED_PERCENT: usize = 95;
 const SURE_PERCENT: usize = 30;
@@ -121,6 +123,8 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
     let addresses = addresses(&sources)?;
     let popular: HashSet<String> = sources.ranking("tranco.zip")?.into_iter().collect();
     let known = known(&sources)?;
+    let first_listed: HashMap<String, String> =
+        sources.lines(FIRST_LISTED)?.filter_map(|line| split(&line)).collect();
     let today = Timestamp::now().strftime("%Y-%m-%d").to_string();
 
     let candidates: BTreeSet<&String> = listed.keys().chain(mail.keys()).collect();
@@ -151,7 +155,7 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
                 .cloned()
                 .unwrap_or_default(),
             lists: listed.lists,
-            first_seen: known.map_or(&today, |it| &it.first_seen).clone(),
+            first_seen: first_seen(first_listed.get(domain), known, &today),
         })
     });
     let disposable: Vec<Disposable> = judged
@@ -197,6 +201,16 @@ fn is_disposable(domain: &str, evidence: Evidence, is_popular: bool) -> bool {
         Evidence::CarefulList => !is_institution,
         _ => !is_institution && !is_popular && platform(domain) != Some(domain),
     }
+}
+
+fn first_seen(
+    listed: Option<&String>,
+    known: Option<&Disposable>,
+    today: &str,
+) -> String {
+    let own = known.map_or(today, |it| &it.first_seen);
+    let own = if own == LIST_BEGAN { "" } else { own };
+    listed.map_or(own, String::as_str).into()
 }
 
 fn status(answer: &str, is_throwaway: bool) -> &'static str {
@@ -469,6 +483,26 @@ mod tests {
         ] {
             assert_eq!(is_disposable(domain, evidence, is_popular), expected, "{domain}");
         }
+    }
+
+    #[test]
+    fn the_day_our_list_began_says_nothing_about_a_domain() {
+        let known = |first_seen: &str| Disposable {
+            domain: "a.com".into(),
+            status: "active".into(),
+            evidence: Evidence::CheckedList,
+            service: String::new(),
+            mail_server: String::new(),
+            lists: 1,
+            first_seen: first_seen.into(),
+        };
+        let listed = "2014-09-02".to_string();
+        let today = "2027-01-02";
+        assert_eq!(first_seen(Some(&listed), Some(&known(LIST_BEGAN)), today), listed);
+        assert_eq!(first_seen(None, Some(&known(LIST_BEGAN)), today), "");
+        assert_eq!(first_seen(None, Some(&known("")), today), "");
+        assert_eq!(first_seen(None, Some(&known("2027-01-01")), today), "2027-01-01");
+        assert_eq!(first_seen(None, None, today), today);
     }
 
     #[test]

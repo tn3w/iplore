@@ -75,6 +75,7 @@ struct Licensed {
     url: Option<String>,
     #[serde(rename = "use")]
     purpose: Option<String>,
+    max_age_hours: Option<u64>,
     #[serde(default)]
     attribution: Option<String>,
 }
@@ -108,6 +109,8 @@ pub fn write_sources(path: &str) -> io::Result<()> {
     let sources = sources.map(|source| (source.name.clone(), source));
     let described = sources.chain(feeds).map(|(file, source)| {
         let [fetched, published] = dates(&file);
+        let is_email_list = source.purpose.is_some();
+        let is_daily = source.max_age_hours.is_none_or(|hours| hours <= 24);
         json!({
             "name": source.name,
             "license": source.license,
@@ -116,7 +119,7 @@ pub fn write_sources(path: &str) -> io::Result<()> {
             "terms": terms[&source.license].terms,
             "published": published,
             "fetched": fetched,
-            "is_fetched_daily": source.purpose.is_some(),
+            "is_fetched_daily": is_email_list || fetched.is_some() && is_daily,
         })
     });
     let accuracy = fs::read_to_string(ACCURACY).unwrap_or_default();

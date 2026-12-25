@@ -49,8 +49,9 @@ impl Text {
         for (replacement, characters) in &rules.folding {
             for character in characters.chars() {
                 folding.insert(character, replacement.clone());
-                for upper in character.to_uppercase() {
-                    folding.insert(upper, replacement.clone());
+                let upper = character.to_uppercase();
+                if upper.len() == 1 {
+                    folding.extend(upper.map(|letter| (letter, replacement.clone())));
                 }
             }
         }

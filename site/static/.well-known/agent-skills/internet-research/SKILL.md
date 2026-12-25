@@ -97,7 +97,8 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 
 1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and
 registries are limited further, to about 50 new domains an hour, and then also answer 429.
-Domains asked before do not count. Errors are JSON with a code in `error`.
+Domains asked before do not count. Errors are JSON with a code in `error`,
+only the 429 of the request limit is plain text.
 
 If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
 

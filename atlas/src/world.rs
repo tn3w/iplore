@@ -250,7 +250,7 @@ pub struct World {
     pub organisations: Organisations,
     pub registered: Vec<Registered>,
     pub registrations: HashMap<u32, Registration>,
-    pub users: HashMap<u32, Users>,
+    pub users: Users,
     pub transfers: Transfers,
     pub clouds: Vec<Fact>,
     pub relays: Vec<Fact>,
