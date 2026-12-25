@@ -6,6 +6,7 @@ mod emails;
 mod explore;
 mod filter;
 mod live;
+mod markdown;
 mod mcp;
 mod names;
 mod pages;

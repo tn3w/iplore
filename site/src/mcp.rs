@@ -597,7 +597,7 @@ impl ServerHandler for Tools {
     }
 }
 
-fn shorten(value: Value) -> Value {
+pub fn shorten(value: Value) -> Value {
     match value {
         Value::Array(mut items) => {
             items.truncate(LARGEST_LIST);

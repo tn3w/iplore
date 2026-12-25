@@ -26,6 +26,9 @@ connection. `POST /api/batch` takes up to 1,000 things. Both want names
 as `kind:id`, they do not guess. `summary` in an answer says in plain English who
 and what it is.
 
+Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1.1.1`, `/network/1.1.1.0/24`,
+`/domain/github.com`, `/asn/3320` and so on have all facts and the first entries of each list.
+
 ## API
 
 - [OpenAPI](https://ip.tn3w.dev/openapi.json): every request and the full schema of the answers

@@ -2,15 +2,19 @@ use std::{cmp::Reverse, collections::HashMap, io, net::IpAddr, path::Path as Fil
 
 use axum::{
     extract::{Path, State},
-    http::{HeaderName, header::CONTENT_TYPE},
-    response::Html,
+    http::{
+        HeaderMap, HeaderName,
+        header::{CONTENT_TYPE, VARY},
+    },
+    response::{Html, IntoResponse, Response},
 };
 use serde_json::json;
 use store::Store;
 
 use crate::{
     Data, Failure, Keep, Kept, UNKNOWN, address_in, atlas, current, encoded,
-    find_everything, names, network_in,
+    explore::{self, Thing},
+    find_everything, markdown, mcp, names, network_in,
 };
 
 const PAGE: &str = include_str!("../static/index.html");
@@ -19,12 +23,14 @@ const TITLE: &str = "What is my IP address, and what is it connected to?";
 const DESCRIPTION: &str = "Follow any IP address, network, ASN, company, domain or place \
     to everything it is connected to. Free, with an API.";
 const NO_SCRIPT: &str = "<h1>This page needs JavaScript</h1>";
+const MARKDOWN: &str = "text/markdown; charset=utf-8";
 const LONGEST_TITLE: usize = 60;
 const LISTED_PER_KIND: usize = 10_000;
 const BUSY_SERVER: u64 = 100;
 const RICHEST_LISTED: [&str; 4] = ["asn", "country", "provider", "tld"];
 
 pub type Sitemaps = HashMap<String, String>;
+type Markdown = ([(HeaderName, &'static str); 1], String);
 type Sitemap = ([(HeaderName, &'static str); 1], String);
 
 struct Summary {
@@ -35,22 +41,49 @@ struct Summary {
 pub async fn page(
     State(data): State<Data>,
     Path((kind, id)): Path<(String, String)>,
-) -> Kept<Html<String>> {
-    show(data, kind, id).await
+    headers: HeaderMap,
+) -> Response {
+    show(data, kind, id, &headers).await
 }
 
 pub async fn network_page(
     State(data): State<Data>,
     Path((address, length)): Path<(String, String)>,
-) -> Kept<Html<String>> {
-    show(data, "network".into(), format!("{address}/{length}")).await
+    headers: HeaderMap,
+) -> Response {
+    show(data, "network".into(), format!("{address}/{length}"), &headers).await
 }
 
-async fn show(data: Data, kind: String, id: String) -> Kept<Html<String>> {
+async fn show(data: Data, kind: String, id: String, headers: &HeaderMap) -> Response {
+    let page = match markdown::is_wanted(headers) {
+        true => as_markdown(data, kind, id).await.into_response(),
+        false => as_html(data, kind, id).await.into_response(),
+    };
+    ([(VARY, "Accept")], page).into_response()
+}
+
+async fn as_html(data: Data, kind: String, id: String) -> Kept<Html<String>> {
     let path = format!("{kind}/{id}");
     let found = data.in_background(move |data| summary(data, &kind, &id)).await;
     let keep = if found.is_ok() { Keep::UntilNewData } else { Keep::Minutes };
     (keep.header(), Html(fill(&path, found.ok())))
+}
+
+async fn as_markdown(
+    data: Data,
+    kind: String,
+    id: String,
+) -> Result<Kept<Markdown>, Failure> {
+    let kind = if kind == "place" { "country".into() } else { kind };
+    explore::check(&kind, &id)?;
+    let thing = Thing { kind: kind.clone(), id: id.clone() };
+    let found = mcp::shorten(thing.describe_now(&data).await?);
+    let page = data.in_background(move |data| {
+        let title = summary(data, &kind, &id).map(|summary| summary.title);
+        let title = title.unwrap_or_else(|_| id.clone());
+        Ok(markdown::page(&title, &kind, &id, found))
+    });
+    Ok((Keep::Hour.header(), ([(CONTENT_TYPE, MARKDOWN)], page.await?)))
 }
 
 fn fill(path: &str, summary: Option<Summary>) -> String {
