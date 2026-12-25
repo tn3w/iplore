@@ -969,6 +969,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn only_things_that_can_exist_have_markdown() {
+        for (path, status) in [
+            ("/network/1.1.1.0/24", StatusCode::SERVICE_UNAVAILABLE),
+            ("/network/1.1.1.0/99", StatusCode::BAD_REQUEST),
+            ("/ip/1.1.1.1", StatusCode::SERVICE_UNAVAILABLE),
+            ("/ip/abc", StatusCode::BAD_REQUEST),
+            ("/color/red", StatusCode::BAD_REQUEST),
+        ] {
+            let request = Request::get(path).header("accept", "text/markdown");
+            let found = answer(request.body(Body::empty()).unwrap()).await;
+            assert_eq!(found.status(), status, "{path}");
+        }
+    }
+
+    #[tokio::test]
     async fn old_text_files_lead_to_the_same_list_as_text() {
         for (path, place) in [
             ("/api/asn/3320/prefixes.txt", "/api/asn/3320/prefixes?format=txt"),

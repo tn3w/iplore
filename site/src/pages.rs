@@ -75,7 +75,9 @@ async fn as_markdown(
     id: String,
 ) -> Result<Kept<Markdown>, Failure> {
     let kind = if kind == "place" { "country".into() } else { kind };
-    explore::check(&kind, &id)?;
+    if kind != "network" {
+        explore::check(&kind, &id)?;
+    }
     let thing = Thing { kind: kind.clone(), id: id.clone() };
     let found = mcp::shorten(thing.describe_now(&data).await?);
     let page = data.in_background(move |data| {
