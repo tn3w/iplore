@@ -66,13 +66,19 @@ jobs:
       - run: cargo test --locked -p iplore
         working-directory: crates
 
-      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
-        id: auth
-
-      - run: cargo publish --locked -p iplore
+      # Semgrep warns about every add-mask. Here the token is masked before anything uses it.
+      - name: Publish
+        shell: bash
         working-directory: crates
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=crates.io" | jq .value)
+          CARGO_REGISTRY_TOKEN=$(curl -fsS -A "$GITHUB_REPOSITORY" --json "{\"jwt\": $jwt}" \
+            https://crates.io/api/v1/trusted_publishing/tokens | jq -r .token)
+          # nosemgrep: yaml.github-actions.security.audit.unsafe-add-mask-workflow-command.unsafe-add-mask-workflow-command
+          echo "::add-mask::$CARGO_REGISTRY_TOKEN"
+          export CARGO_REGISTRY_TOKEN
+          cargo publish --locked -p iplore
 
   npm:
     if: github.ref == 'refs/heads/master' && inputs.registry == 'npm'
