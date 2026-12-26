@@ -20,7 +20,7 @@
   <a href="#use-it">Use it</a> ·
   <a href="https://ip.tn3w.dev/docs">API</a> ·
   <a href="#accuracy">Accuracy</a> ·
-  <a href="CHANGELOG.md">Changes</a> ·
+  <a href=".github/CHANGELOG.md">Changes</a> ·
   <a href=".github/CONTRIBUTING.md">Contributing</a> ·
   <a href=".github/SECURITY.md">Security</a>
 </p>
@@ -30,7 +30,7 @@ whether it attacked somebody. All of it is in one 19 MB file on your own machine
 it, and there is no limit. A new file comes several times a day.
 
 ```sh
-cargo install --git https://github.com/tn3w/iplore reader
+cargo install --git https://github.com/tn3w/iplore iplore
 curl -LO https://github.com/tn3w/iplore/releases/latest/download/iplore-full.ipl
 
 iplore iplore-full.ipl 185.220.101.34
@@ -108,9 +108,9 @@ Every package reads the file offline and also asks the free API online, without 
 
 | Language | Install | Guide |
 | --- | --- | --- |
-| Python | `pip install iplore` | [bindings/python](bindings/python) |
-| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore-js` | [bindings/js](bindings/js) |
-| Rust, command line | `cargo add iplore`, `cargo install iplore` | [reader](reader) |
+| Python | `pip install iplore` | [bindings/python](crates/bindings/python) |
+| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore-js` | [bindings/js](crates/bindings/js) |
+| Rust, command line | `cargo add iplore`, `cargo install iplore` | [reader](crates/reader) |
 | Go | `go get github.com/tn3w/iplore/go` | [go](go) |
 
 ```python
@@ -331,9 +331,9 @@ private, loopback and all other reserved addresses `special` says what they are 
 
 ## Build it yourself
 
-`builder/` makes the databases, `atlas/` the connections between networks, companies and domains,
-`site/` is the website and API of [ip.tn3w.dev](https://ip.tn3w.dev/), `reader/` and `bindings/` read
-the files. [CONTRIBUTING](.github/CONTRIBUTING.md) explains sources, scoring and the file format.
+In `crates/`, `builder` makes the databases, `atlas` the connections between networks, companies and
+domains, `site` is the website and API of [ip.tn3w.dev](https://ip.tn3w.dev/), `reader` and `bindings`
+read the files. [CONTRIBUTING](.github/CONTRIBUTING.md) explains sources, scoring and the file format.
 
 Know a good source? [Open an issue](https://github.com/tn3w/iplore/issues/new) with its address and
 license.

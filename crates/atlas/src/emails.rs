@@ -20,7 +20,7 @@ use crate::{
     sources::Sources,
 };
 
-const LISTS: &str = include_str!("../../data/emails.json");
+const LISTS: &str = include_str!("../../../data/emails.json");
 const KNOWN: &str = "known-domains.csv.gz";
 const KNOWN_SERVERS: &str = "known-servers.csv";
 const WEBSITES: &str = "website-mail.tsv.zst";

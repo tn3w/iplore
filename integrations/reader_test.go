@@ -115,7 +115,7 @@ func TestReleaseDatabasesOpen(t *testing.T) {
 	names := []string{"country", "place", "network", "abuse", "anonymizer", "traffic"}
 	names = append(names, "full")
 	for _, name := range names {
-		path := filepath.Join("../bindings/data", "iplore-"+name+".ipl")
+		path := filepath.Join("../crates/bindings/data", "iplore-"+name+".ipl")
 		if _, err := os.Stat(path); err != nil {
 			continue
 		}

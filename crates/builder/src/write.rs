@@ -937,7 +937,7 @@ mod tests {
 
     #[test]
     fn describes_every_license() {
-        std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/..")).unwrap();
+        std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).unwrap();
         let terms = terms();
         for entry in licensed().into_iter().flatten() {
             assert!(terms.contains_key(&entry.license), "{}", entry.name);

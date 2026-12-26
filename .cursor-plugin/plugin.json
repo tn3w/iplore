@@ -15,8 +15,8 @@
     "asn",
     "security"
   ],
-  "logo": "site/static/favicon.svg",
-  "skills": "site/static/.well-known/agent-skills",
+  "logo": "crates/site/static/favicon.svg",
+  "skills": "crates/site/static/.well-known/agent-skills",
   "mcpServers": {
     "ip": {
       "url": "https://ip.tn3w.dev/mcp"

@@ -11,7 +11,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: cargo
-    directories: [/, /site, /atlas, /atlas/store, /reader/fuzz]
+    directories: [/crates, /crates/site, /crates/atlas, /crates/atlas/store, /crates/reader/fuzz]
     schedule:
       interval: monthly
     cooldown:
@@ -21,7 +21,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: npm
-    directory: /bindings/js
+    directory: /crates/bindings/js
     schedule:
       interval: monthly
     cooldown:
@@ -31,7 +31,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: uv
-    directory: /bindings/python
+    directory: /crates/bindings/python
     schedule:
       interval: monthly
     cooldown:

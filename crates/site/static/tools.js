@@ -19,9 +19,9 @@ const MOST_COMPARED = 10;
 const STRENGTHS = ["strong", "medium", "weak"];
 const REPOSITORY = "https://github.com/tn3w/iplore";
 const PACKAGES = [
-  ["Python", "pip install iplore", "bindings/python"],
-  ["JavaScript", "npm install iplore-js", "bindings/js"],
-  ["Rust", "cargo add iplore", "reader"],
+  ["Python", "pip install iplore", "crates/bindings/python"],
+  ["JavaScript", "npm install iplore-js", "crates/bindings/js"],
+  ["Rust", "cargo add iplore", "crates/reader"],
   ["Go", "go get github.com/tn3w/iplore/go", "go"],
 ];
 

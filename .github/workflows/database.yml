@@ -35,8 +35,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: crates
 
-      - run: cargo build --release --locked
+      - run: cargo build --release --locked --manifest-path crates/Cargo.toml
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -56,11 +58,11 @@ jobs:
           BGPTOOLS_USER_AGENT: ${{ secrets.BGPTOOLS_USER_AGENT }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          target/release/builder fetch
-          target/release/builder curate
-          target/release/builder crawlers
-          target/release/builder relations
-          target/release/builder wikimedia || echo "no blocks of Wikimedia today"
+          crates/target/release/builder fetch
+          crates/target/release/builder curate
+          crates/target/release/builder crawlers
+          crates/target/release/builder relations
+          crates/target/release/builder wikimedia || echo "no blocks of Wikimedia today"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
@@ -73,12 +75,12 @@ jobs:
           key: sources-${{ github.run_id }}
 
       - name: Test locations
-        run: target/release/builder bench-place
+        run: crates/target/release/builder bench-place
 
       - name: Build databases
         run: |
-          target/release/builder sources
-          target/release/builder full place network place.country.code \
+          crates/target/release/builder sources
+          crates/target/release/builder full place network place.country.code \
             abuse.service+abuse.provider+abuse.risk abuse.service \
             network.asn+network.operator.category+abuse.user_type blocklist operators \
             bulk
@@ -98,7 +100,7 @@ jobs:
         run: |
           [ ! -f dist/rdns-v4.rdns ] || exit 0
           .github/fetch-rdns.sh inputs/rdns-v4.tsv.zst
-          target/release/builder rdns
+          crates/target/release/builder rdns
 
       - name: Name release assets
         run: |
@@ -121,11 +123,11 @@ jobs:
 
       - name: Check union property
         run: |
-          target/release/builder check release/iplore-full.ipl release/iplore-place.ipl
-          target/release/builder check release/iplore-full.ipl \
+          crates/target/release/builder check release/iplore-full.ipl release/iplore-place.ipl
+          crates/target/release/builder check release/iplore-full.ipl \
             release/iplore-network.ipl
-          target/release/iplore release/iplore-full.ipl 1.1.1.1
-          target/release/iplore release/rdns-v4.rdns 8.8.8.8 | grep -q dns.google
+          crates/target/release/iplore release/iplore-full.ipl 1.1.1.1
+          crates/target/release/iplore release/rdns-v4.rdns 8.8.8.8 | grep -q dns.google
 
       - name: Download previous blocklist
         env:
@@ -207,7 +209,7 @@ jobs:
 
           for text in ["1.1.1.1", "8.8.8.8", "9.9.9.9", "142.251.154.4", "185.199.108.153"]:
               output = subprocess.run(
-                  ["target/release/iplore", "release/iplore-full.ipl", text],
+                  ["crates/target/release/iplore", "release/iplore-full.ipl", text],
                   capture_output=True, text=True, check=True,
               ).stdout
               risk = (json.loads(output).get("abuse") or {}).get("risk") or 0
@@ -281,7 +283,7 @@ jobs:
           gh release create "$tag" --draft \
             --title "Database $(date -u +%F)" \
             --notes "Build of $GITHUB_SHA. Licenses are listed in each file header.
-          Changes: https://github.com/$GH_REPO/blob/master/CHANGELOG.md
+          Changes: https://github.com/$GH_REPO/blob/master/.github/CHANGELOG.md
           Verify: sha256sum -c SHA256SUMS" \
             release/*
 

@@ -357,8 +357,8 @@ mod tests {
 
     #[test]
     fn a_cloud_region_holds_until_the_next_one() {
-        let scoring = serde_json::from_str(include_str!("../../data/scoring.json"));
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let scoring = serde_json::from_str(include_str!("../../../data/scoring.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let lines = [
             r#""region": "eu-one-1""#,
             r#""cidr": "192.0.2.0/24""#,
@@ -381,8 +381,8 @@ mod tests {
 
     #[test]
     fn servers_in_geofeeds_have_their_city_as_region() {
-        let scoring = serde_json::from_str(include_str!("../../data/scoring.json"));
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let scoring = serde_json::from_str(include_str!("../../../data/scoring.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let lines = [
             "192.0.2.0/24,DE,DE-SN,Falkenstein,",
             "2001:db8::/32,US,US-NJ,\"North Bergen\",07047",

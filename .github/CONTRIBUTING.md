@@ -4,6 +4,7 @@ Bug reports, new feeds and code are welcome. Fork, branch off `master`, keep one
 pull request, and update this file when behaviour or layout changes.
 
 ```sh
+cd crates
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
@@ -24,7 +25,7 @@ A change is merged when
 - it covers one topic and is no larger than needed
 - every bug fix and every major new feature comes with automated tests, which fail without the change
 - it is safe: new dependencies, requests and workflow permissions need a reason
-- it is in [CHANGELOG.md](../CHANGELOG.md) if users of the packages or files notice it
+- it is in [CHANGELOG.md](CHANGELOG.md) if users of the packages or files notice it
 - all checks on GitHub pass
 
 ## Style
@@ -49,7 +50,7 @@ with `regex` `ip[46]:(…)`; includes are not followed, so list each leaf record
 Rust workspace: `builder` fetches public sources and writes `dist/*.ipl`; `reader`
 (library + `iplore` CLI) answers lookups. `reader` decodes LZMA with pure Rust
 (`lzma-rust2`), so it builds for WebAssembly and wheels without a C toolchain; `builder`
-encodes with liblzma. `bindings/*` are workspace members outside `default-members`.
+encodes with liblzma. `crates/bindings/*` are workspace members outside `default-members`.
 
 The file stores only facts. Anything a client can compute from the address or from another
 answered value is left out: address spellings, CIDR bounds, local time, granularity, risk
@@ -66,41 +67,42 @@ CLI exit 2, JS `TypeError`, Python `ValueError`) and a corrupt database
 (`Error::Corrupt`, CLI exit 1, JS `DatabaseError`, Python `iplore.DatabaseError`). `Reader`
 validates the header structure once at open (sections, offsets, block sizes, LZMA settings)
 and caps every decompression, so lookups on untrusted files cannot panic or blow up memory.
-The address grammar is `reader/tests/addresses.json`, shared with the Go reader.
+The address grammar is `crates/reader/tests/addresses.json`, shared with the Go reader.
 
 | path | what |
 | --- | --- |
-| `bindings/wasm` | `cdylib`: `allocate`, `load`, `lookup`, `about`, `output`, `output_length`; they return a status (0 ok, 1 invalid address, 2 corrupt database, 3 not loaded, 4 already loaded), one database per instance |
-| `bindings/js` | `iplore-js` npm package: TypeScript wrapper, `dist/iplore.wasm` (`wasm` profile, `wasm-opt -Oz`), tests |
-| `bindings/python` | PyO3 abi3 wheel (`iplore.open(...)`), `.pyi` stubs, pytest |
-| `bindings/data` | gitignored release databases the tests read |
+| `crates/bindings/wasm` | `cdylib`: `allocate`, `load`, `lookup`, `about`, `output`, `output_length`; they return a status (0 ok, 1 invalid address, 2 corrupt database, 3 not loaded, 4 already loaded), one database per instance |
+| `crates/bindings/js` | `iplore-js` npm package: TypeScript wrapper, `dist/iplore.wasm` (`wasm` profile, `wasm-opt -Oz`), tests |
+| `crates/bindings/python` | PyO3 abi3 wheel (`iplore.open(...)`), `.pyi` stubs, pytest |
+| `crates/bindings/data` | gitignored release databases the tests read |
 
 ```sh
-cargo build --release -p iplore
-mkdir -p bindings/data && cd bindings/data
+cargo build --release -p iplore --manifest-path crates/Cargo.toml
+mkdir -p crates/bindings/data && cd crates/bindings/data
 gh release download --repo tn3w/iplore --pattern 'iplore-*.ipl' --pattern SHA256SUMS
-sha256sum --check --ignore-missing SHA256SUMS && cd ../..
+sha256sum --check --ignore-missing SHA256SUMS && cd ../../..
 
 rustup target add wasm32-unknown-unknown
-cd bindings/js && npm install && npm run build
+cd crates/bindings/js && npm install && npm run build
 npm test && npm run test:deno && npm run test:bun && npm run test:workers
+cd ../../..
 
-uv run --project bindings/python pytest bindings/python/tests
+uv run --project crates/bindings/python pytest crates/bindings/python/tests
 (cd go && go test ./...)
 ```
 
 Tests assert known answers (1.1.1.1, Tor exit, reserved space, v6, v4-mapped, ports),
 error cases, and that ~100 random addresses answer identically to the native CLI;
 `test:workers` runs the wasm inside workerd (Miniflare). `IPLORE_DATA` and `IPLORE_CLI`
-override the database directory and CLI path. `reader/tests/corrupt.rs` mutates
-`bindings/data/iplore-country.ipl` (truncation, header lengths, flipped bytes) and
+override the database directory and CLI path. `crates/reader/tests/corrupt.rs` mutates
+`crates/bindings/data/iplore-country.ipl` (truncation, header lengths, flipped bytes) and
 needs it present, otherwise it is skipped; CI downloads and checksums it first.
 
-`reader/fuzz` changes databases at random and looks for panics and hangs. CI runs it on every
+`crates/reader/fuzz` changes databases at random and looks for panics and hangs. CI runs it on every
 change. Give it a database to start from:
 
 ```sh
-cargo install cargo-fuzz && cd reader
+cargo install cargo-fuzz && cd crates/reader
 mkdir -p fuzz/corpus/database && cp ../bindings/data/iplore-country.ipl fuzz/corpus/database
 cargo fuzz run --sanitizer none database -- -max_len=1048576
 cargo fuzz run --sanitizer none rdns
@@ -118,13 +120,13 @@ the version and a green `Bindings` run. All three trust the workflow itself, no 
 
 | package | version in | publish |
 | --- | --- | --- |
-| PyPI | `bindings/python/Cargo.toml` | `gh workflow run publish.yml -f registry=pypi` |
-| crates.io | `reader/Cargo.toml` | `gh workflow run publish.yml -f registry=crates-io` |
-| npm | `bindings/js/package.json` | `gh workflow run publish.yml -f registry=npm` |
+| PyPI | `crates/bindings/python/Cargo.toml` | `gh workflow run publish.yml -f registry=pypi` |
+| crates.io | `crates/reader/Cargo.toml` | `gh workflow run publish.yml -f registry=crates-io` |
+| npm | `crates/bindings/js/package.json` | `gh workflow run publish.yml -f registry=npm` |
 | Go | `userAgent` in `go/client.go` | `git tag -s go/v<version> && git push origin go/v<version>` |
 
-All four have the same calls and types: a new request of the API needs a method in `reader/src/api`,
-`bindings/python/python/iplore`, `bindings/js/src` and `go`. `IPLORE_LIVE=https://ip.tn3w.dev`
+All four have the same calls and types: a new request of the API needs a method in `crates/reader/src/api`,
+`crates/bindings/python/python/iplore`, `crates/bindings/js/src` and `go`. `IPLORE_LIVE=https://ip.tn3w.dev`
 runs their tests against the real API too.
 
 ### Edge workers
@@ -210,35 +212,35 @@ characters.
 
 ## Atlas
 
-`atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places,
-domains and how they are connected. `atlas/store/` is its file format: sorted records with
-an index, memory-mapped, no SQL. `site/` reads it. All three are crates of their own.
+`crates/atlas/` builds `atlas.db`, the data behind ip.tn3w.dev: networks, companies, places,
+domains and how they are connected. `crates/atlas/store/` is its file format: sorted records with
+an index, memory-mapped, no SQL. `crates/site/` reads it. All three are crates of their own.
 
 ```sh
-atlas/fetch.sh all sources
-cd atlas && cargo build --release
-target/release/atlas domains ../sources ../sources/domains.txt
-target/release/atlas resolve websites resolvers.txt ../sources/domains.txt ../sources/dns.tsv
-target/release/atlas build ../sources ../atlas.db
+crates/atlas/fetch.sh all sources
+cd crates/atlas && cargo build --release
+target/release/atlas domains ../../sources ../../sources/domains.txt
+target/release/atlas resolve websites resolvers.txt ../../sources/domains.txt ../../sources/dns.tsv
+target/release/atlas build ../../sources ../../atlas.db
 ```
 
 | file | content |
 | --- | --- |
-| `atlas/fetch.sh` | Every source and where it comes from |
-| `atlas/src/resolve.rs` | Asks DNS. A failed question is written as `?`, never as no record |
-| `atlas/resolvers.txt` | Resolvers asked |
-| `atlas/src/sources.rs`, `bulk.rs` | Read the sources |
-| `atlas/src/world.rs` | Counts everything in memory |
-| `atlas/src/categories.rs` | Rules for the categories of networks and websites |
-| `atlas/src/industries.tsv` | Category, industries of Wikidata, parts of company names that belong to it and parts that rule it out |
-| `atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
-| `atlas/src/sectors.tsv` | Official websites of governments, universities and armed forces whose ending does not tell it. Candidates from Wikidata (CC0) and the [university domains list](https://github.com/Hipo/university-domains-list) (MIT), without closed and resold domains |
-| `atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
-| `atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
-| `atlas/src/build.rs` | Writes the tables |
-| `site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
-| `site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
-| `site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+| `crates/atlas/fetch.sh` | Every source and where it comes from |
+| `crates/atlas/src/resolve.rs` | Asks DNS. A failed question is written as `?`, never as no record |
+| `crates/atlas/resolvers.txt` | Resolvers asked |
+| `crates/atlas/src/sources.rs`, `bulk.rs` | Read the sources |
+| `crates/atlas/src/world.rs` | Counts everything in memory |
+| `crates/atlas/src/categories.rs` | Rules for the categories of networks and websites |
+| `crates/atlas/src/industries.tsv` | Category, industries of Wikidata, parts of company names that belong to it and parts that rule it out |
+| `crates/atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `crates/atlas/src/sectors.tsv` | Official websites of governments, universities and armed forces whose ending does not tell it. Candidates from Wikidata (CC0) and the [university domains list](https://github.com/Hipo/university-domains-list) (MIT), without closed and resold domains |
+| `crates/atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
+| `crates/atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |
+| `crates/atlas/src/build.rs` | Writes the tables |
+| `crates/site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
+| `crates/site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
+| `crates/site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
 
 `operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
 document of the operator that names the servers, the operator's own domain must use them, or the
@@ -262,19 +264,19 @@ A new request usually also becomes a tool in `mcp.rs`.
 
 | file | answers |
 | --- | --- |
-| `site/src/filter.rs` | `/api/websites` intersects the sorted website ranks of categories, services and operators; `/api/networks` reads the atlas table `networks` |
-| `site/src/similar.rs` | `/api/domain/{name}/similar`: about 2,000 changed names, looked up in the atlas |
-| `site/src/check.rs` | `/api/domain/{name}/check`: judges DNS and mail settings asked right now |
-| `site/src/emails.rs` | `/api/email`: what `emails.db` knows about a domain, and its mail servers, SPF and DMARC right now |
-| `site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |
-| `site/src/summary.rs` | `/api/summary` and `contents` of a network: counts who many addresses are |
-| `site/src/sentence.rs`, `table.rs` | `summary` of an answer, `?format=csv` of a list |
-| `site/src/prompts.rs` | Prompts of the MCP server |
+| `crates/site/src/filter.rs` | `/api/websites` intersects the sorted website ranks of categories, services and operators; `/api/networks` reads the atlas table `networks` |
+| `crates/site/src/similar.rs` | `/api/domain/{name}/similar`: about 2,000 changed names, looked up in the atlas |
+| `crates/site/src/check.rs` | `/api/domain/{name}/check`: judges DNS and mail settings asked right now |
+| `crates/site/src/emails.rs` | `/api/email`: what `emails.db` knows about a domain, and its mail servers, SPF and DMARC right now |
+| `crates/site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |
+| `crates/site/src/summary.rs` | `/api/summary` and `contents` of a network: counts who many addresses are |
+| `crates/site/src/sentence.rs`, `table.rs` | `summary` of an answer, `?format=csv` of a list |
+| `crates/site/src/prompts.rs` | Prompts of the MCP server |
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6
 million websites, one builds the file. Routes, relations and operators come from
 `atlas-sources.tar.zst` of the newest database release, so both databases name the same operator. The
-result goes into the release `atlas`, encrypted with `age` for the keys in `atlas/recipients.txt`.
+result goes into the release `atlas`, encrypted with `age` for the keys in `crates/atlas/recipients.txt`.
 
 An industry needs at least 30 companies, or its page is not worth a visit. Members come from the
 name of the company and its industries in Wikidata.
@@ -285,12 +287,12 @@ name of the company and its industries in Wikidata.
 day into the release `emails`:
 
 ```sh
-atlas/fetch.sh emails sources
-cd atlas && cargo build --release
-target/release/atlas emails list ../sources ../domains.txt
-target/release/atlas resolve mail resolvers.txt ../domains.txt ../sources/mail.tsv
-target/release/atlas resolve servers resolvers.txt ../servers.txt ../sources/server-addresses.tsv
-target/release/atlas emails build ../sources ../release
+crates/atlas/fetch.sh emails sources
+cd crates/atlas && cargo build --release
+target/release/atlas emails list ../../sources ../../domains.txt
+target/release/atlas resolve mail resolvers.txt ../../domains.txt ../../sources/mail.tsv
+target/release/atlas resolve servers resolvers.txt ../../servers.txt ../../sources/server-addresses.tsv
+target/release/atlas emails build ../../sources ../../release
 ```
 
 `servers.txt` holds the mail servers in `mail.tsv` and those in `throwaway_mail_servers`.
@@ -320,17 +322,17 @@ SimpleLogin are never disposable: their users can be reached.
 | `disposable-domains-strict.txt` | without `collected_list` and without those that are gone |
 | `disposable-mail-servers.csv` | servers of throwaway services with their number of domains |
 | `mail-providers.csv` | domain, kind, name and cost of mailboxes, forwarding services and internet providers |
-| `emails.db` | all of it for `site/`, which reads it beside `iplore-full.ipl` |
+| `emails.db` | all of it for `crates/site/`, which reads it beside `iplore-full.ipl` |
 
 ## Quick start
 
 ```sh
-cp builder/.env.example .env    # optional keys, see Sources
-cargo build --release
-./target/release/builder fetch  # cached in inputs/, fresh files skipped
-./target/release/builder curate
-./target/release/builder full place network abuse place.country.code blocklist
-./target/release/iplore dist/iplore-full.ipl 1.1.1.1
+cp crates/builder/.env.example .env    # optional keys, see Sources
+cargo build --release --manifest-path crates/Cargo.toml
+crates/target/release/builder fetch  # cached in inputs/, fresh files skipped
+crates/target/release/builder curate
+crates/target/release/builder full place network abuse place.country.code blocklist
+crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 ```
 
 | command | does |
@@ -685,7 +687,7 @@ answers `403` from the sidecar, a `204` copies the headers, and headers missing 
 answer are removed from the request. The decoder runs native, cold and warm requests stay
 below 25 ms with `iplore-full.ipl`. Caddyfile paths starting with `/` need the matcher `*`.
 
-`integrations/test.sh` copies the release files from `bindings/data/` (or downloads them) to
+`integrations/test.sh` copies the release files from `crates/bindings/data/` (or downloads them) to
 `integrations/.scratch/` (ignored), runs `go vet`/`go test` for both modules, diffs the Go
 decoder against `iplore` on 200 addresses for three databases, then starts all three servers
 with `docker compose` and checks cold/warm latency below 100 ms, headers, `403`s, IPv6, forged

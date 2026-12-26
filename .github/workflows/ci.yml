@@ -18,11 +18,16 @@ concurrency:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: crates
 
       - run: rustup component add rustfmt clippy
 
@@ -69,14 +74,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: reader
+        working-directory: crates/reader
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: reader/fuzz
+          workspaces: crates/reader/fuzz
 
       - run: cargo install --locked cargo-fuzz@0.13.2
 
@@ -101,14 +106,14 @@ jobs:
         crate: [site, atlas, atlas/store]
     defaults:
       run:
-        working-directory: ${{ matrix.crate }}
+        working-directory: crates/${{ matrix.crate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: ${{ matrix.crate }}
+          workspaces: crates/${{ matrix.crate }}
 
       - run: rustup component add rustfmt clippy
 

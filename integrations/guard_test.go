@@ -20,7 +20,7 @@ import (
 
 func databasePath(t *testing.T, name string) string {
 	t.Helper()
-	for _, directory := range []string{".scratch", "../bindings/data"} {
+	for _, directory := range []string{".scratch", "../crates/bindings/data"} {
 		path := filepath.Join(directory, name)
 		if _, err := os.Stat(path); err == nil {
 			return path
@@ -111,7 +111,7 @@ func TestParseAddress(t *testing.T) {
 		Valid   map[string]string
 		Invalid []string
 	}
-	content, err := os.ReadFile("../reader/tests/addresses.json")
+	content, err := os.ReadFile("../crates/reader/tests/addresses.json")
 	if err != nil {
 		t.Fatal(err)
 	}
