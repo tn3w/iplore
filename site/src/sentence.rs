@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use serde_json::Value;
 
 use crate::items;

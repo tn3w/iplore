@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 // Command iplore-server tells nginx and Traefik whether to let a visitor through.
 package main
 

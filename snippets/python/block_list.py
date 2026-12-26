@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 import sys
 from ipaddress import ip_address
 

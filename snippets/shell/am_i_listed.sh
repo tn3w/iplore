@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 address=${1:-$(curl -4fsS https://ip.tn3w.dev/ip)}
 IFS=. read -r a b c d <<< "$address"
 for zone in all.s5h.net bl.blocklist.de bl.fmb.la bl.spamcop.net dnsbl.dronebl.org \

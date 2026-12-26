@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 import socket
 import sys
 from pathlib import Path

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use axum::http::{HeaderMap, header::ACCEPT};
 use serde_json::{Map, Value};
 

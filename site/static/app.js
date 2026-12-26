@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
 import { emailPage } from "./emails.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";

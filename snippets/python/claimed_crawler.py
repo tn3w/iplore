@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 import json
 import sys
 from functools import cache

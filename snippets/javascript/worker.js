@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 const HOSTING_ASNS =
   "https://raw.githubusercontent.com/tn3w/iplore/master/snippets/data/hosting_asns.txt";
 const DAY = 86400;

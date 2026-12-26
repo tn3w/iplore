@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use reader::rdns::{
     BASE36, DECIMAL, END, HEX, PADDED, PLAIN, SELECTORS, SHORT_HEX, render, select,
 };

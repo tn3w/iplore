@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -u
 shopt -s extglob
 cd "$(dirname "$0")"

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import type { Abuse, Answer, Network, Place } from "./index.js";
 
 export interface Lookup extends Answer {

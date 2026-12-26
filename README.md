@@ -9,6 +9,7 @@
   <a href="#free-for-commercial-use"><img src="https://img.shields.io/badge/commercial_use-yes-00875a" alt="commercial use: yes"></a>
   <a href="https://github.com/tn3w/iplore/releases/latest"><img src="https://img.shields.io/github/v/release/tn3w/iplore?filter=db-*&label=database&color=2448e8" alt="database"></a>
   <a href="https://github.com/tn3w/iplore/actions/workflows/ci.yml"><img src="https://github.com/tn3w/iplore/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.bestpractices.dev/projects/18746"><img src="https://www.bestpractices.dev/projects/18746/badge" alt="OpenSSF Best Practices"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/tn3w/iplore?label=code" alt="code license"></a>
   <a href="https://mcptry.com/servers/dev.tn3w/ip"><img src="https://mcptry.com/badge/dev.tn3w/ip" alt="mcptry"></a>
 </p>
@@ -19,7 +20,9 @@
   <a href="#use-it">Use it</a> ·
   <a href="https://ip.tn3w.dev/docs">API</a> ·
   <a href="#accuracy">Accuracy</a> ·
-  <a href=".github/CONTRIBUTING.md">Contributing</a>
+  <a href="CHANGELOG.md">Changes</a> ·
+  <a href=".github/CONTRIBUTING.md">Contributing</a> ·
+  <a href=".github/SECURITY.md">Security</a>
 </p>
 
 iplore tells you where an IP address is, who runs it, whether it is a VPN, proxy or Tor exit, and

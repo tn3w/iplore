@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 const GROUP: usize = 128;
 
 struct Group<T> {

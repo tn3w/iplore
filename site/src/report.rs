@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::{net::IpAddr, sync::LazyLock};
 
 use reader::parse_address;

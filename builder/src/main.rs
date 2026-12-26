@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 mod abuse;
 mod assemble;
 mod bulk;

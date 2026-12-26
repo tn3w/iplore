@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 export { ApiError, Client } from "./client.js";
 export type {
   ClientOptions,

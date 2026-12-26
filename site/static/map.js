@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { element, isNumeric, nameOf, path } from "./dom.js";
 
 const GATHERING_MS = 900;

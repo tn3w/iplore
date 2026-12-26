@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 IFS=. read -r a b c d <<< "$1"
 for zone in all.s5h.net bl.blocklist.de bl.fmb.la dnsbl.dronebl.org; do
     echo "$d.$c.$b.$a.$zone A"

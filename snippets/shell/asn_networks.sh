@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 url=https://stat.ripe.net/data/announced-prefixes/data.json

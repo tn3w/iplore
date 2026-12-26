@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { ask, dot, element, nameOf, path, withQuery } from "./dom.js";
 import { splitThings } from "./tools.js";
 

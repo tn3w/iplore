@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 // Package iplore holds what the Caddy plugin and iplore-server share: the rules, the
 // address of the visitor and a database that stays fresh.
 package iplore

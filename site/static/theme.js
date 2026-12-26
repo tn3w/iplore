@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 const root = document.documentElement;
 
 const useOwnDarkTheme = () => {

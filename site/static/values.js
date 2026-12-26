@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { element, entity, full, outside, short, words } from "./dom.js";
 
 const regions = new Intl.DisplayNames("en", { type: "region" });

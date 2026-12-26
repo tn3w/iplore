@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 lists=https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter

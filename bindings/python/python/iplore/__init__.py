@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 from iplore._iplore import Database, DatabaseError, open
 from iplore.client import (
     ApiError,

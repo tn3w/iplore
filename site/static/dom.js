@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 const PATHS = { country: "place" };
 const SPELLINGS = {
   asn: "ASN", caa: "CAA", cdn: "CDN", dns: "DNS", dnssec: "DNSSEC", dmarc: "DMARC",

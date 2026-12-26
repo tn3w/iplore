@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { element, nameOf, outside, path } from "./dom.js";
 
 const LIBRARY = {

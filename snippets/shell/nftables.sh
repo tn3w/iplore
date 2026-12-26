@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 lists=$(curl -fsSL --fail-early -w '\n' \
