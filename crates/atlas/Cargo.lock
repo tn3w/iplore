@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "iplore"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "lzma-rust2 0.27.0",
  "serde",
