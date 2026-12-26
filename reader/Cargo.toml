@@ -18,7 +18,7 @@ api = ["dep:httpdate", "dep:ureq"]
 
 [dependencies]
 httpdate = { version = "1.0.4", optional = true }
-lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std"] }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 ureq = { version = "3.5.1", optional = true }

@@ -43,8 +43,8 @@
     "test:workers": "node test/workers.mjs"
   },
   "devDependencies": {
-    "binaryen": "^132.0.0",
-    "miniflare": "^5.20261216.0",
+    "binaryen": "^134.0.0",
+    "miniflare": "^5.20261217.1",
     "typescript": "^7.1.2"
   },
   "overrides": {
