@@ -1,6 +1,6 @@
 [package]
 name = "iplore"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2024"
 rust-version = "1.88"
 description = "IP lookup offline from one file or online by API: geolocation, ASN, VPN, proxy, Tor"

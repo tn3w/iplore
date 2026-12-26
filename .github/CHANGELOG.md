@@ -3,12 +3,12 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
-## Unreleased
+## 0.6.1 (2026-12-26)
 
 - Rust: crafted offsets in a reverse DNS file no longer overflow
 - JavaScript: a base URL with very many slashes at its end is handled quickly
-- `iplore-server`: repeated query parameters can no longer forge lines in the log
-- Caddy module: updated go-jose, `golang.org/x/net` and `golang.org/x/crypto`, whose old versions had
+- `iplore-server` 0.2.2: repeated query parameters can no longer forge lines in the log
+- Caddy module 0.2.2: updated go-jose, `golang.org/x/net` and `golang.org/x/crypto`, whose old versions had
   known vulnerabilities (GO-2026-5932, GO-2026-6810 to 6813, GO-2026-6860, GO-2026-6866, GO-2026-7051,
   GO-2026-7052)
 
