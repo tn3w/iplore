@@ -24,6 +24,15 @@ Repository = "https://github.com/tn3w/iplore"
 Issues = "https://github.com/tn3w/iplore/issues"
 API = "https://ip.tn3w.dev/openapi.json"
 
+[dependency-groups]
+test = ["pytest"]
+
+[tool.uv]
+default-groups = ["test"]
+
+[tool.ruff]
+line-length = 90
+
 [tool.maturin]
 module-name = "iplore._iplore"
 python-source = "python"

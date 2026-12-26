@@ -7,3 +7,4 @@ node_modules/
 bindings/data/
 .wrangler/
 __pycache__/
+*.so

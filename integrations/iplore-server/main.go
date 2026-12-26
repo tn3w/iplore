@@ -84,7 +84,7 @@ func judge(
 	rules, err := parseRules(request.URL.RawQuery)
 	err = errors.Join(err, guard.Check(rules), checkProxy(request, proxies))
 	if err != nil {
-		log.Printf("wrong configuration, blocking: %v", err)
+		log.Printf("wrong configuration, blocking: %q", err.Error())
 		return http.StatusBadRequest, iplore.Info{}
 	}
 

@@ -14,8 +14,10 @@ ATTACKERS = [
 ]
 SUSPECTS = [
     f"{GITHUB}/borestad/blocklist-abuseipdb/main/abuseipdb-s100-60d.ipv4",
-    f"{GITHUB}/borestad/blocklist-abuseipdb/main/stats/hallofshame/subnets/"
-    "abuseipdb-s99-hallofshame-all-25percent.ipv4",
+    (
+        f"{GITHUB}/borestad/blocklist-abuseipdb/main/stats/hallofshame/subnets/"
+        "abuseipdb-s99-hallofshame-all-25percent.ipv4"
+    ),
     f"{GITHUB}/elliotwutingfeng/ThreatFox-IOC-IPs/main/ips.txt",
     f"{GITHUB}/firehol/blocklist-ipsets/master/blocklist_net_ua.ipset",
     f"{GITHUB}/stamparm/ipsum/master/ipsum.txt",
@@ -26,8 +28,10 @@ SUSPECTS = [
     "https://check.torproject.org/torbulkexitlist",
     "https://dataplane.org/telnetlogin.txt",
     "https://iplists.firehol.org/files/nixspam.ipset",
-    "https://onionoo.torproject.org/details?flag=Exit&running=true"
-    "&fields=or_addresses,exit_addresses",
+    (
+        "https://onionoo.torproject.org/details?flag=Exit&running=true"
+        "&fields=or_addresses,exit_addresses"
+    ),
     "https://www.stopforumspam.com/downloads/listed_ip_365.zip",
     "https://www.stopforumspam.com/downloads/listed_ip_365_ipv6.zip",
 ]

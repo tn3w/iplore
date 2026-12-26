@@ -57,7 +57,7 @@ rustup target add wasm32-unknown-unknown
 cd bindings/js && npm install && npm run build
 npm test && npm run test:deno && npm run test:bun && npm run test:workers
 
-pip install pytest ./bindings/python && pytest bindings/python/tests
+uv run --project bindings/python pytest bindings/python/tests
 (cd go && go test ./...)
 ```
 
@@ -67,6 +67,16 @@ error cases, and that ~100 random addresses answer identically to the native CLI
 override the database directory and CLI path. `reader/tests/corrupt.rs` mutates
 `bindings/data/iplore-country.ipl` (truncation, header lengths, flipped bytes) and
 needs it present, otherwise it is skipped; CI downloads and checksums it first.
+
+`reader/fuzz` changes databases at random and looks for panics and hangs. CI runs it on every
+change. Give it a database to start from:
+
+```sh
+cargo install cargo-fuzz && cd reader
+mkdir -p fuzz/corpus/database && cp ../bindings/data/iplore-country.ipl fuzz/corpus/database
+cargo fuzz run --sanitizer none database -- -max_len=1048576
+cargo fuzz run --sanitizer none rdns
+```
 
 `.github/workflows/bindings.yml` builds and tests on every change. Every push to `master`
 updates the `bindings` pre-release in place (wheels for Linux x86_64/aarch64, macOS,

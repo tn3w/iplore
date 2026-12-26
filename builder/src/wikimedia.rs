@@ -1,7 +1,7 @@
 use std::time::Duration;
 use std::{fs, io, thread};
 
-use chrono::{Days, Utc};
+use jiff::{SignedDuration, Timestamp};
 use serde::Deserialize;
 
 use crate::fetch::{input_path, project_agent};
@@ -12,7 +12,7 @@ const BLOCKS: &str = "https://meta.wikimedia.org/w/api.php?action=query&list=glo
                       &bglimit=500&bgprop=target%7Creason&format=json&formatversion=2";
 const PROXIES: &str = "feeds/wikimedia_proxies";
 const ABUSE: &str = "feeds/wikimedia_abuse";
-const DAYS: Days = Days::new(365);
+const YEAR: SignedDuration = SignedDuration::from_hours(365 * 24);
 const PAUSE: Duration = Duration::from_millis(500);
 const WAIT: Duration = Duration::from_secs(60);
 const TOO_MANY_REQUESTS: u16 = 429;
@@ -64,7 +64,7 @@ pub fn run() -> io::Result<()> {
 
 fn blocks() -> io::Result<Vec<Block>> {
     let agent = project_agent();
-    let oldest = (Utc::now() - DAYS).format("%Y-%m-%dT%H:%M:%SZ");
+    let oldest = (Timestamp::now() - YEAR).strftime("%Y-%m-%dT%H:%M:%SZ");
     let first = format!("{BLOCKS}&bgend={oldest}");
     let mut url = first.clone();
     let mut blocks = Vec::new();

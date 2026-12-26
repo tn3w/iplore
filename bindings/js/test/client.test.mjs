@@ -23,6 +23,12 @@ async function serve(replies, action) {
   }
 }
 
+test("slashes at the end of the base URL are ignored", () =>
+  serve([[200, "[]"]], async (_, requests, baseUrl) => {
+    await new Client({ baseUrl: `${baseUrl}///` }).lookup("1.1.1.1");
+    assert.deepEqual(requests, ["/lookup/1.1.1.1"]);
+  }));
+
 test("calls build the documented URL", () =>
   serve([[200, "[]"]], async (client, requests) => {
     await client.lookup("2606:4700::1");

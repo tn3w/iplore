@@ -61,7 +61,7 @@ fn affine(template: &[u8], position: &mut usize, code: u8, ip: u32, out: &mut Ve
     let text = std::str::from_utf8(&rest[..length]).unwrap_or_default();
     let offset: i64 = text.parse().unwrap_or(0);
     *position += length + 1;
-    let value = select(ip, (code - DECIMAL) % SELECTORS) + offset;
+    let value = select(ip, (code - DECIMAL) % SELECTORS).saturating_add(offset);
     if code >= BASE36 {
         return base36(value, width, out);
     }
@@ -190,5 +190,16 @@ impl Database {
         let runs = self.block(index)?;
         let run = runs.into_iter().find(|run| run.start <= ip && ip <= run.end);
         Ok(run.map(|run| names(&run.template, ip)).unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn huge_offsets_do_not_overflow() {
+        let template = format!("\u{11}0{}\u{1e}", i64::MAX);
+        assert_eq!(names(template.as_bytes(), 1), [i64::MAX.to_string()]);
     }
 }

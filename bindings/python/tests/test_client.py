@@ -4,9 +4,8 @@ import os
 from email.message import Message
 from urllib.error import HTTPError, URLError
 
-import pytest
-
 import iplore
+import pytest
 from iplore import client as client_module
 
 
