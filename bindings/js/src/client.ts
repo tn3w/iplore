@@ -101,6 +101,12 @@ const sleep = (seconds: number) =>
 
 const lines = (text: string) => text.split("\n").filter(Boolean);
 
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === "/") end -= 1;
+  return url.slice(0, end);
+}
+
 function errorOf(response: Response, body: string): ApiError {
   const { status, headers } = response;
   const seconds = Number.parseFloat(headers.get("retry-after") ?? "");
@@ -120,7 +126,7 @@ export class Client {
   readonly #retries: number;
 
   constructor(options: ClientOptions = {}) {
-    this.#baseUrl = (options.baseUrl ?? "https://ip.tn3w.dev").replace(/\/+$/, "");
+    this.#baseUrl = withoutTrailingSlashes(options.baseUrl ?? "https://ip.tn3w.dev");
     this.#timeout = options.timeout ?? 10_000;
     this.#retries = options.retries ?? 2;
   }

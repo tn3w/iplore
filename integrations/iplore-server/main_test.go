@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -88,6 +89,19 @@ func TestRuleQueryFailsClosed(t *testing.T) {
 		if code := got.serve(handler).Code; code != http.StatusBadRequest {
 			t.Errorf("%q: status %d, want 400", query, code)
 		}
+	}
+}
+
+func TestLogStaysOnOneLine(t *testing.T) {
+	handler := newHandler(t)
+	var output strings.Builder
+	log.SetOutput(&output)
+	defer log.SetOutput(os.Stderr)
+
+	forged := call{query: "a%0Ab=1&a%0Ab=2", peer: "172.18.0.1:1", forwarded: []string{"1.1.1.1"}}
+	forged.serve(handler)
+	if lines := strings.Count(output.String(), "\n"); lines != 1 {
+		t.Errorf("%d log lines, want 1: %q", lines, output.String())
 	}
 }
 

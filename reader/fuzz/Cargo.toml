@@ -1,0 +1,29 @@
+[package]
+name = "iplore-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["encoder", "std"] }
+reader = { package = "iplore", path = "..", default-features = false }
+
+[[bin]]
+name = "database"
+path = "fuzz_targets/database.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rdns"
+path = "fuzz_targets/rdns.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

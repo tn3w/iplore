@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write};
 
-use chrono::{SecondsFormat, Utc};
+use jiff::Timestamp;
 use liblzma::stream::{Action, Filters, LzmaOptions, Stream};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -125,7 +125,7 @@ pub fn write_sources(path: &str) -> io::Result<()> {
     let accuracy = fs::read_to_string(ACCURACY).unwrap_or_default();
     let accuracy: Value = serde_json::from_str(&accuracy).unwrap_or_default();
     let described = json!({
-        "built": Utc::now().format("%Y-%m-%d").to_string(),
+        "built": Timestamp::now().strftime("%Y-%m-%d").to_string(),
         "accuracy": accuracy,
         "sources": described.collect::<Vec<_>>(),
     });
@@ -881,7 +881,7 @@ pub fn write(
 }
 
 fn now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+    Timestamp::now().strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
 pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {

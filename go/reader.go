@@ -273,14 +273,14 @@ func fieldOf(group reflect.Type, name string) []int {
 		if group.Kind() != reflect.Struct {
 			return nil
 		}
-		field, found := group.FieldByNameFunc(func(name string) bool {
-			candidate, _ := group.FieldByName(name)
-			return candidate.Tag.Get("json") == step
+		fields := reflect.VisibleFields(group)
+		index := slices.IndexFunc(fields, func(field reflect.StructField) bool {
+			return field.Tag.Get("json") == step
 		})
-		if !found {
+		if index < 0 {
 			return nil
 		}
-		path, group = append(path, field.Index...), field.Type
+		path, group = append(path, fields[index].Index...), fields[index].Type
 	}
 	return path
 }

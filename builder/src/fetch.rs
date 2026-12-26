@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
-use chrono::{DateTime, Datelike, Months, Utc};
+use jiff::fmt::rfc2822;
+use jiff::tz::TimeZone;
+use jiff::{Timestamp, ToSpan};
 use regex::Regex;
 use serde::Deserialize;
 
@@ -66,7 +68,7 @@ struct FeedSource {
 const DEFAULT_MAX_BYTES: u64 = 2 << 30;
 const UNPACK_FACTOR: u64 = 4;
 const PUBLISHED: &str = "published";
-const OLDEST_BELIEVED_YEAR: i32 = 2000;
+const OLDEST_BELIEVED_YEAR: i16 = 2000;
 
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
@@ -248,15 +250,15 @@ fn download_source(
 pub fn dates(name: &str) -> [Option<String>; 2] {
     let path = input_path(name);
     let fetched = fs::metadata(&path).and_then(|file| file.modified()).ok();
-    let fetched = fetched.map(|time| day(DateTime::from(time)));
+    let fetched = fetched.and_then(|time| Timestamp::try_from(time).ok()).map(day);
     let published = fs::read_to_string(path.with_extension(PUBLISHED)).ok();
-    let published = published.and_then(|date| DateTime::parse_from_rfc2822(&date).ok());
+    let published = published.and_then(|date| rfc2822::parse(&date).ok());
     let published = published.filter(|date| date.year() >= OLDEST_BELIEVED_YEAR);
-    [fetched, published.map(|date| day(date.to_utc()))]
+    [fetched, published.map(|date| day(date.timestamp()))]
 }
 
-fn day(time: DateTime<Utc>) -> String {
-    time.format("%Y-%m-%d").to_string()
+fn day(time: Timestamp) -> String {
+    time.strftime("%Y-%m-%d").to_string()
 }
 
 fn reject_body(path: &Path, pattern: Option<&str>) -> io::Result<()> {
@@ -291,11 +293,12 @@ pub fn expand(
     environment: &Environment,
     months_back: u32,
 ) -> Result<String, String> {
-    let now = Utc::now() - Months::new(months_back);
-    let previous = now - Months::new(1);
+    let today = TimeZone::UTC.to_datetime(Timestamp::now()).date();
+    let now = today - i64::from(months_back).months();
+    let previous = now - 1.month();
     let dates = [
-        ("month", now.format("%Y-%m").to_string()),
-        ("previous_month", previous.format("%Y-%m").to_string()),
+        ("month", now.strftime("%Y-%m").to_string()),
+        ("previous_month", previous.strftime("%Y-%m").to_string()),
         ("year", now.year().to_string()),
         ("mm", format!("{:02}", now.month())),
         ("previous_year", previous.year().to_string()),
@@ -587,5 +590,15 @@ mod tests {
             "?token=secret"
         );
         assert_eq!(expand("{OTHER2}", &environment, 0).unwrap_err(), "OTHER2");
+    }
+
+    #[test]
+    fn fills_in_a_month_and_the_one_before() {
+        let environment = Environment::new();
+        let filled =
+            |template, months_back| expand(template, &environment, months_back).unwrap();
+        assert_eq!(filled("{year}-{mm}", 0), filled("{month}", 0));
+        assert_eq!(filled("{previous_month}", 0), filled("{month}", 1));
+        assert_eq!(filled("{previous_year}-{previous_mm}", 11), filled("{month}", 12));
     }
 }

@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 
-use chrono::Utc;
 use flate2::Compression;
 use flate2::write::GzEncoder;
+use jiff::Timestamp;
 use serde::Serialize;
 
 use crate::Inputs;
@@ -374,7 +374,7 @@ fn write_countries(
         let mut header = tar::Header::new_gnu();
         header.set_size(text.len() as u64);
         header.set_mode(0o644);
-        header.set_mtime(Utc::now().timestamp() as u64);
+        header.set_mtime(Timestamp::now().as_second() as u64);
         let name = format!("{}.netset", code.to_lowercase());
         archive.append_data(&mut header, name, text.as_bytes())?;
     }

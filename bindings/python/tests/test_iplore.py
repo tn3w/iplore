@@ -4,9 +4,8 @@ import random
 import subprocess
 from pathlib import Path
 
-import pytest
-
 import iplore
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 ADDRESSES = json.loads((ROOT / "reader" / "tests" / "addresses.json").read_text())

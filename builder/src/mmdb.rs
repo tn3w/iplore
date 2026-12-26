@@ -327,7 +327,7 @@ fn metadata(selection: &str, node_count: u64, record_size: u64) -> Vec<u8> {
     for (key, kind, value) in [
         ("binary_format_major_version", UINT16, 2),
         ("binary_format_minor_version", UINT16, 0),
-        ("build_epoch", UINT64, chrono::Utc::now().timestamp() as u64),
+        ("build_epoch", UINT64, jiff::Timestamp::now().as_second() as u64),
         ("ip_version", UINT16, 6),
         ("node_count", UINT32, node_count),
         ("record_size", UINT16, record_size),
