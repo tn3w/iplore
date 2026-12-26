@@ -160,5 +160,7 @@
   "know_secure_design_status": "Met",
   "know_secure_design_justification": "The maintainer confirms knowing these principles. iplore applies them, for example with least privilege in every workflow, inputs that are checked before use and rules that block when something is wrong: https://github.com/tn3w/iplore/blob/master/.github/SECURITY.md#how-iplore-is-protected",
   "know_common_errors_status": "Met",
-  "know_common_errors_justification": "The maintainer confirms knowing the common errors and how to counter them. Examples of fixes: https://github.com/tn3w/iplore/pull/20"
+  "know_common_errors_justification": "The maintainer confirms knowing the common errors and how to counter them. Examples of fixes: https://github.com/tn3w/iplore/pull/20",
+  "test_most_status": "Unmet",
+  "test_most_justification": "Tests cover 79 to 96% of the Go packages and 73% of the Rust reader, but only 30% of the database builder, 32% of the atlas and 58% of the website (December 2026)."
 }
