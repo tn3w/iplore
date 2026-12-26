@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor

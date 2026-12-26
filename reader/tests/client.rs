@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};

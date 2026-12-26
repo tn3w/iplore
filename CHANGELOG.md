@@ -1,0 +1,48 @@
+# Changes
+
+Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
+day and named by date.
+
+## Unreleased
+
+- Rust: crafted offsets in a reverse DNS file no longer overflow
+- JavaScript: a base URL with very many slashes at its end is handled quickly
+- `iplore-server`: repeated query parameters can no longer forge lines in the log
+- Caddy module: updated go-jose, `golang.org/x/net` and `golang.org/x/crypto`, whose old versions had
+  known vulnerabilities (GO-2026-5932, GO-2026-6810 to 6813, GO-2026-6860, GO-2026-6866, GO-2026-7051,
+  GO-2026-7052)
+
+## 0.6.0 (2026-12-24)
+
+- Check whether email domains are disposable
+
+## 0.5.0 (2026-12-24)
+
+- Find companies, look up your own address and read whole lists of any length
+
+## 0.4.1 (2026-12-24)
+
+- Downloads come from GitHub if the server fails, and a file that was cut short is never kept
+- Every outage is retried
+
+## 0.4.0 (2026-12-24)
+
+- Reserved addresses are named offline, with their risk
+- Lookups are two to five times faster
+
+## 0.3.1 (2026-12-24)
+
+- Empty values are refused as invalid everywhere
+
+## 0.3.0 (2026-12-23)
+
+- Whole lists as text, large batches are split
+- Misspelled filters are named in the error
+
+## 0.2.0 (2026-12-23)
+
+- List and fetch the downloads, walk through whole lists
+
+## 0.1.0 (2026-12-23)
+
+- First release of the packages: offline lookups and the online API

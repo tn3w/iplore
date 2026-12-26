@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};

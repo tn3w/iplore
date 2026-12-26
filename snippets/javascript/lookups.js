@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 const RESOLVER = "https://cloudflare-dns.com/dns-query";
 const BLOCKLISTS = [
   "all.s5h.net",

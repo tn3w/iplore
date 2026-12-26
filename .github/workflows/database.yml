@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 name: database
 
 on:
@@ -278,6 +281,7 @@ jobs:
           gh release create "$tag" --draft \
             --title "Database $(date -u +%F)" \
             --notes "Build of $GITHUB_SHA. Licenses are listed in each file header.
+          Changes: https://github.com/$GH_REPO/blob/master/CHANGELOG.md
           Verify: sha256sum -c SHA256SUMS" \
             release/*
 

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use rmcp::{
     handler::server::wrapper::Parameters,
     model::{PromptMessage, Role},

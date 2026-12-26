@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 source=https://ip.tn3w.dev/downloads/rdns/v4

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::cmp::Reverse;
 use std::net::{IpAddr, Ipv6Addr};
 

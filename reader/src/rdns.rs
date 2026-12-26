@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::io::Write;
 use std::net::Ipv4Addr;
 use std::path::Path;

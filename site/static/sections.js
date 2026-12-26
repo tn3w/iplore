@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import {
   ask, dot, element, entity, full, link, outside, short, withFormat, words,
 } from "./dom.js";

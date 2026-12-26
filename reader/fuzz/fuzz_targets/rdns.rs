@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 #![no_main]
 
 use std::net::Ipv4Addr;

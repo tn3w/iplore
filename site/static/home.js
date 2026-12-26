@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { apiSection } from "./api.js";
 import {
   ask, element, entity, full, link, path, withQuery,

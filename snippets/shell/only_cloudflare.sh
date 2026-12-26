@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 set -euo pipefail
 
 ipv4=$(curl -fsSL https://www.cloudflare.com/ips-v4 | paste -sd ,)

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;

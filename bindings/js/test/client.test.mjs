@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";

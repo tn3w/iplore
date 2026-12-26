@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::ffi::OsString;
 use std::hint::black_box;
 use std::net::{Ipv4Addr, Ipv6Addr};

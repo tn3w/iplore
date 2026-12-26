@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::{cmp::Reverse, collections::HashMap, io, net::IpAddr, path::Path as FilePath};
 
 use axum::{

@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 //! Asks the free API of [ip.tn3w.dev](https://ip.tn3w.dev), which needs no key.
 
 mod error;

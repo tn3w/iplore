@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { ask, element, full, nameOf, notify, withQuery, words } from "./dom.js";
 import { explain, hinted } from "./hints.js";
 import { countsOf, fieldText, labelOf, seenAddress } from "./pages.js";

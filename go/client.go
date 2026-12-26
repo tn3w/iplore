@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 // Package iplore looks up IP addresses, offline from one file with [Open] or online by
 // the free API of ip.tn3w.dev with [New].
 package iplore

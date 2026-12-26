@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::{future::Future, sync::LazyLock};
 
 use axum::http::request::Parts;

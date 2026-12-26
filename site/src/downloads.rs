@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::{collections::HashMap, fs, path::Path, time::UNIX_EPOCH};
 
 use serde::Serialize;

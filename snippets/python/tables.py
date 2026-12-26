@@ -1,3 +1,6 @@
+# Copyright the iplore contributors
+# SPDX-License-Identifier: MIT
+
 import lzma
 from collections import defaultdict
 from ipaddress import IPv4Address, IPv6Address

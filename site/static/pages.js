@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { full, nameOf, source, words } from "./dom.js";
 import { explain } from "./hints.js";
 import {

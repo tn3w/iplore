@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::hash::Hash;

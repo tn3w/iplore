@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::{collections::HashMap, io, path::Path};
 
 use rayon::prelude::*;

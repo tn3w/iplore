@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use axum::body::Bytes;
 use serde_json::Value;
 

@@ -7,8 +7,36 @@ pull request, and update this file when behaviour or layout changes.
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Style: self-documenting names, no comments, max 90 chars per line, early returns, nesting
-below 4. Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
+## Who decides
+
+[tn3w](https://github.com/tn3w) maintains iplore alone: reviews and merges changes, makes the
+releases and answers security reports. Decisions are made in the open, in issues and pull requests,
+and anyone can argue for a different one there. Everyone follows the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems as [SECURITY.md](SECURITY.md) says.
+
+New here? Suggest a source with its license, add a feed (one JSON entry, see below) or pick a
+[good first issue](https://github.com/tn3w/iplore/labels/good%20first%20issue).
+
+## Review
+
+A change is merged when
+
+- it covers one topic and is no larger than needed
+- every bug fix and every major new feature comes with automated tests, which fail without the change
+- it is safe: new dependencies, requests and workflow permissions need a reason
+- it is in [CHANGELOG.md](../CHANGELOG.md) if users of the packages or files notice it
+- all checks on GitHub pass
+
+## Style
+
+`cargo fmt`, `gofmt` and `ruff format` decide the format, Clippy, `go vet`, `tsc` and Ruff find
+mistakes, and any warning fails CI. Self-documenting names, comments only for why, max 90 chars per
+line, early returns, nesting below 4. Every source file starts with the copyright and license lines
+the others have.
+
+## Sources
+
+Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
 `data/sources.json` with its `license` (a name from `data/licenses.json`) and `license_url`.
 Take only sources that allow commercial use and

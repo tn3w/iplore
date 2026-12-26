@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 import { ask, copy, element, link } from "./dom.js";
 
 const ADDRESS = "https://ip.tn3w.dev/lookup/1.1.1.1";

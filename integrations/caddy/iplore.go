@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 // Package caddyiplore is a Caddy plugin that blocks visitors by facts about their
 // address.
 package caddyiplore

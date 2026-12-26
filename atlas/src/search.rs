@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::collections::BTreeMap;
 
 use crate::output::Link;

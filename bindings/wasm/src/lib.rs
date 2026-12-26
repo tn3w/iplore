@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::cell::{OnceCell, RefCell};
 
 use reader::{Error, Reader};

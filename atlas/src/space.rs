@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use std::net::IpAddr;
 
 pub use store::{MAPPED, address, is_v4, number};

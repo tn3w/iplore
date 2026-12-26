@@ -1,3 +1,6 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
 use axum::middleware::map_request;
 use iplore_site::{router, trust_local_proxy};
 use std::{env, net::SocketAddr};
