@@ -19,7 +19,7 @@ import (
 func newHandler(t *testing.T) http.Handler {
 	t.Helper()
 	path := ""
-	for _, directory := range []string{"../.scratch", "../../bindings/data"} {
+	for _, directory := range []string{"../.scratch", "../../crates/bindings/data"} {
 		candidate := filepath.Join(directory, "iplore-country.ipl")
 		if _, err := os.Stat(candidate); err == nil {
 			path = candidate

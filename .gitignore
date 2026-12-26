@@ -4,7 +4,7 @@ dist/
 target/
 node_modules/
 .venv/
-bindings/data/
+crates/bindings/data/
 .wrangler/
 __pycache__/
 *.so

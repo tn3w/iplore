@@ -18,7 +18,7 @@ import (
 
 func databasePath(t *testing.T) string {
 	t.Helper()
-	for _, directory := range []string{"../.scratch", "../../bindings/data"} {
+	for _, directory := range []string{"../.scratch", "../../crates/bindings/data"} {
 		path := filepath.Join(directory, "iplore-country.ipl")
 		if _, err := os.Stat(path); err == nil {
 			return path

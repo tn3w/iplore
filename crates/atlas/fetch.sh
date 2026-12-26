@@ -5,7 +5,7 @@
 set -euo pipefail
 
 scope=$1
-lists=$(dirname "$(realpath "$0")")/../data/emails.json
+lists=$(dirname "$(realpath "$0")")/../../data/emails.json
 mkdir -p "$2"
 cd "$2"
 agent='iplore (+https://github.com/tn3w/iplore)'

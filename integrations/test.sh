@@ -20,8 +20,8 @@ download() {
     mkdir -p .scratch
     for file in iplore-{country,full,anonymizer,traffic}.ipl; do
         [ -s ".scratch/$file" ] && continue
-        if [ -s "$ROOT/bindings/data/$file" ]; then
-            cp "$ROOT/bindings/data/$file" ".scratch/$file" || exit 1
+        if [ -s "$ROOT/crates/bindings/data/$file" ]; then
+            cp "$ROOT/crates/bindings/data/$file" ".scratch/$file" || exit 1
         else
             curl -fsSL -o ".scratch/$file" "$RELEASE/$file" || exit 1
         fi
@@ -39,14 +39,14 @@ report() {
 }
 
 decoder_tests() {
-    cargo build --release -q -p iplore --manifest-path "$ROOT/Cargo.toml" || exit 1
+    cargo build --release -q -p iplore --manifest-path "$ROOT/crates/Cargo.toml" || exit 1
     gofmt -l . | grep -q . && report fail "gofmt"
     go vet ./... && go test -count=1 ./... && report ok "go unit tests" \
         || report fail "go unit tests"
     (cd caddy && go vet ./... && go test -count=1 ./...) && report ok "caddy unit tests" \
         || report fail "caddy unit tests"
     for database in full anonymizer traffic; do
-        IPLORE_BIN="$ROOT/target/release/iplore" \
+        IPLORE_BIN="$ROOT/crates/target/release/iplore" \
             IPLORE_DB="$PWD/.scratch/iplore-$database.ipl" \
             go test -count=1 -run Native -v . | grep -q -- "--- PASS" \
             && report ok "decoder matches native on 200 addresses: $database" \

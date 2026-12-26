@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn only_names_below_a_documented_suffix_are_asked() {
         let crawlers: Vec<Crawler> =
-            serde_json::from_str(include_str!("../../data/crawlers.json")).unwrap();
+            serde_json::from_str(include_str!("../../../data/crawlers.json")).unwrap();
         let hosts = |template: &[u8]| {
             let run = Run { start: 256, end: 257, template: template.to_vec() };
             let found = candidates(&run, &crawlers).into_iter();

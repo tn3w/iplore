@@ -574,7 +574,7 @@ mod tests {
     use super::*;
 
     fn rated(meanings: &[Meaning]) -> Record {
-        let scoring = include_str!("../../data/scoring.json");
+        let scoring = include_str!("../../../data/scoring.json");
         let scoring: Scoring = serde_json::from_str(scoring).unwrap();
         let rater = Rater { scoring: &scoring, flags: Vec::new() };
         let active = |meaning| Active { meaning, size: 0, baseline: false };

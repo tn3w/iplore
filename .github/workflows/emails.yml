@@ -28,17 +28,17 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: atlas
+          workspaces: crates/atlas
 
-      - run: cargo build --release --locked --manifest-path atlas/Cargo.toml
+      - run: cargo build --release --locked --manifest-path crates/atlas/Cargo.toml
 
       - name: Fetch lists
-        run: atlas/fetch.sh emails sources
+        run: crates/atlas/fetch.sh emails sources
 
       - name: Ask DNS
         run: |
-          atlas=atlas/target/release/atlas
-          resolvers=atlas/resolvers.txt
+          atlas=crates/atlas/target/release/atlas
+          resolvers=crates/atlas/resolvers.txt
           $atlas emails list sources domains.txt
           $atlas resolve mail $resolvers domains.txt sources/mail.tsv
           cut -f 2 sources/mail.tsv | tr ',' '\n' | sed -n 's/^[0-9]* \(.\{2,\}\)/\1/p' |
@@ -48,7 +48,7 @@ jobs:
           wc -l domains.txt sources/mail.tsv servers.txt sources/server-addresses.tsv
 
       - name: Build
-        run: atlas/target/release/atlas emails build sources release
+        run: crates/atlas/target/release/atlas emails build sources release
 
       - name: Check
         run: |

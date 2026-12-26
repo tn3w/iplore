@@ -1347,7 +1347,7 @@ mod tests {
         ];
         let mut rows = known.map(row);
 
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         share_addresses(&mut rows, &text);
 
         let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
@@ -1364,7 +1364,7 @@ mod tests {
         let mut rows = ["Renater", "RENATER", "RENATER", "Xerox", "XEROX"].map(row);
         unify_spellings(
             &mut rows,
-            &Text::from_rules(include_str!("../../data/text.json")),
+            &Text::from_rules(include_str!("../../../data/text.json")),
         );
         let companies = rows.each_ref().map(|row| row.operator.company.as_deref());
         let expected = ["RENATER", "RENATER", "RENATER", "Xerox", "Xerox"];
@@ -1373,9 +1373,9 @@ mod tests {
 
     #[test]
     fn shared_websites_belong_to_their_brand_alone() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let is_own = |website: &str, company: &str| {
             rules.websites.is_own(website, 1, &[company.to_string()], &text)
         };
@@ -1396,9 +1396,9 @@ mod tests {
 
     #[test]
     fn weak_signs_make_no_provider_of_a_bank() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let category = |name: &str, users| {
             let names = vec![name.to_string()];
             let mut row =
@@ -1417,9 +1417,9 @@ mod tests {
 
     #[test]
     fn credit_unions_are_businesses() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let category =
             |name: &str| keyword_category(&[name.to_string()], &rules.categories, &text);
 
@@ -1431,9 +1431,9 @@ mod tests {
 
     #[test]
     fn only_armed_forces_are_military() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         for (name, expected) in [
             ("Royal Thai Army", "military"),
             ("Bangladesh NAVY", "military"),
@@ -1453,9 +1453,9 @@ mod tests {
 
     #[test]
     fn a_company_with_few_users_is_no_provider() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let category = |tag: Option<&str>, described: Option<&str>, company_users| {
             let mut row = NetworkRow { users: Some(2000), ..NetworkRow::default() };
             let eyeball = Some("residential".to_string());
@@ -1494,9 +1494,9 @@ mod tests {
             row(4766, "Korea Telecom", "irt@nic.or.kr", 900),
             row(9782, "WooSong University", "irt@nic.or.kr", 1),
         ];
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules = serde_json::from_str(rules).unwrap();
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
 
         drop_carrier_mailboxes(&mut rows, |asn| asn == 3, &rules, &text);
 
@@ -1548,7 +1548,7 @@ mod tests {
 
     #[test]
     fn handles_and_own_words_beat_other_lists() {
-        let rules = include_str!("../../data/network.json");
+        let rules = include_str!("../../../data/network.json");
         let rules: NetworkRules = serde_json::from_str(rules).unwrap();
         let known = |asn, handle: &str| {
             let handle = Some(handle.to_string());

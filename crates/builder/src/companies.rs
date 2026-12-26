@@ -669,11 +669,11 @@ mod tests {
     use super::*;
 
     fn rules() -> Rules {
-        serde_json::from_str(include_str!("../../data/companies.json")).expect("rules")
+        serde_json::from_str(include_str!("../../../data/companies.json")).expect("rules")
     }
 
     fn text() -> Text {
-        Text::from_rules(include_str!("../../data/text.json"))
+        Text::from_rules(include_str!("../../../data/text.json"))
     }
 
     fn item(id: &str, name: &str, country: &str) -> Item {

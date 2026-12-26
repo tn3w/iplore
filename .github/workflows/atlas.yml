@@ -29,16 +29,16 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: atlas
+          workspaces: crates/atlas
 
-      - run: cargo build --release --locked --manifest-path atlas/Cargo.toml
+      - run: cargo build --release --locked --manifest-path crates/atlas/Cargo.toml
 
       - name: List websites
         run: |
-          atlas/fetch.sh domains lists
-          atlas/target/release/atlas domains lists lists/domains.txt
+          crates/atlas/fetch.sh domains lists
+          crates/atlas/target/release/atlas domains lists lists/domains.txt
           split -n r/4 -d -a 1 lists/domains.txt lists/part-
-          cp atlas/target/release/atlas atlas/resolvers.txt lists/
+          cp crates/atlas/target/release/atlas crates/atlas/resolvers.txt lists/
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -109,9 +109,9 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: atlas
+          workspaces: crates/atlas
 
-      - run: cargo build --release --locked --manifest-path atlas/Cargo.toml
+      - run: cargo build --release --locked --manifest-path crates/atlas/Cargo.toml
 
       - name: Fetch sources
         run: |
@@ -122,7 +122,7 @@ jobs:
           cat dns/policies-*.tsv > sources/policies.tsv
           cat dns/servers-*.tsv | sort -u -t $'\t' -k 1,1 > sources/server-addresses.tsv
           rm -r dns
-          atlas/fetch.sh all sources
+          crates/atlas/fetch.sh all sources
 
       - name: Share mail servers with the email lists
         run: |
@@ -134,14 +134,14 @@ jobs:
 
       - name: Build
         run: |
-          atlas/target/release/atlas build sources atlas.db
+          crates/atlas/target/release/atlas build sources atlas.db
           rm -r sources
           ls -l atlas.db
 
       - name: Compress and encrypt
         run: |
           mkdir release
-          zstd -T0 -9 --long=27 -c atlas.db | age -R atlas/recipients.txt |
+          zstd -T0 -9 --long=27 -c atlas.db | age -R crates/atlas/recipients.txt |
             split -b 1900M -d -a 1 - release/atlas.db.zst.age.
           cd release
           sha256sum atlas.db.* | tee SHA256SUMS

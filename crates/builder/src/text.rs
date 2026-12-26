@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn only_names_are_companies() {
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let company = |name: &str| text.company(name);
         assert_eq!(company("Tele &amp;amp; Net").as_deref(), Some("Tele & Net"));
         assert_eq!(company("1966"), None);
@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn websites_are_hosts() {
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         let website = |site: &str| text.host(site);
         let host = Some("canada.ca".to_string());
         for site in ["https://www.canada.ca/fr/x?y", "canada.ca.", "Canada.ca:443/"] {
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn placeholders_are_no_mailboxes() {
-        let text = Text::from_rules(include_str!("../../data/text.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
         assert_eq!(text.mailbox("invalid-irt@zxinc.org"), None);
         assert!(text.mailbox("abuse@zxinc.org").is_some());
     }

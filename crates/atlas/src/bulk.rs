@@ -14,7 +14,7 @@ use crate::{
     space::{number, parse_range},
 };
 
-const PLACE_RULES: &str = include_str!("../../data/place.json");
+const PLACE_RULES: &str = include_str!("../../../data/place.json");
 const SERVICES_PER_RANGE: usize = 6;
 
 #[derive(Deserialize)]
