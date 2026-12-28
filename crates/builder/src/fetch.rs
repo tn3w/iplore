@@ -64,6 +64,7 @@ struct Settings {
 struct FeedSource {
     name: String,
     url: Option<String>,
+    listing: Option<String>,
     hosts: Option<String>,
     reject: Option<String>,
 }
@@ -92,6 +93,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     sources.extend(fetched.map(|feed| Source {
         name: format!("feeds/{}", feed.name),
         url: feed.url,
+        listing: feed.listing,
         hosts: feed.hosts,
         reject: feed.reject,
         max_age_hours: Some(settings.feed_max_age_hours),

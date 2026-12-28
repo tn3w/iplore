@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 553 sources, 288 allow commercial use in their license. The other 265 state no license, mostly
+Of 833 sources, 290 allow commercial use in their license. The other 543 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -309,18 +309,18 @@ private, loopback and all other reserved addresses `special` says what they are 
 
 ## Accuracy
 
-- **Places** are tested in every build against 122,000 ranges that operators located themselves and that
+- **Places** are tested in every build against 186,000 ranges that operators located themselves and that
   the build did not see, next to the free databases of others. Every answer has its own `confidence`.
 
   | IPv4 / IPv6 | iplore | MaxMind GeoLite | DB-IP Lite | IPinfo Lite |
   | --- | --- | --- | --- | --- |
-  | right country | **98.3% / 98.9%** | 97.9% / 98.0% | 85.2% / 76.9% | 97.9% / 88.2% |
-  | within 50 km | **88.7% / 92.7%** | 88.0% / 91.9% | 45.7% / 30.8% | – |
-  | right city | 79.3% / 78.0% | **80.5% / 80.5%** | 32.1% / 26.0% | – |
+  | right country | 98.6% / **98.9%** | **98.9%** / 98.1% | 90.6% / 78.2% | 98.8% / 89.3% |
+  | within 50 km | **90.9% / 92.3%** | **90.9%** / 91.2% | 42.8% / 31.6% | – |
+  | right city | 85.0% / 78.9% | **85.9% / 79.6%** | 28.0% / 26.2% | – |
 
-  Tested on December 23, 2026. iplore builds on the other three and adds what networks publish; the
+  Tested on December 28, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 497 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 777 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same

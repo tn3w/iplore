@@ -24,5 +24,7 @@
   {"provider": "Coc Coc", "suffix": ".coccoc.com",
     "documentation": "https://coccoc.com/search/console/en/coc-coc-robots"},
   {"provider": "SE Ranking", "suffix": ".sr-srv.net",
-    "documentation": "https://help.seranking.com/hc/en-us/articles/16335355751196"}
+    "documentation": "https://help.seranking.com/hc/en-us/articles/16335355751196"},
+  {"provider": "Googlebot", "suffix": ".googlebot.com",
+    "documentation": "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"}
 ]
