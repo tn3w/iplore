@@ -43,7 +43,8 @@ mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
 Take only sources that allow commercial use and
 passing the data on, and that collected it themselves: a free license on a copy of a closed list
 is worth nothing. A feed without a machine-readable list carries its documented addresses inline
-in `ranges` (no `url`, nothing fetched). Senders that publish
+in `ranges` (no `url`, nothing fetched). `listing` finds a download link that changes on a page.
+Only the resolved addresses of a feed with `hosts` count, not those on its page. Senders that publish
 only an SPF record are fetched as DNS-over-HTTPS JSON (`dns.google/resolve?name=…&type=TXT`)
 with `regex` `ip[46]:(…)`; includes are not followed, so list each leaf record.
 
@@ -706,7 +707,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 497 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 777 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -738,6 +739,11 @@ former (its `replace` only serves local builds).
   seats, ROR, shared by networks of one company), `region.iso` 95.8 → 97.2% / 92.6 → 94.2%,
   `cloud_region` on 5.3% / 1.5%. Any risk: ThreatFox 32.9 → 37.1%, AbuseIPDB 78.7 → 80.5%, forum
   spam 36.6 → 37.0%; large websites stay below 0.4. Full file +362 KB, blocklist +5,532 CIDRs.
+- 2026-12-28, 280 more feeds, before → after: held-out ranges v4 61,382 → 115,988, v6 62,906 →
+  70,556, so the scores are not directly comparable: v4 country 98.3 → 98.6%, within 50 km 89.1 →
+  90.9%, city 79.7 → 85.0%; v6 98.9 → 98.9%, 93.1 → 92.3%, 79.8 → 78.9%. Full file 21.20 → 21.14 MB,
+  blocklist 446,045 → 451,996 lines (+1.3%). None of 325 addresses of large websites and public
+  resolvers has a risk of 0.4 or more.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -782,7 +788,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 532 sources and feeds (~5 KB).
+- Every header carries the license list of all 812 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -850,7 +856,7 @@ solved):
 | Lumar, Freshping, Kimi-User, Kimi-SearchBot | `lumar_ip_list_feb_2026.json`, GoodBots `freshpingbot`, `kimi.ai/policies/*.json` | dated file, mostly regional proxies / service ended 2026-03 / same four addresses as KimiBot |
 | cl0q, Conare, Sofya, Hydrozen, CookieHub, OneUptime, IsonSearchBot | `<site>/bot/ips.json` and similar | 1–6 addresses of little known services |
 | Mozilla VPN, Mullvad app relays, Windscribe browser list, Datadog synthetics | `vpn.mozilla.org/api/v1/vpn/servers`, `api.mullvad.net/app/v1/relays` | same servers as the listed feeds, or only their entry addresses |
-| Trust.Zone, Proton VPN location | `trust.zone/servers`, `api.protonvpn.ch/vpn/location` | show only the address of the visitor |
+| Proton VPN location | `api.protonvpn.ch/vpn/location` | shows only the address of the visitor |
 | Stripebot, Semrush, Qwantbot, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
 | O-X-L `net/kind_crawler`, `asn/kind_{crawler,vpn}`, `{ip,net}/kind_vpn`, `ip/kind_{maybe_hacked,scanner}`, `net/kind_scanner` | `O-X-L/risk-db-lists` | files 172–181 days old; 198 of 200 sampled "crawler" addresses are home and mobile users of VNPT, FPT and China Mobile; whole hosting networks named VPN |
 | VoIPBL | `voipbl.org/update` | contains 0.0.0.0, 7.2% unrouted addresses and the websites of Netflix and Let's Encrypt; 73% in no other list |
@@ -859,9 +865,18 @@ solved):
 | Feodo Tracker | `feodotracker.abuse.ch/downloads/ipblocklist*.txt` | files unchanged since 2026-03 |
 | ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
+| lula73 | `lula73/bot-detector` | 205,252 decoy visitors in home networks, listed for months, 187,856 with one expiry date / scanners listed for 18 months (verified 2026-12-28) |
+| SmartLoader C2, Serp07, HProxy, BSDly greytrap | `studennikov-serg/smartloader-c2-tracker`, `Serp07/dude_blacklist_ip`, HProxy, `bsdly.net.traplist` | keeps servers of 2025-03 / nothing expires / 98% known / author wants to be asked |
+| Geofeeds with one city for most rows | Tele2, Videotron, Fastwyre, Tricolink, Sunwire, AS4226, Database Mart, EBOX, Devoli, CentraCom | the head office, not the place of the addresses |
+| Geofeeds of address brokers, SFR, Altima, Versa | IPXO, IPv4Center, Code200, InterLIR, PrefixBroker, SFR upload of 2023 | rented space / no reference in the registry / refuses the builder or answers rarely |
+| SPF of GoDaddy, Locaweb, one.com, Cloudflare Email | `_spf.*` | ranges shared with other services, too wide |
+| Registers of companies: GB, PL, RO, NO, Texas, Colorado, `.gov` | Companies House, UKE, data.gov.ro, brreg, data.texas.gov, data.colorado.gov, `cisagov/dotgov-data` | open licenses, streets for thousands of AS numbers without one; need code to match names |
+| RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
+| Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
+| M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 497 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 777 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.

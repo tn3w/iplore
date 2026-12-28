@@ -24,6 +24,9 @@ Credits to pass on with the data
   ReportedIP (https://reportedip.com), CC BY 4.0
   Decoyra (https://github.com/olizimmermann/decoyra-threatfeed), CC BY 4.0
   Fontaine Cloud threat intelligence (https://fontaine.host/threat-intelligence/), CC BY 4.0
+  Trapline IOC feed (https://github.com/Zikmadol/trapline-ioc)
+  acidripp.com (https://cybersecurity.acidripp.com)
+  CUBL-Mail (https://github.com/cuandu/cubl-mail)
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -54,6 +57,8 @@ Name the source.
 
 CC-BY-4.0 (commercial use: yes)
 Name the source.
+  https://cybersecurity.acidripp.com/en/threat-feed/
+    acidripp_strict
   https://db-ip.com/db/lite.php
     dbip_city
   https://github.com/Fontaine-Cloud/threat-intel/blob/main/LICENSE
@@ -72,6 +77,10 @@ Name the source.
     reportedip_attackers
   https://netapi.com/compromised-ips/
     netapi_2d, netapi_30d, netapi_bruteforce, netapi_botnet
+  https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/LICENSE
+    trapline_honeypot
+  https://raw.githubusercontent.com/cuandu/cubl-mail/main/LICENSE
+    cubl_mail
   https://www.geonames.org/about.html
     geonames_cities, geonames_admin1, geonames_admin2, geonames_countries, geonames_postal
   https://www.routeviews.org/routeviews/licenses/
@@ -90,7 +99,7 @@ CC0-1.0 (commercial use: yes)
   https://github.com/0xDanielLopez/TweetFeed/blob/master/LICENSE
     tweetfeed_malware, tweetfeed_phishing
   https://github.com/MISP/misp-warninglists#license
-    shodan_scanner, shadowserver_scanner, binaryedge_scanner, rapid7_scanner, criminalip_scanner, netlas_scanner, leakix_scanner, zoomeye_scanner, fofa_scanner, quake_scanner, hunter_scanner, driftnet_scanner, stretchoid_scanner, internet_census_scanner, recordedfuture_scanner, tenableasm_scanner, bitsight_scanner, netscout_scanner, cybergreen_scanner, ipinfo_scanner, intruder_scanner, detectify_scanner, alphastrike_scanner, internettl_scanner, a10networks_scanner, academyforinternetresearch_scanner, palo_alto_networks_cortex_xpanse_scanner, mandiantasm_scanner, crowdstrikefalconsurface_scanner, umich_cse_connection_attempts_scanner, dataplane_scanner, researchscanner_scanner, shadowforce_scanner, internetmeasurementresearch_scanner, securityresearch_scanner, onlyscans_scanner, probethenet_scanner, xmco_scanner, zern_scanner, odin_scanner, edgewatch_scanner, knoq_scanner, ki3_scanner, hackertarget_scanner, hadrian_scanner, infrawatch_scanner, netsecscan_scanner, visionheight_scanner, cyberok_scanner, cypex_scanner, groupib_scanner, eset_scanner, cybcube_scanner, intrinsec_scanner, pocnroll_scanner, recyber_scanner, rootevidence_scanner, deepfield_scanner, coalition_signals_intelligence_scanner, cyberresilience_scanner, internetresearchproject_scanner, internetcleanup_scanner, circl_security_scanner, circl_ssh_scanner, bufferoverrun_scanner, alphastrike_research_scanner, coreweave, godaddy, wikimedia, palo_alto_networks_cortex_cloud, microsoft_azure_china, microsoft_azure_us_gov, check_host_net, datacenter_v4, datacenter_v6, censys_misp_scanner, adscore_scanner, f6_scanner, internetmetrics_scanner, ipip_scanner, skipa_scanner, university_scanner, modat_misp_scanner
+    shodan_scanner, shadowserver_scanner, rapid7_scanner, criminalip_scanner, netlas_scanner, leakix_scanner, zoomeye_scanner, fofa_scanner, quake_scanner, hunter_scanner, driftnet_scanner, stretchoid_scanner, internet_census_scanner, recordedfuture_scanner, tenableasm_scanner, bitsight_scanner, netscout_scanner, cybergreen_scanner, ipinfo_scanner, intruder_scanner, detectify_scanner, alphastrike_scanner, internettl_scanner, a10networks_scanner, academyforinternetresearch_scanner, palo_alto_networks_cortex_xpanse_scanner, mandiantasm_scanner, crowdstrikefalconsurface_scanner, umich_cse_connection_attempts_scanner, dataplane_scanner, researchscanner_scanner, shadowforce_scanner, internetmeasurementresearch_scanner, securityresearch_scanner, onlyscans_scanner, probethenet_scanner, xmco_scanner, zern_scanner, odin_scanner, edgewatch_scanner, knoq_scanner, ki3_scanner, hackertarget_scanner, hadrian_scanner, infrawatch_scanner, netsecscan_scanner, cyberok_scanner, cypex_scanner, groupib_scanner, eset_scanner, cybcube_scanner, intrinsec_scanner, pocnroll_scanner, recyber_scanner, rootevidence_scanner, deepfield_scanner, coalition_signals_intelligence_scanner, cyberresilience_scanner, internetresearchproject_scanner, internetcleanup_scanner, circl_security_scanner, circl_ssh_scanner, bufferoverrun_scanner, alphastrike_research_scanner, coreweave, godaddy, wikimedia, palo_alto_networks_cortex_cloud, microsoft_azure_china, microsoft_azure_us_gov, datacenter_v4, datacenter_v6, censys_misp_scanner, adscore_scanner, f6_scanner, internetmetrics_scanner, ipip_scanner, skipa_scanner, university_scanner, modat_misp_scanner
   https://github.com/MuteBefehl/honeypot-blocklist/blob/main/LICENSE
     argus_honeypot
   https://github.com/NaiWuPu/honeypot-blocklist/blob/main/LICENSE
@@ -100,7 +109,7 @@ CC0-1.0 (commercial use: yes)
   https://github.com/jacobyoby/honeypot-blocklist/blob/main/LICENSE
     jacobyoby_honeypot
   https://github.com/lord-alfred/ipranges/blob/main/LICENSE
-    meta, twitter, meta_v6, twitter_v6, azure_v4, azure_v6, linode_v4, vultr_v4, linode_v6, vultr_v6
+    meta, twitter, meta_v6, twitter_v6, linode_v4, vultr_v4, linode_v6, vultr_v6
   https://github.com/rezmoss/cloud-provider-ip-addresses/blob/main/LICENSE
     akamai_ranges, alibaba_ranges, backblaze_ranges, baidu_ranges, contabo_ranges, discord_ranges, gabia_ranges, hetzner_ranges, hostway_ranges, huawei_ranges, internetarchive_ranges, leaseweb_ranges, nhncloud_ranges, ovhcloud_ranges, play2go_ranges, rackspace_ranges, scaleway_ranges, stormwall_ranges, sucuri_ranges, tencent_ranges, teamcity_ranges, wasabi_ranges, zoho_ranges, ngenix_ranges
   https://ip.tn3w.dev/
@@ -135,6 +144,8 @@ Share adapted lists under the same license.
     datashield
   https://github.com/hagezi/dns-blocklists/blob/main/LICENSE
     hagezi_tif
+  https://raw.githubusercontent.com/sgofferj/sipblocklist/master/LICENSE
+    sgofferj_sip
 
 GeoLite2 EULA (commercial use: yes)
 Name MaxMind, follow the EULA and delete outdated copies within 30 days.
@@ -163,6 +174,10 @@ Keep the copyright notice.
     ffraud
   https://github.com/FGRibreau/mailchecker
     mailchecker
+  https://github.com/JotaQC/fail2ban-ip-observations/blob/HEAD/LICENSE
+    jotaqc_fail2ban
+  https://github.com/MicrosoftDocs/entra-docs/blob/main/LICENSE
+    microsoft_gsa
   https://github.com/Phishing-Database/Phishing.Database/blob/master/LICENSE
     phishing_active
   https://github.com/Validemailchecker/disposable-email-domains
@@ -262,16 +277,24 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     bruteforceblocker
   http://sblam.com/
     sblam
+  https://api.derak.cloud/public/ipv4
+    derak_cdn_v4
+  https://api.derak.cloud/public/ipv6
+    derak_cdn_v6
   https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all
     proxyscrape_http
   https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=ipport&format=text
     proxyscrape
+  https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730
+    valve_sdr
   https://blocklist.net.ua/
     blocklist_net_ua
   https://console.rpki-client.org/
     vrps
   https://cybercrime-tracker.net/
     cybercrime_tracker
+  https://edge.sotoon.ir/ip-list.txt
+    sotoon_cdn
   https://geolocatemuch.com/
     geolocatemuch_geofeeds
   https://github.com/AnTheMaker/GoodBots
@@ -310,6 +333,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     blocklist_de_ssh
   https://lists.blocklist.de/lists/strongips.txt
     blocklist_de_strong
+  https://parspack.com/cdnips.txt
+    parspack_cdn
   https://report.cs.rutgers.edu/DROP/
     rutgers_attackers
   https://rules.emergingthreats.net/blockrules/compromised-ips.txt
@@ -344,6 +369,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
 own scan (commercial use: yes)
   https://ip.tn3w.dev/downloads/rdns/v4/
     rdns_v4, verified_crawlers
+  https://rdap.org/ip/63.245.216.1
+    firefox_vpn
 
 public domain (commercial use: yes)
   https://www.naturalearthdata.com/about/terms-of-use/
@@ -351,25 +378,37 @@ public domain (commercial use: yes)
 
 public record (commercial use: not stated)
 Facts from a public log, without a license for the log itself.
+  https://api.sentineldao.com/sentinel/node/v3/nodes?status=1&pagination.limit=5000
+    sentinel_dvpn
   https://meta.wikimedia.org/wiki/Special:GlobalBlockList
     wikimedia_proxies, wikimedia_abuse
 
 published by the operator (commercial use: not stated)
 Operators publish their own addresses for others to use, without a license.
+  http://www.socket.net/geofeed.csv
+    socket_geofeed
+  https://101.101.101.101/index_en.html
+    quad101
   https://adguard-dns.io/kb/general/dns-providers/
     adguard_dns
   https://airvpn.org/api/status/
     airvpn
   https://allowlists.grafana.com/synthetics
     grafana_synthetics
+  https://anonine.com/www/server-status
+    anonine
   https://api.ahrefs.com/v3/public/crawler-ip-ranges
     ahrefs
   https://api.azirevpn.com/v3/locations
     azirevpn_servers
+  https://api.binaryedge.io/v1/minions
+    binaryedge_scanner
   https://api.black.riseup.net/3/config/eip-service.json
     riseup
   https://api.buildkite.com/v2/meta
     buildkite
+  https://api.bunny.net/mc/nodes/plain
+    bunny_containers
   https://api.bunny.net/system/edgeserverlist
     bunny_cdn
   https://api.bunny.net/system/edgeserverlist/IPv6
@@ -378,16 +417,22 @@ Operators publish their own addresses for others to use, without a license.
     checkly_v4
   https://api.checklyhq.com/v1/static-ipv6s
     checkly_v6
+  https://api.clever-cloud.com/v4/products/zones
+    clever_cloud
   https://api.cloudflare.com/client/v4/ips?networks=jdcloud
     cloudflare_china
   https://api.cloudflare.com/local-ip-ranges.csv
     cloudflare_egress
   https://api.cloudflare.com/warp-egress-ip-ranges.csv
     cloudflare_warp
+  https://api.cron-job.org/executor-nodes.json
+    cronjob
   https://api.fastly.com/public-ip-list
     fastly
   https://api.gcore.com/cdn/public-ip-list
     gcore
+  https://api.gcore.com/cdn/public-net-list
+    gcore_networks
   https://api.github.com/meta
     github
   https://api.hide.me/v1/network/paid/en
@@ -400,10 +445,14 @@ Operators publish their own addresses for others to use, without a license.
     nordvpn
   https://api.paddle.com/ips
     paddle
+  https://api.planetscale.com/v1/regions
+    planetscale
   https://api.surfshark.com/v4/server/clusters/all
     surfshark_servers
   https://api.uptrends.com/v4/Checkpoint/Server/Ipv4
     uptrends
+  https://api.wlvpn.com/v2/list/wlvpnserverList.xml
+    wlvpn
   https://app.keenable.ai/bot
     keenablebot, keenable_user
   https://app.launchdarkly.com/api/v2/public-ip-list
@@ -412,12 +461,28 @@ Operators publish their own addresses for others to use, without a license.
     statuscake
   https://app.terraform.io/api/meta/ip-ranges
     hcp_terraform
+  https://appbeat.io/probes/ipv4
+    appbeat
+  https://applied-privacy.net/services/dns/
+    applied_privacy_dns
+  https://as11404.net/geofeed.csv
+    astound_geofeed
+  https://as11796.net/geofeed.csv
+    airstream_geofeed
+  https://as42708.net/geofeed.csv
+    glesys_geofeed
+  https://asset.xmission.com/geofeed/geofeed.csv
+    xmission_geofeed
   https://assets.zoom.us/docs/ipranges/Zoom.txt
     zoom
+  https://blog.uncensoreddns.org/
+    uncensoreddns
   https://cachefly.cachefly.net/ips/cdn.txt
     cachefly
   https://cdn.auth0.com/ip-ranges.json
     auth0
+  https://check-host.net/nodes/ips
+    check_host_net
   https://circleci.com/docs/ip-ranges-list.json
     circleci_ranges
   https://claude.com/.well-known/sail
@@ -430,6 +495,14 @@ Operators publish their own addresses for others to use, without a license.
     clouvider_geofeed
   https://config.zscaler.com/api/zscaler.net/cenr/json
     zscaler
+  https://config.zscaler.com/api/zscaler.net/hubs/cidr/json/required
+    zscaler_hubs
+  https://config.zscaler.com/api/zscalergov.net/cenr/json
+    zscaler_zscalergov
+  https://config.zscaler.com/downloads/geofeed.csv
+    zscaler_geofeed
+  https://config.zscaler.com/private.zscaler.com/zpa
+    zscaler_zpa
   https://core.telegram.org/resources/cidr.txt
     telegram
   https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips
@@ -446,6 +519,8 @@ Operators publish their own addresses for others to use, without a license.
     square_webhooks
   https://developers.cloudflare.com/1.1.1.1/ip-addresses/
     cloudflare_dns_network, cloudflare_dns
+  https://developers.cloudflare.com/time-services/ntp/usage/
+    cloudflare_time
   https://developers.google.com/speed/public-dns/docs/using
     google_dns
   https://developers.google.com/static/crawling/ipranges/common-crawlers.json
@@ -458,62 +533,240 @@ Operators publish their own addresses for others to use, without a license.
     google_fetchers_own
   https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json
     google_fetchers
+  https://developers.sinch.com/docs/voice/api-reference/sip-trunking
+    sinch_voice
+  https://developers.xsolla.com/webhooks/overview/
+    xsolla
+  https://dfn.net/geofeed.csv
+    dfn_geofeed
   https://digitalocean.com/geo/google.csv
     digitalocean
+  https://dns.google/resolve?name=1amer.rp.oracleemaildelivery.com&type=TXT
+    spf_oracle_email_2
+  https://dns.google/resolve?name=_nblcust.gandi.net&type=TXT
+    spf_gandi
+  https://dns.google/resolve?name=_nets1.icloud.com&type=TXT
+    spf_icloud_1
+  https://dns.google/resolve?name=_nets2.icloud.com&type=TXT
+    spf_icloud_2
   https://dns.google/resolve?name=_spf-eu.ionos.com&type=TXT
     spf_ionos
+  https://dns.google/resolve?name=_spf.aruba.it&type=TXT
+    spf_aruba
+  https://dns.google/resolve?name=_spf.booking.com&type=TXT
+    spf_booking
   https://dns.google/resolve?name=_spf.createsend.com&type=TXT
     spf_campaign_monitor
   https://dns.google/resolve?name=_spf.eu.mailgun.org&type=TXT
     spf_mailgun_eu
+  https://dns.google/resolve?name=_spf.forpsi.com&type=TXT
+    spf_forpsi
+  https://dns.google/resolve?name=_spf.free.fr&type=TXT
+    spf_free_fr
+  https://dns.google/resolve?name=_spf.hey.com&type=TXT
+    spf_hey
+  https://dns.google/resolve?name=_spf.hubspot.com&type=TXT
+    spf_hubspot_2
   https://dns.google/resolve?name=_spf.hubspotemail.net&type=TXT
     spf_hubspot
+  https://dns.google/resolve?name=_spf.icontact.com&type=TXT
+    spf_icontact
+  https://dns.google/resolve?name=_spf.kundenserver.de&type=TXT
+    spf_ionos_de
+  https://dns.google/resolve?name=_spf.linkedin.com&type=TXT
+    spf_linkedin
   https://dns.google/resolve?name=_spf.mail.ru&type=TXT
     spf_mail_ru
   https://dns.google/resolve?name=_spf.mailersend.net&type=TXT
     spf_mailersend
+  https://dns.google/resolve?name=_spf.mlsend.com&type=TXT
+    spf_mailerlite
+  https://dns.google/resolve?name=_spf.perfora.net&type=TXT
+    spf_ionos_us
   https://dns.google/resolve?name=_spf.protonmail.ch&type=TXT
     spf_proton_1
   https://dns.google/resolve?name=_spf.qualtrics.com&type=TXT
     spf_qualtrics
   https://dns.google/resolve?name=_spf.smtp.com&type=TXT
     spf_smtp_com
+  https://dns.google/resolve?name=_spf.strato.com&type=TXT
+    spf_strato
+  https://dns.google/resolve?name=_spf.websupport.sk&type=TXT
+    spf_websupport
+  https://dns.google/resolve?name=_spf1.jupiter.salesmanago.pl&type=TXT
+    spf_salesmanago_1
   https://dns.google/resolve?name=_spf1.mailgun.org&type=TXT
     spf_mailgun_1
+  https://dns.google/resolve?name=_spf1.titan.email&type=TXT
+    spf_titan_2
+  https://dns.google/resolve?name=_spf2.jupiter.salesmanago.pl&type=TXT
+    spf_salesmanago_2
   https://dns.google/resolve?name=_spf2.mailgun.org&type=TXT
     spf_mailgun_2
   https://dns.google/resolve?name=_spf2.protonmail.ch&type=TXT
     spf_proton_2
+  https://dns.google/resolve?name=_spf2.titan.email&type=TXT
+    spf_titan_3
+  https://dns.google/resolve?name=_spf3.titan.email&type=TXT
+    spf_titan_4
+  https://dns.google/resolve?name=_spf_eucentral1.prod.hydra.sophos.com&type=TXT
+    spf_sophos_3
+  https://dns.google/resolve?name=_spf_euwest1.prod.hydra.sophos.com&type=TXT
+    spf_sophos_2
+  https://dns.google/resolve?name=_spf_useast2.prod.hydra.sophos.com&type=TXT
+    spf_sophos_4
+  https://dns.google/resolve?name=_spf_uswest2.prod.hydra.sophos.com&type=TXT
+    spf_sophos_1
+  https://dns.google/resolve?name=_wspfblocka.naver.com&type=TXT
+    spf_naver
+  https://dns.google/resolve?name=a.hichina.mail.aliyun.com&type=TXT
+    spf_alibaba_mail_1
+  https://dns.google/resolve?name=a.spf.163.com&type=TXT
+    spf_netease_1
   https://dns.google/resolve?name=ab.sendgrid.net&type=TXT
     spf_sendgrid_2
   https://dns.google/resolve?name=amazonses.com&type=TXT
     spf_amazon_ses
+  https://dns.google/resolve?name=ap.rp.oracleemaildelivery.com&type=TXT
+    spf_oracle_email_4
   https://dns.google/resolve?name=au._netblocks.mimecast.com&type=TXT
     spf_mimecast_au
+  https://dns.google/resolve?name=authsmtp.com&type=TXT
+    spf_authsmtp
+  https://dns.google/resolve?name=aws.us1.spf.staffbase.com&type=TXT
+    spf_staffbase
+  https://dns.google/resolve?name=b.hichina.mail.aliyun.com&type=TXT
+    spf_alibaba_mail_2
+  https://dns.google/resolve?name=b.spf.163.com&type=TXT
+    spf_netease_2
+  https://dns.google/resolve?name=biz-a.mail.qq.com&type=TXT
+    spf_exmail_1
+  https://dns.google/resolve?name=biz-b.mail.qq.com&type=TXT
+    spf_exmail_2
+  https://dns.google/resolve?name=biz-c.mail.qq.com&type=TXT
+    spf_exmail_3
+  https://dns.google/resolve?name=biz-d.mail.qq.com&type=TXT
+    spf_exmail_4
+  https://dns.google/resolve?name=bmsend.com&type=TXT
+    spf_benchmark
+  https://dns.google/resolve?name=c.spf.ntesmail.com&type=TXT
+    spf_netease_4
   https://dns.google/resolve?name=cust-spf.exacttarget.com&type=TXT
     spf_salesforce_marketing
   https://dns.google/resolve?name=de._netblocks.mimecast.com&type=TXT
     spf_mimecast_de
+  https://dns.google/resolve?name=e2ma.net&type=TXT
+    spf_emma
   https://dns.google/resolve?name=email-od.com&type=TXT
     spf_socketlabs
+  https://dns.google/resolve?name=emailsrvr.com&type=TXT
+    spf_rackspace_email
   https://dns.google/resolve?name=emsd1.com&type=TXT
     spf_activecampaign
+  https://dns.google/resolve?name=et._spf.pardot.com&type=TXT
+    spf_pardot
   https://dns.google/resolve?name=eu._netblocks.mimecast.com&type=TXT
     spf_mimecast_eu
+  https://dns.google/resolve?name=eu.rp.oracleemaildelivery.com&type=TXT
+    spf_oracle_email_3
+  https://dns.google/resolve?name=fdspfaus.freshemail.io&type=TXT
+    spf_freshworks_5
+  https://dns.google/resolve?name=fdspfeuc.freshemail.io&type=TXT
+    spf_freshworks_3
+  https://dns.google/resolve?name=fdspfind.freshemail.io&type=TXT
+    spf_freshworks_4
+  https://dns.google/resolve?name=fdspfus.freshemail.io&type=TXT
+    spf_freshworks_2
+  https://dns.google/resolve?name=forward.mxroute.com&type=TXT
+    spf_mxroute_2
+  https://dns.google/resolve?name=fsspfus.freshemail.io&type=TXT
+    spf_freshworks_1
+  https://dns.google/resolve?name=helpscoutemail.com&type=TXT
+    spf_helpscout
+  https://dns.google/resolve?name=ips1.privateemail.com&type=TXT
+    spf_namecheap_2
+  https://dns.google/resolve?name=mail.zendesk.com&type=TXT
+    spf_zendesk
+  https://dns.google/resolve?name=mailcontrol.com&type=TXT
+    spf_forcepoint
+  https://dns.google/resolve?name=metal._spf.discoursemail.com&type=TXT
+    spf_discourse
+  https://dns.google/resolve?name=mktomail.com&type=TXT
+    spf_marketo
+  https://dns.google/resolve?name=mx1.forwardemail.net&type=TXT
+    spf_forward_email_1
+  https://dns.google/resolve?name=mx2.forwardemail.net&type=TXT
+    spf_forward_email_2
+  https://dns.google/resolve?name=mxroute.com&type=TXT
+    spf_mxroute_1
+  https://dns.google/resolve?name=nets1.spf.messagelabs.com&type=TXT
+    spf_messagelabs_1
+  https://dns.google/resolve?name=nets2.spf.messagelabs.com&type=TXT
+    spf_messagelabs_2
+  https://dns.google/resolve?name=qq-a.mail.qq.com&type=TXT
+    spf_qq_1
+  https://dns.google/resolve?name=qq-b.mail.qq.com&type=TXT
+    spf_qq_2
+  https://dns.google/resolve?name=qq-c.mail.qq.com&type=TXT
+    spf_qq_3
+  https://dns.google/resolve?name=relay.mailbaby.net&type=TXT
+    spf_mailbaby_1
   https://dns.google/resolve?name=relay.mailchannels.net&type=TXT
     spf_mailchannels
+  https://dns.google/resolve?name=rp.oracleemaildelivery.com&type=TXT
+    spf_oracle_email_1
+  https://dns.google/resolve?name=s.emarsys.net&type=TXT
+    spf_emarsys_2
+  https://dns.google/resolve?name=send.aweber.com&type=TXT
+    spf_aweber
   https://dns.google/resolve?name=sendgrid.net&type=TXT
     spf_sendgrid
   https://dns.google/resolve?name=servers.mcsv.net&type=TXT
     spf_mailchimp
+  https://dns.google/resolve?name=simplelogin.co&type=TXT
+    spf_simplelogin
+  https://dns.google/resolve?name=smtp.forwardemail.net&type=TXT
+    spf_forward_email_3
+  https://dns.google/resolve?name=spf.active24.com&type=TXT
+    spf_active24
+  https://dns.google/resolve?name=spf.anonaddy.me&type=TXT
+    spf_addy_io
   https://dns.google/resolve?name=spf.antispamcloud.com&type=TXT
     spf_spamexperts
   https://dns.google/resolve?name=spf.constantcontact.com&type=TXT
     spf_constant_contact
+  https://dns.google/resolve?name=spf.dotdigital.com&type=TXT
+    spf_dotdigital
+  https://dns.google/resolve?name=spf.dynect.net&type=TXT
+    spf_dyn
+  https://dns.google/resolve?name=spf.easyname.com&type=TXT
+    spf_easyname
+  https://dns.google/resolve?name=spf.emarsys.net&type=TXT
+    spf_emarsys_1
+  https://dns.google/resolve?name=spf.ess.au.barracudanetworks.com&type=TXT
+    spf_barracuda_au
+  https://dns.google/resolve?name=spf.ess.barracudanetworks.com&type=TXT
+    spf_barracuda_us
+  https://dns.google/resolve?name=spf.ess.ca.barracudanetworks.com&type=TXT
+    spf_barracuda_ca
+  https://dns.google/resolve?name=spf.ess.de.barracudanetworks.com&type=TXT
+    spf_barracuda_de
+  https://dns.google/resolve?name=spf.ess.uk.barracudanetworks.com&type=TXT
+    spf_barracuda_uk
   https://dns.google/resolve?name=spf.getresponse.com&type=TXT
     spf_getresponse
+  https://dns.google/resolve?name=spf.hornetsecurity.com&type=TXT
+    spf_hornetsecurity
+  https://dns.google/resolve?name=spf.hostpoint.ch&type=TXT
+    spf_hostpoint
+  https://dns.google/resolve?name=spf.improvmx.com&type=TXT
+    spf_improvmx
   https://dns.google/resolve?name=spf.infomaniak.ch&type=TXT
     spf_infomaniak
+  https://dns.google/resolve?name=spf.jellyfish.systems&type=TXT
+    spf_namecheap_1
+  https://dns.google/resolve?name=spf.loopia.se&type=TXT
+    spf_loopia
   https://dns.google/resolve?name=spf.mailjet.com&type=TXT
     spf_mailjet
   https://dns.google/resolve?name=spf.mandrillapp.com&type=TXT
@@ -524,58 +777,218 @@ Operators publish their own addresses for others to use, without a license.
     spf_migadu
   https://dns.google/resolve?name=spf.mtasv.net&type=TXT
     spf_postmark
+  https://dns.google/resolve?name=spf.mxthunder.com&type=TXT
+    spf_spamhero
+  https://dns.google/resolve?name=spf.rapidmail.de&type=TXT
+    spf_rapidmail
+  https://dns.google/resolve?name=spf.runbox.com&type=TXT
+    spf_runbox
+  https://dns.google/resolve?name=spf.securence.com&type=TXT
+    spf_securence
   https://dns.google/resolve?name=spf.sendinblue.com&type=TXT
     spf_brevo
+  https://dns.google/resolve?name=spf.seznam.cz&type=TXT
+    spf_seznam
+  https://dns.google/resolve?name=spf.simply.com&type=TXT
+    spf_simply
   https://dns.google/resolve?name=spf.smtp2go.com&type=TXT
     spf_smtp2go
+  https://dns.google/resolve?name=spf.surveymonkey.com&type=TXT
+    spf_surveymonkey
+  https://dns.google/resolve?name=spf.titan.email&type=TXT
+    spf_titan_1
+  https://dns.google/resolve?name=spf.tmes.trendmicro.com&type=TXT
+    spf_trend_micro_1
+  https://dns.google/resolve?name=spf.turbo-smtp.com&type=TXT
+    spf_turbo_smtp
+  https://dns.google/resolve?name=spf.tutanota.de&type=TXT
+    spf_tuta
+  https://dns.google/resolve?name=spf.umbler.com&type=TXT
+    spf_umbler
+  https://dns.google/resolve?name=spf.uol.com.br&type=TXT
+    spf_uol
+  https://dns.google/resolve?name=spf.worksmobile.com&type=TXT
+    spf_naver_works
+  https://dns.google/resolve?name=spf.zoho.com&type=TXT
+    spf_zoho
+  https://dns.google/resolve?name=spf1.myworkday.com&type=TXT
+    spf_workday_1
+  https://dns.google/resolve?name=spf1.webapps.net&type=TXT
+    spf_register_it_1
+  https://dns.google/resolve?name=spf2.flat.mailbaby.net&type=TXT
+    spf_mailbaby_3
+  https://dns.google/resolve?name=spf2.myworkday.com&type=TXT
+    spf_workday_2
+  https://dns.google/resolve?name=spf2.webapps.net&type=TXT
+    spf_register_it_2
+  https://dns.google/resolve?name=spfb.tmes.trendmicro.com&type=TXT
+    spf_trend_micro_2
+  https://dns.google/resolve?name=spfc.tmes.trendmicro.com&type=TXT
+    spf_trend_micro_3
   https://dns.google/resolve?name=us._netblocks.mimecast.com&type=TXT
     spf_mimecast_us
+  https://dns.google/resolve?name=wm.spf.163.com&type=TXT
+    spf_netease_3
   https://dns.google/resolve?name=za._netblocks.mimecast.com&type=TXT
     spf_mimecast_za
+  https://dns.google/resolve?name=zcsend.net&type=TXT
+    spf_zoho_campaigns
+  https://dns.google/resolve?name=zeptomail.net&type=TXT
+    spf_zeptomail
   https://dns.sb/
     dnssb
   https://dns.watch/
     dnswatch
   https://dns.yandex.com/
     yandex_dns
+  https://docs.adyen.com/development-resources/security/integration-security/allowlisting
+    adyen
+  https://docs.airbyte.com/platform/operating-airbyte/ip-allowlist
+    airbyte
   https://docs.cloud.google.com/looker/docs/enabling-secure-db-access
     looker
   https://docs.controld.com/docs/free-dns
     controld_dns
+  https://docs.dynatrace.com/docs/platform/egress-ip-addresses
+    dynatrace
+  https://docs.f5.com/distributed-cloud/reference/network-cloud-ref/
+    f5_distributed_cloud
+  https://docs.getdbt.com/docs/cloud/about-cloud/access-regions-ip-addresses
+    dbt
   https://docs.gitlab.com/user/gitlab_com/
     gitlab
+  https://docs.midtrans.com/docs/ip-address
+    midtrans
+  https://docs.netskope.com/en/newedge-ip-ranges-for-allowlisting/
+    netskope
   https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json
     oracle_cloud
+  https://docs.paymentwall.com/reference/pingback-home
+    paymentwall
+  https://docs.platform.sh/development/public-ips.html
+    platformsh
+  https://docs.plivo.com/docs/voice/concepts/firewall-network-configuration
+    plivo
+  https://docs.recurly.com/docs/ip-allowlist
+    recurly
+  https://docs.retool.com/data-sources/reference/ip-allowlist-cloud-orgs
+    retool
+  https://docs.saucelabs.com/basics/data-center-endpoints/
+    saucelabs
   https://docs.svix.com/webhook-ips.json
     svix
   https://docs.tenable.com/ip-ranges/data.json
     tenable_cloud
   https://docs.travis-ci.com/user/ip-addresses/
     travis_ci
+  https://docs.vapi.ai/security-and-privacy/static-ip-addresses
+    vapi
+  https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Design_and_Configure/Configuration_Guides/Routing_and_Firewall/Upstream_Firewall_Rules_for_Cloud_Connectivity
+    meraki
   https://download.microsoft.com/download/0b9dc6ca-68f9-43b2-b094-da4f6d509bc3/geoloc-Microsoft.csv
     microsoft_geofeed
   https://duckduckgo.com/duckassistbot.json
     duckassistbot
   https://duckduckgo.com/duckduckbot.json
     duckduckbot
+  https://dudns.baidu.com/intro/publicdns/
+    baidu_dns
   https://endpoints.office.com/endpoints/worldwide?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
     microsoft_365
   https://exoscale-prefixes.sos.exo.io/exoscale_geofeed
     exoscale
+  https://ffmuc.net/wiki/knb:dohdot_en
+    ffmuc_dns
+  https://files.menlorecast.com/egress/v1/geofeed.csv
+    menlo_geofeed
   https://fivetran.com/docs/security-and-privacy/ips
     fivetran
+  https://foothills.net/geofeed.csv
+    foothills_geofeed
+  https://fortisase.com/geoipfiles/prod/geoip.csv
+    fortisase_geofeed
   https://geedo.com/product-search/product-search-ip.json
     geedobot
+  https://geo-feed.getunwired.com/geo-feed.csv
+    getunwired_geofeed
+  https://geo-ip.leo.amazon.com/geo-ip-feed.csv
+    amazon_leo_geofeed
+  https://geo.as20055.net/geofeed.csv
+    sonic_geofeed
+  https://geocodestore.blob.core.windows.net/goecodecsv/gatewaygeocode.csv
+    gateway_fiber_geofeed
+  https://geofeed.as11814.net/geofeed.csv
+    cogeco_geofeed
+  https://geofeed.as13760.net/GEO_feed.csv
+    uniti_fiber_geofeed
+  https://geofeed.beanfield.com/geofeed.csv
+    beanfield_geofeed
   https://geofeed.cherryservers.com/geofeed.csv
     cherryservers
+  https://geofeed.cogentco.com/geofeed.csv
+    cogent_geofeed
   https://geofeed.constant.com/
     vultr_geofeed
+  https://geofeed.contabo.de/geofeed.csv
+    contabo_geofeed
+  https://geofeed.dobson.net/geofeed.csv
+    dobson_geofeed
+  https://geofeed.eng.mygrande.com/AS7459.csv
+    grande_geofeed
   https://geofeed.equinixmetal.com/
     equinix_metal
+  https://geofeed.fuse.net/geofeed.csv
+    altafiber_geofeed
+  https://geofeed.infinitylink.net/geofeed.csv
+    infinitylink_geofeed
+  https://geofeed.latitude.sh/
+    latitude_geofeed
+  https://geofeed.network.island.io/
+    island_geofeed
+  https://geofeed.network.strln.net/
+    cisco_sse_geofeed
+  https://geofeed.newfold.com/geolocation.txt
+    newfold_geofeed
+  https://geofeed.pavlovmedia.net
+    pavlovmedia_geofeed
+  https://geofeed.selectel.ru/subnets.csv
+    selectel_geofeed
+  https://geofeed.skyhigh.cloud/geofeed/as203724.csv
+    skyhigh_geofeed
+  https://geofeed.skylogic.com/geo_feed.csv
+    skylogic_geofeed
+  https://geofeed.tools.telstra.net/geofeed.csv
+    telstra_geofeed
+  https://geofeed.wehostwebsites.com/geofeed.txt
+    wehostwebsites_geofeed
+  https://geofeed.windstream.com/GEO_Data.csv
+    windstream_geofeed
+  https://geofeed.xtom.de/files/as-xtom.csv
+    xtom_geofeed
+  https://geofeed.zenlayer.net/geofeed.csv
+    zenlayer_geofeed
+  https://geofeed2.nxlink.com/geofeed.csv
+    nextlink_geofeed
+  https://geoip.i3d.net/geofeed.csv
+    i3d_geofeed
   https://geoip.linode.com/
     linode_geofeed
+  https://geoip.metrocomm.com/geofeed.csv
+    metrocomm_geofeed
   https://geoip.starlinkisp.net/feed.csv
     starlink_geofeed
+  https://geoip.svc.tds.net/tds-geofeed.csv
+    tds_geofeed
+  https://geoip.tingfiber.net/tf-geofeed.csv
+    ting_geofeed
+  https://geoip.velocloud.net/geofeed.csv
+    arista_velocloud_geofeed
+  https://geolocate-ext.midco.net/
+    midco_geofeed
+  https://geolocation.gtt.net/gtt_geolocation.csv
+    gtt_geofeed
+  https://ghostpath.com/servers
+    ghostpath
   https://github.com/Netflix/nflx-geofeed
     netflix_geofeed
   https://github.com/civo/geofeed
@@ -584,6 +997,8 @@ Operators publish their own addresses for others to use, without a license.
     hostinger
   https://github.com/nttgin/geofeeds
     ntt_geofeed
+  https://gitlab.com/I3Broadband/public/geofeed/-/raw/main/geofeed.csv
+    i3broadband_geofeed
   https://gocache.com.br/ips
     gocache_ranges
   https://grafana.com/api/hosted-alerts/source-ips.txt
@@ -594,20 +1009,36 @@ Operators publish their own addresses for others to use, without a license.
     grafana_logs
   https://grafana.com/api/hosted-metrics/source-ips.txt
     grafana_metrics
+  https://grafana.com/api/hosted-otlp/source-ips.txt
+    grafana_otlp
+  https://grafana.com/api/hosted-profiles/source-ips.txt
+    grafana_profiles
   https://grafana.com/api/hosted-traces/source-ips.txt
     grafana_traces
   https://gtmetrix.com/locations.txt
     gtmetrix
+  https://help.branch.io/docs/postback-webhook-ip-address-allowlist-expands
+    branch
   https://help.oncrawl.com/en/articles/2288662-what-ips-does-oncrawl-use-to-crawl-a-website
     oncrawl
   https://help.seranking.com/hc/en-us/articles/16335355751196
     seranking
+  https://help.tableau.com/current/pro/desktop/en-us/publish_tableau_online_ip_authorization.htm
+    tableau
   https://help.webex.com/en-us/article/WBX000028782
     webex
   https://hetrixtools.com/resources/uptime-monitor-ips.txt
     hetrixtools
+  https://hightouch.com/docs/security/networking
+    hightouch
+  https://hunterfiber.com/geofeed.csv
+    hunter_geofeed
   https://index.commoncrawl.org/ccbot.json
     ccbot
+  https://info1.ccidns.net/geofeed/isp-external.csv
+    cci_geofeed
+  https://ip-geolocation.apple.com
+    apple_geofeed
   https://ip-ranges.amazonaws.com/geo-ip-feed.csv
     aws_geofeed
   https://ip-ranges.amazonaws.com/ip-ranges.json
@@ -620,18 +1051,36 @@ Operators publish their own addresses for others to use, without a license.
     molliewebhook
   https://ip-ranges.salesforce.com/ip-ranges.json
     salesforce
+  https://ip-ranges.vercel-infra.com/geofeed.csv
+    vercel_infra_geofeed
   https://jetpack.com/ips-v4.txt
     jetpack
+  https://joindns4.eu/for-public
+    dns4eu
   https://kagi.com/bot
     kagibot
+  https://knowledge.catonetworks.com/docs/production-pop-guide
+    cato_geofeed
+  https://lg.as6453.net/geo/geofeed.csv
+    tata_geofeed
+  https://lg.mtu.ru/geofeed.csv
+    mts_ru_geofeed
+  https://lg.telekom.com/rfc8805/as3320.csv
+    telekom_geofeed
+  https://lg.telia.net/ripe/AS3301_geofeed.csv
+    telia_se_geofeed
   https://login.tailscale.com/derpmap/default
     tailscale
   https://mask-api.icloud.com/egress-ip-ranges.csv
     apple_relay
+  https://mediacomcable.com/.rest/geofeed/v1/download
+    mediacom_geofeed
   https://mistral.ai/mistralai-index-ips.json
     mistral_index
   https://mistral.ai/mistralai-user-ips.json
     mistral_user
+  https://mode.com/help/articles/connecting-mode-to-your-database/
+    mode
   https://mullvad.net/en/help/dns-over-https-and-dns-over-tls
     mullvad_dns
   https://my.imperva.com/api/integration/v1/ips
@@ -642,6 +1091,10 @@ Operators publish their own addresses for others to use, without a license.
     pingdom_v6
   https://neon.com/docs/introduction/regions
     neon
+  https://nettools.vocus.network/vocus-geo-feed.csv
+    vocus_geofeed
+  https://network.wire3.com/geofeed.csv
+    wire3_geofeed
   https://nextdns.io/
     nextdns_anycast
   https://nodeping.com/content/txt/pinghosts.txt
@@ -654,24 +1107,54 @@ Operators publish their own addresses for others to use, without a license.
     oh_dear
   https://openai.com/adsbot.json
     openai_adsbot
+  https://openai.com/chatgpt-actions.json
+    openai_actions
+  https://openai.com/chatgpt-connectors.json
+    openai_connectors
   https://openai.com/chatgpt-user.json
     openai_chatgpt_user
   https://openai.com/gptbot.json
     openai_gptbot
   https://openai.com/searchbot.json
     openai_searchbot
+  https://p81-assets.perimeter81.com/geofeed/data.csv
+    perimeter81_geofeed
+  https://parallel.ai/parallel-web-systems-bots
+    parallel_shapbot
   https://patchstack.com/ips-v4
     patchstack
   https://platform.claude.com/docs/en/api/ip-addresses
     anthropic
+  https://prefixes.infomaniak.com/json
+    infomaniak_ranges
   https://prefixlists.tools.cdn77.com/public_lmax_prefixes.json
     cdn77
   https://quad9.net/service/service-addresses-and-features/
     quad9_dns
   https://quic.cloud/ips?ln
     quic_cloud
+  https://raw.githubusercontent.com/BuckeyeBroadband/geofeed/main/geofeed.csv
+    buckeye_geofeed
+  https://raw.githubusercontent.com/CoxEngineering/cxa-geofeed/main/cxa-geo-ip.txt
+    cox_geofeed
+  https://raw.githubusercontent.com/SpectrumGeo/Geofeed/main/spectrum-geofeed.txt
+    spectrum_geofeed
+  https://raw.githubusercontent.com/Viasat/geofeed/main/geofeed.csv
+    viasat_geofeed
+  https://raw.githubusercontent.com/eastlink-intcore/geofeed/main/geofeed.csv
+    eastlink_geofeed
+  https://raw.githubusercontent.com/equinix/geofeed/main/geofeed.csv
+    equinix_geofeed
+  https://raw.githubusercontent.com/hotwireipadmin/geofeed/HEAD/hotwi_geofeed.txt
+    hotwire_geofeed
+  https://raw.githubusercontent.com/rise-broadband/rise-geofeed/main/rise_geo_ip.txt
+    rise_geofeed
+  https://razorpay.com/docs/security/whitelists/
+    razorpay
   https://reflection.ai/legal/reflectionbot
     reflectionbot
+  https://res-static.hc-cdn.cn/cloudbu-site/china/zh-cn/IP-location/google-geo-feed.csv
+    huawei_geofeed
   https://river.ai/riverbot.json
     riverbot
   https://s3.amazonaws.com/nr-synthetics-assets/nat-ip-dnsname/production/ip-ranges.json
@@ -680,6 +1163,8 @@ Operators publish their own addresses for others to use, without a license.
     okta
   https://scanner.modat.io/ipv4.txt
     modat_scanner
+  https://sdns.360.net/dnsPublic.html
+    dns360
   https://search.developer.apple.com/applebot.json
     applebot
   https://search.marginalia.nu/crawler-ips.txt
@@ -688,18 +1173,48 @@ Operators publish their own addresses for others to use, without a license.
     sentry_uptime
   https://serverlist.piaservers.net/vpninfo/servers/v6
     pia
+  https://servicepoints.threatpulse.com/api/v2/full
+    symantec_wss
+  https://sip.telnyx.com/
+    telnyx
+  https://sobre.arquivo.pt/en/help/crawling-and-archiving-web-content/
+    arquivo_pt
+  https://sp1.co-mo.net/geofeed.csv
+    comocomm_geofeed
+  https://speedtest.bite.lt/BiteGeo.csv
+    bite_lt_geofeed
+  https://stat.maxnet.ua/geofeeds.csv
+    maxnet_geofeed
+  https://static.intercomcdn.com/intercom-ips/au/intercom-ip-ranges.json
+    intercom_au
+  https://static.intercomcdn.com/intercom-ips/eu/intercom-ip-ranges.json
+    intercom_eu
+  https://static.intercomcdn.com/intercom-ips/us/intercom-ip-ranges.json
+    intercom_us
+  https://static.prd.gfiber.com/geofeed/geofeed
+    google_fiber_geofeed
   https://stripe.com/files/ips/ips_api.txt
     stripe_api
   https://stripe.com/files/ips/ips_armada_gator.txt
     stripe_armada
   https://stripe.com/files/ips/ips_webhooks.txt
     stripe_webhooks
+  https://strongtech.org/locations/
+    strongvpn
   https://support.apple.com/en-us/101555
     apple
+  https://support.detectify.com/support/solutions/articles/48001049001
+    detectify
   https://support.google.com/a/answer/10026322
     google_frontends
   https://support.zendesk.com/ips
     zendesk
+  https://telcom.static.arizona.edu/geofeed.csv
+    arizona_geofeed
+  https://tf.nist.gov/tf-cgi/servers.cgi
+    nist_time
+  https://trust.zone/servers
+    trust_zone
   https://upcloud.com/geofeed.csv
     upcloud
   https://updown.io/api/nodes/ipv4
@@ -712,12 +1227,24 @@ Operators publish their own addresses for others to use, without a license.
     uptimerobot
   https://watchfor.io/bot
     watchfor
+  https://wiedza.cert.pl/systemy-cert-polska/uslugi/artemis/
+    cert_polska_scanner
+  https://worldvpn.net/servers
+    worldvpn
+  https://wowinc.gitlab.io/engcloud/geoip-update/ipgeo.csv
+    wow_geofeed
   https://www.114dns.com/
     dns114
+  https://www.aexp-static.com/cdaas/geofeed/geofeed.txt
+    aexp_static_geofeed
   https://www.alidns.com/
     alidns
+  https://www.appveyor.com/docs/build-environment/
+    appveyor
   https://www.arvancloud.ir/en/ips.txt
     arvancloud
+  https://www.bevcomm.net/geo/ip2locations.csv
+    bevcomm_geofeed
   https://www.bing.com/toolbox/bingbot.json
     bingbot
   https://www.cloudflare.com/ips-v4/
@@ -726,14 +1253,26 @@ Operators publish their own addresses for others to use, without a license.
     cloudflare_v6
   https://www.comodo.com/secure-dns/
     comodo_dns
+  https://www.comss.ru/page.php?id=7315
+    comss_dns
   https://www.databricks.com/networking/v1/ip-ranges.json
     databricks
+  https://www.digitale-gesellschaft.ch/dns/
+    digitale_gesellschaft_dns
   https://www.dnspod.cn/products/publicdns
     dnspod
   https://www.docusign.com/trust/security/esignature
     docusign
   https://www.facebook.com/peering/geofeed
     meta_geofeed
+  https://www.fdn.fr/actions/dns/
+    fdn_dns
+  https://www.forcepoint.com/geofeed/rfc-8805.csv
+    forcepoint_geofeed
+  https://www.gonetspeed.com/wp-content/uploads/feed.csv
+    gonetspeed_geofeed
+  https://www.gstatic.com/fi/bridge/ipgeofeed.txt
+    google_fi_vpn
   https://www.gstatic.com/geofeed/corp_external
     google_corp_geofeed
   https://www.gstatic.com/ipranges/cloud.json
@@ -748,8 +1287,10 @@ Operators publish their own addresses for others to use, without a license.
     google_vpn
   https://www.hetzner.com/geofeed.csv
     hetzner_geofeed
-  https://www.joindns4.eu/
-    dns4eu
+  https://www.iana.org/domains/root/files
+    root_servers
+  https://www.infobip.com/docs/essentials/ip-address-safelist
+    infobip
   https://www.kamatera.com/geofeed.csv
     kamatera_geofeed
   https://www.keycdn.com/shield-prefixes.json
@@ -758,8 +1299,20 @@ Operators publish their own addresses for others to use, without a license.
     kimibot
   https://www.lumen.com/
     level3_dns
+  https://www.microsoft.com/en-us/download/details.aspx?id=56519
+    azure
   https://www.mojeek.com/mojeekbot.json
     mojeekbot
+  https://www.monkeybrains.net/geofeed.csv
+    monkeybrains_geofeed
+  https://www.ncsc.gov.uk/information/ncsc-scanning-information
+    ncsc_uk_scanner
+  https://www.netnod.se/swedish-distributed-time-service
+    netnod_time
+  https://www.nic.cz/odvr/
+    cznic_odvr
+  https://www.novusnow.ca/NovusIPgeofeed.csv
+    novusnow_geofeed
   https://www.onyphe.com/ip-ranges.txt
     onyphe_scanner
   https://www.opendns.com/setupguide/
@@ -768,20 +1321,40 @@ Operators publish their own addresses for others to use, without a license.
     ovpn
   https://www.paypal.com/us/cshelp/article/what-are-the-internet-protocol-ip-addresses-for-live-paypal-servers-ts1056
     paypal
+  https://www.pch.net/geofeed.csv
+    pch_geofeed
   https://www.perplexity.com/perplexity-user.json
     perplexity_user
   https://www.perplexity.com/perplexitybot.json
     perplexity_bot
+  https://www.ptd.net/sites/default/files/geofeed.csv
+    penteledata_geofeed
   https://www.publicdns.neustar/
     ultradns
+  https://www.raksmart.com/ip2location.csv
+    raksmart_geofeed
+  https://www.safedns.com/
+    safedns
   https://www.site24x7.com/tools/public/location-ips.txt
     site24x7
+  https://www.ssdnodes.com/geofeed.csv
+    ssdnodes_geofeed
+  https://www.todyl.com/geofeed
+    todyl_geofeed
   https://www.twilio.com/docs/sip-trunking/ip-addresses
     twilio
+  https://www.velia.net/geofeed.csv
+    velia_geofeed
   https://www.verisign.com/en_US/security-services/public-dns/index.xhtml
     verisign_dns
+  https://www.vision.security/scan
+    visionheight_scanner
+  https://www.vpnbook.com/freevpn
+    vpnbook
   https://www.webpagetest.org/addresses.php?f=json
     webpagetestbot
+  https://yandex.cloud/en/docs/security/ip-list
+    yandex_cloud
   https://yandex.com/ips
     yandex
 

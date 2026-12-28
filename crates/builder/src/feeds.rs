@@ -238,11 +238,9 @@ pub fn load(text: &Text) -> Claims {
 
 fn read_feed(name: &str) -> String {
     let path = input_path(&format!("feeds/{name}"));
-    let mut bytes = fs::read(&path).unwrap_or_default();
-    if let Ok(resolved) = fs::read(path.with_extension("resolved")) {
-        bytes.push(b'\n');
-        bytes.extend(resolved);
-    }
+    // pages that name hosts also show examples, resolvers and the address of the visitor
+    let resolved = fs::read(path.with_extension("resolved"));
+    let bytes = resolved.or_else(|_| fs::read(&path)).unwrap_or_default();
     bytes.split(|&byte| byte == b'\n').map(decode_line).collect::<Vec<_>>().join("\n")
 }
 
@@ -317,14 +315,15 @@ pub fn parse_geofeed(text: &str) -> Vec<GeofeedRow> {
         if line.starts_with('#') {
             continue;
         }
-        let columns: Vec<&str> = line.split(',').map(str::trim).collect();
+        let unquoted = |column: &str| column.trim_matches(['"', ' ', '\t']).to_string();
+        let columns: Vec<String> = line.split(',').map(unquoted).collect();
         if columns.len() < 4 {
             continue;
         }
-        let Some((family, first, last)) = parse_range(columns[0]) else {
+        let Some((family, first, last)) = parse_range(&columns[0]) else {
             continue;
         };
-        let country = columns[1].to_uppercase();
+        let (country, region) = country_and_region(&columns[1], &columns[2]);
         if country.len() != 2 {
             continue;
         }
@@ -333,11 +332,22 @@ pub fn parse_geofeed(text: &str) -> Vec<GeofeedRow> {
             first,
             last,
             country,
-            region: columns[2].to_uppercase(),
-            city: columns[3].to_string(),
+            region,
+            city: columns[3].clone(),
         });
     }
     rows
+}
+
+fn country_and_region(country: &str, region: &str) -> (String, String) {
+    let (country, region) = (country.to_uppercase(), region.to_uppercase());
+    // ISO 3166 has codes of their own for these regions of China, as GeoNames does
+    if let ("CN", "CN-HK" | "CN-MO" | "CN-TW") = (country.as_str(), region.as_str()) {
+        return (region[3..].to_string(), region);
+    }
+    let is_bare = !region.is_empty() && !region.contains(['-', '_']);
+    let region = if is_bare { format!("{country}-{region}") } else { region };
+    (country, region)
 }
 
 fn parse_named(text: &str, meaning: &Meaning) -> Parsed {
@@ -377,6 +387,30 @@ mod tests {
         let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
         let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
         assert_eq!(regions, [Some("eu-one-1"), Some("eu-one-1"), Some("us-two-1")]);
+    }
+
+    #[test]
+    fn regions_of_geofeeds_get_their_country() {
+        let read = |country, region| {
+            let (country, region) = country_and_region(country, region);
+            format!("{country} {region}")
+        };
+        assert_eq!(read("US", "IL"), "US US-IL");
+        assert_eq!(read("us", "us-il"), "US US-IL");
+        assert_eq!(read("CN", "CN-HK"), "HK CN-HK");
+        assert_eq!(read("CN", "CN-JS"), "CN CN-JS");
+        assert_eq!(read("LT", ""), "LT ");
+    }
+
+    #[test]
+    fn quotes_around_geofeed_columns_and_lines_are_dropped() {
+        for line in [
+            "\"192.0.2.0/24,US,US-MO,Columbia,\"",
+            "\"192.0.2.0/24\",US,US-MO,\"Columbia\",",
+        ] {
+            let rows = parse_geofeed(line);
+            assert_eq!((rows.len(), rows[0].city.as_str()), (1, "Columbia"));
+        }
     }
 
     #[test]
