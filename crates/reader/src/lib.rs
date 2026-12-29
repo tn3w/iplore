@@ -139,7 +139,7 @@ group!(Abuse {
     threat: String,
     reports: u64,
     last_seen_days: u64,
-    service: String,
+    anonymizer: String,
     evidence: String,
     provider: String,
     cloud_region: String,
@@ -476,7 +476,12 @@ impl Header {
                 plan.links.push(node);
             }
             if let Some(node) = self.node(last, family, parent) {
-                insert(&mut plan.leaves, &field.name, node);
+                // installed packages need the old name in the files
+                let name = match &field.name[..] {
+                    "abuse.service" => "abuse.anonymizer",
+                    name => name,
+                };
+                insert(&mut plan.leaves, name, node);
             }
         }
         plan

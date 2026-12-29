@@ -59,7 +59,7 @@ test("IPv6 lookup", async () => {
 
 test("anonymizer flags Tor exits", async () => {
   const answer = (await load("anonymizer")).lookup("185.220.101.1");
-  assert.equal(answer.abuse.service, "tor_exit_node");
+  assert.equal(answer.abuse.anonymizer, "tor_exit_node");
 });
 
 test("country database answers only the country", async () => {
@@ -221,7 +221,7 @@ test("a WebAssembly trap marks the instance unusable", async () => {
 test("databases are independent", async () => {
   const [country, anonymizer] = await Promise.all([load("country"), load("anonymizer")]);
   assert.equal(country.lookup("185.220.101.1").abuse, null);
-  assert.equal(anonymizer.lookup("185.220.101.1").abuse.service, "tor_exit_node");
+  assert.equal(anonymizer.lookup("185.220.101.1").abuse.anonymizer, "tor_exit_node");
 });
 
 test("about lists fields and sources", async () => {

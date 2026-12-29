@@ -22,7 +22,7 @@
     "threats": "Addresses by the main harmful activity reported for them.",
     "reports": "How many lists or sensors reported the address itself. Empty if the risk comes only from its neighbourhood.",
     "last_seen_days": "Listed or seen within this many days.",
-    "service": "Anonymising service on the address, such as a VPN, proxy or Tor exit.",
+    "anonymizer": "Anonymising service on the address, such as a VPN, proxy or Tor exit.",
     "services": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used.",
     "evidence": "How the service was found.",
     "provider": "The VPN, proxy, cloud or other provider the address belongs to.",

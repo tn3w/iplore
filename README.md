@@ -44,7 +44,7 @@ iplore iplore-full.ipl 185.220.101.34
   "network": {"asn": 60729, "handle": "TORSERVERS-NET", "prefix": 24, "rpki": "valid",
     "operator": {"company": "Stiftung Erneuerbare Freiheit", "category": "hosting",
       "abuse_email": "abuse@renewablefreedom.org"}},
-  "abuse": {"service": "tor_exit_node", "risk": 0.93,
+  "abuse": {"anonymizer": "tor_exit_node", "risk": 0.93,
     "threat": "bruteforce", "last_seen_days": 3}
 }
 ```
@@ -304,10 +304,11 @@ More in [CONTRIBUTING](.github/CONTRIBUTING.md#integrations).
 | --- | --- |
 | `place` | `lat` `lon` `accuracy` (km) `confidence` (% chance to be within 50 km) `city` `region` `country` |
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
-| `abuse` | `risk` `threat` `reports` `last_seen_days` `service` `evidence` `provider` `cloud_region` `user_type` `flags` |
+| `abuse` | `risk` `threat` `reports` `last_seen_days` `anonymizer` `evidence` `provider` `cloud_region` `user_type` `flags` |
 
 50 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. For
 private, loopback and all other reserved addresses `special` says what they are for.
+The `.mmdb` files and packages up to 0.6.1 call `anonymizer` still `service`.
 
 ## Accuracy
 

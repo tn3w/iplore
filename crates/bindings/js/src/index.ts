@@ -76,7 +76,7 @@ export type Abuse = Group<{
   threat: string;
   reports: number;
   last_seen_days: number;
-  service: string;
+  anonymizer: string;
   evidence: string;
   provider: string;
   cloud_region: string;

@@ -147,7 +147,7 @@ fn links(answer: &Value) -> [Value; GROUPS.len()] {
         json!({ "kind": "country", "id": country["code"], "name": country["name"] }),
         json!({ "kind": "asn", "id": asn, "name": network["operator"]["company"] }),
         label("user_type"),
-        label("service"),
+        label("anonymizer"),
         label("threat"),
         label("provider"),
     ]
@@ -163,7 +163,7 @@ fn described(address: IpAddr, mentions: usize, answer: &Value) -> Seen {
         "asn": network["asn"],
         "company": network["operator"]["company"],
         "country": answer["place"]["country"]["code"],
-        "service": abuse["service"],
+        "anonymizer": abuse["anonymizer"],
         "threat": abuse["threat"],
     });
     Seen { address, mentions, risk: abuse["risk"].as_f64().unwrap_or(0.0), facts }

@@ -71,7 +71,7 @@ function summary({ query, kind, id, error, facts = {} }) {
     Country: facts.country,
     "Address risk": facts.address_risk,
     "Network risk": facts.network_risk,
-    Service: facts.service && words(facts.service),
+    Anonymizer: facts.anonymizer && words(facts.anonymizer),
     Provider: facts.provider,
     Use: facts.user_type && words(facts.user_type),
     Threat: facts.threat && words(facts.threat),
