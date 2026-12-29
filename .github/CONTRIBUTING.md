@@ -707,7 +707,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 777 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,013 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -744,6 +744,10 @@ former (its `replace` only serves local builds).
   90.9%, city 79.7 → 85.0%; v6 98.9 → 98.9%, 93.1 → 92.3%, 79.8 → 78.9%. Full file 21.20 → 21.14 MB,
   blocklist 446,045 → 451,996 lines (+1.3%). None of 325 addresses of large websites and public
   resolvers has a risk of 0.4 or more.
+- 2026-12-29, 236 more feeds, before → after: held-out ranges v4 116,039 → 123,761, v6 → 70,870, so
+  the scores are not directly comparable: v4 country 98.6 → 98.5%, within 50 km 90.9 → 90.6%, city
+  85.2 → 85.2%; v6 98.9 → 98.8%, 92.2 → 92.0%, 77.7 → 77.6%. Full file 21.2 → 21.3 MB, blocklist
+  455,898 → 448,984 lines (-1.5%). None of 321 well-known addresses has a risk of 0.4 or more.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -788,7 +792,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 812 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,048 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -833,10 +837,9 @@ solved):
 | stale mirrors | AlienVault reputation (2021), FireHOL `nixspam`, `et_botcc` (2021), `normshield` (2020), `datacenters` (2019), `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
 | ThreatHive | `threathive.net/hiveblocklist.txt` (185k) | correlates 20+ public feeds already listed (61% overlap) |
 | CAIDA pfx2as, as2org, as-rel2, AS Rank, PeeringDB, RIPE, APNIC and AFRINIC database dumps | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
-| C2IntelFeeds, Maltrail trails | `drb-ra/C2IntelFeeds`, `stamparm/trails` | CC BY-NC-SA / commercial license needed |
+| C2IntelFeeds, Maltrail trails, C2watcher | `drb-ra/C2IntelFeeds` (copy with an MIT label: `mthcht/awesome-lists`), `stamparm/trails`, `Xanderux/C2watcher` | CC BY-NC-SA / commercial license needed, only the program is MIT / CC BY-NC; `c2magnet` replaces them |
 | Indicators of ESET, Unit 42, Volexity, Prodaft, ThreatLabz, davidonzo | GitHub | 0–5 new addresses each |
 | IXPDB | `api.ixpdb.net` | no licence, all rights reserved |
-| OpenGeoFeed | `opengeofeed.org/feed/` | HTML page, 2,575 located prefixes |
 | MISP `*-nt-scanning` (Bufferover, Cyberresilience, IPIP), `vpn-ipv4/6`, `stackpath` | `MISP/misp-warninglists` | duplicates of listed scanner lists / X4BNet mirror / empty since the CDN shut down |
 | Umkus datacenter ASNs | `Umkus/ip-index` `data/asns_dcs.csv` | ASN numbers only, last update 2025-12 |
 | CleanBrowsing, Control D resolvers | `cleanbrowsing.org/filters`, `controld.com/free-dns` | addresses only rendered client-side, not verifiable |
@@ -857,12 +860,12 @@ solved):
 | cl0q, Conare, Sofya, Hydrozen, CookieHub, OneUptime, IsonSearchBot | `<site>/bot/ips.json` and similar | 1–6 addresses of little known services |
 | Mozilla VPN, Mullvad app relays, Windscribe browser list, Datadog synthetics | `vpn.mozilla.org/api/v1/vpn/servers`, `api.mullvad.net/app/v1/relays` | same servers as the listed feeds, or only their entry addresses |
 | Proton VPN location | `api.protonvpn.ch/vpn/location` | shows only the address of the visitor |
-| Stripebot, Semrush, Qwantbot, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
+| Stripebot, Semrush, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
 | O-X-L `net/kind_crawler`, `asn/kind_{crawler,vpn}`, `{ip,net}/kind_vpn`, `ip/kind_{maybe_hacked,scanner}`, `net/kind_scanner` | `O-X-L/risk-db-lists` | files 172–181 days old; 198 of 200 sampled "crawler" addresses are home and mobile users of VNPT, FPT and China Mobile; whole hosting networks named VPN |
 | VoIPBL | `voipbl.org/update` | contains 0.0.0.0, 7.2% unrouted addresses and the websites of Netflix and Let's Encrypt; 73% in no other list |
 | Old proxy lists: clarketm, jetkai, ShiftyTR, vakhov, r00tee, proxifly, dpangestuw, TheSpeedX, mmpx12 | GitHub | not updated for 130–1,370 days, or fresh files that repeat those old ones |
 | sudesh0sudesh Surfshark, TorGuard, ExpressVPN, CyberGhost | GitHub | 575–609 days old; `surfshark_servers` and gluetun are newer |
-| Feodo Tracker | `feodotracker.abuse.ch/downloads/ipblocklist*.txt` | files unchanged since 2026-03 |
+| Feodo Tracker, SSL Blacklist | `feodotracker.abuse.ch/downloads/ipblocklist*.txt`, `sslbl.abuse.ch` | CC0, but the address lists are unchanged since 2026-03 and 2025-01 |
 | ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 | lula73 | `lula73/bot-detector` | 205,252 decoy visitors in home networks, listed for months, 187,856 with one expiry date / scanners listed for 18 months (verified 2026-12-28) |
@@ -873,11 +876,17 @@ solved):
 | RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
 | M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
+| Avastel, 1 day | `antoinevastel/avastel-bot-ips-lists` | 499,798 mostly shared home addresses, 5% of them listed the next day, the author advises against blocking; the 8-day ranges are read |
+| CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 20% new; no license, ask first, needs a daily file name |
+| PSBL, SERPRO, Public Mosaic | `psbl.org`, `serpro.gov.br` blocklist | needs rsync, 62% in clouds / no license, origin not stated / license needed for feeds |
+| Litport proxies, copy of the PIA servers | `litportnet/free-proxy-list`, `Joe12387/open-source-vpn-ip-lists` | exits change within 20 minutes, 45 on CDNs / second-hand |
+| Fixed lists of single cloud addresses | Workato, Braze, Customer.io, Klarna, Make, Snyk and 30 more | on documentation pages only, rented addresses change owner unnoticed |
+| Geofeeds of Claro and Vivo Brazil, Yahoo, Aruba, EGIHosting | GitHub, `geoip.yahoo.net/georeport.csv` | personal accounts, 15 million addresses, ask the operators / of 2025-11, 25% no longer announced by Yahoo / of 2023 / broker |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 777 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,013 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
@@ -895,6 +904,26 @@ without checking the matches by hand:
 | [Romania](https://data.gov.ro/) | CC BY 4.0 | at least 237 |
 | [Brreg](https://data.brreg.no/enhetsregisteret/api/enheter/lastned/csv) (Norway) | NLOD | at least 85 |
 | [.gov domains](https://github.com/cisagov/dotgov-data) (US) | CC0 | 272, only the city |
+| Brazil, Anatel providers | CC BY, its website says CC BY-ND: clarify first | 4,142 |
+| India, internet providers of the DoT (PDF) | not stated | 935 |
+| US colleges, IPEDS | US government | 527 |
+| Argentina, companies | CC BY 4.0 | 526 |
+| France, SIRENE | Licence Ouverte | 456 |
+| Switzerland, Zefix | free with credit | 427 |
+| Czechia, RES | CC BY 4.0 | 401 |
+| Germany, Bundesnetzagentur | not stated | 382 |
+| Sweden, Bolagsverket | CC0 | 355 |
+| Singapore, ACRA | free with credit | 316 |
+| Canada, federal companies | OGL Canada | 299 |
+| Lithuania, Estonia, Israel, Latvia, Finland, Ireland, Slovenia, Austria | open | 106 to 159 each |
 
 "At least": the download broke off, only a part was counted. Texas and Colorado can overlap, and the
 same name can exist in another state, so compare the state too.
+
+In Brazil, the name alone matched the wrong company in 4.9% of cases, name and city in 0.9%. Leave
+out sole traders: their address is often their home. Registers of Oregon, Connecticut, Pennsylvania
+and New York were wrong too often.
+
+**Other sources that need code:** postal codes of Wikidata (CC0) and Taiwan, mobile codes from the
+carrier lists of Android and GNOME, member exports of internet exchanges for their location, and
+geofeeds that count only where their operator still announces the range (Yahoo).
