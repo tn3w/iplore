@@ -97,8 +97,8 @@ fn build(selections: &[String]) -> io::Result<()> {
     let started = Instant::now();
     let inputs = load_inputs();
     let mut unplaced = inputs.claims.flagged(ANYCAST);
-    let exchanges = inputs.networks.exchange_ranges();
-    unplaced.iter_mut().zip(exchanges).for_each(|(all, ranges)| all.extend(ranges));
+    let unannounced = inputs.networks.unannounced();
+    unplaced.iter_mut().zip(unannounced).for_each(|(all, ranges)| all.extend(ranges));
     let places = geo::resolve(
         &inputs.geography,
         &inputs.text,

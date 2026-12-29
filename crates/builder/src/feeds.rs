@@ -42,6 +42,7 @@ pub struct Feed {
     pub geofeed: bool,
     pub announced_by: Vec<u32>,
     pub ranges: Vec<String>,
+    pub except: Vec<String>,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]

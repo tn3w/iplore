@@ -38,6 +38,8 @@ const COMPANY_MAIL: [&str; 6] = [
     "outlook.com",
     "pphosted.com",
 ];
+// the list of mail services counts it to its competitor daum.net
+const NAVER: &str = "naver.com";
 const INSTITUTIONS: [&str; 5] = ["gov", "gob", "edu", "ac", "mil"];
 
 #[derive(Deserialize)]
@@ -396,7 +398,7 @@ fn providers(sources: &Sources) -> io::Result<(Providers, HashSet<String>)> {
             let provider = Provider {
                 domain: domain.clone(),
                 kind: kind.clone(),
-                name: name.clone(),
+                name: if domain == NAVER { NAVER } else { &name }.into(),
                 cost: cost.clone(),
             };
             providers.insert(domain, (provider, true));

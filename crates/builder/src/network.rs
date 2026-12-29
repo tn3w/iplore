@@ -185,15 +185,13 @@ pub struct WhoisGeofeed {
 }
 
 impl Networks {
-    // the shared network of an exchange is looked up at the office of its operator
-    pub fn exchange_ranges(&self) -> [Vec<(Address, Address)>; 2] {
+    // nobody reaches them, so databases can only know the office of the holder
+    pub fn unannounced(&self) -> [Vec<(Address, Address)>; 2] {
         self.spans.each_ref().map(|spans| {
-            let is_exchange = |span: &&Span<NetworkSpan>| {
-                let row = &self.rows[span.value.network as usize];
-                let category = row.operator.category.as_deref();
-                row.asn.is_none() && category == Some("exchange")
+            let is_unannounced = |span: &&Span<NetworkSpan>| {
+                self.rows[span.value.network as usize].asn.is_none()
             };
-            spans.iter().filter(is_exchange).map(Span::range).collect()
+            spans.iter().filter(is_unannounced).map(Span::range).collect()
         })
     }
 }
