@@ -107,7 +107,7 @@ impl World {
             ("invalid_routes", rpki.contains("invalid")),
             ("contested_routes", is_contested),
             ("authorised_upstreams", self.upstream_permits.contains_key(&asn)),
-            ("unannounced", network.prefixes.is_empty()),
+            ("unannounced", network.prefixes.is_empty() && summary.addresses == 0),
         ];
         let kind = network.operator["category"].as_str().filter(|kind| !kind.is_empty());
         named(kind, &found)

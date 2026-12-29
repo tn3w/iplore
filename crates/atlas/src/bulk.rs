@@ -359,7 +359,7 @@ impl Transfers {
         for family in ["ip4nets", "ip6nets"] {
             for range in transferred(&transfer[family]) {
                 let [first, last] = ["start_address", "end_address"]
-                    .map(|end| text(&range[end]).parse().ok().map(number));
+                    .map(|end| unpadded(text(&range[end])).parse().ok().map(number));
                 let (Some(first), Some(last)) = (first, last) else {
                     continue;
                 };
@@ -378,6 +378,18 @@ impl Transfers {
             }
         }
     }
+}
+
+// ARIN writes 064.111.092.000
+fn unpadded(address: &str) -> String {
+    if address.contains(':') {
+        return address.into();
+    }
+    let numbers = address.split('.').map(|number| match number.trim_start_matches('0') {
+        "" => "0",
+        number => number,
+    });
+    numbers.collect::<Vec<_>>().join(".")
 }
 
 fn transferred(resources: &Value) -> Vec<&Value> {
@@ -436,7 +448,8 @@ mod tests {
 
     #[test]
     fn transfers_are_read_as_one_group_or_many() {
-        let range = json!({ "start_address": "1.0.0.0", "end_address": "1.0.0.255" });
+        let range =
+            json!({ "start_address": "001.000.010.000", "end_address": "1.0.10.255" });
         let group = json!({ "transfer_set": [range] });
         let mut transfers = Transfers::default();
         for ranges in [group.clone(), json!([group])] {
@@ -450,5 +463,7 @@ mod tests {
         }
         assert_eq!((transfers.ranges.len(), transfers.networks.len()), (2, 2));
         assert_eq!(transfers.ranges[0].value["date"], "2020-01-02");
+        let first = "1.0.10.0".parse().map(number);
+        assert_eq!(Ok(transfers.ranges[0].first), first);
     }
 }

@@ -698,7 +698,7 @@ pub fn resolve(
     geography: &Geography,
     text: &Text,
     geofeeds: &[GeofeedRow],
-    anycast: &[Vec<(Address, Address)>; 2],
+    unplaced: &[Vec<(Address, Address)>; 2],
     registry: &Families<Registration>,
 ) -> Places {
     let mut known = Known::default();
@@ -722,7 +722,7 @@ pub fn resolve(
         let combined: Vec<Span<(u8, u32)>> = voted.chain(published).collect();
         let mut ranges: Vec<(Address, Address)> =
             combined.iter().map(Span::range).collect();
-        ranges.extend(&anycast[family_slot]);
+        ranges.extend(&unplaced[family_slot]);
         let mut output = Vec::new();
         sweep(&ranges, |first, last, active| {
             let placed: Vec<Span<(u8, u32)>> =
@@ -733,9 +733,9 @@ pub fn resolve(
                 return;
             };
             let point = |id: u32| &known.points.list[id as usize];
-            let is_anycast = placed.len() < active.len();
+            let is_unplaced = placed.len() < active.len();
             let is_published = winner.0 == 0 && point(winner.1).city.is_some();
-            if is_anycast && !is_published {
+            if is_unplaced && !is_published {
                 let registered = lookup(&registry[family_slot], first)
                     .map(|registration| String::from_utf8_lossy(&registration.country))
                     .filter(|code| geography.countries.contains_key(&**code));

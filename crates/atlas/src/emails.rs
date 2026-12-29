@@ -29,6 +29,15 @@ const LIST_BEGAN: &str = "2026-12-24";
 const FEWEST_DOMAINS: usize = 10;
 const LISTED_PERCENT: usize = 95;
 const SURE_PERCENT: usize = 30;
+// companies pay for these, throwaway services do not
+const COMPANY_MAIL: [&str; 6] = [
+    "barracudanetworks.com",
+    "iphmx.com",
+    "messagelabs.com",
+    "mimecast.com",
+    "outlook.com",
+    "pphosted.com",
+];
 const INSTITUTIONS: [&str; 5] = ["gov", "gob", "edu", "ac", "mil"];
 
 #[derive(Deserialize)]
@@ -144,7 +153,8 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
             Some(_) => Some(Evidence::MailServer),
             None => listed.evidence.max(known.and_then(Disposable::seen_before)),
         }?;
-        is_disposable(domain, evidence, popular.contains(domain)).then(|| Disposable {
+        let is_spared = popular.contains(domain) || is_company_mail(&hosts);
+        is_disposable(domain, evidence, is_spared).then(|| Disposable {
             domain: domain.clone(),
             status: status(answer, server.is_some()).into(),
             evidence,
@@ -196,14 +206,19 @@ impl Throwaway {
     }
 }
 
-fn is_disposable(domain: &str, evidence: Evidence, is_popular: bool) -> bool {
+fn is_disposable(domain: &str, evidence: Evidence, is_spared: bool) -> bool {
     let mut labels = domain.rsplit('.');
     let is_institution = labels.by_ref().take(2).any(|it| INSTITUTIONS.contains(&it));
     match evidence {
         Evidence::MailServer => true,
         Evidence::CarefulList => !is_institution,
-        _ => !is_institution && !is_popular && platform(domain) != Some(domain),
+        _ => !is_institution && !is_spared && platform(domain) != Some(domain),
     }
+}
+
+fn is_company_mail(hosts: &[String]) -> bool {
+    let mut operators = hosts.iter().filter_map(|host| registrable(host));
+    operators.any(|operator| COMPANY_MAIL.contains(&operator))
 }
 
 fn first_seen(
@@ -476,7 +491,7 @@ mod tests {
 
     #[test]
     fn the_better_the_evidence_the_more_may_be_listed() {
-        for (domain, evidence, is_popular, expected) in [
+        for (domain, evidence, is_spared, expected) in [
             ("a.com", Evidence::CollectedList, false, true),
             ("a.com", Evidence::CheckedList, true, false),
             ("a.com", Evidence::CarefulList, true, true),
@@ -484,8 +499,15 @@ mod tests {
             ("a.edu.co", Evidence::MailServer, true, true),
             ("github.io", Evidence::CheckedList, false, false),
         ] {
-            assert_eq!(is_disposable(domain, evidence, is_popular), expected, "{domain}");
+            assert_eq!(is_disposable(domain, evidence, is_spared), expected, "{domain}");
         }
+    }
+
+    #[test]
+    fn mail_of_companies_is_known_by_its_servers() {
+        let is_company = |host: &str| is_company_mail(&[host.into()]);
+        assert!(is_company("hdz-hr.mail.protection.outlook.com"));
+        assert!(!is_company("mx.outlook.example.com"));
     }
 
     #[test]

@@ -181,6 +181,12 @@ impl<'a> Table<'a> {
     }
 }
 
+// "München.de." is asked in DNS as "xn--mnchen-3ya.de"
+pub fn host_name(text: &str) -> String {
+    let name = text.trim().trim_end_matches('.').to_lowercase();
+    if name.is_ascii() { name } else { idna::domain_to_ascii(&name).unwrap_or(name) }
+}
+
 pub fn registrable(host: &str) -> Option<&str> {
     let is_plain = host.bytes().all(|byte| {
         byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_.".contains(&byte)
@@ -276,6 +282,13 @@ pub fn unpack_ranges(mut bytes: &[u8]) -> impl Iterator<Item = (u32, u32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_are_spelled_as_dns_knows_them() {
+        assert_eq!(host_name(" München.de. "), "xn--mnchen-3ya.de");
+        assert_eq!(host_name("рф"), "xn--p1ai");
+        assert_eq!(host_name("_dmarc.Example.com"), "_dmarc.example.com");
+    }
 
     #[test]
     fn records_are_found_by_key_and_in_order() {

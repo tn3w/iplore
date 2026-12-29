@@ -5,7 +5,7 @@ use std::{net::IpAddr, sync::LazyLock};
 
 use reader::parse_address;
 use serde_json::{Value, json};
-use store::{platform, registrable};
+use store::{host_name, platform, registrable};
 
 use crate::{
     Data, Failure, UNKNOWN, address_in, describe_address, describe_domain, encoded,
@@ -62,7 +62,7 @@ impl Target {
         }
 
         let host = authority.rsplit_once(':').map_or(authority, |(host, _)| host);
-        let host = host.trim_matches(['[', ']', '.']).to_lowercase();
+        let host = host_name(host.trim_matches(['[', ']', '.']));
         let number = parse_address(&host);
         if number.is_none() {
             registrable(&host)?;
@@ -230,7 +230,8 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     let origin = &address["routes"][0]["origins"][0]["network"];
     let asn = network["asn"].as_u64().map(|asn| asn.to_string());
     let asn = asn.or_else(|| origin["id"].as_str().map(String::from)).unwrap_or_default();
-    let number = format!("AS{asn}");
+    let number =
+        if asn.is_empty() { "Unknown operator".into() } else { format!("AS{asn}") };
     let listed = of_kind("provider").find(|it| it.matches.contains(&&number[..]));
     let operator = &network["operator"];
     let email = operator["abuse_email"].as_str();
@@ -257,6 +258,7 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
 fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {
     let reason = match registration {
         Err(BUSY) => "Too many questions right now, try again later.",
+        Err(failure) if failure != UNKNOWN => "The registry did not answer.",
         _ => "The registry did not name it to us.",
     };
     let registration = registration.unwrap_or_default();

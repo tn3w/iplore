@@ -184,6 +184,20 @@ pub struct WhoisGeofeed {
     pub last: Address,
 }
 
+impl Networks {
+    // the shared network of an exchange is looked up at the office of its operator
+    pub fn exchange_ranges(&self) -> [Vec<(Address, Address)>; 2] {
+        self.spans.each_ref().map(|spans| {
+            let is_exchange = |span: &&Span<NetworkSpan>| {
+                let row = &self.rows[span.value.network as usize];
+                let category = row.operator.category.as_deref();
+                row.asn.is_none() && category == Some("exchange")
+            };
+            spans.iter().filter(is_exchange).map(Span::range).collect()
+        })
+    }
+}
+
 fn rir_list() -> Vec<String> {
     let schema: Value = load_json("schema.json");
     serde_json::from_value(schema["vocabularies"]["rir"].clone()).expect("rir vocabulary")
@@ -231,7 +245,10 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
             continue;
         };
         let code = columns[1].as_bytes();
-        let country = if code.len() == 2 { [code[0], code[1]] } else { *b"ZZ" };
+        let country = match *code {
+            [first, second] if code.is_ascii() && first > 0 => [first, second],
+            _ => *b"ZZ",
+        };
         let registration = Registration {
             rir: rir as u8,
             country,
@@ -693,6 +710,7 @@ fn operator_row(
         .map(|listed| &*listed.name)
         .into_iter()
         .chain(ipinfo_name.as_deref())
+        .filter(|name| !name.contains('\u{fffd}'))
         .collect();
     let (handle, company) = routed
         .map(|routed| split_description(&routed.description, &known_names))

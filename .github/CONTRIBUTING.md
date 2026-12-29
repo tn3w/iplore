@@ -304,7 +304,7 @@ target/release/atlas emails build ../../sources ../../release
 | --- | --- | --- |
 | `mail_server` | its mail goes to a throwaway service, known by name, by address or learned | it is a mail provider |
 | `careful_list` | a list names it whose keepers check every entry | also a university or government |
-| `checked_list` | a list names it that was collected first-hand, or a service was seen before | also in the Tranco list, or many owners share it |
+| `checked_list` | a list names it that was collected first-hand, or a service was seen before | also in the Tranco list, many owners share it, or its mail goes to a service for companies (`COMPANY_MAIL`, such as Microsoft 365) |
 | `collected_list` | only lists name it that were put together from others | as above |
 
 A mail server is learned if it serves at least 10 domains, 95% of them are on lists and 30% on good
@@ -498,6 +498,8 @@ agrees on country and region: MaxMind keeps its radius, confidence drops to
 42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
 Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
 Districts in its names, "Bonn (Beuel)", count as their city.
+Anycast ranges and the unannounced networks of internet exchanges get no city unless a geofeed names
+one: free databases put them at the office of the operator.
 MaxMind's city-less coordinates are one fixed point per country (Dublin for all of IE), so
 they are never snapped to a city. DB-IP overrides MaxMind's country only on DB-IP ranges
 where IPinfo Lite names DB-IP's country (alone DB-IP is right 11–37% of the time when they

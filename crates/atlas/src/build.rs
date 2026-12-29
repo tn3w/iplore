@@ -635,13 +635,22 @@ impl World {
     }
 
     fn add_endings(&self, entities: &mut Entities, search: &mut Search) {
+        // .рф belongs to a country, but the operator of .ею sits in one it is not for
+        let union = self.endings_known.get("eu").map(|known| &known.operator);
         for (name, found) in &self.endings {
             let known = self.endings_known.get(name);
+            let national = known.filter(|known| {
+                known.kind == "country-code"
+                    && !known.operator_country.is_empty()
+                    && Some(&known.operator) != union
+            });
             let country = self
                 .country_facts
                 .iter()
                 .find(|(_, facts)| facts.top_level_domain == *name)
-                .map(|(code, _)| self.country_link(code));
+                .map(|(code, _)| code)
+                .or(national.map(|known| &known.operator_country))
+                .map(|code| self.country_link(code));
             let facts = json!({
                 "name": format!(".{name}"),
                 "country": country,
