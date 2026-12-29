@@ -77,6 +77,8 @@
     {"name": "mcc_mnc_table", "license": "MIT", "license_url": "https://github.com/WestComputing/mcc-mnc-table/blob/master/LICENSE", "max_age_hours": 720,
       "url": "https://raw.githubusercontent.com/WestComputing/mcc-mnc-table/master/mcc-mnc-table.csv"},
 
+    {"name": "company_addresses", "license": "free with credit", "license_url": "https://github.com/tn3w/iplore/blob/master/data/registers.json", "max_age_hours": 168,
+      "url": "https://github.com/tn3w/iplore/releases/latest/download/company-addresses.csv"},
     {"name": "whois_lacnic", "license": "not stated", "license_url": "https://www.lacnic.net/", "max_age_hours": 168,
       "url": "https://ftp.lacnic.net/lacnic/dbase/lacnic.db.gz",
       "keep": "^(aut-num|inetnum|inet6num|city|country|(?i:remarks:\\s*geofeed))|^$"},

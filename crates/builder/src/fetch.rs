@@ -28,7 +28,7 @@ pub struct Source {
     pub member: Option<String>,
     pub keep: Option<String>,
     pub packed: bool,
-    pub pages: Option<[u64; 3]>,
+    pub parts: Vec<String>,
     pub max_age_hours: Option<u64>,
     pub core: bool,
     pub lane: Option<String>,
@@ -69,9 +69,11 @@ struct FeedSource {
     reject: Option<String>,
 }
 
-const DEFAULT_MAX_BYTES: u64 = 2 << 30;
+const DEFAULT_MAX_BYTES: u64 = 4 << 30;
 const UNPACK_FACTOR: u64 = 4;
 const PUBLISHED: &str = "published";
+const PART: &str = "{part}";
+const PARTIAL_CONTENT: u16 = 206;
 const OLDEST_BELIEVED_YEAR: i16 = 2000;
 
 type HostHeaders = HashMap<String, HashMap<String, String>>;
@@ -100,14 +102,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
         ..Source::default()
     }));
     fs::create_dir_all("inputs/feeds")?;
-    let client = Client {
-        agent: agent(&settings.user_agent, settings.timeout_seconds, true),
-        plain_agent: agent(&settings.user_agent, settings.timeout_seconds, false),
-        host_headers: settings.host_headers.clone(),
-        retries: settings.retries,
-        max_bytes: settings.max_bytes.unwrap_or(DEFAULT_MAX_BYTES),
-        environment: environment.clone(),
-    };
+    let client = Client::new(&settings, environment);
     let lanes = group_lanes(sources);
     let failed_core = AtomicUsize::new(0);
     parallel(&lanes, settings.concurrency, |lane| {
@@ -127,6 +122,11 @@ pub fn run(environment: &Environment) -> io::Result<()> {
         return Err(io::Error::other("core source missing"));
     }
     Ok(())
+}
+
+pub fn fetch_one(source: &Source, environment: &Environment) -> bool {
+    let settings: Settings = load_json("sources.json");
+    fetch_source(&Client::new(&settings, environment), source)
 }
 
 pub fn input_path(name: &str) -> PathBuf {
@@ -225,22 +225,18 @@ fn download_source(
     url: &str,
     target: &Path,
 ) -> io::Result<()> {
-    let url = match &source.listing {
-        Some(pattern) => resolve_listing(client, url, pattern)?,
-        None => url.to_string(),
-    };
     let download = target.with_extension("download");
     let mut file = BufWriter::new(File::create(&download)?);
     let mut published = None;
-    match source.pages {
-        Some([start, stop, step]) => {
-            for page in (start..=stop).step_by(step as usize) {
-                let page_url = url.replace("{page}", &page.to_string());
-                client.get(&page_url, &mut file)?;
-                file.write_all(b"\n")?;
-            }
-        }
-        None => published = client.get(&url, &mut file)?,
+    let whole = [String::new()];
+    let parts = if source.parts.is_empty() { &whole[..] } else { &source.parts };
+    for part in parts {
+        let url = url.replace(PART, part);
+        let url = match &source.listing {
+            Some(pattern) => resolve_listing(client, &url, pattern)?,
+            None => url,
+        };
+        published = client.get(&url, &mut file)?;
     }
     file.flush()?;
     drop(file);
@@ -317,7 +313,7 @@ pub fn expand(
         if let Some(value) = date.or_else(|| environment.get(key)) {
             return value.clone();
         }
-        if key != "page" {
+        if captures[0] != *PART {
             missing = Some(key.to_string());
         }
         captures[0].to_string()
@@ -329,10 +325,21 @@ pub fn expand(
 }
 
 impl Client {
+    fn new(settings: &Settings, environment: &Environment) -> Client {
+        Client {
+            agent: agent(&settings.user_agent, settings.timeout_seconds, true),
+            plain_agent: agent(&settings.user_agent, settings.timeout_seconds, false),
+            host_headers: settings.host_headers.clone(),
+            retries: settings.retries,
+            max_bytes: settings.max_bytes.unwrap_or(DEFAULT_MAX_BYTES),
+            environment: environment.clone(),
+        }
+    }
+
     fn get(&self, url: &str, output: &mut impl Write) -> io::Result<Option<String>> {
         let mut attempt = 0;
+        let mut buffer = Vec::new();
         loop {
-            let mut buffer = Vec::new();
             match self.try_get(url, &mut buffer) {
                 Ok(published) => {
                     output.write_all(&buffer)?;
@@ -349,6 +356,12 @@ impl Client {
         let is_plain = url.starts_with("http://");
         let agent = if is_plain { &self.plain_agent } else { &self.agent };
         let mut request = agent.get(url);
+        if !output.is_empty() {
+            // the output is unpacked, so an offset only fits the unpacked file
+            request = request
+                .header("Accept-Encoding", "identity")
+                .header("Range", format!("bytes={}-", output.len()));
+        }
         let host = url.split("://").nth(1).and_then(|rest| rest.split('/').next());
         let headers =
             host.and_then(|host| self.host_headers.get(host)).into_iter().flatten();
@@ -357,8 +370,15 @@ impl Client {
                 request = request.header(name, value);
             }
         }
-        let mut response = request.call().map_err(io::Error::other)?;
-        copy_capped(response.body_mut().as_reader(), output, self.max_bytes)?;
+        let mut response = request.call().map_err(|error| {
+            output.clear();
+            io::Error::other(error)
+        })?;
+        if response.status() != PARTIAL_CONTENT {
+            output.clear();
+        }
+        let left = self.max_bytes.saturating_sub(output.len() as u64);
+        copy_capped(response.body_mut().as_reader(), output, left)?;
         let published = response.headers().get("last-modified");
         Ok(published.and_then(|date| Some(date.to_str().ok()?.to_string())))
     }

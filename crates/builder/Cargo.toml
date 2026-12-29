@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 bzip2 = "0.6.1"
+calamine = "0.41.0"
 csv = "1"
 flate2 = "1.1.11"
 jiff = { version = "1.1.1", default-features = false, features = ["std"] }

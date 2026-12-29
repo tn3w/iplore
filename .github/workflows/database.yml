@@ -12,7 +12,7 @@ on:
         description: Publish although the blocklist changed by more than 15%
         type: boolean
       rebuild_reverse_dns:
-        description: Build the reverse DNS database anew, as every Sunday
+        description: Build the reverse DNS database and company addresses anew, as every Sunday
         type: boolean
 
 permissions: {}
@@ -74,6 +74,21 @@ jobs:
             inputs/feeds/ip2proxy_*
           key: sources-${{ github.run_id }}
 
+      - name: Read company registers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD: ${{ inputs.rebuild_reverse_dns }}
+        run: |
+          builds=$(gh run list --workflow database.yml --status success \
+            --created "$(date -u +%F)" --json databaseId --jq length)
+          if [ "$REBUILD" != true ] && [ -s inputs/company_addresses ] \
+            && { [ "$(date -u +%u)" != 7 ] || [ "$builds" -gt 0 ]; }; then
+            exit 0
+          fi
+          timeout 75m crates/target/release/builder registers \
+            || echo "company addresses stay as they are"
+          rm -rf inputs/registers
+
       - name: Test locations
         run: crates/target/release/builder bench-place
 
@@ -108,6 +123,9 @@ jobs:
           cd dist
           cp *.netset *.csv *.csv.gz countries.tar.gz \
             rdns-v4.rdns sources.json ../release/
+          if [ -s ../inputs/company_addresses ]; then
+            cp ../inputs/company_addresses ../release/company-addresses.csv
+          fi
           tar --zstd -cf ../release/atlas-sources.tar.zst operators.jsonl.zst \
             -C ../inputs routes_v4 routes_v6 relations
           for extension in ipl mmdb; do

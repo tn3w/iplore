@@ -27,6 +27,22 @@ Credits to pass on with the data
   Trapline IOC feed (https://github.com/Zikmadol/trapline-ioc)
   acidripp.com (https://cybersecurity.acidripp.com)
   CUBL-Mail (https://github.com/cuandu/cubl-mail)
+  Contains data of Companies House (https://www.gov.uk/government/organisations/companies-house).
+  Contains processed data of Urząd Komunikacji Elektronicznej (https://rejestry.uke.gov.pl).
+  Contains data of Oficiul Național al Registrului Comerțului (https://data.gov.ro).
+  Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Brønnøysundregistrene.
+  Contains data of Anatel (https://www.gov.br/anatel).
+  Contains data of Ministerio de Justicia de la Nación (https://datos.jus.gob.ar).
+  Contains data of Insee, Sirene (https://www.data.gouv.fr).
+  Contains data of Arcep (https://www.data.gouv.fr).
+  Contains data of the Federal Office of Justice, Zefix (https://www.zefix.ch).
+  Contains data of Český statistický úřad (https://csu.gov.cz).
+  Contains information from ACRA accessed on data.gov.sg under the Singapore Open Data Licence.
+  Contains information licensed under the Open Government Licence - Canada.
+  Contains data of Registrų centras (https://www.registrucentras.lt).
+  Contains data of the Estonian e-Business Register (https://avaandmed.ariregister.rik.ee).
+  Contains data of the Companies Registration Office (https://opendata.cro.ie).
+  Contains data of AJPES (https://podatki.gov.si).
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -57,8 +73,18 @@ Name the source.
 
 CC-BY-4.0 (commercial use: yes)
 Name the source.
+  https://avaandmed.ariregister.rik.ee/en/open-data-api/introduction-api-services
+    ariregister
+  https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu
+    csu_res
   https://cybersecurity.acidripp.com/en/threat-feed/
     acidripp_strict
+  https://data.gov.lt/datasets/1484/
+    registru_centras
+  https://data.gov.ro/organization/onrc
+    onrc
+  https://datos.jus.gob.ar/dataset/registro-nacional-de-sociedades
+    justicia
   https://db-ip.com/db/lite.php
     dbip_city
   https://github.com/Fontaine-Cloud/threat-intel/blob/main/LICENSE
@@ -77,6 +103,10 @@ Name the source.
     reportedip_attackers
   https://netapi.com/compromised-ips/
     netapi_2d, netapi_30d, netapi_bruteforce, netapi_botnet
+  https://opendata.cro.ie/dataset/companies
+    cro
+  https://podatki.gov.si/dataset/poslovni-register-slovenije
+    ajpes
   https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/LICENSE
     trapline_honeypot
   https://raw.githubusercontent.com/cuandu/cubl-mail/main/LICENSE
@@ -96,6 +126,10 @@ Name the source and share adapted data under the same license.
     ip2proxy_v4, ip2proxy_v6
 
 CC0-1.0 (commercial use: yes)
+  https://admin.dataportal.se/store/612/metadata/6847
+    bolagsverket
+  https://data.gov.lv/dati/dataset/uz
+    uzp_register
   https://github.com/0xDanielLopez/TweetFeed/blob/master/LICENSE
     tweetfeed_malware, tweetfeed_phishing
   https://github.com/MISP/misp-warninglists#license
@@ -104,6 +138,8 @@ CC0-1.0 (commercial use: yes)
     argus_honeypot
   https://github.com/NaiWuPu/honeypot-blocklist/blob/main/LICENSE
     naiwupu_honeypot
+  https://github.com/cisagov/dotgov-data/blob/main/LICENSE
+    dotgov
   https://github.com/disposable-email-domains/disposable-email-domains
     disposable_email_domains
   https://github.com/jacobyoby/honeypot-blocklist/blob/main/LICENSE
@@ -272,8 +308,28 @@ free with credit (commercial use: yes)
 Name the source.
   https://bgp.tools/
     bgptools_asns, tag_mobile, tag_dsl, tag_satnet, tag_biznet, tag_corp, tag_uni, tag_gov, tag_cdn, tag_icrit, tag_vpsh, tag_perso
+  https://bip.uke.gov.pl/informacja-publiczna/ponowne-wykorzystanie-informacji/
+    uke
+  https://data.gov.sg/open-data-licence
+    acra
+  https://data.norge.no/nlod/en/2.0
+    brreg
+  https://download.companieshouse.gov.uk/en_output.html
+    companies_house
+  https://github.com/tn3w/iplore/blob/master/data/registers.json
+    company_addresses
+  https://open.canada.ca/en/open-government-licence-canada
+    corporations_canada
+  https://opendata.swiss/de/dataset/zefix-zentraler-firmenindex
+    zefix
   https://stats.labs.apnic.net/aspop
     apnic_aspop
+  https://www.data.gouv.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/
+    sirene
+  https://www.data.gouv.fr/datasets/identifiants-de-communications-electroniques
+    arcep
+  https://www.gov.br/anatel/pt-br/dados/dados-abertos
+    anatel
 
 not stated (commercial use: not stated)
 The publisher offers the list to everybody and names no terms. Ask it if in doubt.
@@ -359,6 +415,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     sunny9577_proxy
   https://threatview.io/Downloads/IP-High-Confidence-Feed.txt
     threatview
+  https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Unternehmenspflichten/Meldepflicht/start.html
+    bundesnetzagentur
   https://www.gpf-comics.com/dnsbl/
     gpf_comics
   https://www.lacnic.net/
@@ -381,6 +439,14 @@ own scan (commercial use: yes)
     firefox_vpn
 
 public domain (commercial use: yes)
+  https://data.colorado.gov/d/4ykn-tg5h
+    colorado
+  https://data.rtr.at/pages/open-data/tk-agg
+    rtr
+  https://data.texas.gov/d/9cir-efmm
+    texas
+  https://nces.ed.gov/ipeds/
+    ipeds
   https://www.naturalearthdata.com/about/terms-of-use/
     naturalearth_admin1
 

@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,069 sources, 294 allow commercial use in their license. The other 775 state no license, mostly
+Of 1,094 sources, 318 allow commercial use in their license. The other 776 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -83,6 +83,7 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-abuse` | risk, threats, services, providers | 4.6 MB | 146 MB |
 | `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
+| `company-addresses.csv` | registered address of companies with an AS number, from 24 public registers | about 3 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |
 | `routes.csv.gz` | every announced block with RPKI state, one row for every AS number that announces it | about 5 MB | |
 | `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 4 MB | |

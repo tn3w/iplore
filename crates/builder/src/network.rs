@@ -785,8 +785,29 @@ fn complete(
     let seat = certain.filter(|item| item.country == *country);
     let seat = seat.and_then(|item| item.address.clone());
     let addresses = [headquarters, seat, operator.address.take(), known.city.clone()];
-    operator.address =
+    let address =
         addresses.into_iter().flatten().find_map(|address| text.clean(&address));
+    let registered = known.registered.as_ref().and_then(|registered| {
+        Some((text.clean(&registered.address)?, registered.is_vague))
+    });
+    operator.address = located(address, registered, text);
+}
+
+// a company of the same name in another city is another company
+fn located(
+    known: Option<String>,
+    registered: Option<(String, bool)>,
+    text: &Text,
+) -> Option<String> {
+    let is_there = |(street, is_vague): &(String, bool)| match &known {
+        None => !is_vague,
+        Some(known) => {
+            !has_number(known)
+                && text.contains_word(&text.fold(street), &text.fold(known))
+        }
+    };
+    let street = registered.filter(is_there).map(|(street, _)| street);
+    street.or(known)
 }
 
 fn unify_spellings(rows: &mut [NetworkRow], text: &Text) {
@@ -1172,6 +1193,24 @@ fn assign_carrier(
     row.mobile_code = best.map(|(code, _)| code.to_string());
 }
 
+fn operators(
+    asns: BTreeSet<u32>,
+    sources: &Sources,
+    registry: &Registry,
+    rules: &NetworkRules,
+    text: &Text,
+) -> (Vec<NetworkRow>, Vec<Subject>) {
+    let operator = |asn| operator_row(asn, sources, registry.asns.get(&asn), rules, text);
+    asns.into_iter().map(operator).unzip()
+}
+
+pub fn subjects(text: &Text) -> Vec<Subject> {
+    let rules = NetworkRules::load();
+    let registry = registry(&rir_list(), &rules, rules.minimum_year);
+    let asns = registry.asns.keys().copied().collect();
+    operators(asns, &load_sources(&rules), &registry, &rules, text).1
+}
+
 pub fn build(text: &Text, claims: &Claims) -> Networks {
     let rules = NetworkRules::load();
     let rirs = rir_list();
@@ -1202,10 +1241,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     let mut asns: BTreeSet<u32> =
         routes.iter().chain(&announced).flatten().map(|span| span.value.asn).collect();
     asns.extend(registry.asns.keys());
-    let operators = asns
-        .into_iter()
-        .map(|asn| operator_row(asn, &sources, registry.asns.get(&asn), &rules, text));
-    let (operators, subjects): (Vec<_>, Vec<_>) = operators.unzip();
+    let (operators, subjects) = operators(asns, &sources, &registry, &rules, text);
     let companies = companies::load(&subjects, text);
     let codes = mobile_codes(text);
     let mut rows = Vec::new();
@@ -1353,6 +1389,21 @@ mod tests {
         let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
         let shared = ["Rue 1", "Rue 1", "Rue 2", "Rue 1", "Paris", "Rue 1"];
         assert_eq!(addresses, shared.map(Some));
+    }
+
+    #[test]
+    fn a_register_only_adds_streets_in_the_known_city() {
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        let found = |known: Option<&str>, street: &str, is_vague| {
+            let known = known.map(str::to_string);
+            located(known, Some((street.into(), is_vague)), &text).unwrap_or_default()
+        };
+        let street = "Rua Bahia 220, 01000 SAO PAULO";
+        assert_eq!(found(Some("São Paulo"), street, true), street);
+        assert_eq!(found(Some("Osasco"), street, false), "Osasco");
+        assert_eq!(found(Some("Rua A 1, Osasco"), street, false), "Rua A 1, Osasco");
+        assert_eq!(found(None, street, false), street);
+        assert_eq!(found(None, street, true), "");
     }
 
     #[test]

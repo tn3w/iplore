@@ -98,17 +98,22 @@ fn terms() -> BTreeMap<String, Terms> {
     load_json("licenses.json")
 }
 
-fn licensed() -> [Vec<Licensed>; 3] {
+fn licensed() -> [Vec<Licensed>; 4] {
     let sources = load_json::<Listing>("sources.json").sources;
-    [sources, load_json("feeds.json"), load_json("emails.json")]
+    [
+        sources,
+        load_json("feeds.json"),
+        load_json("emails.json"),
+        load_json("registers.json"),
+    ]
 }
 
 pub fn write_sources(path: &str) -> io::Result<()> {
-    let [sources, feeds, emails] = licensed();
+    let [sources, feeds, emails, registers] = licensed();
     let terms = terms();
     let feeds = feeds.into_iter().filter(|feed| feed.url.is_some());
     let feeds = feeds.map(|feed| (format!("feeds/{}", feed.name), feed));
-    let sources = sources.into_iter().chain(emails);
+    let sources = sources.into_iter().chain(emails).chain(registers);
     let sources = sources.map(|source| (source.name.clone(), source));
     let described = sources.chain(feeds).map(|(file, source)| {
         let [fetched, published] = dates(&file);

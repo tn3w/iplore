@@ -15,6 +15,7 @@ mod mmdb;
 mod network;
 mod operators;
 mod rdns;
+mod registers;
 mod relations;
 mod reverse;
 mod spans;
@@ -270,14 +271,15 @@ fn benchmark_categories() -> io::Result<()> {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
-    let usage = "usage: builder fetch | curate | crawlers | relations | wikimedia | rdns | licenses \
-                 | sources | bench-place | bench-category | operators | check <a> <b> \
+    let usage = "usage: builder fetch | curate | crawlers | relations | wikimedia | registers | rdns \
+                 | licenses | sources | bench-place | bench-category | operators | check <a> <b> \
                  | <selection>... (full, blocklist, bulk, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),
         Some("crawlers") => crawlers::run(),
         Some("rdns") => rdns::run(),
+        Some("registers") => registers::run(&environment),
         Some("relations") => relations::run(),
         Some("wikimedia") => wikimedia::run(),
         Some("bench-place") => benchmark_places(),
