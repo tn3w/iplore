@@ -42,7 +42,7 @@ const REPORTABLE = ["ip", "domain"];
 const HAS_PATH = ["ip", "network", "asn", "domain"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
-  "search_engine_spider", "name_server", "mail_server",
+  "search_engine_spider", "user_triggered_fetcher", "name_server", "mail_server",
   "hosts_websites", "has_reverse_name", "botnet", "malware", "phishing", "bruteforce",
   "web_attack", "abuse", "spam", "scanner", "private", "loopback", "link_local",
   "carrier_nat", "documentation", "benchmarking", "multicast", "reserved", "broadcast",

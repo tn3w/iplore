@@ -103,7 +103,15 @@ loopback and all other reserved addresses `Special` says what they are for.
 `client.Downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
 database once and keep it. An invalid address answers `iplore.ErrAddress`.
 
-What is not known is zero. Locations are estimates.
+Locations are estimates. What is not known is nil where zero is a real value, such as `Risk`, `Lat` and
+`Users`, otherwise zero or empty:
+
+```go
+if risk := answer.AddressRisk; risk != nil {
+	fmt.Println("risk", *risk)
+}
+```
+
 [Every field](https://github.com/tn3w/iplore#what-it-knows) ·
 [Licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
 

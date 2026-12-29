@@ -7,7 +7,7 @@
       "public_proxy"],
     "category": ["residential", "cellular", "business", "hosting", "cdn", "content", "transit",
       "exchange", "infrastructure", "education", "government", "military",
-      "non-profit", "search_engine_spider"],
+      "non-profit", "search_engine_spider", "user_triggered_fetcher"],
     "rpki": ["unknown", "valid", "invalid"],
     "rir": ["afrinic", "apnic", "arin", "lacnic", "ripencc"],
     "flag": ["anycast", "satellite"]

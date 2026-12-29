@@ -76,9 +76,15 @@ pub struct Special {
 }
 
 impl Special {
+    /// All of them with the first address and the prefix length, IPv4 as mapped IPv6.
+    /// Where two overlap, the first one counts.
+    pub fn networks() -> impl Iterator<Item = (u128, u32, &'static Special)> {
+        NETWORKS.iter().map(|(first, length, special)| (*first, *length, special))
+    }
+
     pub fn of(address: IpAddr) -> Option<Special> {
         let address = number(address);
-        let mut networks = NETWORKS.iter();
+        let mut networks = Self::networks();
         let found = networks
             .find(|(start, length, _)| (start ^ address).leading_zeros() >= *length);
         found.map(|(_, _, special)| special.clone())

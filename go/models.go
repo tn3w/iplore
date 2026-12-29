@@ -3,10 +3,13 @@
 
 package iplore
 
+// Numbers and answers that can truly be zero or false are pointers, nil means unknown. In
+// all other fields zero or empty means unknown.
+
 type City struct {
 	Name       string `json:"name"`
 	GeonamesID int    `json:"geonames_id"`
-	Population int    `json:"population"`
+	Population *int   `json:"population"`
 	District   string `json:"district"`
 	Postal     string `json:"postal"`
 	Metro      string `json:"metro"`
@@ -26,17 +29,17 @@ type Country struct {
 	Currency    string `json:"currency"`
 	CallingCode string `json:"calling_code"`
 	Languages   string `json:"languages"`
-	EU          bool   `json:"eu"`
+	EU          *bool  `json:"eu"`
 }
 
 type Place struct {
-	Lat        float64 `json:"lat"`
-	Lon        float64 `json:"lon"`
-	Accuracy   int     `json:"accuracy"`
-	Confidence int     `json:"confidence"`
-	City       City    `json:"city"`
-	Region     Region  `json:"region"`
-	Country    Country `json:"country"`
+	Lat        *float64 `json:"lat"`
+	Lon        *float64 `json:"lon"`
+	Accuracy   *int     `json:"accuracy"`
+	Confidence *int     `json:"confidence"`
+	City       City     `json:"city"`
+	Region     Region   `json:"region"`
+	Country    Country  `json:"country"`
 }
 
 type Operator struct {
@@ -59,17 +62,17 @@ type Network struct {
 	Country    string   `json:"country"`
 	Year       int      `json:"year"`
 	RPKI       string   `json:"rpki"`
-	Users      int      `json:"users"`
+	Users      *int     `json:"users"`
 	MobileCode string   `json:"mobile_code"`
-	Risk       float64  `json:"risk"`
+	Risk       *float64 `json:"risk"`
 	Operator   Operator `json:"operator"`
 }
 
 type Abuse struct {
-	Risk         float64  `json:"risk"`
+	Risk         *float64 `json:"risk"`
 	Threat       string   `json:"threat"`
-	Reports      int      `json:"reports"`
-	LastSeenDays int      `json:"last_seen_days"`
+	Reports      *int     `json:"reports"`
+	LastSeenDays *int     `json:"last_seen_days"`
 	Service      string   `json:"service"`
 	Evidence     string   `json:"evidence"`
 	Provider     string   `json:"provider"`
@@ -79,12 +82,12 @@ type Abuse struct {
 }
 
 type Answer struct {
-	Place       Place   `json:"place"`
-	Network     Network `json:"network"`
-	Abuse       Abuse   `json:"abuse"`
-	Special     Special `json:"special"`
-	AddressRisk float64 `json:"address_risk"`
-	NetworkRisk float64 `json:"network_risk"`
+	Place       Place    `json:"place"`
+	Network     Network  `json:"network"`
+	Abuse       Abuse    `json:"abuse"`
+	Special     Special  `json:"special"`
+	AddressRisk *float64 `json:"address_risk"`
+	NetworkRisk *float64 `json:"network_risk"`
 }
 
 type Lookup struct {
@@ -186,15 +189,15 @@ type Group struct {
 }
 
 type KnownAddress struct {
-	Kind     string  `json:"kind"`
-	ID       string  `json:"id"`
-	Mentions int     `json:"mentions"`
-	Risk     float64 `json:"risk"`
-	ASN      int     `json:"asn"`
-	Company  string  `json:"company"`
-	Country  string  `json:"country"`
-	Service  string  `json:"service"`
-	Threat   string  `json:"threat"`
+	Kind     string   `json:"kind"`
+	ID       string   `json:"id"`
+	Mentions int      `json:"mentions"`
+	Risk     *float64 `json:"risk"`
+	ASN      int      `json:"asn"`
+	Company  string   `json:"company"`
+	Country  string   `json:"country"`
+	Service  string   `json:"service"`
+	Threat   string   `json:"threat"`
 }
 
 type Summary struct {
@@ -517,8 +520,8 @@ type AddressPage struct {
 	Abuse          Abuse              `json:"abuse"`
 	PTR            []string           `json:"ptr"`
 	Special        Special            `json:"special"`
-	AddressRisk    float64            `json:"address_risk"`
-	NetworkRisk    float64            `json:"network_risk"`
+	AddressRisk    *float64           `json:"address_risk"`
+	NetworkRisk    *float64           `json:"network_risk"`
 	Categories     []string           `json:"categories"`
 	Routes         []Route            `json:"routes"`
 	Registered     []RegisteredRange  `json:"registered"`

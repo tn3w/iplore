@@ -104,10 +104,19 @@ pub struct WikidataCompany {
     pub item: String,
     pub website: String,
     pub founded: String,
-    pub employees: String,
+    #[serde(skip)]
+    pub employees: Option<Employees>,
     pub parent: String,
     pub headquarters: String,
     pub description: String,
+}
+
+#[derive(Deserialize, Clone)]
+pub struct Employees {
+    item: String,
+    pub year: u32,
+    #[serde(rename = "employees")]
+    pub count: f64,
 }
 
 #[derive(Deserialize)]
@@ -248,8 +257,17 @@ impl Sources {
     }
 
     pub fn wikidata(&self) -> io::Result<HashMap<String, WikidataCompany>> {
+        // sorted by year, so the newest count stays
+        let counted = self.table::<Employees>("wikidata-employees.csv")?.into_iter();
+        let mut counted: HashMap<String, Employees> =
+            counted.map(|stated| (item_id(&stated.item).into(), stated)).collect();
         let rows = self.table::<WikidataCompany>("wikidata.csv")?.into_iter();
-        Ok(rows.map(|company| (item_id(&company.item).into(), company)).collect())
+        let companies = rows.map(|mut company| {
+            let id = item_id(&company.item).to_string();
+            company.employees = counted.remove(&id);
+            (id, company)
+        });
+        Ok(companies.collect())
     }
 
     pub fn operators(&self) -> io::Result<Vec<Operated>> {

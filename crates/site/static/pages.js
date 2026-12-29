@@ -89,7 +89,7 @@ const SECTIONS = [
     id: "company",
     title: "Company",
     fields: ["organisation", "parent", "owner", "subsidiary", "industry", "founded",
-      "founder", "chief_executive", "employees", "legal_form", "stock_exchange", "ticker",
+      "founder", "employees", "employees_year", "legal_form", "stock_exchange", "ticker",
       "isin", "lei", "wikidata", "headquarters", "postal_address", "operator_country",
       "since"],
     lists: ["siblings", "companies"],

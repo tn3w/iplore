@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,098 sources, 320 allow commercial use in their license. The other 778 state no license, mostly
+Of 1,100 sources, 320 allow commercial use in their license. The other 780 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -88,7 +88,7 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `routes.csv.gz` | every announced block with RPKI state, one row for every AS number that announces it | about 5 MB | |
 | `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 4 MB | |
 | `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the name of the provider. Empty if the source lists only addresses | about 11 MB | |
-| `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders and webhooks | about 0.2 and 0.3 MB | |
+| `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders, webhooks and ChatGPT fetching a page for a user | about 0.2 and 0.3 MB | |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
 | `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 5.6, 0.1 and 3.5 MB | |
 | [`disposable-domains.csv.gz`](https://ip.tn3w.dev/downloads/disposable-domains.csv.gz) | 310,000 disposable email domains with evidence, status and service, new every day. Also as [`.txt`](https://ip.tn3w.dev/downloads/disposable-domains.txt), and [`-strict.txt`](https://ip.tn3w.dev/downloads/disposable-domains-strict.txt) with the 70,000 to block at a signup | about 3 MB | |
@@ -97,8 +97,9 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
 | [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |
 
-`.ipl` is small and read by iplore. `.mmdb` has the same answers for every MaxMind reader, so it
-replaces a GeoIP file without new code. Check a download with
+`.ipl` is small and read by iplore. `.mmdb` has the same answers for every MaxMind reader, also
+for private and other reserved addresses (`special`), so it replaces a GeoIP file without new code. Only
+fields that are null are left out. Check a download with
 `sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`.
 
 Need only a part? `builder abuse.service=tor_exit_node` makes a file with nothing but Tor exits, see
@@ -278,7 +279,7 @@ Name its networks, or every visitor is judged by the address of the CDN:
 | `block_risk` | addresses with this risk or more, above 0 and up to 1 |
 | `block_service` | `tor_exit_node` `private_relay` `anonymous_vpn` `residential_proxy` `public_proxy` |
 | `block_country`, `allow_country` | these countries, or all others: two-letter codes like `DE` |
-| `block_category` | `residential` `cellular` `business` `hosting` `cdn` `content` `transit` `exchange` `infrastructure` `education` `government` `military` `non-profit` `search_engine_spider` |
+| `block_category` | `residential` `cellular` `business` `hosting` `cdn` `content` `transit` `exchange` `infrastructure` `education` `government` `military` `non-profit` `search_engine_spider` `user_triggered_fetcher` |
 | `allow_provider` | nothing: lets a provider like `Googlebot` through all other rules |
 | `dry_run` | nothing: only logs who would be blocked, to try the rules first |
 
@@ -301,7 +302,7 @@ More in [CONTRIBUTING](.github/CONTRIBUTING.md#integrations).
 
 | group | fields |
 | --- | --- |
-| `place` | `lat` `lon` `accuracy` (km) `confidence` (0–100) `city` `region` `country` |
+| `place` | `lat` `lon` `accuracy` (km) `confidence` (% chance to be within 50 km) `city` `region` `country` |
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
 | `abuse` | `risk` `threat` `reports` `last_seen_days` `service` `evidence` `provider` `cloud_region` `user_type` `flags` |
 

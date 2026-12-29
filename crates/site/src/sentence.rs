@@ -76,7 +76,10 @@ fn location(address: &Value) -> Option<String> {
         None => country.to_string(),
     };
     let certainty = place["confidence"].as_u64();
-    let certainty = certainty.map(|percent| format!(" ({percent}% certain)"));
+    let certainty = certainty.map(|percent| match place["lat"].is_null() {
+        true => format!(" ({percent}% certain)"),
+        false => format!(" ({percent}% within 50 km)"),
+    });
     let certainty = certainty.unwrap_or_default();
     Some(format!("Probable location: {place_name}{certainty}"))
 }
@@ -178,16 +181,16 @@ mod tests {
             let (city, country) =
                 (json!({ "name": "Lenti" }), json!({ "name": "Hungary" }));
             let place = json!({
-                "city": city, "country": country,
+                "city": city, "country": country, "lat": 46.6,
                 "confidence": confidence, "accuracy": accuracy,
             });
             location(&json!({ "place": place, "abuse": { "flags": flags } })).unwrap()
         };
-        let expected = "Probable location: Lenti, Hungary (70% certain)";
+        let expected = "Probable location: Lenti, Hungary (70% within 50 km)";
         assert_eq!(located(70, 20, &[]), expected);
         let possible = "Probable location: Hungary, possibly Lenti";
-        assert_eq!(located(70, 500, &[]), format!("{possible} (70% certain)"));
-        assert_eq!(located(35, 20, &[]), format!("{possible} (35% certain)"));
+        assert_eq!(located(70, 500, &[]), format!("{possible} (70% within 50 km)"));
+        assert_eq!(located(35, 20, &[]), format!("{possible} (35% within 50 km)"));
         let anycast = "Served from many locations, registered in Hungary";
         assert_eq!(located(70, 20, &["anycast"]), anycast);
 

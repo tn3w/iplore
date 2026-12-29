@@ -98,7 +98,7 @@
       "business": [6878, 8444, 22003, 22616, 34086, 53813, 62044, 200238, 208488],
       "transit": [174, 702, 703, 1239, 1299, 2687, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762,
         9002, 12956],
-      "cellular": [9605, 20057, 26615, 50266, 206067],
+      "cellular": [9605, 20057, 23487, 26615, 50266, 206067],
       "residential": [4771, 8412, 9457, 17676, 29447, 36947],
       "government": [297, 3633, 6922],
       "military": [400, 745, 9201, 25444, 47497, 50325, 60524, 62096],
@@ -113,6 +113,17 @@
     },
     "institution": "business",
     "institution_users": 20000,
+    "company": {
+      "category": "business",
+      "forms": ["inc", "incorporated", "llc", "corp", "corporation", "company", "co", "ltd",
+        "limited", "lp", "llp", "plc", "gmbh", "ag", "kg", "sa", "bv", "b v", "nv", "ab",
+        "srl", "s r l", "spa", "s p a", "sas", "pty", "pvt", "holding", "holdings"],
+      "provider_parts": ["tele", "net", "link", "isp", "fiber", "fibre", "fibra", "wifi",
+        "wi fi", "wireless", "broadband", "cable", "host", "server", "cloud", "node", "vps",
+        "kvm", "datac", "data c", "idc", "colo", "communic", "connect", "online", "svyaz",
+        "sviaz", "rout", "domain", "dns", "cdn", "proxy", "vpn", "transit", "carrier", "voip",
+        "voice", "mobil", "radio", "satel", "infra", "compute", "stream", "exchange"]
+    },
     "keywords": [
       ["non-profit", ["salvation army"]],
       ["business", ["credit union", "old navy", "army navy building",
@@ -198,7 +209,8 @@
         "722-341": [7303],
         "724-06": [10429, 18881, 26599, 27699],
         "724-77": [28126],
-        "732-103": [13489]
+        "732-103": [13489],
+        "740-01": [23487]
       },
       "mobile_names": ["mobile", "mobil", "mobility", "mobiles", "cellular", "celular", "selular",
         "gprs", "gsm", "umts", "lte", "movil", "moviles", "movel"]
