@@ -197,7 +197,9 @@ pub fn registrable(host: &str) -> Option<&str> {
         }
         name = parent;
     }
-    psl::domain_str(name)
+    // gov.uk is an ending and a website, com only an ending
+    let is_ending = psl::suffix(name.as_bytes())?.as_bytes() == name.as_bytes();
+    psl::domain_str(name).or((is_ending && name.contains('.')).then_some(name))
 }
 
 pub fn platform(host: &str) -> Option<&str> {
@@ -303,10 +305,11 @@ mod tests {
             ("ec2-1-2-3-4.ap-southeast-1.compute.amazonaws.com", "amazonaws.com"),
             ("someone.github.io", "github.io"),
             ("github.io", "github.io"),
+            ("gov.uk", "gov.uk"),
         ] {
             assert_eq!(registrable(host), Some(domain), "{host}");
         }
-        for host in ["com", "co.uk", "localhost", "router.lan", "bad\\032name.com"] {
+        for host in ["com", ".co.uk", "localhost", "router.lan", "bad\\032name.com"] {
             assert_eq!(registrable(host), None, "{host}");
         }
     }

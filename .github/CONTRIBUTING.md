@@ -399,7 +399,7 @@ links followed from `spine`).
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
 | `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
-| `abuse.last_seen_days` | tightest listing window that hit |
+| `abuse.last_seen_days` | tightest listing window that hit, rounded up to a step of `freshness` in `scoring.json` |
 | `abuse.cloud_region` | region as the cloud names it (`us-east-1`): Amazon, Google, Oracle, Azure over IPv4 |
 | `abuse.user_type` | category of this range: named feed, else the words in its reverse names (`adsl`, `gprs`, `vps`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
@@ -449,7 +449,7 @@ by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `vo
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
 weakness, evidence, service order; an address is named after a published service on it (iCloud
 Private Relay) before the network it leaves from (Akamai). `yields_to` in `feeds.json` drops a
-feed where the named provider has its own claim: Akamai's list contains all of Linode; `user_type` comes from the strongest range claim (not
+feed where the named provider has its own claim: Akamai's list contains all of Linode, IP2Proxy 75% of the Tor relays that are no exits; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
 brands, satellite operators) reach every address but carry no address risk. The threat is the one
 with the highest risk, but a scanner known by name (Shodan, Censys) stays `scanner`. Blocklist: own
@@ -530,15 +530,16 @@ again. Routes of AS numbers no registry was ever handed (IANA's in `nro_delegate
 left out, also from `relations`. So are blocks smaller than `maximum_prefix` (/24, /48), which most
 networks ignore. The first origin of a block names it, `routes.csv.gz` has all that 3 views saw.
 
-Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number, when it
-is the only one with the operator's website and shares its name, or when name and country are
-unique. An item that only shares website and country is the `group`: it lends website and
-category, never name, country or address. A GLEIF company counts when Wikidata states its LEI, when
-full name and country are equal, or when a name without its legal form is unique in the country. An
-address is used only in the operator's own country, and networks of one company share it. The only
-research organization in ROR with the operator's website and country adds its category where
-Wikidata has none, and its city unless it is a company (a quarter of those name another city
-than GLEIF).
+Company per ASN (`companies.json`): a Wikidata item counts when it states the AS number and shares
+a name, an alias or the initials of the operator (many state numbers of a former holder, like
+NCsoft that of a 911 district), when it is the only one with the operator's website and shares its
+name, or when name and country are unique. An item that only shares website and country is the
+`group`: it lends website and category, never name, country or address. A GLEIF company counts when
+Wikidata states its LEI, when full name and country are equal, or when a name without its legal
+form is unique in the country. An address is used only in the operator's own country, and networks
+of one company share it. The only research organization in ROR with the operator's website and
+country adds its category where Wikidata has none, and its city unless it is a company (a quarter
+of those name another city than GLEIF).
 
 Company registers (`registers.json`): an entry counts when its website, else its full name, else its
 name without legal form belongs to one address only. Its address fills in where only a city is
@@ -721,7 +722,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,015 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,016 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -916,7 +917,7 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,015 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,016 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap

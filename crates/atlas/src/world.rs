@@ -132,6 +132,7 @@ pub struct Autonomous {
     pub handle: String,
     pub company_id: String,
     pub lei: Option<String>,
+    pub item: Option<String>,
     pub users: u64,
     pub risk: Option<f64>,
     pub operator: Value,
@@ -259,7 +260,7 @@ pub struct World {
     pub relays: Vec<Fact>,
     pub observed: Vec<Fact>,
     pub upstream_permits: HashMap<u32, Vec<u32>>,
-    pub wikidata: HashMap<u32, WikidataCompany>,
+    pub wikidata: HashMap<String, WikidataCompany>,
     pub company_facts: HashMap<String, CompanyFacts>,
     pub country_facts: BTreeMap<String, CountryFacts>,
     pub endings_known: HashMap<String, TopLevelDomain>,
@@ -459,13 +460,17 @@ impl World {
         let mut organisations = Organisations::default();
         let mut networks: BTreeMap<u32, Autonomous> = BTreeMap::new();
         for known in sources.operators()? {
-            let legal = known.company.and_then(|company| company.legal);
+            let (legal, item) =
+                known.company.map(|it| (it.legal, it.wikidata)).unwrap_or_default();
+            // a group owns the website, its profile is not that of the company
+            let item = item.filter(|item| item.matched_by != "group");
             let network = Autonomous {
                 company_id: organisations.add(&known.network.operator),
                 handle: known.network.handle.unwrap_or_default(),
                 users: known.network.users.unwrap_or_default(),
                 operator: known.network.operator,
                 lei: legal.map(|legal| legal.lei),
+                item: item.map(|item| item.id),
                 ..Autonomous::default()
             };
             networks.insert(known.network.asn, network);
@@ -481,6 +486,9 @@ impl World {
         route_order.par_sort_unstable_by_key(Prefix::key);
         let numbers = route_order.iter().enumerate();
 
+        let endings_known = sources.endings()?;
+        let endings = endings_known.keys().map(|name| (name.clone(), Ending::default()));
+        let endings = endings.collect();
         let mut world = Self {
             route_numbers: numbers
                 .map(|(number, prefix)| (*prefix, number as u32))
@@ -498,7 +506,7 @@ impl World {
             wikidata: sources.wikidata()?,
             company_facts: read_company_facts(sources)?,
             country_facts: sources.country_facts()?,
-            endings_known: sources.endings()?,
+            endings_known,
             city_names: read_cities(sources)?,
             networks,
             countries: BTreeMap::new(),
@@ -506,7 +514,7 @@ impl World {
             providers: BTreeMap::new(),
             websites: Vec::new(),
             popularity: Vec::new(),
-            endings: BTreeMap::new(),
+            endings,
             labels: Labels::default(),
             servers: BTreeMap::new(),
             reverse: ReverseNames::default(),
@@ -837,6 +845,10 @@ impl World {
     }
 }
 
+pub fn item_id(address: &str) -> &str {
+    address.rsplit('/').next().unwrap_or_default()
+}
+
 pub fn host_of(address: &str) -> &str {
     let (_, rest) = address.split_once("://").unwrap_or(("", address));
     let host = rest.split(['/', ':', '?']).next().unwrap_or_default();
@@ -919,7 +931,7 @@ fn popularity(
 fn read_company_facts(sources: &Sources) -> io::Result<HashMap<String, CompanyFacts>> {
     let mut companies: HashMap<String, CompanyFacts> = HashMap::new();
     let mut add = |item: &str, relation: &str, value: String| {
-        let id = item.rsplit('/').next().unwrap_or_default().to_string();
+        let id = item_id(item).to_string();
         let relations = &mut companies.entry(id).or_default().relations;
         let values = relations.entry(relation.to_string()).or_default();
         let is_unnamed = value.strip_prefix('Q').is_some_and(|number| {

@@ -76,6 +76,7 @@ const DNS: Source = Source {
     most: 1_200,
     window: MINUTE,
 };
+const REVERSE: Source = Source { name: "reverse", ..DNS };
 const BLOCKLISTS: Source =
     Source { name: "blocklists", lasts: HOUR, most: 300, window: MINUTE };
 const GOOGLE: Source =
@@ -193,7 +194,7 @@ impl Live {
     }
 
     pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
-        let found = self.ask(reverse_name(address), &DNS, |agent, name| {
+        let found = self.ask(reverse_name(address), &REVERSE, |agent, name| {
             let question = format!("{RESOLVER}?name={name}&type=PTR");
             let answer = get(agent, &question, "application/dns-json")?;
             is_answered(&answer).then(|| json!(values(&answer, PTR)))
@@ -284,12 +285,10 @@ impl Live {
 
     fn may_ask(&self, source: &Source<'_>, visitor: Option<IpAddr>) -> bool {
         let everyone = ((source.name.to_string(), None), source.window, source.most);
+        // lookups of addresses ask on their own and must not use up what visitors may ask
+        let kind = if source.name == REVERSE.name { REVERSE.name } else { "visitor" };
         let visitor = visitor.map(|visitor| {
-            (
-                ("visitor".to_string(), Some(household(visitor))),
-                HOUR,
-                PER_VISITOR_AND_HOUR,
-            )
+            ((kind.to_string(), Some(household(visitor))), HOUR, PER_VISITOR_AND_HOUR)
         });
         let limits: Vec<_> = [everyone].into_iter().chain(visitor).collect();
 

@@ -16,6 +16,8 @@ use crate::{load_json, log, registers};
 const LATIN_END: char = '\u{250}';
 const ADDRESSES: usize = 5;
 const ACTIVE: &str = "active";
+const SMALL_WORDS: [&str; 5] = ["and", "for", "in", "of", "the"];
+const SHORTEST_NAME: usize = 3;
 const COMPANY: &str = "company";
 const TRANSLITERATED: &str = "TransliteratedOtherAddresses.TransliteratedOtherAddress";
 
@@ -107,6 +109,15 @@ struct Entry {
     name: String,
     site: String,
     country: String,
+}
+
+#[derive(Deserialize)]
+struct Network {
+    asn: String,
+    #[serde(default)]
+    alias: String,
+    #[serde(flatten)]
+    entry: Entry,
 }
 
 #[derive(Clone, Deserialize)]
@@ -235,10 +246,34 @@ impl Names<'_> {
         let shared = self.telling(left).iter().any(|word| right_words.contains(word));
         shared || self.short(left) == self.short(right)
     }
+
+    fn abbreviates(&self, short: &str, long: &str) -> bool {
+        let words = self.words(long);
+        let words = words.iter().filter(|word| !SMALL_WORDS.contains(&word.as_str()));
+        let initials: String = words.filter_map(|word| word.chars().next()).collect();
+        initials.len() >= SHORTEST_NAME && self.words(short).contains(&initials)
+    }
+
+    fn starts_with(&self, long: &str, short: &str) -> bool {
+        let short = self.words(short);
+        short.concat().len() >= SHORTEST_NAME && self.words(long).starts_with(&short)
+    }
+
+    fn is_same(&self, left: &str, right: &str) -> bool {
+        let matches =
+            |left, right| self.abbreviates(left, right) || self.starts_with(left, right);
+        self.agree(left, right) || matches(left, right) || matches(right, left)
+    }
+
+    fn holds(&self, subject: &Subject, network: &Network) -> bool {
+        let known = [&network.entry.name, &network.alias].into_iter();
+        let mut known = known.filter(|name| !name.is_empty());
+        known.any(|known| subject.names.iter().any(|name| self.is_same(name, known)))
+    }
 }
 
 fn items(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> {
-    let networks = networks(names)?;
+    let networks = networks(subjects, names)?;
     let mut hosts: HashMap<String, Vec<Item>> = HashMap::new();
     let mut named: HashMap<(String, String), Vec<Item>> = HashMap::new();
     for subject in subjects {
@@ -298,18 +333,17 @@ fn only<'a>(mut items: impl Iterator<Item = &'a Item>) -> Option<Item> {
     items.all(|item| item.id == first.id).then(|| first.clone())
 }
 
-fn networks(names: &Names) -> io::Result<HashMap<u32, Item>> {
-    #[derive(Deserialize)]
-    struct Network {
-        asn: String,
-        #[serde(flatten)]
-        entry: Entry,
-    }
+fn networks(subjects: &[Subject], names: &Names) -> io::Result<HashMap<u32, Item>> {
+    let subjects: HashMap<u32, &Subject> =
+        subjects.iter().map(|subject| (subject.asn, subject)).collect();
     let mut found: HashMap<u32, Vec<Item>> = HashMap::new();
-    for network in rows::<Network>("wikidata_networks")? {
+    for network in rows::<Network>("wikidata_as_numbers")? {
         let network = network?;
         let Ok(asn) = network.asn.parse() else { continue };
-        if !names.rules.is_outdated(asn, &network.entry.name) {
+        let Some(subject) = subjects.get(&asn) else { continue };
+        let is_outdated = names.rules.is_outdated(asn, &network.entry.name);
+        // Wikidata keeps a number at its former holder after a registry gives it away
+        if !is_outdated && names.holds(subject, &network) {
             let item = network.entry.item(Match::AsNumber, names.text);
             found.entry(asn).or_default().push(item);
         }
@@ -731,6 +765,27 @@ mod tests {
         assert!(rules().is_outdated(232, "Merit Network"));
         assert!(!rules().is_outdated(237, "Merit Network"));
         assert!(!rules().is_outdated(232, "OpenAI"));
+    }
+
+    #[test]
+    fn a_stated_network_needs_a_name_of_its_holder() {
+        let text = text();
+        let names = Names { rules: rules(), text: &text };
+        for (own, known) in [
+            ("Unisys Corporation", "Unisys"),
+            ("National Aeronautics and Space Administration", "NASA"),
+            ("TDS TELECOM", "Telephone and Data Systems"),
+            ("AT&T Enterprises, LLC", "AT&T"),
+        ] {
+            assert!(names.is_same(own, known), "{own}");
+        }
+        for (own, known) in [
+            ("Coosada 911 Communications District", "NCsoft"),
+            ("Boldyn Networks Higher Ed LLC", "PopCap Games"),
+            ("NC Networks", "NC"),
+        ] {
+            assert!(!names.is_same(own, known), "{own}");
+        }
     }
 
     #[test]

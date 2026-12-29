@@ -306,7 +306,7 @@ impl World {
                     "prefixes_v6": network.prefixes.len() - count_v4,
                     "rpki": permitted,
                     "websites": network.websites.total,
-                    "tor_relays": relays.get(&asn).map(Vec::len),
+                    "tor_relays": relays.get(&asn).map(|it| count_relays(it.iter().copied())),
                     "transfers": self.transfers.networks.get(&asn),
                 }),
             );
@@ -456,10 +456,13 @@ impl World {
     }
 
     fn encyclopedia(&self, networks: &[u32]) -> Value {
-        let Some(company) = networks.iter().find_map(|asn| self.wikidata.get(asn)) else {
-            return json!({});
-        };
-        let id = company.item.rsplit('/').next().unwrap_or_default();
+        let mut stated: BTreeMap<&String, usize> = BTreeMap::new();
+        for item in networks.iter().filter_map(|asn| self.networks[asn].item.as_ref()) {
+            *stated.entry(item).or_default() += 1;
+        }
+        let id = stated.into_iter().max_by_key(|(_, networks)| *networks);
+        let Some((id, _)) = id else { return json!({}) };
+        let Some(company) = self.wikidata.get(id) else { return json!({}) };
         let mut facts = json!({
             "description": company.description,
             "founded": company.founded.parse::<u32>().ok(),
@@ -802,6 +805,7 @@ impl World {
             .collect();
         let endings = self.endings.iter();
         let endings: HashMap<String, u64> = endings
+            .filter(|(_, found)| found.websites.total > 0)
             .map(|(name, found)| (name.clone(), found.websites.total as u64))
             .collect();
 
@@ -841,10 +845,10 @@ impl World {
             "countries": self.countries.len(),
             "cities": self.cities.len(),
             "providers": providers.len(),
-            "website_endings": self.endings.len(),
+            "website_endings": endings.len(),
             "services": services.len(),
             "categories": categories.total,
-            "tor_relays": self.relays.len(),
+            "tor_relays": count_relays(&self.relays),
         });
         let provider_link = |name: &String, count| {
             let service = main_service(&self.providers[name].summary);
@@ -1146,6 +1150,11 @@ fn ranked<'a, Key: Ord + Clone + 'a>(
     let total = counts.len();
     let links = counts.iter().filter_map(|(key, count)| link(key, *count));
     List { links: links.collect(), total }
+}
+
+fn count_relays<'a>(addresses: impl IntoIterator<Item = &'a Fact>) -> usize {
+    let relays = addresses.into_iter().map(|it| it.value["fingerprint"].as_str());
+    relays.collect::<HashSet<_>>().len()
 }
 
 fn grouped<Key: Eq + Hash, Item, Group: Default + Extend<Item>>(

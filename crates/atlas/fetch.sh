@@ -67,11 +67,11 @@ ask_wikidata() {
 
 fetch_wikidata() {
     ask_wikidata wikidata.csv '
-        SELECT ?asn ?item (SAMPLE(?site) AS ?website) (MIN(YEAR(?start)) AS ?founded)
+        SELECT ?item (SAMPLE(?site) AS ?website) (MIN(YEAR(?start)) AS ?founded)
             (SAMPLE(?staff) AS ?employees) (SAMPLE(?parentLabel) AS ?parent)
             (SAMPLE(?seatLabel) AS ?headquarters) (SAMPLE(?text) AS ?description)
         WHERE {
-            ?item wdt:P3797 ?asn.
+            ?item wdt:P3797 [].
             OPTIONAL { ?item wdt:P856 ?site }
             OPTIONAL { ?item wdt:P571 ?start }
             OPTIONAL { ?item wdt:P1128 ?staff }
@@ -84,7 +84,7 @@ fetch_wikidata() {
                 FILTER NOT EXISTS { ?seated pq:P582 ?moved }
                 FILTER(LANG(?seatLabel) = "en") }
             OPTIONAL { ?item schema:description ?text. FILTER(LANG(?text) = "en") }
-        } GROUP BY ?asn ?item'
+        } GROUP BY ?item'
     ask_wikidata wikidata-facts.csv '
         SELECT DISTINCT ?item ?relation ?valueLabel WHERE {
             ?item wdt:P3797 [].
@@ -111,13 +111,18 @@ fetch_wikidata() {
         }'
     ask_wikidata wikidata-tickers.csv '
         SELECT DISTINCT ?item ?ticker WHERE { ?item wdt:P3797 []; p:P414/pq:P249 ?ticker }'
-    ask_wikidata wikidata-tlds.csv '
-        SELECT DISTINCT ?tld ?operatorLabel ?year WHERE {
-            ?item wdt:P5914 ?tld.
-            OPTIONAL { ?item wdt:P137 ?operator }
-            OPTIONAL { ?item wdt:P571 ?start BIND(YEAR(?start) AS ?year) }
-            SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
-        }'
+}
+
+fetch_ending_dates() {
+    [ -s ending-dates.tsv ] && return
+    local names='.domains[] | select(.status == "active").name'
+    local date='.events[] | select(.eventAction == "registration").eventDate'
+    export agent date
+    jq -r "$names" endings.json | xargs -P 8 -I{} sh -c '
+        curl -fsS --retry 5 -A "$agent" "https://rdap.iana.org/domain/{}" |
+            jq -r "\"{}\t\" + ($date)"' > ending-dates.part || true
+    [ "$(wc -l < ending-dates.part)" -gt 1000 ]
+    mv ending-dates.part ending-dates.tsv
 }
 
 fetch_first_listed() {
@@ -192,6 +197,9 @@ abuse.json https://ip.tn3w.dev/downloads/abuse.json
 crawlers.json https://ip.tn3w.dev/downloads/crawlers.json
 LIST
 [ -s cloud-github.json ] || gh api meta > cloud-github.json
+fetch_ending_dates &
+ending_dates=$!
 fetch_azure
 fetch_wikidata
+wait $ending_dates
 tar -xf atlas-sources.tar.zst

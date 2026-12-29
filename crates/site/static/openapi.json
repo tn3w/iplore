@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.4.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -145,7 +145,7 @@
           "Any address"
         ],
         "summary": "Reverse DNS names of an address",
-        "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan, IPv6 names it has not found are asked right now.",
+        "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan. IPv6 names it has not found and IPv4 blocks of 256 addresses where it found none are asked right now.",
         "responses": {
           "200": {
             "description": "Names",
@@ -2647,7 +2647,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found are asked right now, but not in `batch` and not for the start of a network",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now, but not in `batch` and not for the start of a network",
             "examples": [
               [
                 "one.one.one.one"
@@ -3239,7 +3239,7 @@
               "integer",
               "null"
             ],
-            "description": "Autonomous systems reached through its customers",
+            "description": "Autonomous systems reached through its customers. Built several times a day, `/api/asn` twice a week, so the two can differ",
             "minimum": 0,
             "examples": [
               1064
@@ -3306,7 +3306,7 @@
               "integer",
               "null"
             ],
-            "description": "Days since the last report",
+            "description": "Listed or seen within this many days, the shortest period of the lists that name it. Rounded up to one of 1, 3, 7, 14, 30, 60, 90, 120, 180 and 365",
             "minimum": 0,
             "examples": [
               1
@@ -3630,7 +3630,7 @@
               },
               "tor_relays": {
                 "type": "integer",
-                "description": "Number of Tor relays in this network."
+                "description": "Number of Tor relays in this network. One relay can have several addresses."
               },
               "transfers": {
                 "type": "array",
@@ -4665,7 +4665,7 @@
               },
               "rank": {
                 "type": "integer",
-                "description": "Our rank, combined from the four lists below. 1 is the most popular."
+                "description": "Our rank: the position in Tranco, which combines several lists. Domains outside of Tranco follow in the order of Common Crawl. 1 is the most popular."
               },
               "ranks": {
                 "type": "object",
@@ -4996,7 +4996,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found are asked right now, but not in `batch` and not for the start of a network",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known: IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now, but not in `batch` and not for the start of a network",
             "examples": [
               [
                 "one.one.one.one"
@@ -5658,7 +5658,7 @@
               "built": {
                 "type": "string",
                 "format": "date",
-                "description": "Day this data was put together."
+                "description": "Day the pages of networks, companies and websites were put together. `/api/sources` has the day of the address data."
               },
               "categories": {
                 "type": "integer",
@@ -5702,7 +5702,7 @@
               },
               "tor_relays": {
                 "type": "integer",
-                "description": "Number of Tor relays in this network."
+                "description": "Number of Tor relays in this network. One relay can have several addresses."
               },
               "transfers": {
                 "type": "integer",
