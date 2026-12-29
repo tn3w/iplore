@@ -612,7 +612,8 @@ function listed(detection) {
 }
 
 function registered(registration) {
-  const { name_servers: servers, is_signed: isSigned, ...facts } = registration ?? {};
+  const { kind, id, ...others } = registration ?? {};
+  const { name_servers: servers, is_signed: isSigned, ...facts } = others;
   return {
     ...facts, registered_name_servers: servers?.map(domain), signed_at_registry: isSigned,
   };

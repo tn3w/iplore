@@ -165,7 +165,7 @@ is capped (Workers 128 MB).
 
 ## Old API paths
 
-`/ipv4`, `/ipv6` and `/api/resolve` stay for old clients, but the API description leaves them out. `modified` in
+`/ipv4` and `/ipv6` stay for old clients, but the API description leaves them out. `modified` in
 `/api/downloads` stays a Unix time, because the published packages read it as a number.
 
 ## Releases

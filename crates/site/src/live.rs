@@ -205,7 +205,8 @@ impl Live {
         let filters = filters.await?.ok_or(UNKNOWN)?;
         let blocked = items(&filters).filter(|filter| filter["is_blocked"] == true);
         Ok(json!({
-            "host": host,
+            "kind": "domain",
+            "id": host,
             "blocked": blocked.count(),
             "checked": items(&filters).count(),
             "filters": filters,
@@ -224,7 +225,8 @@ impl Live {
         let listed =
             items(&blocklists).filter(|blocklist| blocklist["is_listed"] == true);
         Ok(json!({
-            "address": address,
+            "kind": "ip",
+            "id": address,
             "listed": listed.count(),
             "checked": items(&blocklists).count(),
             "blocklists": blocklists,

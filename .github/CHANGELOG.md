@@ -8,6 +8,8 @@ day and named by date.
 - Go: numbers that can truly be zero, such as `Risk`, `Lat`, `Lon` and `Users`, are pointers, and nil where
   nothing is known. Before, an unknown risk looked like no risk. Code that reads them needs a check for nil
 - Rust: `Special::networks` lists all reserved networks
+- Python, JavaScript, Go: `Detection`, `Listings` and `Registration` have `kind` and `id`, as the API answers
+  now. They replace `host` of `Detection` and `address` of `Listings`
 
 ## 0.6.1 (2026-12-26)
 
