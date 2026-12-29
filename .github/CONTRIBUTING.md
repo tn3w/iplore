@@ -393,7 +393,7 @@ links followed from `spine`).
 | `network.prefix` | announced prefix length (CIDR = address masked to it) |
 | `network.year/rir/country` | registry delegation of the block |
 | `network.users` | APNIC estimated users of the ASN |
-| `network.mobile_code` | `MCC-MNC` of the carrier matched by name (`310-160`) |
+| `network.mobile_code` | `MCC-MNC` of the carrier, listed in `mobile_codes` or matched by name (`310-160`) |
 | `operator.website` | IPinfo AS domain, else the website of the Wikidata item |
 | `operator.address` | headquarters from GLEIF, else the seat in Wikidata, else a company register, else the city in LACNIC or ROR |
 | `network.risk` | ASN-wide risk 0–1 |
@@ -512,7 +512,8 @@ Abuse contact per ASN: asn-abuse.
 
 Whois geofeeds: `geofeed:` and `remarks: Geofeed` on LACNIC inetnums (short v4 prefixes like
 `2.152.34/23` are expanded before parsing).
-A geofeed row counts only inside the range that references it. Anycast ranges without a
+A geofeed row counts only inside the range that references it, and rows of a feed with
+`announced_by` only in ranges these AS numbers announce. Anycast ranges without a
 published city keep only their country, and a range of which only the country is known has
 coordinates only if the country is small (MaxMind radius up to `country_radius_km`). Parts of a city (`PPLX`) count as the city around them.
 
@@ -719,7 +720,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,013 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,015 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -728,7 +729,7 @@ former (its `replace` only serves local builds).
 | `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
 | `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
-| `place.json` | snap radii, confidence, votes, postal, region and country fixes, countries whose districts are regions, EU, US DMA labels |
+| `place.json` | snap radii, confidence, votes, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
 ## Results (2026-11-06)
@@ -764,6 +765,12 @@ former (its `replace` only serves local builds).
 - 2026-12-29, 21 of 24 company registers, same inputs before → after: networks with a street 22,409 →
   34,437 of 124,180, with any address 42,710 → 49,636. Most in Brazil, the UK and the US. SIRENE, the
   Romanian and the Singapore register were only tested on a part of their files.
+- 2026-12-29, same inputs before → after, 40,000 random v4 / 5,000 v6 addresses: postal code 90.3 →
+  92.4% / 82.2 → 85.1% (Wikidata where GeoNames has none and one plain code is stated, 46 cities of
+  Taiwan), `mobile_code` 31.9 → 32.4% / 25.0 → 25.3% (`mobile_codes`, found with the Android and GNOME
+  carrier lists; their other matches name the host of a reseller). 234 peering networks from the
+  member exports of 62 operators: `exchange` 65 → 234, right city 70 → 182 of 182. Yahoo's geofeed:
+  right city 442 → 455 of 594 rows, 106 of the others are not announced at all.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -808,7 +815,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,073 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,076 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -897,12 +904,12 @@ solved):
 | PSBL, SERPRO, Public Mosaic | `psbl.org`, `serpro.gov.br` blocklist | needs rsync, 62% in clouds / no license, origin not stated / license needed for feeds |
 | Litport proxies, copy of the PIA servers | `litportnet/free-proxy-list`, `Joe12387/open-source-vpn-ip-lists` | exits change within 20 minutes, 45 on CDNs / second-hand |
 | Fixed lists of single cloud addresses | Workato, Braze, Customer.io, Klarna, Make, Snyk and 30 more | on documentation pages only, rented addresses change owner unnoticed |
-| Geofeeds of Claro and Vivo Brazil, Yahoo, Aruba, EGIHosting | GitHub, `geoip.yahoo.net/georeport.csv` | personal accounts, 15 million addresses, ask the operators / of 2025-11, 25% no longer announced by Yahoo / of 2023 / broker |
+| Geofeeds of Claro and Vivo Brazil, Aruba, EGIHosting | GitHub | personal accounts, 15 million addresses, ask the operators / of 2023 / broker |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,013 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,015 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
@@ -916,7 +923,3 @@ numbers that would gain a street (2026-12-28):
 | Israel, companies | 143 | addresses only in Hebrew, the file is refused to programs |
 | Finland, PRH | 131 | 1.5 GB of nested JSON |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
-
-**Other sources that need code:** postal codes of Wikidata (CC0) and Taiwan, mobile codes from the
-carrier lists of Android and GNOME, member exports of internet exchanges for their location, and
-geofeeds that count only where their operator still announces the range (Yahoo).

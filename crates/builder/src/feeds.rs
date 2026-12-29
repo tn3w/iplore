@@ -40,6 +40,7 @@ pub struct Feed {
     pub yields_to: Option<String>,
     pub suffix: Option<u32>,
     pub geofeed: bool,
+    pub announced_by: Vec<u32>,
     pub ranges: Vec<String>,
 }
 
@@ -69,6 +70,7 @@ pub struct Claims {
     pub asns: Vec<(u32, u32)>,
     pub matches: Vec<(String, usize)>,
     pub geofeed_rows: Vec<GeofeedRow>,
+    pub announced_rows: Vec<(Vec<u32>, Vec<GeofeedRow>)>,
 }
 
 #[derive(Deserialize)]
@@ -173,8 +175,8 @@ impl Parsed {
 }
 
 impl Claims {
-    fn absorb(&mut self, name: &str, parsed: Parsed) {
-        self.matches.push((name.to_string(), parsed.count()));
+    fn absorb(&mut self, feed: &Feed, parsed: Parsed) {
+        self.matches.push((feed.name.clone(), parsed.count()));
         let global: Vec<u32> = parsed
             .meanings
             .list
@@ -188,7 +190,12 @@ impl Claims {
         for (asn, local) in parsed.asns {
             self.asns.push((asn, global[local as usize]));
         }
-        self.geofeed_rows.extend(parsed.geofeed_rows);
+        if feed.announced_by.is_empty() {
+            self.geofeed_rows.extend(parsed.geofeed_rows);
+        } else {
+            let announced = (feed.announced_by.clone(), parsed.geofeed_rows);
+            self.announced_rows.push(announced);
+        }
     }
 
     pub fn flagged(&self, flag: &str) -> [Vec<(Address, Address)>; 2] {
@@ -216,17 +223,17 @@ pub fn load(text: &Text) -> Claims {
     let patterns = &text.patterns();
     let named = feeds.iter().filter(|feed| feed.names_regions());
     let named: HashSet<&Option<String>> = named.map(|feed| &feed.provider).collect();
-    let parsed: Vec<(String, Parsed)> = feeds
+    let parsed: Vec<Parsed> = feeds
         .par_iter()
         .map(|feed| {
             let is_server = feed.user.as_deref() == Some("hosting");
             let has_cities = feed.geofeed && is_server && !named.contains(&feed.provider);
-            (feed.name.clone(), parse_feed(feed, has_cities, &scoring, patterns))
+            parse_feed(feed, has_cities, &scoring, patterns)
         })
         .collect();
     let mut claims = Claims::default();
-    for (name, parsed) in parsed {
-        claims.absorb(&name, parsed);
+    for (feed, parsed) in feeds.iter().zip(parsed) {
+        claims.absorb(feed, parsed);
     }
     let total: usize = claims.matches.iter().map(|(_, count)| count).sum();
     log(&format!("feeds: {} feeds, {total} matches", claims.matches.len()));

@@ -166,6 +166,8 @@ pub fn write_licenses(path: &str) -> io::Result<()> {
     }
     text += "\nAlso included\n  US television markets, no license stated\n    \
              https://github.com/simzou/nielsen-dma\n  \
+             Postal codes of Taiwan, Open Government Data License 1.0\n    \
+             https://data.gov.tw/license\n  \
              Geofeeds of operators, published by each operator\n";
     fs::write(path, text)
 }

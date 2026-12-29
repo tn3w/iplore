@@ -167,7 +167,9 @@ impl Rater<'_> {
             .iter()
             .filter(|claim| !claim.baseline && claim.meaning.user.is_some())
             .min_by_key(|claim| {
-                (claim.meaning.weak, claim.meaning.provider.is_none(), claim.size)
+                let meaning = claim.meaning;
+                let is_unnamed = meaning.provider.is_none();
+                (meaning.weak, is_unnamed, claim.size, !meaning.trusted)
             });
         let located = claims.iter().filter(|claim| claim.meaning.cloud_region.is_some());
         let located = located.min_by_key(|claim| claim.size);
@@ -645,6 +647,15 @@ mod tests {
         assert_eq!((known.reports, known.risk), (Some(2), Some(55)));
         let unknown = rated(&[threat("scanner", 100), spam]);
         assert_eq!(unknown.threat.as_deref(), Some("spam"));
+    }
+
+    #[test]
+    fn the_trusted_feed_types_a_range_that_two_feeds_publish() {
+        let cloud = Meaning { user: Some("hosting".into()), ..named("Cloud") };
+        let edge = Meaning { trusted: true, user: Some("cdn".into()), ..named("Edge") };
+        for claims in [[cloud.clone(), edge.clone()], [edge, cloud]] {
+            assert_eq!(rated(&claims).user_type.as_deref(), Some("cdn"));
+        }
     }
 
     #[test]
