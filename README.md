@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,100 sources, 320 allow commercial use in their license. The other 780 state no license, mostly
+Of 1,102 sources, 320 allow commercial use in their license. The other 782 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -322,7 +322,7 @@ private, loopback and all other reserved addresses `special` says what they are 
 
   Tested on December 29, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 1,016 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 1,020 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same

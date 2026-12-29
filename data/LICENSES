@@ -375,6 +375,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     vmheaven_http
   https://github.com/zloi-user/hideip.me
     hideip_me
+  https://knock-knock.net/blocklist
+    knock_knock
   https://lists.blocklist.de/lists/all.txt
     blocklist_de_all
   https://lists.blocklist.de/lists/apache.txt
@@ -415,6 +417,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     sunny9577_proxy
   https://threatview.io/Downloads/IP-High-Confidence-Feed.txt
     threatview
+  https://www.bsdly.net/~peter/traplist.shtml
+    bsdly_greytrap
   https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Unternehmenspflichten/Meldepflicht/start.html
     bundesnetzagentur
   https://www.gpf-comics.com/dnsbl/
