@@ -258,6 +258,13 @@ fn inferred_meaning(scoring: &Scoring, feed: String, service: Option<&str>) -> M
     }
 }
 
+// "Mullvad VPN AB" is the provider that other lists call "Mullvad"
+fn known_name(company: &str, known: &HashSet<String>) -> String {
+    let ends = company.match_indices([' ', ',']).map(|(end, _)| end);
+    let name = ends.map(|end| &company[..end]).find(|name| known.contains(*name));
+    name.unwrap_or(company).into()
+}
+
 type Baselines = (Vec<Meaning>, HashMap<u32, Vec<u32>>);
 
 fn baselines(
@@ -268,6 +275,11 @@ fn baselines(
 ) -> Baselines {
     let inference = &scoring.inference;
     let mut meanings: Vec<Meaning> = claims.meanings.list.clone();
+    let known: HashSet<String> = meanings
+        .iter()
+        .filter(|meaning| meaning.service.is_some())
+        .filter_map(|meaning| meaning.provider.clone())
+        .collect();
     let mut by_row: HashMap<u32, Vec<u32>> = HashMap::new();
     for &(asn, meaning) in &claims.asns {
         if let Some(&row) = networks.asn_rows.get(&asn) {
@@ -299,7 +311,8 @@ fn baselines(
                     format!("inferred:{service}"),
                     Some(service),
                 );
-                meaning.provider = network.operator.company.clone();
+                let company = network.operator.company.as_deref();
+                meaning.provider = company.map(|company| known_name(company, &known));
                 push(meaning);
             }
         }
@@ -586,6 +599,14 @@ mod tests {
 
     fn named(provider: &str) -> Meaning {
         Meaning { provider: Some(provider.into()), ..Meaning::default() }
+    }
+
+    #[test]
+    fn a_company_has_the_name_of_its_service() {
+        let known = ["Mullvad".into(), "IPVanish".into()].into();
+        assert_eq!(known_name("Mullvad VPN AB", &known), "Mullvad");
+        assert_eq!(known_name("IPVanish, Inc.", &known), "IPVanish");
+        assert_eq!(known_name("Mullvadia AB", &known), "Mullvadia AB");
     }
 
     #[test]

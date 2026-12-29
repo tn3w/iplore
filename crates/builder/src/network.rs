@@ -17,7 +17,7 @@ use crate::geo::walk_mmdb;
 use crate::relations::{CONES, RELATIONS};
 use crate::reverse::{self, ReverseRules};
 use crate::spans::{
-    Address, Families, Span, aligned_blocks, parse_range, pick, prefix_length,
+    Address, Families, Span, aligned_blocks, minus, parse_range, pick, prefix_length,
     prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
@@ -185,15 +185,15 @@ pub struct WhoisGeofeed {
 }
 
 impl Networks {
-    // the shared network of an exchange is looked up at the office of its operator
-    pub fn exchange_ranges(&self) -> [Vec<(Address, Address)>; 2] {
-        self.spans.each_ref().map(|spans| {
-            let is_exchange = |span: &&Span<NetworkSpan>| {
-                let row = &self.rows[span.value.network as usize];
-                let category = row.operator.category.as_deref();
-                row.asn.is_none() && category == Some("exchange")
+    // nobody reaches them, so databases can only know the office of the holder
+    pub fn unannounced(&self) -> [Vec<(Address, Address)>; 2] {
+        [0, 1].map(|family| {
+            let is_announced = |span: &&Span<NetworkSpan>| {
+                self.rows[span.value.network as usize].asn.is_some()
             };
-            spans.iter().filter(is_exchange).map(Span::range).collect()
+            let announced = self.spans[family].iter().filter(is_announced);
+            let announced: Vec<Span<()>> = announced.map(|span| span.with(())).collect();
+            minus(&self.registry[family], &announced).iter().map(Span::range).collect()
         })
     }
 }
