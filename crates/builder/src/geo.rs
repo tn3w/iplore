@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use crate::fetch::input_path;
 use crate::interner::Interner;
+use crate::network::Route;
 use crate::spans::{
     Address, Families, Span, add_vote, from_ip, heaviest, merged_intervals, minus,
     narrowest, prefix_range, push_merged, slot, sweep,
@@ -27,6 +28,7 @@ pub struct PlaceRules {
     confidence: ConfidenceRules,
     accuracy_floor_percentile: usize,
     postal_radius_km: f64,
+    postal_codes: HashMap<String, String>,
     city_section: String,
     country_radius_km: f64,
     city_radius_km: f64,
@@ -229,7 +231,7 @@ impl Geography {
             .collect();
         let rules = &self.rules;
         let natural_earth = natural_earth_codes();
-        let wikidata = wikidata_codes();
+        let wikidata = wikidata_codes("wikidata_iso_3166_2");
         let mut add_region = |columns: &[&str], from_districts: bool| {
             let key = columns[0].to_string();
             let country = key.split('.').next().unwrap_or(&key);
@@ -373,6 +375,7 @@ impl Geography {
             grid.entry(cell(lat, lon)).or_default().push((code, lat, lon));
         });
         let radius = self.rules.postal_radius_km;
+        let wikidata = wikidata_codes("wikidata_postal");
         for (index, city) in self.cities.iter().enumerate() {
             let (row, column) = cell(city.lat, city.lon);
             let mut nearby: Vec<(f64, &str)> = Vec::new();
@@ -385,11 +388,15 @@ impl Geography {
                     }
                 }
             }
-            let Some(&(_, nearest)) = nearby.iter().min_by(|a, b| a.0.total_cmp(&b.0))
-            else {
-                continue;
-            };
-            self.postal.insert(index, nearest.to_string());
+            let nearest = nearby.iter().min_by(|a, b| a.0.total_cmp(&b.0));
+            let id = city.geonames_id.to_string();
+            let code = nearest
+                .map(|&(_, code)| code)
+                .or_else(|| self.rules.postal_codes.get(&id).map(String::as_str))
+                .or_else(|| only_postal_code(wikidata.get(&id)?));
+            if let Some(code) = code {
+                self.postal.insert(index, code.to_string());
+            }
         }
     }
 
@@ -487,15 +494,28 @@ impl Geography {
     }
 }
 
-fn wikidata_codes() -> HashMap<String, Vec<String>> {
-    let text = fs::read_to_string(input_path("wikidata_iso_3166_2")).unwrap_or_default();
+fn wikidata_codes(name: &str) -> HashMap<String, Vec<String>> {
+    let text = fs::read_to_string(input_path(name)).unwrap_or_default();
     let mut codes: HashMap<String, Vec<String>> = HashMap::new();
     for line in text.lines().skip(1) {
-        if let Some((geonames, iso)) = line.trim().split_once(',') {
-            codes.entry(geonames.to_string()).or_default().push(iso.to_string());
+        if let Some((geonames, code)) = line.trim().split_once(',') {
+            codes.entry(geonames.to_string()).or_default().push(code.to_string());
         }
     }
     codes
+}
+
+fn only_postal_code(codes: &[String]) -> Option<&str> {
+    let [code] = codes else {
+        return None;
+    };
+    // the others are ranges, notes and names
+    let is_plain = |byte: u8| {
+        byte.is_ascii_digit() || byte.is_ascii_uppercase() || b" -".contains(&byte)
+    };
+    let has_digit = code.bytes().any(|byte| byte.is_ascii_digit());
+    let fits = (3..=10).contains(&code.len());
+    (fits && has_digit && code.bytes().all(is_plain)).then_some(code)
 }
 
 fn natural_earth_codes() -> HashMap<String, String> {
@@ -1196,6 +1216,18 @@ fn vouched(allowed: &[(usize, Address, Address)], row: &GeofeedRow) -> bool {
     }
 }
 
+fn announced_by(
+    asns: &[u32],
+    announced: &Families<Route>,
+) -> Vec<(usize, Address, Address)> {
+    let ranges = [4, 6].into_iter().flat_map(|family| {
+        let spans = announced[slot(family)].iter();
+        let own = spans.filter(|span| asns.contains(&span.value.asn));
+        own.map(move |span| (family, span.first, span.last))
+    });
+    ranges.collect()
+}
+
 pub fn collect_geofeeds(
     claims: &crate::feeds::Claims,
     networks: &crate::network::Networks,
@@ -1207,21 +1239,24 @@ pub fn collect_geofeeds(
         by_url.entry(reference.url.as_str()).or_default().push(range);
     }
     let (mut accepted, mut rejected) = (0usize, 0usize);
-    for (url, allowed) in by_url {
+    let mut vouch = |allowed, published: Vec<GeofeedRow>| {
         let allowed = merged_intervals(allowed);
+        let total = published.len();
+        let before = rows.len();
+        rows.extend(published.into_iter().filter(|row| vouched(&allowed, row)));
+        accepted += rows.len() - before;
+        rejected += total - (rows.len() - before);
+    };
+    for (asns, published) in &claims.announced_rows {
+        vouch(announced_by(asns, &networks.announced), published.clone());
+    }
+    for (url, allowed) in by_url {
         let bytes = fs::read(crate::fetch::geofeed_file(url)).unwrap_or_default();
         let text = String::from_utf8_lossy(&bytes);
-        for row in crate::feeds::parse_geofeed(&text) {
-            if vouched(&allowed, &row) {
-                accepted += 1;
-                rows.push(row);
-            } else {
-                rejected += 1;
-            }
-        }
+        vouch(allowed, crate::feeds::parse_geofeed(&text));
     }
     log(&format!(
-        "geofeeds: {} published rows, {accepted} vouched whois rows, {rejected} rejected",
+        "geofeeds: {} published rows, {accepted} vouched rows, {rejected} rejected",
         claims.geofeed_rows.len()
     ));
     let mut known = HashSet::new();
@@ -1232,6 +1267,43 @@ pub fn collect_geofeeds(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rows_count_only_where_their_operator_announces_the_range() {
+        let route = |asn, first, last| {
+            let value = Route { asn, prefix: 24, rpki: 0 };
+            Span { first, last, value }
+        };
+        let announced =
+            [vec![route(1, 0, 255), route(2, 256, 511), route(3, 512, 767)], vec![]];
+        let allowed = merged_intervals(announced_by(&[1, 2], &announced));
+
+        let row = |first, last| GeofeedRow {
+            family: 4,
+            first,
+            last,
+            country: String::new(),
+            region: String::new(),
+            city: String::new(),
+        };
+        assert!(vouched(&allowed, &row(16, 31)));
+        assert!(vouched(&allowed, &row(0, 511)));
+        assert!(!vouched(&allowed, &row(256, 767)));
+        assert!(!vouched(&allowed, &row(512, 527)));
+    }
+
+    #[test]
+    fn only_a_single_plain_postal_code_counts() {
+        let read = |codes: &[&str]| {
+            let codes: Vec<String> = codes.iter().map(|code| code.to_string()).collect();
+            only_postal_code(&codes).map(String::from)
+        };
+        assert_eq!(read(&["050000"]).as_deref(), Some("050000"));
+        assert_eq!(read(&["AD100"]).as_deref(), Some("AD100"));
+        assert_eq!(read(&["11511\u{2013}11668"]), None);
+        assert_eq!(read(&["100001", "100002"]), None);
+        assert_eq!(read(&["CEDEX"]), None);
+    }
 
     #[test]
     fn a_range_without_city_borrows_every_city_of_the_other_source() {

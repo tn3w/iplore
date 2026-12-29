@@ -83,6 +83,8 @@
       "url": "https://ftp.lacnic.net/lacnic/dbase/lacnic.db.gz",
       "keep": "^(aut-num|inetnum|inet6num|city|country|(?i:remarks:\\s*geofeed))|^$"},
 
+    {"name": "wikidata_postal", "license": "CC0-1.0", "license_url": "https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 30, "max_age_hours": 720,
+      "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20SELECT%20DISTINCT%20%3Fgeonames%20%3Fpostal%20WHERE%20%7B%20%3Fitem%20wdt%3AP1566%20%3Fgeonames%20%3B%20wdt%3AP281%20%3Fpostal%20%7D"},
     {"name": "wikidata_companies", "core": true, "license": "CC0-1.0", "license_url": "https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 30, "max_age_hours": 168,
       "url": "https://qlever.dev/api/wikidata?query=PREFIX%20wd%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fentity%2F%3E%20PREFIX%20wdt%3A%20%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%20PREFIX%20rdfs%3A%20%3Chttp%3A%2F%2Fwww.w3.org%2F2000%2F01%2Frdf-schema%23%3E%20SELECT%20DISTINCT%20%3Fitem%20%3Fname%20%3Fsite%20%3Fcountry%20WHERE%20%7B%20%3Fitem%20wdt%3AP856%20%3Fsite%20%3B%20wdt%3AP31%2Fwdt%3AP279%2A%20wd%3AQ43229%20%3B%20wdt%3AP17%2Fwdt%3AP297%20%3Fcountry%20.%20%3Fitem%20rdfs%3Alabel%20%3Fname%20FILTER%28LANG%28%3Fname%29%20IN%20%28%22en%22%2C%20%22mul%22%29%29%20FILTER%20NOT%20EXISTS%20%7B%20%3Fitem%20wdt%3AP576%20%3Fend%20%7D%20%7D"},
     {"name": "wikidata_networks", "core": true, "license": "CC0-1.0", "license_url": "https://www.wikidata.org/wiki/Wikidata:Licensing", "lane": "wikidata", "delay_seconds": 30, "max_age_hours": 168,

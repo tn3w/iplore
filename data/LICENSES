@@ -157,7 +157,7 @@ CC0-1.0 (commercial use: yes)
   https://www.iana.org/help/licensing-terms
     iana_special_v4, iana_special_v6
   https://www.wikidata.org/wiki/Wikidata:Licensing
-    wikidata_iso_3166_2, wikidata_companies, wikidata_networks, wikidata_entities, wikidata_categories, wikidata_addresses
+    wikidata_iso_3166_2, wikidata_postal, wikidata_companies, wikidata_networks, wikidata_entities, wikidata_categories, wikidata_addresses
   https://zenodo.org/records/6347574
     research_organizations
 
@@ -1239,6 +1239,8 @@ Operators publish their own addresses for others to use, without a license.
     ubinetworks_geofeed
   https://geoip.velocloud.net/geofeed.csv
     arista_velocloud_geofeed
+  https://geoip.yahoo.net/georeport.csv
+    yahoo_geofeed
   https://geoloc.vsys.network/geofeed.csv
     vsys_geofeed
   https://geolocate-ext.midco.net/
@@ -1255,6 +1257,8 @@ Operators publish their own addresses for others to use, without a license.
     netflix_geofeed
   https://github.com/civo/geofeed
     civo_geofeed
+  https://github.com/euro-ix/json-schemas
+    exchange_networks
   https://github.com/hostinger/geofeed
     hostinger
   https://github.com/nttgin/geofeeds
@@ -1895,4 +1899,6 @@ Operators publish their own addresses for others to use, without a license.
 Also included
   US television markets, no license stated
     https://github.com/simzou/nielsen-dma
+  Postal codes of Taiwan, Open Government Data License 1.0
+    https://data.gov.tw/license
   Geofeeds of operators, published by each operator
