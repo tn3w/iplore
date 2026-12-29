@@ -38,7 +38,7 @@ use axum::{
 use explore::Thing;
 use live::{Live, VISITOR};
 use reader::{Answer, Reader, Special, parse_address};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use serde_json::{Value, json};
 use std::{
     fs, io,
@@ -440,7 +440,7 @@ async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text
 fn posted_list(body: &str) -> Result<Option<Vec<String>>, Failure> {
     // "[2001:db8::1]" is an address, not broken JSON
     let is_json = body.trim_start().starts_with('{')
-        || serde_json::from_str::<Vec<Value>>(body).is_ok();
+        || serde_json::from_str::<Vec<IgnoredAny>>(body).is_ok();
     let read = || serde_json::from_str(body).map(Some).map_err(|_| NOT_TEXTS);
     if is_json { read() } else { Ok(None) }
 }
