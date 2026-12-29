@@ -24,7 +24,7 @@ Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tool
   the address is served from many places and the country is only where it is registered.
 - `address_risk` and `network_risk` go from 0 to 1. The first is about the address, the second about
   its whole network.
-- `abuse.service` names an anonymizer: `tor_exit_node`, `private_relay`, `anonymous_vpn`,
+- `abuse.anonymizer` is one of `tor_exit_node`, `private_relay`, `anonymous_vpn`,
   `residential_proxy` or `public_proxy`. Using one is not an attack.
 - `network.operator.abuse_email` is where to report abuse.
 - `special` is set for private and other reserved addresses such as 10.0.0.1. Nothing else is known

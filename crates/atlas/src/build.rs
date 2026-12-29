@@ -627,7 +627,10 @@ impl World {
             let main = main_service(&provider.summary);
 
             let mut facts = provider.summary.facts();
-            extend(&mut facts, json!({ "name": name, "service": main, "ranges": total }));
+            extend(
+                &mut facts,
+                json!({ "name": name, "anonymizer": main, "ranges": total }),
+            );
             let lists = vec![
                 ("ranges", ranges.collect()),
                 ("networks", self.network_links(&provider.networks)),

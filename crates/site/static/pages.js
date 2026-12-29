@@ -11,7 +11,7 @@ const SECTIONS = [
   {
     id: "overview",
     title: "Overview",
-    fields: ["description", "purpose", "service", "asn", "handle",
+    fields: ["description", "purpose", "anonymizer", "asn", "handle",
       "operator", "company", "provider", "cloud_region", "user_type", "category",
       "operator_category", "flags",
       "first", "last", "addresses", "anycast_addresses", "named_addresses", "users",
@@ -113,7 +113,7 @@ const SECTIONS = [
 ];
 
 const KEY_FACTS = {
-  ip: ["asn", "ptr", "user_type", "service", "provider", "address_risk", "network_risk",
+  ip: ["asn", "ptr", "user_type", "anonymizer", "provider", "address_risk", "network_risk",
     "rpki", "abuse_email"],
   network: ["asn", "origins", "addresses", "network_risk", "risky_addresses", "rpki",
     "abuse_email"],
@@ -336,11 +336,11 @@ export const countsOf = (groups) =>
   Object.fromEntries(groups.map(({ id, addresses }) => [id, addresses]));
 
 export function seenAddress({ kind, id, country, mentions, ...facts }) {
-  const { risk, threat, service, asn, company } = facts;
+  const { risk, threat, anonymizer, asn, company } = facts;
   return {
     kind, id, country, count: mentions,
     note: joined(risk != null && `Risk ${risk.toFixed(2)}`, threat && words(threat),
-      service && words(service)),
+      anonymizer && words(anonymizer)),
     via: [asn && { kind: "asn", id: String(asn), name: company }],
   };
 }

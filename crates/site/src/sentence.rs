@@ -26,8 +26,8 @@ fn address(found: &Value) -> Option<String> {
     }
     let abuse = &found["abuse"];
     let mut sentence = format!("{id} {}", holder(found)?);
-    if let Some(service) = abuse["service"].as_str() {
-        sentence += &format!(" It is used as {}.", plain(service));
+    if let Some(anonymizer) = abuse["anonymizer"].as_str() {
+        sentence += &format!(" It is used as {}.", plain(anonymizer));
     } else if let Some(provider) = abuse["provider"].as_str() {
         sentence += &format!(" It is one of the addresses of {provider}.");
     }
@@ -170,7 +170,7 @@ mod tests {
             "ip": "192.0.2.1",
             "network": { "asn": 1, "operator": { "company": "One" } },
             "place": { "city": null, "country": { "name": "Germany" } },
-            "abuse": { "service": "tor_exit_node", "threat": "spam" },
+            "abuse": { "anonymizer": "tor_exit_node", "threat": "spam" },
         });
         let expected = "192.0.2.1 belongs to One (AS1). Probable location: Germany. \
             It is used as tor exit node. It was reported for spam.";

@@ -76,7 +76,7 @@ class Abuse(TypedDict):
     threat: str | None
     reports: int | None
     last_seen_days: int | None
-    service: str | None
+    anonymizer: str | None
     evidence: str | None
     provider: str | None
     cloud_region: str | None
@@ -202,7 +202,7 @@ class KnownAddress(TypedDict):
     asn: int | None
     company: str | None
     country: str | None
-    service: str | None
+    anonymizer: str | None
     threat: str | None
 
 

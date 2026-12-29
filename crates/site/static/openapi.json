@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.4.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -1133,7 +1133,7 @@
                       "asn": 60729,
                       "company": "Stiftung Erneuerbare Freiheit",
                       "country": "DE",
-                      "service": "tor_exit_node",
+                      "anonymizer": "tor_exit_node",
                       "threat": "bruteforce"
                     }
                   ],
@@ -1146,7 +1146,7 @@
                       "asn": 60729,
                       "company": "Stiftung Erneuerbare Freiheit",
                       "country": "DE",
-                      "service": "tor_exit_node",
+                      "anonymizer": "tor_exit_node",
                       "threat": "bruteforce"
                     }
                   ]
@@ -3290,7 +3290,7 @@
               1
             ]
           },
-          "service": {
+          "anonymizer": {
             "type": [
               "string",
               "null"
@@ -3303,7 +3303,7 @@
               "public_proxy",
               null
             ],
-            "description": "Anonymising service on the address, such as a VPN, proxy or Tor. Not an online service such as Slack, which are the kind `service`."
+            "description": "Anonymising service on the address, such as a VPN, proxy or Tor."
           },
           "evidence": {
             "type": [
@@ -3384,7 +3384,7 @@
           "threat",
           "reports",
           "last_seen_days",
-          "service",
+          "anonymizer",
           "evidence",
           "provider",
           "cloud_region",
@@ -4276,7 +4276,7 @@
                 "type": "integer",
                 "description": "Addresses with a risk of 0.4 or more."
               },
-              "service": {
+              "anonymizer": {
                 "type": "string",
                 "description": "Anonymising or special service on the address, such as a VPN, proxy or Tor exit."
               },
@@ -6836,7 +6836,7 @@
             ],
             "description": "Two-letter code of the country."
           },
-          "service": {
+          "anonymizer": {
             "type": [
               "string",
               "null"
@@ -6877,7 +6877,7 @@
           "asn",
           "company",
           "country",
-          "service",
+          "anonymizer",
           "threat"
         ],
         "additionalProperties": false
@@ -7374,7 +7374,7 @@
             ],
             "description": "Two-letter code of the country."
           },
-          "service": {
+          "anonymizer": {
             "type": [
               "string",
               "null"
@@ -7416,7 +7416,7 @@
           "asn",
           "company",
           "country",
-          "service",
+          "anonymizer",
           "threat"
         ],
         "additionalProperties": false

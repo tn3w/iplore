@@ -5,6 +5,9 @@ day and named by date.
 
 ## Next version
 
+- `abuse.service` is now called `abuse.anonymizer`, in the API and in all packages, because services of websites
+  are something else. **Code that blocks by it needs the new name, or it no longer finds Tor and VPNs.** The data
+  files keep the old name, so installed packages can still read them
 - Go: numbers that can truly be zero, such as `Risk`, `Lat`, `Lon` and `Users`, are pointers, and nil where
   nothing is known. Before, an unknown risk looked like no risk. Code that reads them needs a check for nil
 - Rust: `Special::networks` lists all reserved networks

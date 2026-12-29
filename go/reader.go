@@ -254,7 +254,11 @@ func (h *header) plan(family int) plan {
 			parent = index
 		}
 		step, found := h.node(last, suffix, parent)
-		field := fieldOf(reflect.TypeFor[Answer](), spec.Name)
+		name := spec.Name
+		if name == "abuse.service" {
+			name = "abuse.anonymizer" // older packages need the old name in the files
+		}
+		field := fieldOf(reflect.TypeFor[Answer](), name)
 		if usable && found && field != nil {
 			result.leaves = append(result.leaves, leaf{step, field})
 		}

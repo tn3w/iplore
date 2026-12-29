@@ -224,7 +224,7 @@ fn short_facts(kind: &str, mut found: Value) -> Value {
             "address_risk": found["address_risk"],
             "network_risk": found["network_risk"],
             "special": found["special"]["kind"],
-            "service": found["abuse"]["service"],
+            "anonymizer": found["abuse"]["anonymizer"],
             "threat": found["abuse"]["threat"],
             "user_type": found["abuse"]["user_type"],
             "cloud_region": found["abuse"]["cloud_region"],

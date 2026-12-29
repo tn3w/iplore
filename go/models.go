@@ -73,7 +73,7 @@ type Abuse struct {
 	Threat       string   `json:"threat"`
 	Reports      *int     `json:"reports"`
 	LastSeenDays *int     `json:"last_seen_days"`
-	Service      string   `json:"service"`
+	Anonymizer   string   `json:"anonymizer"`
 	Evidence     string   `json:"evidence"`
 	Provider     string   `json:"provider"`
 	CloudRegion  string   `json:"cloud_region"`
@@ -189,15 +189,15 @@ type Group struct {
 }
 
 type KnownAddress struct {
-	Kind     string   `json:"kind"`
-	ID       string   `json:"id"`
-	Mentions int      `json:"mentions"`
-	Risk     *float64 `json:"risk"`
-	ASN      int      `json:"asn"`
-	Company  string   `json:"company"`
-	Country  string   `json:"country"`
-	Service  string   `json:"service"`
-	Threat   string   `json:"threat"`
+	Kind       string   `json:"kind"`
+	ID         string   `json:"id"`
+	Mentions   int      `json:"mentions"`
+	Risk       *float64 `json:"risk"`
+	ASN        int      `json:"asn"`
+	Company    string   `json:"company"`
+	Country    string   `json:"country"`
+	Anonymizer string   `json:"anonymizer"`
+	Threat     string   `json:"threat"`
 }
 
 type Summary struct {

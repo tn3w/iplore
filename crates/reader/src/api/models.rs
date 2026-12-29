@@ -125,7 +125,7 @@ answers! {
         asn: Option<u64>,
         company: Option<String>,
         country: Option<String>,
-        service: Option<String>,
+        anonymizer: Option<String>,
         threat: Option<String>,
     }
 

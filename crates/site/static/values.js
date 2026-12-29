@@ -184,7 +184,7 @@ const FORMATS = {
   year: String,
 };
 const WORDED = ["category", "evidence", "flags", "description",
-  "industry", "operator_category", "purpose", "report_action", "service",
+  "industry", "operator_category", "purpose", "report_action", "anonymizer",
   "status", "threat", "type", "unanswered", "user_type"];
 
 function plain(value) {

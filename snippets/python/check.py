@@ -61,7 +61,7 @@ def sample(database, addresses, listed, names):
         address = next(addresses)
         groups[KINDS.get(abuse(address).get("user_type"))].append(address)
     for address in random.sample(listed, min(len(listed), 60_000)):
-        groups[SERVICES.get(abuse(address).get("service"), "risky")].append(address)
+        groups[SERVICES.get(abuse(address).get("anonymizer"), "risky")].append(address)
     return {name: groups[name][:PER_GROUP] for name in names}
 
 

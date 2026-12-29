@@ -111,7 +111,7 @@ export interface KnownAddress {
   asn: number | null;
   company: string | null;
   country: string | null;
-  service: string | null;
+  anonymizer: string | null;
   threat: string | null;
 }
 

@@ -76,7 +76,7 @@ def test_ipv6(full):
 
 def test_anonymizer_flags_tor_exits():
     database = iplore.open(database_file("anonymizer"))
-    assert database.lookup("185.220.101.1")["abuse"]["service"] == "tor_exit_node"
+    assert database.lookup("185.220.101.1")["abuse"]["anonymizer"] == "tor_exit_node"
 
 
 def test_country_database_answers_only_the_country(country):
