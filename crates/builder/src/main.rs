@@ -38,6 +38,8 @@ const ANYCAST: &str = "anycast";
 const NEARBY_KM: f64 = 50.0;
 const OPERATORS: &str = "dist/operators.jsonl.zst";
 pub const ACCURACY: &str = "dist/accuracy.json";
+pub const FEEDS: &str = "feeds.json";
+pub const NONCOMMERCIAL: &str = "noncommercial.json";
 
 pub type Environment = HashMap<String, String>;
 
@@ -78,7 +80,7 @@ fn load_inputs() -> Inputs {
     let started = Instant::now();
     let text = text::Text::load();
     let (geography, claims) =
-        rayon::join(|| geo::Geography::load(&text), || feeds::load(&text));
+        rayon::join(|| geo::Geography::load(&text), || feeds::load(&text, FEEDS));
     log(&format!("loaded geography and feeds in {:.1?}", started.elapsed()));
     let networks = network::build(&text, &claims);
     log(&format!("networks ready after {:.1?}", started.elapsed()));
@@ -88,7 +90,7 @@ fn load_inputs() -> Inputs {
 
 fn build_operators() -> io::Result<()> {
     let text = text::Text::load();
-    let networks = network::build(&text, &feeds::load(&text));
+    let networks = network::build(&text, &feeds::load(&text, FEEDS));
     fs::create_dir_all("dist")?;
     operators::write(&networks, OPERATORS)
 }
@@ -128,12 +130,30 @@ fn build(selections: &[String]) -> io::Result<()> {
             continue;
         }
         let path = format!("dist/iplore-{selection}.ipl");
-        write::write(&dataset, &schema, selection, &path)?;
+        write::write(&dataset, &schema, selection, &path, &write::Origin::open())?;
     }
     let silent = inputs.claims.silent();
     log(&format!("silent feeds ({}): {}", silent.len(), silent.join(", ")));
     log(&format!("build finished in {:.1?}", started.elapsed()));
     Ok(())
+}
+
+/// Holds nothing from any other source: their licenses ask for terms of their own.
+fn build_noncommercial(environment: &Environment) -> io::Result<()> {
+    fetch::run_feeds(NONCOMMERCIAL, environment)?;
+    let text = text::Text::load();
+    let claims = feeds::load(&text, NONCOMMERCIAL);
+    if claims.is_empty() {
+        return Err(io::Error::other("no non-commercial source has data"));
+    }
+    let networks = network::Networks::default();
+    let schema = write::Schema::load();
+    let abuse = abuse::build(&claims, &networks, &text, schema.flag_names());
+    let nowhere = (geo::Geography::default(), geo::Places::default());
+    let dataset = assemble::assemble(&nowhere.0, &nowhere.1, &networks, &abuse, &schema);
+    fs::create_dir_all("dist")?;
+    let path = "dist/iplore-noncommercial.ipl";
+    write::write(&dataset, &schema, "abuse", path, &write::Origin::noncommercial())
 }
 
 fn benchmark_places() -> io::Result<()> {
@@ -296,8 +316,8 @@ fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let environment = load_environment();
     let usage = "usage: builder fetch | curate | crawlers | relations | wikimedia | registers | rdns \
-                 | licenses | sources | bench-place | bench-category | operators | check <a> <b> \
-                 | <selection>... (full, blocklist, bulk, ...)";
+                 | licenses | sources | bench-place | bench-category | operators | noncommercial \
+                 | check <a> <b> | <selection>... (full, blocklist, bulk, ...)";
     let result = match arguments.first().map(String::as_str) {
         Some("fetch") => fetch::run(&environment),
         Some("curate") => curate::run(),
@@ -314,6 +334,7 @@ fn main() {
             check_union(&arguments[1], &arguments[2])
         }
         Some("operators") if arguments.len() == 1 => build_operators(),
+        Some("noncommercial") => build_noncommercial(&environment),
         Some(_) => build(&arguments),
         None => Err(io::Error::other(usage)),
     };

@@ -15,7 +15,7 @@ use crate::spans::{Address, Families, push_merged};
 const NAMES: &str = "rdns_v4";
 const BLOCK: u32 = 256;
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct ReverseRules {
     share: f64,
     minimum_names: u32,

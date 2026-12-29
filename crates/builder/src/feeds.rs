@@ -247,14 +247,18 @@ impl Claims {
         &self.meanings.list[id as usize]
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.matches.iter().all(|(_, count)| *count == 0)
+    }
+
     pub fn silent(&self) -> Vec<&str> {
         let silent = self.matches.iter().filter(|(_, count)| *count == 0);
         silent.map(|(name, _)| name.as_str()).collect()
     }
 }
 
-pub fn load(text: &Text) -> Claims {
-    let feeds: Vec<Feed> = load_json("feeds.json");
+pub fn load(text: &Text, list: &str) -> Claims {
+    let feeds: Vec<Feed> = load_json(list);
     let scoring: ScoringFeeds = load_json("scoring.json");
     let patterns = &text.patterns();
     let named = feeds.iter().filter(|feed| feed.names_regions());

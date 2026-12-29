@@ -1904,6 +1904,19 @@ Operators publish their own addresses for others to use, without a license.
   https://zap-hosting.com/geofeed.csv
     zap_hosting_geofeed
 
+iplore-noncommercial, only for non-commercial use, CC BY-NC-SA 4.0
+  https://creativecommons.org/licenses/by-nc-sa/4.0/
+  DShield.org Recommended Block List (https://www.dshield.org)
+    CC-BY-NC-SA-2.5 https://creativecommons.org/licenses/by-nc-sa/2.5/
+  Turris Sentinel Greylist by CZ.NIC (https://view.sentinel.turris.cz)
+    CC-BY-NC-SA-4.0 https://view.sentinel.turris.cz/greylist-data/LICENSE.txt
+  C2IntelFeeds by drb-ra (https://github.com/drb-ra/C2IntelFeeds)
+    CC-BY-NC-SA-4.0 https://github.com/drb-ra/C2IntelFeeds/blob/master/License.md
+  LACeS Anycast Census, University of Twente (https://manycast.net), IPv4
+    CC-BY-NC-SA-4.0 https://github.com/ut-dacs/anycast-census/blob/main/LICENSE
+  LACeS Anycast Census, University of Twente (https://manycast.net), IPv6
+    CC-BY-NC-SA-4.0 https://github.com/ut-dacs/anycast-census/blob/main/LICENSE
+
 Also included
   US television markets, no license stated
     https://github.com/simzou/nielsen-dma

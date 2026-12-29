@@ -78,6 +78,7 @@ Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1
 ## Commercial use
 
 The API and the downloads are free for commercial and non-commercial use, without a key or a paid plan.
+Only the extra file `iplore-noncommercial` is not for commercial use (CC BY-NC-SA 4.0).
 Name the sources that ask for it: [LICENSES](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
 lists the credits, share-alike duties and the sources that state no license.
 

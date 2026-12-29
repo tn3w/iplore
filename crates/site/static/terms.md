@@ -14,7 +14,7 @@ Do not use the data to find, follow or harass a person or household, or to send 
 
 ## Using the data
 
-The API and the downloads are free for companies and for everybody else: no paid plan, no key and no account. Build them into your product, your firewall or your research. The data keeps the [licences of its sources](https://github.com/tn3w/iplore/blob/master/data/LICENSES): name them where they ask for it, and share adapted data alike where they ask for that. Some sources publish their data without stating a licence, the list marks them. For bulk use take the [downloads](https://ip.tn3w.dev/downloads/), not the pages: registries forbid copying domain registrations in bulk.
+The API and the downloads are free for companies and for everybody else: no paid plan, no key and no account. Build them into your product, your firewall or your research. The one exception is the extra file `iplore-noncommercial`, only for non-commercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The data keeps the [licences of its sources](https://github.com/tn3w/iplore/blob/master/data/LICENSES): name them where they ask for it, and share adapted data alike where they ask for that. Some sources publish their data without stating a licence, the list marks them. For bulk use take the [downloads](https://ip.tn3w.dev/downloads/), not the pages: registries forbid copying domain registrations in bulk.
 
 This product includes GeoLite2 data created by [MaxMind](https://www.maxmind.com). IP address data is powered by [IPinfo](https://ipinfo.io). [IP Geolocation by DB-IP](https://db-ip.com). iplore uses the IP2Proxy LITE database for proxy and VPN detection: [www.ip2location.com](https://www.ip2location.com). This product utilizes data provided by RouteViews ([www.routeviews.org](https://www.routeviews.org)). Attackers are also known from [NetAPI](https://netapi.com/compromised-ips/), [OffSeq Mirage](https://github.com/offseq/mirage-feed), [KubeHive](https://kubehive.net) and [CyberSPF](https://cyberspf.com). Use of these data is subject to the CC BY 4.0 license. [All sources and their licenses](https://ip.tn3w.dev/sources).
 
@@ -46,4 +46,4 @@ To report something illegal, send its exact address, the reason, your name and e
 
 German law applies. If you are a consumer, you keep every protection of the country you live in. If one part is not valid, the rest still is.
 
-These terms are of 29 December 2026. New ones apply from the day they are here and never to the past. A weaker promise applies only 90 days after it is announced here. Older versions are in the [public repository](https://github.com/tn3w/iplore).
+These terms are of 30 December 2026. New ones apply from the day they are here and never to the past. A weaker promise applies only 90 days after it is announced here. Older versions are in the [public repository](https://github.com/tn3w/iplore).

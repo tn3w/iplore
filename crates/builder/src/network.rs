@@ -30,13 +30,13 @@ const DASH: &str = " - ";
 const SHORTEST_BRAND: usize = 4;
 const AS112: u32 = 112;
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Limits {
     minimum_prefix: HashMap<String, u32>,
     maximum_prefix: HashMap<String, u32>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Eyeball {
     users: u64,
     tier: u64,
@@ -48,13 +48,13 @@ pub struct Eyeball {
     mobile_names: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Carrier {
     bgptools: String,
     cone: u64,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Categories {
     bgptools: HashMap<String, String>,
     strength: Vec<String>,
@@ -73,14 +73,14 @@ pub struct Categories {
     company: CompanyNames,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct CompanyNames {
     category: String,
     forms: Vec<String>,
     provider_parts: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Reserved {
     pub registries: Vec<String>,
     pub reachable_column: usize,
@@ -88,7 +88,7 @@ pub struct Reserved {
     pub extra: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Websites {
     shared: Vec<String>,
     services: Vec<String>,
@@ -106,13 +106,13 @@ impl Websites {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Mailboxes {
     stated_by: String,
     registries: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct NetworkRules {
     routes: Limits,
     holder_company_share: f64,
@@ -172,6 +172,7 @@ pub struct NetworkRow {
     pub mobile_code: Option<String>,
 }
 
+#[derive(Default)]
 pub struct Networks {
     pub rows: Vec<NetworkRow>,
     pub spans: Families<NetworkSpan>,

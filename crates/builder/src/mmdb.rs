@@ -9,7 +9,7 @@ use reader::Special;
 
 use crate::log;
 use crate::spans::Address;
-use crate::write::{ColumnSpec, Output};
+use crate::write::{ColumnSpec, Origin, Output};
 
 const POINTER: u8 = 1;
 const STRING: u8 = 2;
@@ -393,7 +393,12 @@ impl Tree<'_> {
     }
 }
 
-fn metadata(selection: &str, node_count: u64, record_size: u64) -> Vec<u8> {
+fn metadata(
+    selection: &str,
+    description: &str,
+    node_count: u64,
+    record_size: u64,
+) -> Vec<u8> {
     let mut bytes = b"\xAB\xCD\xEFMaxMind.com".to_vec();
     control(&mut bytes, MAP, 9);
     for (key, kind, value) in [
@@ -412,11 +417,7 @@ fn metadata(selection: &str, node_count: u64, record_size: u64) -> Vec<u8> {
     inline_text(&mut bytes, "description");
     control(&mut bytes, MAP, 1);
     inline_text(&mut bytes, "en");
-    inline_text(
-        &mut bytes,
-        "iplore offline IP lookup; data licenses: \
-         https://github.com/tn3w/iplore/blob/master/data/LICENSES",
-    );
+    inline_text(&mut bytes, description);
     inline_text(&mut bytes, "languages");
     control(&mut bytes, ARRAY, 0);
     bytes
@@ -428,6 +429,7 @@ pub fn write(
     vocabularies: &BTreeMap<String, Vec<String>>,
     selection: &str,
     path: &str,
+    origin: &Origin,
 ) -> io::Result<()> {
     let mut data = Data {
         output,
@@ -438,7 +440,7 @@ pub fn write(
         rows: HashMap::new(),
         composites: HashMap::new(),
         records: HashMap::new(),
-        special: special_ranges(),
+        special: if origin.is_open() { special_ranges() } else { Vec::new() },
     };
     let mut steps = data.steps(4);
     steps.retain(|&(start, _)| start < IPV4_SPACE);
@@ -468,7 +470,7 @@ pub fn write(
     }
     bytes.extend([0; 16]);
     bytes.extend(&data.bytes);
-    bytes.extend(metadata(selection, node_count, record_size));
+    bytes.extend(metadata(selection, origin.description, node_count, record_size));
     fs::write(path, &bytes)?;
     log(&format!(
         "{path}: {} bytes ({node_count} nodes, {record_size}-bit records, {} data, \

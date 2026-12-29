@@ -349,6 +349,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder wikimedia` | write the feeds `wikimedia_*`: addresses all Wikipedias have blocked in the last year as proxies or for abuse, without data centres. At most 200 requests a minute are allowed |
 | `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
+| `builder noncommercial` | fetch the feeds of `noncommercial.json` and write `dist/iplore-noncommercial`, see [its rules](#non-commercial-file) |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
@@ -747,12 +748,37 @@ Publishing: `go install github.com/tn3w/iplore/integrations/iplore-server@latest
 `integrations/vX.Y.Z` first, then `integrations/caddy/vX.Y.Z`, whose `go.mod` must require the
 former (its `replace` only serves local builds).
 
+## Non-commercial file
+
+`iplore-noncommercial` is built from `noncommercial.json` alone. It reads no other source and no other
+output, so no license of one file reaches the other. A source is in one of the lists, never in both (a
+test checks the names). Its header has `license`, `credits` and `combine`, which says how its answer joins the one
+of the normal file.
+
+Why it stays a file of its own: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)
+3(b) and [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) 5(c) and 10 (IP2Proxy, IPinfo, GeoLite2,
+hagezi and others) forbid further limits such as "non-commercial" on a merged database. Files next to
+each other are separate works. Users may merge them for themselves (CC 2(a)(1), GPL 2), not publish the
+result.
+
+New sources need a license that allows passing the data on and fits CC BY-NC-SA 4.0. Left out:
+
+| source | why |
+| --- | --- |
+| James Brine | "free to use in any form for non-commercial purposes", but "subject to change at any time", and share-alike terms are not granted |
+| SANS ISC API | CC BY-NC-SA 4.0, not testable yet: the site blocked the test connection |
+| DShield `daily_sources` | "not a blocklist, data is unfiltered and contains false positives" |
+| botvrij.eu, Binary Defense | free to use, not to resell; passing the data on is not mentioned |
+| C2watcher | CC BY-NC 4.0, but its runs stop for months and it mixes in other tools |
+| OpenINTEL | CC BY-NC-SA 4.0, no field needs its DNS data |
+
 ## Data files
 
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
 | `feeds.json` | 1,020 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `noncommercial.json` | feeds of the [non-commercial file](#non-commercial-file), with the same fields |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -813,6 +839,9 @@ former (its `replace` only serves local builds).
   that tried to log in to honeypots in 30 days, 19% without any risk before) and `bsdly_greytrap` (2,915
   that wrote to spam traps in 24 hours, 85%). Blocklist 448,890 → 451,904 lines (+0.7%), full file
   +30 KB. None of 763 addresses of large websites, mail servers and resolvers changed.
+- 2026-12-29, non-commercial file next to the full one: 105 of 190 C2 servers and 1,186 of 9,129 Turris
+  addresses have no risk in the full file, 14 of 20 DShield networks a lower one. Anycast: 1,771 v4 and
+  1,378 v6 networks more, 6,715 already known. None of 749 well-known addresses has a risk.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -881,7 +910,7 @@ solved):
 
 | candidate | URL | why skipped |
 | --- | --- | --- |
-| AbuseIPDB mirrors, DataPlane, StopForumSpam, GreenSnow, DShield, Turris, Binary Defense, abuse.ch ThreatFox and URLhaus, CleanTalk | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
+| AbuseIPDB mirrors, DataPlane, StopForumSpam, GreenSnow, Binary Defense, abuse.ch ThreatFox and URLhaus, CleanTalk | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
 | IPsum | `stamparm/ipsum` | copy: holds 97–99% of AbuseIPDB's daily list, DataPlane, GreenSnow and Turris |
 | FFraud | `FFraud-com/ip-fraud-database` | copy: holds 99.6% of AbuseIPDB's addresses last seen 60–180 days ago and 92% of ThreatFox |
 | Vetter, ip-db.com | `vetter.sh`, `ip-db.com/en/datasets` | no redistribution / merges closed lists |
@@ -902,7 +931,8 @@ solved):
 | stale mirrors | AlienVault reputation (2021), FireHOL `nixspam`, `et_botcc` (2021), `normshield` (2020), `datacenters` (2019), `cybercure`, `graphiclineweb`, `iblocklist_malc0de`, `cleantalk_new_1d`, `vxvault` | source file older than 3 months |
 | ThreatHive | `threathive.net/hiveblocklist.txt` (185k) | correlates 20+ public feeds already listed (61% overlap) |
 | CAIDA pfx2as, as2org, as-rel2, AS Rank, PeeringDB, RIPE, APNIC and AFRINIC database dumps | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
-| C2IntelFeeds, Maltrail trails, C2watcher | `drb-ra/C2IntelFeeds` (copy with an MIT label: `mthcht/awesome-lists`), `stamparm/trails`, `Xanderux/C2watcher` | CC BY-NC-SA / commercial license needed, only the program is MIT / CC BY-NC; `c2magnet` replaces them |
+| Maltrail trails, C2watcher | `stamparm/trails`, `Xanderux/C2watcher` | commercial license needed, only the program is MIT / CC BY-NC; `c2magnet` replaces them |
+| DShield, Turris, C2IntelFeeds (also its copy with an MIT label, `mthcht/awesome-lists`), LACeS | `noncommercial.json` | CC BY-NC-SA, only in the [non-commercial file](#non-commercial-file) |
 | Indicators of ESET, Unit 42, Volexity, Prodaft, ThreatLabz, davidonzo | GitHub | 0–5 new addresses each |
 | IXPDB | `api.ixpdb.net` | no licence, all rights reserved |
 | MISP `*-nt-scanning` (Bufferover, Cyberresilience, IPIP), `vpn-ipv4/6`, `stackpath` | `MISP/misp-warninglists` | duplicates of listed scanner lists / X4BNet mirror / empty since the CDN shut down |
@@ -940,7 +970,7 @@ solved):
 | SPF of GoDaddy, Locaweb, one.com, Cloudflare Email | `_spf.*` | ranges shared with other services, too wide |
 | RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
-| M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
+| OpenINTEL, M-Lab, PCH, RIPE RIS | their sites | non-commercial / CC0 and CC BY-SA 4.0, but not needed / no license page found |
 | Avastel, 1 day | `antoinevastel/avastel-bot-ips-lists` | 499,798 mostly shared home addresses, 5% of them listed the next day, the author advises against blocking; the 8-day ranges are read |
 | CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 18% new; the [terms](https://haas.nic.cz/static/pdf/en/conditions_of_use_of_haas.pdf) reserve the database right (3.5) and grant nothing: ask first |
 | PSBL, SERPRO, Public Mosaic | `psbl.org`, `serpro.gov.br` blocklist | needs rsync, 62% in clouds / no license, origin not stated / license needed for feeds |

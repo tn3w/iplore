@@ -67,6 +67,9 @@ operators that publish their own addresses for others to use. We know of none th
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
 
+One extra file, `iplore-noncommercial`, is **not** for commercial use. See
+[below](#extra-file-for-non-commercial-use).
+
 ## Download
 
 `https://github.com/tn3w/iplore/releases/latest/download/<file>` is always the newest, the same files
@@ -81,6 +84,7 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |
 | `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 146 MB |
+| `iplore-noncommercial` | [extra file](#extra-file-for-non-commercial-use), only for non-commercial use | 0.04 MB | 1 MB |
 | `blocklist.netset` | 450,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
 | `company-addresses.csv` | registered address of companies with an AS number, from 24 public registers | about 3 MB | |
@@ -104,6 +108,25 @@ fields that are null are left out. Check a download with
 
 Need only a part? `builder abuse.service=tor_exit_node` makes a file with nothing but Tor exits, see
 [selections](.github/CONTRIBUTING.md#selections).
+
+### Extra file for non-commercial use
+
+`iplore-noncommercial` holds data that no other file has, from sources that forbid commercial use: more
+attackers (DShield, Turris), botnet servers (C2IntelFeeds) and measured anycast networks (LACeS). It
+knows only `risk`, `threat`, `reports`, `last_seen_days` and the flag `anycast`. Ask both files, and
+take the higher risk:
+
+```python
+import iplore
+
+files = [iplore.open(f"iplore-{name}.ipl") for name in ("full", "noncommercial")]
+risk = max(file.lookup("1.14.181.139")["address_risk"] or 0 for file in files)
+```
+
+An address is anycast if one of the files says so. All other fields come from the normal file. The
+license is [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): pass the file on and
+show its answers in a free service, but not for money, and name the [sources](data/LICENSES). You may
+combine both files for yourself. Do not publish them merged into one, their licenses do not allow it.
 
 ## Use it
 

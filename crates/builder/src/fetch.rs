@@ -16,7 +16,7 @@ use regex::Regex;
 use serde::Deserialize;
 
 use crate::text::Text;
-use crate::{Environment, load_json};
+use crate::{Environment, FEEDS, load_json};
 
 #[derive(Deserialize, Clone, Default)]
 #[serde(default)]
@@ -89,20 +89,38 @@ struct Client {
 
 pub fn run(environment: &Environment) -> io::Result<()> {
     let settings: Settings = load_json("sources.json");
-    let feeds: Vec<FeedSource> = load_json("feeds.json");
     let mut sources = settings.sources.clone();
-    let fetched = feeds.into_iter().filter(|feed| feed.url.is_some());
-    sources.extend(fetched.map(|feed| Source {
+    sources.extend(feed_sources(&settings, FEEDS));
+    fetch_all(&settings, sources, environment)?;
+    fetch_geofeeds(&settings, environment)
+}
+
+pub fn run_feeds(list: &str, environment: &Environment) -> io::Result<()> {
+    let settings: Settings = load_json("sources.json");
+    fetch_all(&settings, feed_sources(&settings, list).collect(), environment)
+}
+
+fn feed_sources(settings: &Settings, list: &str) -> impl Iterator<Item = Source> {
+    let feeds: Vec<FeedSource> = load_json(list);
+    let max_age_hours = Some(settings.feed_max_age_hours);
+    feeds.into_iter().filter(|feed| feed.url.is_some()).map(move |feed| Source {
         name: format!("feeds/{}", feed.name),
         url: feed.url,
         listing: feed.listing,
         hosts: feed.hosts,
         reject: feed.reject,
-        max_age_hours: Some(settings.feed_max_age_hours),
+        max_age_hours,
         ..Source::default()
-    }));
+    })
+}
+
+fn fetch_all(
+    settings: &Settings,
+    sources: Vec<Source>,
+    environment: &Environment,
+) -> io::Result<()> {
     fs::create_dir_all("inputs/feeds")?;
-    let client = Client::new(&settings, environment);
+    let client = Client::new(settings, environment);
     let lanes = group_lanes(sources);
     let failed_core = AtomicUsize::new(0);
     parallel(&lanes, settings.concurrency, |lane| {
@@ -117,7 +135,6 @@ pub fn run(environment: &Environment) -> io::Result<()> {
             }
         }
     });
-    fetch_geofeeds(&settings, environment)?;
     if failed_core.load(Ordering::Relaxed) > 0 {
         return Err(io::Error::other("core source missing"));
     }

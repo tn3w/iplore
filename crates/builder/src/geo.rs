@@ -137,6 +137,7 @@ pub struct Point {
     pub confidence: u32,
 }
 
+#[derive(Default)]
 pub struct Places {
     pub points: Vec<Point>,
     pub exact: Families<u32>,

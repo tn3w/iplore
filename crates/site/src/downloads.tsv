@@ -5,6 +5,7 @@ iplore-network.ipl	AS number, company, abuse contact and route
 iplore-traffic.ipl	Home, mobile, business or hosting
 iplore-anonymizer.ipl	VPNs, proxies, Tor and private relays
 iplore-abuse.ipl	Risk, threats, services and providers
+iplore-noncommercial.ipl	Only for non-commercial use: more attackers, botnet servers and anycast networks, to ask next to iplore-full, for the iplore packages
 iplore-full.mmdb	Everything about every address, for MaxMind readers
 iplore-place.mmdb	Country, region, city, coordinates and time zone, for MaxMind readers
 iplore-country.mmdb	Country only, for MaxMind readers
@@ -12,6 +13,7 @@ iplore-network.mmdb	AS number, company, abuse contact and route, for MaxMind rea
 iplore-traffic.mmdb	Home, mobile, business or hosting, for MaxMind readers
 iplore-anonymizer.mmdb	VPNs, proxies, Tor and private relays, for MaxMind readers
 iplore-abuse.mmdb	Risk, threats, services and providers, for MaxMind readers
+iplore-noncommercial.mmdb	Only for non-commercial use: more attackers, botnet servers and anycast networks, to ask next to iplore-full, for MaxMind readers
 networks.csv	Every AS number with company, category, country, abuse contact and risk
 relations.csv.gz	Customers and peers of every network, seen in public routes
 routes.csv.gz	Every announced block with RPKI state, one row for every AS number that announces it

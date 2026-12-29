@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::assemble::{Dataset, SNAPPED, Table};
 use crate::fetch::dates;
 use crate::spans::{Address, Families, aligned_blocks, to_ip};
-use crate::{ACCURACY, load_json, log};
+use crate::{ACCURACY, FEEDS, NONCOMMERCIAL, load_json, log};
 
 #[derive(Deserialize, Clone)]
 pub struct Snap {
@@ -71,7 +71,7 @@ struct Spec {
 }
 
 #[derive(Deserialize)]
-struct Licensed {
+pub struct Licensed {
     name: String,
     license: String,
     license_url: String,
@@ -93,18 +93,43 @@ struct Terms {
     terms: Option<String>,
 }
 
+pub struct Origin {
+    pub description: &'static str,
+    sources: Vec<Licensed>,
+    license: Option<&'static str>,
+}
+
+impl Origin {
+    pub fn open() -> Origin {
+        Origin {
+            description: "iplore offline IP lookup; data licenses: \
+                          https://github.com/tn3w/iplore/blob/master/data/LICENSES",
+            sources: licensed().into_iter().flatten().collect(),
+            license: None,
+        }
+    }
+
+    pub fn noncommercial() -> Origin {
+        Origin {
+            description: "Only for non-commercial use, CC BY-NC-SA 4.0; credits: \
+                          https://github.com/tn3w/iplore/blob/master/data/LICENSES",
+            sources: load_json(NONCOMMERCIAL),
+            license: Some("https://creativecommons.org/licenses/by-nc-sa/4.0/"),
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.license.is_none()
+    }
+}
+
 fn terms() -> BTreeMap<String, Terms> {
     load_json("licenses.json")
 }
 
 fn licensed() -> [Vec<Licensed>; 4] {
     let sources = load_json::<Listing>("sources.json").sources;
-    [
-        sources,
-        load_json("feeds.json"),
-        load_json("emails.json"),
-        load_json("registers.json"),
-    ]
+    [sources, load_json(FEEDS), load_json("emails.json"), load_json("registers.json")]
 }
 
 pub fn write_sources(path: &str) -> io::Result<()> {
@@ -161,6 +186,12 @@ pub fn write_licenses(path: &str) -> io::Result<()> {
         for (url, names) in names {
             text += &format!("  {url}\n    {}\n", names.join(", "));
         }
+    }
+    text += "\niplore-noncommercial, only for non-commercial use, CC BY-NC-SA 4.0\n  \
+             https://creativecommons.org/licenses/by-nc-sa/4.0/\n";
+    for entry in load_json::<Vec<Licensed>>(NONCOMMERCIAL) {
+        let credit = entry.attribution.expect("a non-commercial source has a credit");
+        text += &format!("  {credit}\n    {} {}\n", entry.license, entry.license_url);
     }
     text += "\nAlso included\n  US television markets, no license stated\n    \
              https://github.com/simzou/nielsen-dma\n  \
@@ -776,6 +807,7 @@ pub fn write(
     schema: &Schema,
     selection: &str,
     path: &str,
+    origin: &Origin,
 ) -> io::Result<()> {
     let spec = schema.spec();
     let format = &schema.format;
@@ -785,7 +817,8 @@ pub fn write(
     }
     let output = rebuild(dataset, &spec, &plan);
     let mmdb = path.replace(".ipl", ".mmdb");
-    crate::mmdb::write(&output, &spec.columns, &dataset.vocabularies, selection, &mmdb)?;
+    let vocabularies = &dataset.vocabularies;
+    crate::mmdb::write(&output, &spec.columns, vocabularies, selection, &mmdb, origin)?;
     let mut sections: Vec<Section> = Vec::new();
     let mut tables_header = serde_json::Map::new();
     for (name, (columns, rows)) in &output.tables {
@@ -859,12 +892,12 @@ pub fn write(
         }
         sections_header.push(header);
     }
-    let sources: BTreeMap<String, String> = licensed()
-        .into_iter()
-        .flatten()
-        .map(|entry| (entry.name, format!("{} {}", entry.license, entry.license_url)))
+    let sources: BTreeMap<&str, String> = origin
+        .sources
+        .iter()
+        .map(|entry| (&*entry.name, format!("{} {}", entry.license, entry.license_url)))
         .collect();
-    let header = json!({
+    let mut header = json!({
         "format": format.version,
         "selection": selection,
         "built": now(),
@@ -875,6 +908,21 @@ pub fn write(
         "sections": sections_header,
         "sources": sources,
     });
+    if let Some(license) = origin.license {
+        let credits = origin.sources.iter().filter_map(|it| it.attribution.as_deref());
+        header["license"] = json!(license);
+        header["description"] = json!(origin.description);
+        header["credits"] = credits.collect();
+        header["combine"] = json!({
+            "abuse.risk": "higher",
+            "address_risk": "higher",
+            "abuse.threat": "of the higher risk",
+            "abuse.reports": "sum",
+            "abuse.last_seen_days": "lower",
+            "abuse.flags": "union",
+            "other fields": "iplore-full",
+        });
+    }
     let header = compress(&serde_json::to_vec(&header)?, format.header_lzma, format);
     let mut file = fs::File::create(path)?;
     file.write_all(format.magic.as_bytes())?;
@@ -938,7 +986,9 @@ pub fn netset(title: &str, description: &str, blocks: &Families<()>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{licensed, terms};
+    use std::collections::HashSet;
+
+    use super::{Licensed, NONCOMMERCIAL, licensed, load_json, terms};
 
     #[test]
     fn describes_every_license() {
@@ -947,6 +997,19 @@ mod tests {
         for entry in licensed().into_iter().flatten() {
             assert!(terms.contains_key(&entry.license), "{}", entry.name);
             assert!(entry.license_url.starts_with("http"), "{}", entry.name);
+        }
+    }
+
+    #[test]
+    fn keeps_noncommercial_sources_apart() {
+        std::env::set_current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")).unwrap();
+        let open: Vec<Licensed> = licensed().into_iter().flatten().collect();
+        assert!(open.iter().all(|entry| !entry.license.contains("-NC")));
+        let names: HashSet<_> = open.iter().map(|entry| &entry.name).collect();
+        for entry in &load_json::<Vec<Licensed>>(NONCOMMERCIAL) {
+            assert!(entry.license.starts_with("CC-BY-NC-SA-"), "{}", entry.name);
+            assert!(entry.attribution.is_some(), "{}", entry.name);
+            assert!(!names.contains(&entry.name), "{}", entry.name);
         }
     }
 }

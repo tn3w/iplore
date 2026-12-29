@@ -100,6 +100,11 @@ jobs:
             network.asn+network.operator.category+abuse.user_type blocklist operators \
             bulk
 
+      - name: Build the non-commercial database
+        run: |
+          timeout 10m crates/target/release/builder noncommercial ||
+            echo "::warning::no non-commercial database today"
+
       - name: Take over reverse DNS database
         if: ${{ !inputs.rebuild_reverse_dns }}
         env:
@@ -125,6 +130,9 @@ jobs:
             rdns-v4.rdns sources.json ../release/
           if [ -s ../inputs/company_addresses ]; then
             cp ../inputs/company_addresses ../release/company-addresses.csv
+          fi
+          if [ -f iplore-noncommercial.ipl ]; then
+            cp iplore-noncommercial.ipl iplore-noncommercial.mmdb ../release/
           fi
           tar --zstd -cf ../release/atlas-sources.tar.zst operators.jsonl.zst \
             -C ../inputs routes_v4 routes_v6 relations
