@@ -8,15 +8,34 @@
     "incorporated": "inc",
     "limited": "ltd",
     "limitada": "ltda",
-    "private": "pvt",
-    "spolka z ograniczona odpowiedzialnoscia": "sp z o o"
+    "private": "pvt"
+  },
+  "same_phrases": {
+    "akciova spolecnost": "as",
+    "besloten vennootschap": "bv",
+    "gesellschaft mit beschrankter haftung": "gmbh",
+    "limited liability company": "llc",
+    "osauhing": "ou",
+    "public limited company": "plc",
+    "sabiedriba ar ierobezotu atbildibu": "sia",
+    "sociedad anonima": "sa",
+    "sociedad de responsabilidad limitada": "srl",
+    "societe a responsabilite limitee": "sarl",
+    "societe anonyme": "sa",
+    "societe par actions simplifiee": "sas",
+    "spolecnost s rucenim omezenym": "sro",
+    "spolka akcyjna": "sa",
+    "spolka z ograniczona odpowiedzialnoscia": "sp z o o",
+    "uzdaroji akcine bendrove": "uab"
   },
   "legal_forms": [
-    "a", "ab", "ad", "ag", "as", "asa", "bhd", "bv", "bvba", "co", "corp", "cv", "d", "dba",
-    "dd", "doo", "eireli", "epp", "eurl", "gmbh", "inc", "jsc", "kft", "kg", "llc", "llp",
-    "lp", "ltd", "ltda", "me", "mbh", "nv", "o", "ojsc", "ooo", "oy", "oyj", "pjsc", "plc",
-    "pt", "pte", "pty", "pvt", "s", "sa", "sac", "sae", "sarl", "sas", "sdn", "se", "sia",
-    "sl", "slu", "sp", "spa", "sro", "srl", "the", "uab", "v", "z", "zrt"
+    "a", "ab", "ad", "ag", "aps", "as", "asa", "bhd", "bv", "bvba", "co", "corp", "cv",
+    "d", "dba", "dd", "doo", "ead", "ehf", "eireli", "eood", "epp", "eurl", "gmbh", "hf",
+    "inc", "jsc", "kft", "kg", "kgaa", "llc", "llp", "lp", "ltd", "ltda", "ltee", "mbh",
+    "me", "nv", "o", "oao", "ohg", "ojsc", "ooo", "ou", "oy", "oyj", "pjsc", "plc",
+    "pllc", "pt", "pte", "pty", "pvt", "s", "sa", "sac", "sae", "sarl", "sas", "sasu",
+    "sdn", "se", "sia", "sl", "slu", "snc", "sp", "spa", "srl", "sro", "the", "uab", "ug",
+    "v", "z", "zao", "zrt"
   ],
   "common_words": [
     "and", "association", "bank", "broadband", "business", "cable", "center", "centre",

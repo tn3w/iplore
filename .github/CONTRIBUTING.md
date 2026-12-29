@@ -171,7 +171,8 @@ is capped (Workers 128 MB).
 ## Releases
 
 `.github/workflows/database.yml` asks for a build every hour (or on demand), of which GitHub
-starts about four a day. The reverse DNS file is only built by the first one on Sundays, otherwise it is taken from the previous release. The `build` job
+starts about four a day. The reverse DNS file and the company addresses are only
+built by the first one on Sundays, otherwise they are taken from the previous release. The `build` job
 (read-only token; secrets only on the fetch step) checks canaries: 1.1.1.1, 8.8.8.8,
 9.9.9.9, a front end of Google and GitHub Pages have abuse risk below 0.4 and are not in `blocklist.netset`, whose entry count is
 within 15% of the previous release (or `accept_blocklist_change` is set by hand), and the location benchmark finds the right country for
@@ -181,7 +182,7 @@ deletes all but the newest eight. Wikidata often refuses GitHub's
 servers and IP2Location allows few downloads a day, so their files, GitHub's ranges and the
 bgp.tools list are kept between runs, and a build without any copy of a `core` source stops. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `IP2LOCATION_TOKEN`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
-`max_bytes` (optional in `sources.json`, default 2 GiB) and 4x that unpacked; sources are
+`max_bytes` (optional in `sources.json`, default 4 GiB) and 4x that unpacked; sources are
 fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128
 characters.
 
@@ -201,6 +202,7 @@ characters.
 | `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the region the cloud names, or the city of its geofeed |
 | `crawlers.csv`, `services.csv` | `bulk`: ranges of trusted crawlers and of online services with their names |
 | `anonymizers.csv.gz` | `bulk`: every range with an `abuse.service`, its provider and evidence |
+| `company-addresses.csv` | `builder registers`: registered addresses of companies with an AS number |
 | `relations.csv.gz` | `bulk`: customers and peers of networks from the public routes |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.service` |
 | `hosting.netset` | `bulk`: addresses with the `abuse.user_type` hosting |
@@ -348,6 +350,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
 | `builder operators` | write `dist/operators.jsonl.zst`: every AS number with its operator and the Wikidata item and GLEIF company found for it |
+| `builder registers` | write `inputs/company_addresses` from the company registers (`registers.json`, about 6 GB to download); a register that fails keeps its last addresses |
 | `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
 | `builder licenses` | regenerate `data/LICENSES` from `licenses.json` and every source and feed |
 | `builder check <a.ipl> <b.ipl>` | union property: common fields answer identically |
@@ -392,7 +395,7 @@ links followed from `spine`).
 | `network.users` | APNIC estimated users of the ASN |
 | `network.mobile_code` | `MCC-MNC` of the carrier matched by name (`310-160`) |
 | `operator.website` | IPinfo AS domain, else the website of the Wikidata item |
-| `operator.address` | registered seat from GLEIF, else the headquarters in Wikidata, else the city in LACNIC or ROR |
+| `operator.address` | headquarters from GLEIF, else the seat in Wikidata, else a company register, else the city in LACNIC or ROR |
 | `network.risk` | ASN-wide risk 0–1 |
 | `abuse.risk` | address risk 0–1 |
 | `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
@@ -480,6 +483,7 @@ data/sources.json ─► fetch ─► inputs/ ─► parse ─► resolve ─►
 | `geo.rs` | GeoNames, ISO regions (Wikidata, names, Natural Earth), postal, place votes, geofeed vouching |
 | `network.rs` | routes, RPKI, registry, operators, categories, carriers |
 | `companies.rs` | Wikidata item and GLEIF company of every AS number |
+| `registers.rs` | addresses of companies in public registers |
 | `reverse.rs` | type of every /24 block by the words in its reverse names |
 | `abuse.rs` | claim folding, hosts, network risk, blocklist |
 | `assemble.rs` | tables + spine merge, reserved masking |
@@ -533,6 +537,14 @@ address is used only in the operator's own country, and networks of one company 
 research organization in ROR with the operator's website and country adds its category where
 Wikidata has none, and its city unless it is a company (a quarter of those name another city
 than GLEIF).
+
+Company registers (`registers.json`): an entry counts when its website, else its full name, else its
+name without legal form belongs to one address only. Its address fills in where only a city is
+known, and only if it lies in that city: of the companies with a name alone, 4.9% were the wrong one
+in Brazil, with the city 0.9%. Texas and Colorado (`is_vague`) also list foreign companies and agents:
+in 42 to 47% they name another city than the known one. Without a known city, they count only when
+two registers name the same town. Sole traders are left out, as their address is often their home,
+and so is what follows "c/o" or "attn".
 
 Category per ASN: first the few large networks every list disagrees on, named in
 `network.json` → `known`, then the handles in `handles` (`DNIC-…` are the AS numbers of the US
@@ -714,6 +726,7 @@ former (its `replace` only serves local builds).
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
 | `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
+| `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, votes, postal, region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
@@ -748,6 +761,9 @@ former (its `replace` only serves local builds).
   the scores are not directly comparable: v4 country 98.6 → 98.5%, within 50 km 90.9 → 90.6%, city
   85.2 → 85.2%; v6 98.9 → 98.8%, 92.2 → 92.0%, 77.7 → 77.6%. Full file 21.2 → 21.3 MB, blocklist
   455,898 → 448,984 lines (-1.5%). None of 321 well-known addresses has a risk of 0.4 or more.
+- 2026-12-29, 21 of 24 company registers, same inputs before → after: networks with a street 22,409 →
+  34,437 of 124,180, with any address 42,710 → 49,636. Most in Brazil, the UK and the US. SIRENE, the
+  Romanian and the Singapore register were only tested on a part of their files.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -792,7 +808,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,048 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,073 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -891,38 +907,15 @@ geofeeds and 1,013 feeds. `data/LICENSES` links the license or terms of each one
 
 ## Roadmap
 
-**Street addresses from open company registers.** They could add `operator.address` for thousands of
-networks, but need new code that matches company names. Counted on 2026-12-28 by exact, unique name,
-without checking the matches by hand:
+**More company registers.** `registers.json` reads 24 of them. Left out so far, with the number of AS
+numbers that would gain a street (2026-12-28):
 
-| register | license | AS numbers that gain a street |
-| --- | --- | ---: |
-| [Companies House](https://download.companieshouse.gov.uk/en_output.html) (UK) | free with credit | 2,081 |
-| [Texas](https://data.texas.gov/resource/9cir-efmm.csv) | public domain | at least 1,242 |
-| [UKE](https://rejestry.uke.gov.pl/export_csv_rpt) (Poland, telecom companies) | free with credit | 762 |
-| [Colorado](https://data.colorado.gov/resource/4ykn-tg5h.csv) | public domain | at least 691 |
-| [Romania](https://data.gov.ro/) | CC BY 4.0 | at least 237 |
-| [Brreg](https://data.brreg.no/enhetsregisteret/api/enheter/lastned/csv) (Norway) | NLOD | at least 85 |
-| [.gov domains](https://github.com/cisagov/dotgov-data) (US) | CC0 | 272, only the city |
-| Brazil, Anatel providers | CC BY, its website says CC BY-ND: clarify first | 4,142 |
-| India, internet providers of the DoT (PDF) | not stated | 935 |
-| US colleges, IPEDS | US government | 527 |
-| Argentina, companies | CC BY 4.0 | 526 |
-| France, SIRENE | Licence Ouverte | 456 |
-| Switzerland, Zefix | free with credit | 427 |
-| Czechia, RES | CC BY 4.0 | 401 |
-| Germany, Bundesnetzagentur | not stated | 382 |
-| Sweden, Bolagsverket | CC0 | 355 |
-| Singapore, ACRA | free with credit | 316 |
-| Canada, federal companies | OGL Canada | 299 |
-| Lithuania, Estonia, Israel, Latvia, Finland, Ireland, Slovenia, Austria | open | 106 to 159 each |
-
-"At least": the download broke off, only a part was counted. Texas and Colorado can overlap, and the
-same name can exist in another state, so compare the state too.
-
-In Brazil, the name alone matched the wrong company in 4.9% of cases, name and city in 0.9%. Leave
-out sole traders: their address is often their home. Registers of Oregon, Connecticut, Pennsylvania
-and New York were wrong too often.
+| register | gain | reason |
+| --- | ---: | --- |
+| India, internet providers of the DoT | 935 | PDF under a changing address, with names of contact persons, no license stated |
+| Israel, companies | 143 | addresses only in Hebrew, the file is refused to programs |
+| Finland, PRH | 131 | 1.5 GB of nested JSON |
+| Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
 
 **Other sources that need code:** postal codes of Wikidata (CC0) and Taiwan, mobile codes from the
 carrier lists of Android and GNOME, member exports of internet exchanges for their location, and

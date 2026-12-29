@@ -9,8 +9,9 @@ use csv::StringRecord;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::fetch::input_path;
+use crate::registers::Registered;
 use crate::text::Text;
-use crate::{load_json, log};
+use crate::{load_json, log, registers};
 
 const LATIN_END: char = '\u{250}';
 const ADDRESSES: usize = 5;
@@ -21,6 +22,7 @@ const TRANSLITERATED: &str = "TransliteratedOtherAddresses.TransliteratedOtherAd
 #[derive(Deserialize)]
 pub struct Rules {
     same_words: HashMap<String, String>,
+    same_phrases: HashMap<String, String>,
     legal_forms: HashSet<String>,
     common_words: HashSet<String>,
     excluded_kinds: HashSet<String>,
@@ -34,7 +36,7 @@ impl Rules {
         self.outdated_networks.get(item).is_some_and(|networks| networks.contains(&asn))
     }
 
-    fn own_seat(&self, address: String) -> String {
+    pub fn own_seat(&self, address: String) -> String {
         let place = letters(&address);
         let is_agent = |agent: &String| place.contains(&letters(agent));
         let is_foreign = self.registered_agents.iter().any(is_agent);
@@ -50,13 +52,15 @@ pub struct Subject {
     pub website: Option<String>,
 }
 
-#[derive(Default, Clone, Serialize)]
+#[derive(Default, Serialize)]
 pub struct Company {
     pub wikidata: Option<Item>,
     pub legal: Option<LegalEntity>,
     pub categories: Vec<String>,
     #[serde(skip)]
     pub city: Option<String>,
+    #[serde(skip)]
+    pub registered: Option<Registered>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -119,14 +123,29 @@ struct Organization {
     city: String,
 }
 
-struct Names<'a> {
-    rules: &'a Rules,
+pub struct Names<'a> {
+    pub rules: Rules,
     text: &'a Text,
 }
 
+impl Names<'_> {
+    pub fn load(text: &Text) -> Names<'_> {
+        Names { rules: load_json("companies.json"), text }
+    }
+
+    #[cfg(test)]
+    pub fn from_rules<'a>(rules: &str, text: &'a Text) -> Names<'a> {
+        Names { rules: serde_json::from_str(rules).expect("rules"), text }
+    }
+
+    pub fn website(&self, website: &str) -> Option<String> {
+        self.text.host(website)
+    }
+}
+
 pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
-    let rules: Rules = load_json("companies.json");
-    let names = Names { rules: &rules, text };
+    let names = Names::load(text);
+    let rules = &names.rules;
     let items = items(subjects, &names).unwrap_or_else(|error| {
         log(&format!("wikidata companies: {error}"));
         HashMap::new()
@@ -137,15 +156,18 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
     });
     let categories = categories(&items).unwrap_or_default();
     let addresses = addresses(&items).unwrap_or_default();
+    let mut registered = registers::addresses();
     let organizations = organizations(subjects, text).unwrap_or_else(|error| {
         log(&format!("research organizations: {error}"));
         HashMap::new()
     });
     log(&format!(
-        "companies: {} wikidata, {} legal entities, {} research organizations",
+        "companies: {} wikidata, {} legal entities, {} research organizations, \
+         {} in registers",
         items.len(),
         legal.len(),
-        organizations.len()
+        organizations.len(),
+        registered.len()
     ));
 
     let companies = subjects.iter().map(|subject| {
@@ -163,11 +185,12 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
         if categories.is_empty()
             && let Some(organization) = organization
         {
-            categories = organization.categories(&rules);
+            categories = organization.categories(rules);
         }
         let company = Company {
             categories,
             city: organization.and_then(Organization::seat),
+            registered: registered.remove(&subject.asn),
             legal: legal.get(&subject.asn).cloned(),
             wikidata,
         };
@@ -178,7 +201,10 @@ pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
 
 impl Names<'_> {
     fn words(&self, name: &str) -> Vec<String> {
-        let folded = self.text.fold(name);
+        let phrases = self.rules.same_phrases.iter();
+        let folded = phrases.fold(self.text.fold(name), |name, (phrase, short)| {
+            if name.contains(phrase) { name.replace(phrase, short) } else { name }
+        });
         let words = folded.split(' ').filter(|word| !word.is_empty());
         words
             .map(|word| self.rules.same_words.get(word).map_or(word, String::as_str))
@@ -186,16 +212,16 @@ impl Names<'_> {
             .collect()
     }
 
-    fn full(&self, name: &str) -> String {
+    pub fn full(&self, name: &str) -> String {
         self.words(name).concat()
     }
 
-    fn short(&self, name: &str) -> String {
+    pub fn short(&self, name: &str) -> String {
         let words = self.words(name);
         words.into_iter().filter(|word| !self.rules.legal_forms.contains(word)).collect()
     }
 
-    fn telling(&self, name: &str) -> Vec<String> {
+    pub fn telling(&self, name: &str) -> Vec<String> {
         let is_telling = |word: &String| {
             word.len() > 2
                 && !self.rules.legal_forms.contains(word)
@@ -423,7 +449,7 @@ fn id(item: &str) -> &str {
     item.rsplit('/').next().unwrap_or(item)
 }
 
-fn host(website: &str) -> Option<&str> {
+pub fn host(website: &str) -> Option<&str> {
     (!website.contains('/')).then_some(website)
 }
 
@@ -689,8 +715,8 @@ mod tests {
 
     #[test]
     fn names_agree_by_their_telling_words() {
-        let (rules, text) = (rules(), text());
-        let names = Names { rules: &rules, text: &text };
+        let text = text();
+        let names = Names { rules: rules(), text: &text };
         assert!(names.agree("Systemair AB", "Systemair Aktiebolag"));
         assert!(names.agree("Müller Telekom GmbH", "Muller"));
         assert!(!names.agree("questnet GmbH", "Theaterkunst GmbH"));
@@ -709,8 +735,8 @@ mod tests {
 
     #[test]
     fn an_item_needs_the_country_and_one_owner_of_the_website() {
-        let (rules, text) = (rules(), text());
-        let names = Names { rules: &rules, text: &text };
+        let text = text();
+        let names = Names { rules: rules(), text: &text };
         let subject = Subject {
             names: vec!["Example Telecom GmbH".into()],
             country: "DE".into(),
