@@ -27,7 +27,7 @@
 </p>
 
 iplore tells you where an IP address is, who runs it, whether it is a VPN, proxy or Tor exit, and
-whether it attacked somebody. All of it is in one 19 MB file on your own machine: no request leaves
+whether it attacked somebody. All of it is in one 22 MB file on your own machine: no request leaves
 it, and there is no limit. A new file comes several times a day.
 
 ```sh
@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,097 sources, 319 allow commercial use in their license. The other 778 state no license, mostly
+Of 1,098 sources, 320 allow commercial use in their license. The other 778 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -74,14 +74,14 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 
 | file | for | `.ipl` | `.mmdb` |
 | --- | --- | ---: | ---: |
-| `iplore-full` | everything below | 19 MB | 265 MB |
-| `iplore-place` | geolocation, analytics | 7.7 MB | 66 MB |
+| `iplore-full` | everything below | 22 MB | 292 MB |
+| `iplore-place` | geolocation, analytics | 9.9 MB | 90 MB |
 | `iplore-country` | country rules, localization | 0.5 MB | 5.6 MB |
-| `iplore-network` | ASN, company, abuse contact | 5.3 MB | 39 MB |
-| `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 12 MB |
-| `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 82 MB |
-| `iplore-abuse` | risk, threats, services, providers | 4.6 MB | 146 MB |
-| `blocklist.netset` | 470,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
+| `iplore-network` | ASN, company, abuse contact | 5.7 MB | 40 MB |
+| `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
+| `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |
+| `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 146 MB |
+| `blocklist.netset` | 450,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
 | `company-addresses.csv` | registered address of companies with an AS number, from 24 public registers | about 3 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |

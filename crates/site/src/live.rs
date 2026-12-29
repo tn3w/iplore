@@ -257,13 +257,15 @@ impl Live {
         }
 
         let _place = self.places.acquire().await.map_err(|_| BUSY)?;
-        let (agent, asked) = (self.agent.clone(), subject.clone());
-        let answer = spawn_blocking(move || question(&agent, &asked)).await;
-        let answer = answer.map_err(|_| BUSY)?;
-        let lasts = source.lasts;
-        let lasts = if answer.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
-        self.remember(subject, Instant::now() + lasts, answer.clone());
-        Ok(answer)
+        let (live, lasts) = (self.clone(), source.lasts);
+        // remembered in here, so a late answer is there for the next visitor
+        let answer = spawn_blocking(move || {
+            let answer = question(&live.agent, &subject);
+            let lasts = if answer.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
+            live.remember(subject, Instant::now() + lasts, answer.clone());
+            answer
+        });
+        answer.await.map_err(|_| BUSY)
     }
 
     fn remembered(&self, subject: &str) -> Option<Option<Value>> {

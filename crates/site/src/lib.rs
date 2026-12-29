@@ -57,7 +57,8 @@ use tokio::{
 const DESCRIBED_AT_ONCE: usize = 4;
 const MOST_THINGS: usize = 50;
 const MOST_POSTED: usize = 1000;
-const LONGEST_WAIT: Duration = Duration::from_secs(2);
+const LONGEST_WAIT: Duration = Duration::from_millis(300);
+const FROM_REVERSE_NAMES: [&str; 2] = ["ptr", "categories"];
 const MOST_COMPARED: usize = 10;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
 const LONGEST_HOST: usize = 253;
@@ -308,10 +309,11 @@ async fn own_country(
 
 async fn own_lookup(
     State(data): State<Data>,
+    Query(selection): Query<Selection>,
     ConnectInfo(visitor): Visitor,
 ) -> Result<Kept<Json<Lookup>>, Failure> {
     let address = visitor.ip().to_canonical();
-    let names = find_names(&data, address).await.ok();
+    let (names, _) = names_to_keep(&data, address, &selection).await;
     Ok((Keep::Never.header(), Json(find_everything(&data, address, names)?)))
 }
 
@@ -349,7 +351,28 @@ async fn no_such_path() -> Failure {
     NO_SUCH_PATH
 }
 
-async fn names_to_keep(data: &Data, address: IpAddr) -> (Option<Vec<String>>, Keep) {
+#[derive(Deserialize, Default)]
+struct Selection {
+    fields: Option<String>,
+}
+
+impl Selection {
+    fn needs_names(&self) -> bool {
+        self.fields.as_ref().is_none_or(|fields| {
+            let mut names = fields.split([',', '.']).map(str::trim);
+            names.any(|name| FROM_REVERSE_NAMES.contains(&name))
+        })
+    }
+}
+
+async fn names_to_keep(
+    data: &Data,
+    address: IpAddr,
+    selection: &Selection,
+) -> (Option<Vec<String>>, Keep) {
+    if !selection.needs_names() {
+        return (None, Keep::UntilNewData);
+    }
     match timeout(LONGEST_WAIT, find_names(data, address)).await {
         Ok(Ok(names)) => (Some(names), Keep::UntilNewData),
         _ => (None, Keep::Minutes),
@@ -359,9 +382,10 @@ async fn names_to_keep(data: &Data, address: IpAddr) -> (Option<Vec<String>>, Ke
 async fn lookup(
     State(data): State<Data>,
     Path(address): Path<String>,
+    Query(selection): Query<Selection>,
 ) -> Result<Kept<Json<Lookup>>, Failure> {
     let address = address_in(&address)?;
-    let (names, keep) = names_to_keep(&data, address).await;
+    let (names, keep) = names_to_keep(&data, address, &selection).await;
     Ok((keep.header(), Json(find_everything(&data, address, names)?)))
 }
 
@@ -444,9 +468,13 @@ async fn overview(State(data): State<Data>) -> Text {
     as_json(describe_entity(&data, "overview", "all")?.to_string(), Keep::UntilNewData)
 }
 
-async fn explore_address(State(data): State<Data>, Path(address): Path<String>) -> Text {
+async fn explore_address(
+    State(data): State<Data>,
+    Path(address): Path<String>,
+    Query(selection): Query<Selection>,
+) -> Text {
     let address = address_in(&address)?;
-    let (names, keep) = names_to_keep(&data, address).await;
+    let (names, keep) = names_to_keep(&data, address, &selection).await;
     let found = data.in_background(move |data| describe_address(data, address, names));
     as_json(found.await?.to_string(), keep)
 }
@@ -869,6 +897,18 @@ mod tests {
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
             assert_eq!(body, expected);
         }
+    }
+
+    #[test]
+    fn only_who_wants_reverse_names_waits_for_them() {
+        let needs = |fields: Option<&str>| {
+            Selection { fields: fields.map(String::from) }.needs_names()
+        };
+        assert!(needs(None));
+        assert!(needs(Some("network.asn, ptr")));
+        assert!(needs(Some("categories")));
+        assert!(!needs(Some("place,network,abuse")));
+        assert!(!needs(Some("summary")));
     }
 
     #[tokio::test]
