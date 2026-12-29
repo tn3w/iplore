@@ -65,7 +65,7 @@
         "live proxies", "proxy-cheap", "shifter"]
     },
     "flags": {
-      "satellite": ["viasat", "hughes network", "hughesnet", "oneweb", "eutelsat", "inmarsat",
+      "satellite": ["viasat", "hughes network", "hughes telecomunicacoes", "hughesnet", "oneweb", "eutelsat", "inmarsat",
         "iridium satellite", "kacific", "skylogic", "intelsat", "ses satellites", "o3b",
         "telesat network", "telesat international", "speedcast", "marlink", "kvh industries",
         "globalstar", "project kuiper", "avanti communications", "yahsat",

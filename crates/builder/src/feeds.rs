@@ -17,7 +17,7 @@ use crate::{load_json, log};
 
 const SMALLEST_SITE: Address = (1 << 80) - 1;
 const GEOFEED_CITY: &str =
-    r"^([\da-fA-F.:/]+)(?:,[^,\n]*)?(?:,[^,\n]*)?(?:,)?(?<region>[^,\r\n]*)";
+    r#"^"?([\da-fA-F.:/]+)"?(?:,[^,\n]*)?(?:,[^,\n]*)?(?:,)?(?<region>[^,\r\n]*)"#;
 
 #[derive(Deserialize, Clone, Default)]
 #[serde(default)]
@@ -420,7 +420,7 @@ mod tests {
         let lines = [
             "192.0.2.0/24,DE,DE-SN,Falkenstein,",
             "2001:db8::/32,US,US-NJ,\"North Bergen\",07047",
-            "198.51.100.0/24,NL,,,",
+            "\"198.51.100.0/24\",\"NL\",\"\",\"\"",
             "2001:db9::/64,DE,DE-SN,Falkenstein,",
         ];
         let feed = Feed {

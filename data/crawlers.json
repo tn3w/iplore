@@ -26,5 +26,21 @@
   {"provider": "SE Ranking", "suffix": ".sr-srv.net",
     "documentation": "https://help.seranking.com/hc/en-us/articles/16335355751196"},
   {"provider": "Googlebot", "suffix": ".googlebot.com",
-    "documentation": "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"}
+    "documentation": "https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests"},
+  {"provider": "Sogou", "suffix": ".crawl.sogou.com",
+    "documentation": "https://zhanzhang.sogou.com/index.php/help/spider"},
+  {"provider": "AhrefsBot", "suffix": ".ahrefs.net",
+    "documentation": "https://ahrefs.com/robot"},
+  {"provider": "Dataprovider", "suffix": ".dataproviderbot.com",
+    "documentation": "https://www.dataprovider.com/spider/"},
+  {"provider": "ibou", "suffix": ".ibou.io",
+    "documentation": "https://www.ibou.com/crawlers.html"},
+  {"provider": "Common Crawl", "suffix": ".crawl.commoncrawl.org",
+    "documentation": "https://commoncrawl.org/ccbot"},
+  {"provider": "Audisto", "suffix": ".crawler.audisto.com",
+    "documentation": "https://audisto.com/help/crawler/bot/"},
+  {"provider": "Blogtrottr", "suffix": ".cloud.blogtrottr.com",
+    "documentation": "https://blogtrottr.com/robot"},
+  {"provider": "YouBot", "suffix": ".search.you.com",
+    "documentation": "https://you.com/docs/youbot"}
 ]

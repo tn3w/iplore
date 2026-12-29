@@ -99,7 +99,7 @@ CC0-1.0 (commercial use: yes)
   https://github.com/0xDanielLopez/TweetFeed/blob/master/LICENSE
     tweetfeed_malware, tweetfeed_phishing
   https://github.com/MISP/misp-warninglists#license
-    shodan_scanner, shadowserver_scanner, rapid7_scanner, criminalip_scanner, netlas_scanner, leakix_scanner, zoomeye_scanner, fofa_scanner, quake_scanner, hunter_scanner, driftnet_scanner, stretchoid_scanner, internet_census_scanner, recordedfuture_scanner, tenableasm_scanner, bitsight_scanner, netscout_scanner, cybergreen_scanner, ipinfo_scanner, intruder_scanner, detectify_scanner, alphastrike_scanner, internettl_scanner, a10networks_scanner, academyforinternetresearch_scanner, palo_alto_networks_cortex_xpanse_scanner, mandiantasm_scanner, crowdstrikefalconsurface_scanner, umich_cse_connection_attempts_scanner, dataplane_scanner, researchscanner_scanner, shadowforce_scanner, internetmeasurementresearch_scanner, securityresearch_scanner, onlyscans_scanner, probethenet_scanner, xmco_scanner, zern_scanner, odin_scanner, edgewatch_scanner, knoq_scanner, ki3_scanner, hackertarget_scanner, hadrian_scanner, infrawatch_scanner, netsecscan_scanner, cyberok_scanner, cypex_scanner, groupib_scanner, eset_scanner, cybcube_scanner, intrinsec_scanner, pocnroll_scanner, recyber_scanner, rootevidence_scanner, deepfield_scanner, coalition_signals_intelligence_scanner, cyberresilience_scanner, internetresearchproject_scanner, internetcleanup_scanner, circl_security_scanner, circl_ssh_scanner, bufferoverrun_scanner, alphastrike_research_scanner, coreweave, godaddy, wikimedia, palo_alto_networks_cortex_cloud, microsoft_azure_china, microsoft_azure_us_gov, datacenter_v4, datacenter_v6, censys_misp_scanner, adscore_scanner, f6_scanner, internetmetrics_scanner, ipip_scanner, skipa_scanner, university_scanner, modat_misp_scanner
+    shodan_scanner, shadowserver_scanner, rapid7_scanner, criminalip_scanner, netlas_scanner, leakix_scanner, zoomeye_scanner, fofa_scanner, quake_scanner, hunter_scanner, driftnet_scanner, stretchoid_scanner, internet_census_scanner, recordedfuture_scanner, tenableasm_scanner, bitsight_scanner, netscout_scanner, cybergreen_scanner, ipinfo_scanner, intruder_scanner, detectify_scanner, alphastrike_scanner, internettl_scanner, a10networks_scanner, academyforinternetresearch_scanner, palo_alto_networks_cortex_xpanse_scanner, mandiantasm_scanner, crowdstrikefalconsurface_scanner, umich_cse_connection_attempts_scanner, dataplane_scanner, researchscanner_scanner, shadowforce_scanner, internetmeasurementresearch_scanner, securityresearch_scanner, onlyscans_scanner, probethenet_scanner, xmco_scanner, zern_scanner, odin_scanner, edgewatch_scanner, knoq_scanner, ki3_scanner, hackertarget_scanner, hadrian_scanner, infrawatch_scanner, netsecscan_scanner, cyberok_scanner, cypex_scanner, groupib_scanner, eset_scanner, cybcube_scanner, intrinsec_scanner, pocnroll_scanner, recyber_scanner, rootevidence_scanner, deepfield_scanner, coalition_signals_intelligence_scanner, cyberresilience_scanner, internetresearchproject_scanner, internetcleanup_scanner, circl_security_scanner, circl_ssh_scanner, bufferoverrun_scanner, alphastrike_research_scanner, coreweave, godaddy, wikimedia, palo_alto_networks_cortex_cloud, microsoft_azure_china, microsoft_azure_us_gov, check_host_net, datacenter_v4, datacenter_v6, censys_misp_scanner, adscore_scanner, f6_scanner, internetmetrics_scanner, ipip_scanner, skipa_scanner, university_scanner, modat_misp_scanner
   https://github.com/MuteBefehl/honeypot-blocklist/blob/main/LICENSE
     argus_honeypot
   https://github.com/NaiWuPu/honeypot-blocklist/blob/main/LICENSE
@@ -190,6 +190,8 @@ Keep the copyright notice.
     zaeem20_http
   https://github.com/airnity/geofeed
     airnity_geofeed
+  https://github.com/antoinevastel/avastel-bot-ips-lists
+    avastel_proxy_ranges_8days
   https://github.com/disposable/static-disposable-lists
     generator_email_hosts, mail_data_hosts, static_disposable_list, mail_services
   https://github.com/emth361h/honeypot-iocs/blob/master/LICENSE
@@ -210,8 +212,10 @@ Keep the copyright notice.
     throwlist, mailboxes_of_throwlist, throwaway_mail_servers
   https://github.com/manavdoshi-dev/burner-radar
     burner_radar
+  https://github.com/maximilianfeix/proxy-scraper
+    maximilianfeix_exits
   https://github.com/monosans/proxy-list/blob/main/LICENSE
-    monosans_http, monosans_socks5, monosans_socks4
+    monosans_http, monosans_socks5, monosans_socks4, monosans_exits
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
     mcc_mnc
   https://github.com/psydrmic/Compilation-Blacklist-IP/blob/main/LICENSE
@@ -297,6 +301,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     sotoon_cdn
   https://geolocatemuch.com/
     geolocatemuch_geofeeds
+  https://github.com/AliceGrey/c2magnet-feed
+    c2magnet
   https://github.com/AnTheMaker/GoodBots
     imgix
   https://github.com/bgptools/anycast-prefixes
@@ -333,6 +339,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     blocklist_de_ssh
   https://lists.blocklist.de/lists/strongips.txt
     blocklist_de_strong
+  https://opengeofeed.org/faq
+    opengeofeed_public
   https://parspack.com/cdnips.txt
     parspack_cdn
   https://report.cs.rutgers.edu/DROP/
@@ -385,20 +393,34 @@ Facts from a public log, without a license for the log itself.
 
 published by the operator (commercial use: not stated)
 Operators publish their own addresses for others to use, without a license.
+  http://geofeed.mercurybroadband.com/geofeed.csv
+    mercurybroadband_geofeed
+  http://geoloc.obit.ru/as8492.geoloc.csv
+    obit_geofeed
+  http://noc.dmit.com/dns/ipgeo
+    dmit_geofeed
+  http://ovpn.cableatlantico.com:509/geo_as265721.csv
+    cable_atlantico_geofeed
   http://www.socket.net/geofeed.csv
     socket_geofeed
   https://101.101.101.101/index_en.html
     quad101
+  https://academicbot.rtu.lv/crawler-ips.txt
+    academicbot
   https://adguard-dns.io/kb/general/dns-providers/
     adguard_dns
   https://airvpn.org/api/status/
     airvpn
+  https://akari.hk/geofeed/
+    akari_geofeed
   https://allowlists.grafana.com/synthetics
     grafana_synthetics
   https://anonine.com/www/server-status
     anonine
   https://api.ahrefs.com/v3/public/crawler-ip-ranges
     ahrefs
+  https://api.arelion.com/public/v1/geolocation
+    arelion_geofeed
   https://api.azirevpn.com/v3/locations
     azirevpn_servers
   https://api.binaryedge.io/v1/minions
@@ -433,10 +455,14 @@ Operators publish their own addresses for others to use, without a license.
     gcore
   https://api.gcore.com/cdn/public-net-list
     gcore_networks
+  https://api.ghostinspector.com/v1/test-runner-ip-addresses
+    ghost_inspector
   https://api.github.com/meta
     github
   https://api.hide.me/v1/network/paid/en
     hideme_servers
+  https://api.hostedscan.com/scanners
+    hostedscan
   https://api.ivpn.net/v5/servers.json
     ivpn
   https://api.mullvad.net/www/relays/all
@@ -447,12 +473,18 @@ Operators publish their own addresses for others to use, without a license.
     paddle
   https://api.planetscale.com/v1/regions
     planetscale
+  https://api.pulsetic.com/ip-ranges.txt
+    pulsetic
+  https://api.pulsetic.com/ipv6-ranges.txt
+    pulsetic_v6
   https://api.surfshark.com/v4/server/clusters/all
     surfshark_servers
   https://api.uptrends.com/v4/Checkpoint/Server/Ipv4
     uptrends
   https://api.wlvpn.com/v2/list/wlvpnserverList.xml
     wlvpn
+  https://apidocs.bitrix24.com/settings/cloud-and-on-premise/network-access.html
+    bitrix24
   https://app.keenable.ai/bot
     keenablebot, keenable_user
   https://app.launchdarkly.com/api/v2/public-ip-list
@@ -467,22 +499,60 @@ Operators publish their own addresses for others to use, without a license.
     applied_privacy_dns
   https://as11404.net/geofeed.csv
     astound_geofeed
+  https://as11611.net/geofeed/as11611.csv
+    as11611_geofeed
   https://as11796.net/geofeed.csv
     airstream_geofeed
+  https://as13030.net/geofeed.csv
+    as13030_geofeed
+  https://as20326.com/ipgeo.txt
+    pair_geofeed
+  https://as21723.goco.ca/geofeed.csv
+    goco_geofeed
+  https://as29467.net/geofeed.csv
+    as29467_geofeed
+  https://as34758.net/geofeed/geofeed.csv
+    as34758_geofeed
+  https://as37349.net/geofeed.csv
+    as37349_geofeed
+  https://as398721.net/geofeed.csv
+    oxio_geofeed
   https://as42708.net/geofeed.csv
     glesys_geofeed
+  https://as46261.net/geofeed.txt
+    quickpacket_geofeed
+  https://as51468.net/geofeed.csv
+    one_com_geofeed
   https://asset.xmission.com/geofeed/geofeed.csv
     xmission_geofeed
+  https://assets.braintreegateway.com/json/ips.json
+    braintree
   https://assets.zoom.us/docs/ipranges/Zoom.txt
     zoom
+  https://audisto.com/help/crawler/bot/
+    audisto
+  https://b4rn.org.uk/geofeed.csv
+    b4rn_geofeed
+  https://bitcommand.com/geo/geoloc.txt
+    bitcommand_geofeed
   https://blog.uncensoreddns.org/
     uncensoreddns
+  https://blogtrottr.com/robot
+    blogtrottr
+  https://blue-rice-8683.david-dube.workers.dev/
+    sandhill_geofeed
+  https://bot.seekport.com
+    seekport
+  https://briz.ua/geofeed.csv
+    briz_geofeed
   https://cachefly.cachefly.net/ips/cdn.txt
     cachefly
   https://cdn.auth0.com/ip-ranges.json
     auth0
-  https://check-host.net/nodes/ips
-    check_host_net
+  https://cdn.play2go.cloud/static/geofeed.csv
+    play2go_geofeed
+  https://cdn.sentione.com/ldo/sentibot-ips.json
+    sentione
   https://circleci.com/docs/ip-ranges-list.json
     circleci_ranges
   https://claude.com/.well-known/sail
@@ -491,6 +561,12 @@ Operators publish their own addresses for others to use, without a license.
     claudebot
   https://cleanbrowsing.org/filters
     cleanbrowsing_dns
+  https://clickhouse.com/docs/en/manage/security/cloud-endpoints-api
+    clickhouse_cloud
+  https://cloud.medianova.com/api/v1/ip/blocks-list
+    medianova
+  https://cloudstorage.iboss.com/google/Geolocation.csv
+    iboss_geofeed
   https://clouvider.com/geoipfeed.csv
     clouvider_geofeed
   https://config.zscaler.com/api/zscaler.net/cenr/json
@@ -505,10 +581,16 @@ Operators publish their own addresses for others to use, without a license.
     zscaler_zpa
   https://core.telegram.org/resources/cidr.txt
     telegram
+  https://cp.ibeo.hgc-intl.com/list.csv
+    hgc_geofeed
   https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips
     cloudfront
   https://dataforseo.com/dataforseo-bot
     dataforseobot
+  https://dcg.do/geofeed.csv
+    dcg_geofeed
+  https://deploy.sioru.net/geofeed/feed.csv
+    it7_geofeed
   https://developer.amazon.com/amazonbot
     amazonbot, amazon_searchbot, amazon_user
   https://developer.pagerduty.com/ip-safelists/webhooks-eu-service-region-json
@@ -521,6 +603,8 @@ Operators publish their own addresses for others to use, without a license.
     cloudflare_dns_network, cloudflare_dns
   https://developers.cloudflare.com/time-services/ntp/usage/
     cloudflare_time
+  https://developers.cloudpayments.ru/
+    cloudpayments
   https://developers.google.com/speed/public-dns/docs/using
     google_dns
   https://developers.google.com/static/crawling/ipranges/common-crawlers.json
@@ -533,6 +617,10 @@ Operators publish their own addresses for others to use, without a license.
     google_fetchers_own
   https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json
     google_fetchers
+  https://developers.hellosign.com/docs/events/walkthrough
+    dropbox_sign
+  https://developers.kakao.com/docs/latest/ko/reference/firewall
+    kakao
   https://developers.sinch.com/docs/voice/api-reference/sip-trunking
     sinch_voice
   https://developers.xsolla.com/webhooks/overview/
@@ -841,14 +929,20 @@ Operators publish their own addresses for others to use, without a license.
     dnswatch
   https://dns.yandex.com/
     yandex_dns
+  https://doc.didww.com/voice/inbound-trunks/sip-trunks/sip-connectivity-reference.html
+    didww
   https://docs.adyen.com/development-resources/security/integration-security/allowlisting
     adyen
   https://docs.airbyte.com/platform/operating-airbyte/ip-allowlist
     airbyte
+  https://docs.bitrise.io/en/bitrise-platform/infrastructure/build-machines/configuring-your-network-to-access-our-build-machines
+    bitrise
   https://docs.cloud.google.com/looker/docs/enabling-secure-db-access
     looker
   https://docs.controld.com/docs/free-dns
     controld_dns
+  https://docs.daily.co/docs/guides/privacy-and-security/corporate-firewalls-nats-allowed-ip-list
+    daily_co
   https://docs.dynatrace.com/docs/platform/egress-ip-addresses
     dynatrace
   https://docs.f5.com/distributed-cloud/reference/network-cloud-ref/
@@ -857,6 +951,10 @@ Operators publish their own addresses for others to use, without a license.
     dbt
   https://docs.gitlab.com/user/gitlab_com/
     gitlab
+  https://docs.halosecurity.com/docs/platform/targets/scan-configuration
+    halo_security
+  https://docs.invicti.com/ip/trustlist-us
+    invicti
   https://docs.midtrans.com/docs/ip-address
     midtrans
   https://docs.netskope.com/en/newedge-ip-ranges-for-allowlisting/
@@ -869,12 +967,20 @@ Operators publish their own addresses for others to use, without a license.
     platformsh
   https://docs.plivo.com/docs/voice/concepts/firewall-network-configuration
     plivo
+  https://docs.prerender.io/docs/33-overview-of-prerender-crawlers
+    prerender
   https://docs.recurly.com/docs/ip-allowlist
     recurly
   https://docs.retool.com/data-sources/reference/ip-allowlist-cloud-orgs
     retool
   https://docs.saucelabs.com/basics/data-center-endpoints/
     saucelabs
+  https://docs.sitesearch360.com/ips.txt
+    site_search_360
+  https://docs.sonarsource.com/sonarqube-cloud/appendices/networking-requirements
+    sonarqube_cloud
+  https://docs.spectate.net/ip-addresses.txt
+    spectate
   https://docs.svix.com/webhook-ips.json
     svix
   https://docs.tenable.com/ip-ranges/data.json
@@ -883,10 +989,16 @@ Operators publish their own addresses for others to use, without a license.
     travis_ci
   https://docs.vapi.ai/security-and-privacy/static-ip-addresses
     vapi
+  https://docs.wise.com/api-docs/features/webhooks-notifications
+    wise
+  https://docs.worldpay.com/access/products/account-payouts/account-events
+    worldpay
   https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Design_and_Configure/Configuration_Guides/Routing_and_Firewall/Upstream_Firewall_Rules_for_Cloud_Connectivity
     meraki
   https://download.microsoft.com/download/0b9dc6ca-68f9-43b2-b094-da4f6d509bc3/geoloc-Microsoft.csv
     microsoft_geofeed
+  https://dreamhost-geofeed.s3.us-west-2.amazonaws.com/geofeed.csv
+    dreamhost_geofeed
   https://duckduckgo.com/duckassistbot.json
     duckassistbot
   https://duckduckgo.com/duckduckbot.json
@@ -897,8 +1009,16 @@ Operators publish their own addresses for others to use, without a license.
     microsoft_365
   https://exoscale-prefixes.sos.exo.io/exoscale_geofeed
     exoscale
+  https://fcconnexion.com/geofeed.csv
+    fcconnexion_geofeed
+  https://fdcservers.net/geofeed.csv
+    fdcservers_geofeed
+  https://feeder.co/1/service-urls/crawlers.json
+    feeder
   https://ffmuc.net/wiki/knb:dohdot_en
     ffmuc_dns
+  https://fiber.net.id/geofeed.csv
+    fiber_geofeed
   https://files.menlorecast.com/egress/v1/geofeed.csv
     menlo_geofeed
   https://fivetran.com/docs/security-and-privacy/ips
@@ -907,6 +1027,12 @@ Operators publish their own addresses for others to use, without a license.
     foothills_geofeed
   https://fortisase.com/geoipfiles/prod/geoip.csv
     fortisase_geofeed
+  https://frantech.ca/geofeed.csv
+    frantech_geofeed
+  https://friendhosting.net/ipgeo.csv
+    friendhosting_geofeed
+  https://gcore.com/public-dns
+    gcore_dns
   https://geedo.com/product-search/product-search-ip.json
     geedobot
   https://geo-feed.getunwired.com/geo-feed.csv
@@ -915,12 +1041,24 @@ Operators publish their own addresses for others to use, without a license.
     amazon_leo_geofeed
   https://geo.as20055.net/geofeed.csv
     sonic_geofeed
+  https://geo.pg19.net/geofeed.csv
+    pg19_geofeed
   https://geocodestore.blob.core.windows.net/goecodecsv/gatewaygeocode.csv
     gateway_fiber_geofeed
+  https://geofeed.akile.io/geofeed.csv
+    akile_geofeed
+  https://geofeed.amplex.net/index.csv
+    amplex_geofeed
   https://geofeed.as11814.net/geofeed.csv
     cogeco_geofeed
   https://geofeed.as13760.net/GEO_feed.csv
     uniti_fiber_geofeed
+  https://geofeed.as29119.net/geofeed.csv
+    aire_networks_geofeed
+  https://geofeed.azedunet.com/geofeed.csv
+    azedunet_geofeed
+  https://geofeed.bagevm.net/geofeed.csv
+    bagevm_geofeed
   https://geofeed.beanfield.com/geofeed.csv
     beanfield_geofeed
   https://geofeed.cherryservers.com/geofeed.csv
@@ -933,42 +1071,92 @@ Operators publish their own addresses for others to use, without a license.
     contabo_geofeed
   https://geofeed.dobson.net/geofeed.csv
     dobson_geofeed
+  https://geofeed.edcl.io/geofeed/138997/geofeed.csv
+    edcl_geofeed
   https://geofeed.eng.mygrande.com/AS7459.csv
     grande_geofeed
   https://geofeed.equinixmetal.com/
     equinix_metal
+  https://geofeed.fortinet.com/?export
+    fortinet_geofeed
+  https://geofeed.freakhosting.com/geofeed.txt
+    freakhosting_geofeed
   https://geofeed.fuse.net/geofeed.csv
     altafiber_geofeed
+  https://geofeed.gakijken.nl/geofeed-as8368.txt
+    dstny_be_geofeed
+  https://geofeed.gazonindia.com/geofeed.csv
+    gazonindia_geofeed
+  https://geofeed.horizonscope.com/
+    horizonscope_geofeed
+  https://geofeed.hostzealot.com/geofeed.csv
+    hostzealot_geofeed
   https://geofeed.infinitylink.net/geofeed.csv
     infinitylink_geofeed
+  https://geofeed.info/geofeed-as26383.csv
+    baxet_us_geofeed
+  https://geofeed.iqfiber.com/geofeed.csv
+    iqfiber_geofeed
+  https://geofeed.itglobal.com/geofeed.csv
+    itglobal_geofeed
   https://geofeed.latitude.sh/
     latitude_geofeed
+  https://geofeed.limestonenetworks.com/geofeed.csv
+    limestonenetworks_geofeed
   https://geofeed.network.island.io/
     island_geofeed
   https://geofeed.network.strln.net/
     cisco_sse_geofeed
   https://geofeed.newfold.com/geolocation.txt
     newfold_geofeed
+  https://geofeed.opti9tech.com/geofeed.csv
+    opti9tech_geofeed
   https://geofeed.pavlovmedia.net
     pavlovmedia_geofeed
+  https://geofeed.psychz.net/geofeed.csv
+    psychz_geofeed
+  https://geofeed.radwarecloud.net/geofeed.csv
+    radwarecloud_geofeed
   https://geofeed.selectel.ru/subnets.csv
     selectel_geofeed
+  https://geofeed.servercore.com/subnets.csv
+    servercore_geofeed
   https://geofeed.skyhigh.cloud/geofeed/as203724.csv
     skyhigh_geofeed
   https://geofeed.skylogic.com/geo_feed.csv
     skylogic_geofeed
+  https://geofeed.somosinternet.co/geofeed.csv
+    somosinternet_geofeed
+  https://geofeed.swatco.com/
+    swatco_geofeed
+  https://geofeed.teknotel.com/geofeed.csv
+    teknotel_geofeed
+  https://geofeed.timeweb.net/geofeed.csv
+    timeweb_geofeed
   https://geofeed.tools.telstra.net/geofeed.csv
     telstra_geofeed
+  https://geofeed.tw1.com/geofeed.csv
+    tw1_geofeed
+  https://geofeed.ultaglass.com/geofeed.csv
+    ultaglass_geofeed
   https://geofeed.wehostwebsites.com/geofeed.txt
     wehostwebsites_geofeed
+  https://geofeed.whgi.net/geofeed.csv
+    world_host_group_geofeed
   https://geofeed.windstream.com/GEO_Data.csv
     windstream_geofeed
   https://geofeed.xtom.de/files/as-xtom.csv
     xtom_geofeed
   https://geofeed.zenlayer.net/geofeed.csv
     zenlayer_geofeed
+  https://geofeed.zouter.io/zouter_geo.csv
+    zouter_geofeed
   https://geofeed2.nxlink.com/geofeed.csv
     nextlink_geofeed
+  https://geofeeds.greenlightnetworks.com/geofeed.csv
+    greenlightnetworks_geofeed
+  https://geofeeds.oniaas.io/geofeeds.csv
+    hostpapa_geofeed
   https://geoip.i3d.net/geofeed.csv
     i3d_geofeed
   https://geoip.linode.com/
@@ -981,14 +1169,22 @@ Operators publish their own addresses for others to use, without a license.
     tds_geofeed
   https://geoip.tingfiber.net/tf-geofeed.csv
     ting_geofeed
+  https://geoip.ubinetworks.com/geoip.csv
+    ubinetworks_geofeed
   https://geoip.velocloud.net/geofeed.csv
     arista_velocloud_geofeed
+  https://geoloc.vsys.network/geofeed.csv
+    vsys_geofeed
   https://geolocate-ext.midco.net/
     midco_geofeed
+  https://geolocation.as59890.net/geofeeds.csv
+    lampert_geofeed
   https://geolocation.gtt.net/gtt_geolocation.csv
     gtt_geofeed
   https://ghostpath.com/servers
     ghostpath
+  https://gist.githubusercontent.com/heart-network-services/e239633f74fcb551ef942ce2e3670ab8/raw/0f49823a92cf1f50679b57f4c2d82772fbe7789a/heart-geoipinforv1
+    heart_network_services_geofeed
   https://github.com/Netflix/nflx-geofeed
     netflix_geofeed
   https://github.com/civo/geofeed
@@ -999,6 +1195,12 @@ Operators publish their own addresses for others to use, without a license.
     ntt_geofeed
   https://gitlab.com/I3Broadband/public/geofeed/-/raw/main/geofeed.csv
     i3broadband_geofeed
+  https://gitlab.com/cflpublic/geofeed/-/raw/main/AS201838_geofeed.csv
+    community_fibre_geofeed
+  https://globalsecurelayer.com/google-data/GSL-geoip-feed.csv
+    globalsecurelayer_geofeed
+  https://gnetworkve.com/geofeed-2/
+    gnetworkve_geofeed
   https://gocache.com.br/ips
     gocache_ranges
   https://grafana.com/api/hosted-alerts/source-ips.txt
@@ -1017,12 +1219,26 @@ Operators publish their own addresses for others to use, without a license.
     grafana_traces
   https://gtmetrix.com/locations.txt
     gtmetrix
+  https://help.8x8.com/docs/8x8-network-best-practices
+    8x8
   https://help.branch.io/docs/postback-webhook-ip-address-allowlist-expands
     branch
+  https://help.codemagic.io/articles/6227318574-how-do-i-find-the-ip-addresses-used-by-codemagic-build-machines
+    codemagic
+  https://help.keboola.com/components/ip-addresses/kbc-public-ip.json
+    keboola
+  https://help.klaviyo.com/hc/en-us/articles/19143781289115
+    klaviyo
   https://help.oncrawl.com/en/articles/2288662-what-ips-does-oncrawl-use-to-crawl-a-website
     oncrawl
+  https://help.pexip.com/service/firewall.htm
+    pexip
+  https://help.qwant.com/hc/article_attachments/51147492481937
+    qwant
   https://help.seranking.com/hc/en-us/articles/16335355751196
     seranking
+  https://help.splunk.com/en/appdynamics-saas/product-announcements-and-alerts/saas-domains-and-ip-ranges
+    appdynamics
   https://help.tableau.com/current/pro/desktop/en-us/publish_tableau_online_ip_authorization.htm
     tableau
   https://help.webex.com/en-us/article/WBX000028782
@@ -1031,12 +1247,32 @@ Operators publish their own addresses for others to use, without a license.
     hetrixtools
   https://hightouch.com/docs/security/networking
     hightouch
+  https://hkcloudx.com/.well-known/geofeed.csv
+    hkcloudx_geofeed
+  https://hosteons.com/hosteons.geofeed.txt
+    hosteons_geofeed
+  https://hosthatch.com/geofeed
+    hosthatch_geofeed
+  https://hub.marfeel.com/crawler-ips.json
+    marfeel
   https://hunterfiber.com/geofeed.csv
     hunter_geofeed
+  https://ic.km.ua/geofeeds/geofeed.csv
+    infocom_km_geofeed
+  https://ict.bite.lv/geofeed.csv
+    bite_geofeed
+  https://iframely.com/ips-v4
+    iframely
+  https://iframely.com/ips-v6
+    iframely_v6
+  https://imoncommunications.github.io/geofeed/geofeed.csv
+    imon_geofeed
   https://index.commoncrawl.org/ccbot.json
     ccbot
   https://info1.ccidns.net/geofeed/isp-external.csv
     cci_geofeed
+  https://integralads.com/policy-docs/iasbot.json
+    integral_ad_science
   https://ip-geolocation.apple.com
     apple_geofeed
   https://ip-ranges.amazonaws.com/geo-ip-feed.csv
@@ -1053,6 +1289,10 @@ Operators publish their own addresses for others to use, without a license.
     salesforce
   https://ip-ranges.vercel-infra.com/geofeed.csv
     vercel_infra_geofeed
+  https://ipgeofeed.awasr.com/geofeed.csv
+    awasr_geofeed
+  https://jazz.com.pk/geo/ippools.csv
+    jazz_pk_geofeed
   https://jetpack.com/ips-v4.txt
     jetpack
   https://joindns4.eu/for-public
@@ -1061,20 +1301,46 @@ Operators publish their own addresses for others to use, without a license.
     kagibot
   https://knowledge.catonetworks.com/docs/production-pop-guide
     cato_geofeed
+  https://kufnet.com/geofeed.csv
+    kufnet_geofeed
   https://lg.as6453.net/geo/geofeed.csv
     tata_geofeed
+  https://lg.globalxtreme.net/geofeed.csv
+    globalxtreme_geofeed
   https://lg.mtu.ru/geofeed.csv
     mts_ru_geofeed
+  https://lg.superloop.com/Exetel.txt
+    superloop_2_geofeed
+  https://lg.superloop.com/geofeed.txt
+    superloop_geofeed
   https://lg.telekom.com/rfc8805/as3320.csv
     telekom_geofeed
   https://lg.telia.net/ripe/AS3301_geofeed.csv
     telia_se_geofeed
+  https://linear.app/.well-known/appspecific/app.linear.ips.json
+    linear
   https://login.tailscale.com/derpmap/default
     tailscale
+  https://lyrenth.com/bot/ip-ranges.json
+    lyrenth
+  https://mackerel.io/meta/ip-ranges.json
+    mackerel
+  https://magnet.me/bot-ips.txt
+    magnet_me
+  https://manual.sakura.ad.jp/cloud/webaccel/webaccel.html
+    sakura_web_accelerator
   https://mask-api.icloud.com/egress-ip-ranges.csv
     apple_relay
+  https://massresponse.com/geofeed.csv
+    massresponse_geofeed
   https://mediacomcable.com/.rest/geofeed/v1/download
     mediacom_geofeed
+  https://meganet.net/downloads/MegaNet_GeoLocation_IP.csv
+    meganet_geofeed
+  https://meta.wikimedia.org/wiki/Wikimedia_DNS
+    wikimedia_dns
+  https://mifibra.pe/geofeed.csv
+    mifibra_geofeed
   https://mistral.ai/mistralai-index-ips.json
     mistral_index
   https://mistral.ai/mistralai-user-ips.json
@@ -1091,8 +1357,14 @@ Operators publish their own addresses for others to use, without a license.
     pingdom_v6
   https://neon.com/docs/introduction/regions
     neon
+  https://netcrafters.tech/geofeed.csv
+    netcrafters_geofeed
   https://nettools.vocus.network/vocus-geo-feed.csv
     vocus_geofeed
+  https://network.cdn77.com/geolocation-feed
+    cdn77_geofeed
+  https://network.lonconnect.co.uk/as212286-geoloc.csv
+    lonconnect_geofeed
   https://network.wire3.com/geofeed.csv
     wire3_geofeed
   https://nextdns.io/
@@ -1105,6 +1377,10 @@ Operators publish their own addresses for others to use, without a license.
     seznambot
   https://ohdear.app/used-ips
     oh_dear
+  https://omnifiber.com/geofeed.csv
+    omnifiber_geofeed
+  https://onelogin.service-now.com/kb_view_customer.do?sysparm_article=KB0010432
+    onelogin
   https://openai.com/adsbot.json
     openai_adsbot
   https://openai.com/chatgpt-actions.json
@@ -1117,36 +1393,60 @@ Operators publish their own addresses for others to use, without a license.
     openai_gptbot
   https://openai.com/searchbot.json
     openai_searchbot
+  https://osnetpr.com/geofeed/osnet-geofeed.csv
+    osnetpr_geofeed
+  https://oxynet.pl/geofeed.csv
+    oxynet_geofeed
   https://p81-assets.perimeter81.com/geofeed/data.csv
     perimeter81_geofeed
   https://parallel.ai/parallel-web-systems-bots
     parallel_shapbot
   https://patchstack.com/ips-v4
     patchstack
+  https://pay.weixin.qq.com/doc/v3/merchant/4012075420
+    wechat_pay
+  https://pearlcommfiber.net/geofeed.csv
+    pearlcommfiber_geofeed
   https://platform.claude.com/docs/en/api/ip-addresses
     anthropic
   https://prefixes.infomaniak.com/json
     infomaniak_ranges
   https://prefixlists.tools.cdn77.com/public_lmax_prefixes.json
     cdn77
+  https://public.ideatek.com/geofeed/geofeed.csv
+    ideatek_geofeed
   https://quad9.net/service/service-addresses-and-features/
     quad9_dns
   https://quic.cloud/ips?ln
     quic_cloud
   https://raw.githubusercontent.com/BuckeyeBroadband/geofeed/main/geofeed.csv
     buckeye_geofeed
+  https://raw.githubusercontent.com/Comms-Group/network.geofeed/refs/heads/main/au-geo-feed.csv
+    comms_group_geofeed
   https://raw.githubusercontent.com/CoxEngineering/cxa-geofeed/main/cxa-geo-ip.txt
     cox_geofeed
+  https://raw.githubusercontent.com/NineStar-Connect/ns-geoip/refs/heads/main/geofeed.csv
+    ninestar_connect_geofeed
   https://raw.githubusercontent.com/SpectrumGeo/Geofeed/main/spectrum-geofeed.txt
     spectrum_geofeed
   https://raw.githubusercontent.com/Viasat/geofeed/main/geofeed.csv
     viasat_geofeed
+  https://raw.githubusercontent.com/conterranae/geofeed/main/geofeed.csv
+    conterranae_geofeed
+  https://raw.githubusercontent.com/denisartika/geofeed/refs/heads/main/geofeed.csv
+    vodafone_qatar_geofeed
   https://raw.githubusercontent.com/eastlink-intcore/geofeed/main/geofeed.csv
     eastlink_geofeed
   https://raw.githubusercontent.com/equinix/geofeed/main/geofeed.csv
     equinix_geofeed
+  https://raw.githubusercontent.com/evoxt/geofeed/main/geofeed.csv
+    evoxt_geofeed
   https://raw.githubusercontent.com/hotwireipadmin/geofeed/HEAD/hotwi_geofeed.txt
     hotwire_geofeed
+  https://raw.githubusercontent.com/notyourcommy/veesp-geo/main/geofeed.csv
+    veesp_geofeed
+  https://raw.githubusercontent.com/praveengite/AS136342/main/geofeed.csv
+    winux_geofeed
   https://raw.githubusercontent.com/rise-broadband/rise-geofeed/main/rise_geo_ip.txt
     rise_geofeed
   https://razorpay.com/docs/security/whitelists/
@@ -1157,24 +1457,48 @@ Operators publish their own addresses for others to use, without a license.
     huawei_geofeed
   https://river.ai/riverbot.json
     riverbot
+  https://royalehosting.net/geofeed.csv
+    royalehosting_geofeed
+  https://ruvds.com/geofeed.csv
+    ruvds_geofeed
+  https://s.yimg.com/bo/crawling/ipranges/common-crawlers.json
+    yahoo
   https://s3.amazonaws.com/nr-synthetics-assets/nat-ip-dnsname/production/ip-ranges.json
     new_relic_synthetics
   https://s3.amazonaws.com/okta-ip-ranges/ip_ranges.json
     okta
+  https://sapphire-networks.com/geofeed.csv
+    sapphire_networks_geofeed
   https://scanner.modat.io/ipv4.txt
     modat_scanner
+  https://scraper.buffer.com/about/bots/link-preview-bot.json
+    buffer
   https://sdns.360.net/dnsPublic.html
     dns360
   https://search.developer.apple.com/applebot.json
     applebot
   https://search.marginalia.nu/crawler-ips.txt
     marginalia
+  https://searchadvisor.naver.com/doc/naverbot.json
+    naver_yeti
+  https://senders.yahooinc.com/mail-proxy-servers/
+    yahoo_networks
   https://sentry.io/api/0/uptime-ips/
     sentry_uptime
+  https://serpstatbot.com/serpstatbot-ip.txt
+    serpstat
+  https://server.net/geofeed.csv
+    server_geofeed
   https://serverlist.piaservers.net/vpninfo/servers/v6
     pia
+  https://service.leapswitch.com/geofeed.csv
+    leapswitch_geofeed
+  https://service.wienenergie.at/media/files/geoip.csv
+    wienenergie_geofeed
   https://servicepoints.threatpulse.com/api/v2/full
     symantec_wss
+  https://sggs.network/geolocation.csv
+    sggs_geofeed
   https://sip.telnyx.com/
     telnyx
   https://sobre.arquivo.pt/en/help/crawling-and-archiving-web-content/
@@ -1183,8 +1507,12 @@ Operators publish their own addresses for others to use, without a license.
     comocomm_geofeed
   https://speedtest.bite.lt/BiteGeo.csv
     bite_lt_geofeed
+  https://ssgeoloc.southslope.net/.well-known/geofeed.csv
+    southslope_geofeed
   https://stat.maxnet.ua/geofeeds.csv
     maxnet_geofeed
+  https://static.chsl.one/subnet.csv
+    chsl_geofeed
   https://static.intercomcdn.com/intercom-ips/au/intercom-ip-ranges.json
     intercom_au
   https://static.intercomcdn.com/intercom-ips/eu/intercom-ip-ranges.json
@@ -1193,6 +1521,10 @@ Operators publish their own addresses for others to use, without a license.
     intercom_us
   https://static.prd.gfiber.com/geofeed/geofeed
     google_fiber_geofeed
+  https://status.serv.host/geofeed/subnet.csv
+    serv_host_geofeed
+  https://storm.ca/geofeed.csv
+    storm_geofeed
   https://stripe.com/files/ips/ips_api.txt
     stripe_api
   https://stripe.com/files/ips/ips_armada_gator.txt
@@ -1203,32 +1535,68 @@ Operators publish their own addresses for others to use, without a license.
     strongvpn
   https://support.apple.com/en-us/101555
     apple
+  https://support.bcmone.com/flowroute-support/docs/firewall-requirements-for-direct-media-delivery
+    flowroute
   https://support.detectify.com/support/solutions/articles/48001049001
     detectify
   https://support.google.com/a/answer/10026322
     google_frontends
+  https://support.goto.com/meeting/help/allowlisting-and-firewall-configuration
+    goto
+  https://support.pentest-tools.com/source-ip-addresses
+    pentest_tools
+  https://support.ringcentral.com/gb/en/network-and-system-requirements/network-requirements/network-requirements-ringex.html
+    ringcentral
   https://support.zendesk.com/ips
     zendesk
+  https://tech.enet.vn.ua/as49223-geofeed.csv
+    enet_vinnytsia_geofeed
+  https://tech.ripplefiber.com/geofeed.csv
+    ripplefiber_geofeed
   https://telcom.static.arizona.edu/geofeed.csv
     arizona_geofeed
+  https://testomato.com/bot/ipv4-ipv6.txt
+    testomato
   https://tf.nist.gov/tf-cgi/servers.cgi
     nist_time
+  https://tkrjasek.cz/geo-feed.csv
+    tkrjasek_geofeed
+  https://tools.virtutel.com.au/geofeed.csv
+    virtutel_geofeed
   https://trust.zone/servers
     trust_zone
+  https://trychannel3.com/channel3bot/ip.json
+    channel3
   https://upcloud.com/geofeed.csv
     upcloud
   https://updown.io/api/nodes/ipv4
     updown_v4
   https://updown.io/api/nodes/ipv6
     updown_v6
+  https://uptime-monitor.io/web_api/checker_ip_addresses
+    uptime_monitor
   https://uptime.betterstack.com/ips.txt
     betteruptimebot
+  https://uptime.com/api/v1/probe-servers/ips/
+    uptime_com
   https://uptimerobot.com/inc/files/ips/IPv4andIPv6.txt
     uptimerobot
+  https://voonami.com/geofeed.csv
+    voonami_geofeed
+  https://waicore.com/geofeed.csv
+    waicore_geofeed
   https://watchfor.io/bot
     watchfor
+  https://wavex.co.ke/geofeed
+    wavex_geofeed
+  https://webdock.io/geofeed.csv
+    webdock_geofeed
+  https://wicam.com.kh/geo/geofeed.csv
+    wicam_geofeed
   https://wiedza.cert.pl/systemy-cert-polska/uslugi/artemis/
     cert_polska_scanner
+  https://wm.wolnet.it/filewolnetmanagement/geofeed/geofeed.csv
+    wolnet_geofeed
   https://worldvpn.net/servers
     worldvpn
   https://wowinc.gitlab.io/engcloud/geoip-update/ipgeo.csv
@@ -1239,14 +1607,34 @@ Operators publish their own addresses for others to use, without a license.
     aexp_static_geofeed
   https://www.alidns.com/
     alidns
+  https://www.antboxnetworks.com/geofeed.csv
+    antboxnetworks_geofeed
   https://www.appveyor.com/docs/build-environment/
     appveyor
   https://www.arvancloud.ir/en/ips.txt
     arvancloud
+  https://www.as12637.net/geofeed.csv
+    as12637_geofeed
+  https://www.as41378.net/geofeed/as41378-public-geofeed.csv
+    as41378_geofeed
+  https://www.as8220.net/iplocation/iplocation.csv
+    colt_geofeed
+  https://www.as979.net/geofeed.csv
+    netlab_geofeed
+  https://www.au.com/mobile/charge/internet-connection/network/
+    au_mobile
+  https://www.babbar.tech/barkrowler-ip-ranges.json
+    babbar
+  https://www.bedge.com/geofeed.csv
+    bedge_geofeed
   https://www.bevcomm.net/geo/ip2locations.csv
     bevcomm_geofeed
   https://www.bing.com/toolbox/bingbot.json
     bingbot
+  https://www.checkout.com/docs/files/ip-lists/webhooks-live.txt
+    checkout_com
+  https://www.cira.ca/en/canadian-shield/configure/summary-cira-canadian-shield-dns-resolver-addresses/
+    cira_canadian_shield
   https://www.cloudflare.com/ips-v4/
     cloudflare_v4
   https://www.cloudflare.com/ips-v6/
@@ -1259,16 +1647,28 @@ Operators publish their own addresses for others to use, without a license.
     databricks
   https://www.digitale-gesellschaft.ch/dns/
     digitale_gesellschaft_dns
+  https://www.dimensione.com/spam_list/ip-geolocation.csv
+    dimensione_geofeed
   https://www.dnspod.cn/products/publicdns
     dnspod
   https://www.docusign.com/trust/security/esignature
     docusign
+  https://www.dolsat.pl/dolsat-geo-ip.txt
+    dolsat_geofeed
+  https://www.easycron.com/ips.json
+    easycron
+  https://www.elastic.co/docs/deploy-manage/security/elastic-cloud-static-ips
+    elastic_cloud
   https://www.facebook.com/peering/geofeed
     meta_geofeed
+  https://www.fatbeamfiber.com/hubfs/GeoFeed-Networking/geofeed.csv
+    fatbeamfiber_geofeed
   https://www.fdn.fr/actions/dns/
     fdn_dns
   https://www.forcepoint.com/geofeed/rfc-8805.csv
     forcepoint_geofeed
+  https://www.goctc.com/goctc_geofeed.csv
+    goctc_geofeed
   https://www.gonetspeed.com/wp-content/uploads/feed.csv
     gonetspeed_geofeed
   https://www.gstatic.com/fi/bridge/ipgeofeed.txt
@@ -1289,18 +1689,44 @@ Operators publish their own addresses for others to use, without a license.
     hetzner_geofeed
   https://www.iana.org/domains/root/files
     root_servers
+  https://www.ibou.com/crawlers.html
+    ibou
+  https://www.infinivan.com/ip-geo/InfiniVAN_geofeed.csv
+    infinivan_geofeed
+  https://www.influencekit.com/bot-ips-v4
+    influencekit
   https://www.infobip.com/docs/essentials/ip-address-safelist
     infobip
+  https://www.inoreader.com/.well-known/ip_list.txt
+    inoreader
+  https://www.internetvista.com/monitoring-centers-ipv4.htm
+    internetvista
+  https://www.internetvista.com/monitoring-centers-ipv6.htm
+    internetvista_v6
+  https://www.iplight.net/geofeed-hk.csv
+    iplight_geofeed
+  https://www.jotform.com/help/145-jotform-server-ip-addresses-for-whitelisting/
+    jotform
   https://www.kamatera.com/geofeed.csv
     kamatera_geofeed
+  https://www.kaopucloud.com/geofeed.csv
+    kaopucloud_geofeed
   https://www.keycdn.com/shield-prefixes.json
     keycdn
   https://www.kimi.ai/policies/kimibot.json
     kimibot
+  https://www.kuroit.com/geofeed
+    kuroit_geofeed
   https://www.lumen.com/
     level3_dns
+  https://www.mekongnet.com.kh/geofeed.csv
+    mekongnet_geofeed
+  https://www.metro-set.ru/geofeed.csv
+    metro_set_geofeed
   https://www.microsoft.com/en-us/download/details.aspx?id=56519
     azure
+  https://www.mnsi.net/geofeed.csv
+    mnsi_geofeed
   https://www.mojeek.com/mojeekbot.json
     mojeekbot
   https://www.monkeybrains.net/geofeed.csv
@@ -1309,8 +1735,12 @@ Operators publish their own addresses for others to use, without a license.
     ncsc_uk_scanner
   https://www.netnod.se/swedish-distributed-time-service
     netnod_time
+  https://www.newsblur.com/api/ip_addresses/
+    newsblur
   https://www.nic.cz/odvr/
     cznic_odvr
+  https://www.notion.com/help/allowlist-ip
+    notion
   https://www.novusnow.ca/NovusIPgeofeed.csv
     novusnow_geofeed
   https://www.onyphe.com/ip-ranges.txt
@@ -1323,26 +1753,54 @@ Operators publish their own addresses for others to use, without a license.
     paypal
   https://www.pch.net/geofeed.csv
     pch_geofeed
+  https://www.perfectip.net/geofeed.csv
+    perfectip_geofeed
   https://www.perplexity.com/perplexity-user.json
     perplexity_user
   https://www.perplexity.com/perplexitybot.json
     perplexity_bot
+  https://www.pioncomm.net/AS10821-geofeed.csv
+    pioncomm_geofeed
+  https://www.pni.com.tw/geofeed.csv
+    pni_geofeed
   https://www.ptd.net/sites/default/files/geofeed.csv
     penteledata_geofeed
   https://www.publicdns.neustar/
     ultradns
+  https://www.qualys.com/support/faq/pci
+    qualys
   https://www.raksmart.com/ip2location.csv
     raksmart_geofeed
   https://www.safedns.com/
     safedns
+  https://www.seobility.net/bots.json
+    seobility
   https://www.site24x7.com/tools/public/location-ips.txt
     site24x7
+  https://www.smartology.net/smartologybot.json
+    smartology
+  https://www.so.com/help/spider_ip.html
+    360_spider
   https://www.ssdnodes.com/geofeed.csv
     ssdnodes_geofeed
+  https://www.teledata.de/as21263_geofeed.csv
+    teledata_geofeed
+  https://www.testmuai.com/support/docs/testmu-public-ip/
+    testmu_ai
+  https://www.tier.net/as397423-geofeed.csv
+    tier_geofeed
   https://www.todyl.com/geofeed
     todyl_geofeed
   https://www.twilio.com/docs/sip-trunking/ip-addresses
     twilio
+  https://www.twilio.com/docs/stun-turn/regions
+    twilio_turn
+  https://www.tzulo.com/geofeed.csv
+    tzulo_geofeed
+  https://www.uptimia.com/monitoring-checkpoint-ips
+    uptimia
+  https://www.usinternet.com/usinternet-geolocation-feed/usinternet.csv
+    usinternet_geofeed
   https://www.velia.net/geofeed.csv
     velia_geofeed
   https://www.verisign.com/en_US/security-services/public-dns/index.xhtml
@@ -1353,10 +1811,20 @@ Operators publish their own addresses for others to use, without a license.
     vpnbook
   https://www.webpagetest.org/addresses.php?f=json
     webpagetestbot
+  https://www.wholesaleinternet.net/geofeed.csv
+    wholesaleinternet_geofeed
+  https://www.wyyerd.com/geofeed.csv
+    wyyerd_geofeed
+  https://www.xforce-security.com/crawler/
+    ibm_x_force
   https://yandex.cloud/en/docs/security/ip-list
     yandex_cloud
   https://yandex.com/ips
     yandex
+  https://yookassa.ru/developers/using-api/webhooks
+    yookassa
+  https://zap-hosting.com/geofeed.csv
+    zap_hosting_geofeed
 
 Also included
   US television markets, no license stated
