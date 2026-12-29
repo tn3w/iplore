@@ -48,6 +48,7 @@ pub fn run(inputs: &str, output: &str) -> io::Result<()> {
     world.read_relationships(&sources)?;
     world.read_websites(&sources)?;
     log("websites read");
+    log(&world.check_countries(&sources)?);
     world.read_reverse_names(&sources)?;
     log("reverse names read");
 
@@ -408,7 +409,7 @@ impl World {
             extend(&mut facts, json!({ "abuse_email": contact }));
             let lei = networks.iter().find_map(|asn| self.networks[asn].lei.as_ref());
             extend(&mut facts, json!({ "lei": lei.map(|lei| [lei]) }));
-            extend(&mut facts, self.encyclopedia(networks));
+            extend(&mut facts, self.encyclopedia(name, networks));
             let kinds =
                 networks.iter().map(|asn| &self.networks[asn].operator["category"]);
             let labels = facts["industry"].as_array().into_iter().flatten();
@@ -455,10 +456,14 @@ impl World {
         ranks
     }
 
-    fn encyclopedia(&self, networks: &[u32]) -> Value {
+    fn encyclopedia(&self, name: &str, networks: &[u32]) -> Value {
         let mut stated: BTreeMap<&String, usize> = BTreeMap::new();
         for item in networks.iter().filter_map(|asn| self.networks[asn].item.as_ref()) {
-            *stated.entry(item).or_default() += 1;
+            // Amazon Web Services runs the networks of Amazon.com, but is not that company
+            let parent = self.wikidata.get(item).map_or("", |known| &known.parent);
+            if !is_named_after(name, parent) {
+                *stated.entry(item).or_default() += 1;
+            }
         }
         let id = stated.into_iter().max_by_key(|(_, networks)| *networks);
         let Some((id, _)) = id else { return json!({}) };
@@ -466,7 +471,8 @@ impl World {
         let mut facts = json!({
             "description": company.description,
             "founded": company.founded.parse::<u32>().ok(),
-            "employees": company.employees.parse::<f64>().ok().map(|count| count as u64),
+            "employees": company.employees.as_ref().map(|it| it.count as u64),
+            "employees_year": company.employees.as_ref().map(|it| it.year),
             "parent": company.parent,
             "headquarters": company.headquarters,
             "website": host_of(&company.website),
@@ -1317,6 +1323,15 @@ fn operator_link(name: &str) -> Link {
     Link::new("domain", name, operator_name(name), "")
 }
 
+fn is_named_after(company: &str, parent: &str) -> bool {
+    let words = |name: &str| {
+        let words = name.split(|letter: char| !letter.is_alphanumeric());
+        let words = words.filter(|word| !word.is_empty()).map(str::to_lowercase);
+        words.collect::<Vec<_>>()
+    };
+    !parent.is_empty() && words(company).starts_with(&words(parent))
+}
+
 fn ending_link(name: &str) -> Link {
     Link::new("tld", name, &format!(".{name}"), "")
 }
@@ -1344,6 +1359,14 @@ fn memory_in_use() -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_subsidiary_is_not_the_company_it_belongs_to() {
+        assert!(is_named_after("Amazon.com, Inc.", "Amazon"));
+        assert!(!is_named_after("Google LLC", "Alphabet Inc."));
+        assert!(!is_named_after("Amazonas Net", "Amazon"));
+        assert!(!is_named_after("Google LLC", ""));
+    }
 
     #[test]
     fn parents_enclose_their_ranges() {

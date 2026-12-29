@@ -25,7 +25,6 @@ pub struct PlaceRules {
     snap_radii_km: Vec<f64>,
     snap_fallback_km: f64,
     name_match_km: f64,
-    geofeed_confidence: u32,
     confidence: ConfidenceRules,
     unstated_radius_km: f64,
     widest_borrowed_block: u32,
@@ -50,16 +49,32 @@ impl PlaceRules {
 
 #[derive(Deserialize, Default)]
 struct ConfidenceRules {
-    same_city: u32,
-    distance_km: Vec<(f64, u32)>,
-    farther: u32,
+    published: u32,
+    by_radius_km: Vec<RadiusConfidence>,
+    wider: u32,
+    agreed_km: f64,
+    without_city: u32,
     country_agrees: u32,
     country_disagrees: u32,
-    single_source_region: u32,
     single_source_country: u32,
-    borrowed_city: u32,
 }
 
+#[derive(Deserialize)]
+struct RadiusConfidence {
+    radius: f64,
+    agreed: u32,
+    disputed: u32,
+    borrowed: u32,
+}
+
+impl ConfidenceRules {
+    fn within(&self, radius: f64, column: fn(&RadiusConfidence) -> u32) -> u32 {
+        let row = self.by_radius_km.iter().find(|row| radius <= row.radius);
+        row.map_or(self.wider, column)
+    }
+}
+
+#[derive(Default)]
 pub struct City {
     pub geonames_id: u32,
     kind: String,
@@ -945,11 +960,9 @@ fn vote_city<'a>(geography: &'a Geography, vote: &Vote) -> Option<&'a City> {
 }
 
 fn decide(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
-    let is_near =
-        winner.radius > 0.0 && winner.radius <= geography.rules.country_radius_km;
-    let is_located = winner.city.is_some() || winner.region.is_some() || is_near;
     Point {
-        position: is_located.then(|| position(winner.lat, winner.lon, winner.radius)),
+        position: is_located(geography, winner)
+            .then(|| position(winner.lat, winner.lon, winner.radius)),
         country: winner.country,
         region: winner.region,
         city: winner.city,
@@ -975,30 +988,35 @@ fn borrow_city(geography: &Geography, winner: &Vote, lender: &Vote) -> Point {
         country: winner.country,
         region: lender.region,
         city: lender.city,
-        confidence: geography.rules.confidence.borrowed_city,
+        confidence: geography.rules.confidence.within(radius, |row| row.borrowed),
     }
 }
 
+/// The measured chance that a place is within 50 km, or without a position in the country.
+/// The radius a source states tells more about it than whether another source agrees.
 fn confidence(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> u32 {
     let rules = &geography.rules.confidence;
-    let Some(other) = other else {
-        let region_or_better = winner.city.is_some() || winner.region.is_some();
-        return if region_or_better {
-            rules.single_source_region
+    let Some(city) = vote_city(geography, winner) else {
+        return if is_located(geography, winner) {
+            rules.without_city
         } else {
-            rules.single_source_country
+            other.map_or(rules.single_source_country, |other| {
+                let agrees = winner.country == other.country;
+                if agrees { rules.country_agrees } else { rules.country_disagrees }
+            })
         };
     };
-    match (vote_city(geography, winner), vote_city(geography, other)) {
-        (Some(_), Some(_)) if winner.city == other.city => rules.same_city,
-        (Some(a), Some(b)) => {
-            let distance = distance_km(a.lat, a.lon, b.lat, b.lon);
-            let tier = rules.distance_km.iter().find(|(limit, _)| distance <= *limit);
-            tier.map_or(rules.farther, |(_, confidence)| *confidence)
-        }
-        _ if winner.country == other.country => rules.country_agrees,
-        _ => rules.country_disagrees,
-    }
+    let is_agreed =
+        other.and_then(|other| vote_city(geography, other)).is_some_and(|it| {
+            distance_km(city.lat, city.lon, it.lat, it.lon) <= rules.agreed_km
+        });
+    let column = |row: &RadiusConfidence| row.agreed;
+    rules.within(winner.radius, if is_agreed { column } else { |row| row.disputed })
+}
+
+fn is_located(geography: &Geography, vote: &Vote) -> bool {
+    let is_near = vote.radius > 0.0 && vote.radius <= geography.rules.country_radius_km;
+    vote.city.is_some() || vote.region.is_some() || is_near
 }
 
 fn make_vote(
@@ -1170,7 +1188,11 @@ fn geofeed_points(
             country: known.country(&row.country),
             region: region.map(|key| known.regions.id(key)),
             city: city.map(|index| index as u32),
-            confidence: rules.geofeed_confidence,
+            confidence: if city.is_none() && anchor.is_some() {
+                rules.confidence.without_city
+            } else {
+                rules.confidence.published
+            },
         };
         let value = known.points.id(&point);
         spans[slot(row.family)].push(Span { first: row.first, last: row.last, value });
@@ -1322,8 +1344,7 @@ mod tests {
 
     #[test]
     fn a_range_without_city_borrows_every_city_of_the_other_source() {
-        let mut geography = Geography::default();
-        geography.rules.confidence.borrowed_city = 35;
+        let geography = Geography::default();
         let vote = |city, lat| Vote {
             lat,
             lon: 0.0,
@@ -1352,6 +1373,36 @@ mod tests {
             .map(|span| (span.range(), known.points.list[span.value as usize].city))
             .collect();
         assert_eq!(cities, [((0, 69), Some(1)), ((70, 99), Some(2))]);
+    }
+
+    #[test]
+    fn confidence_follows_the_radius_first() {
+        let rules = serde_json::from_str(include_str!("../../../data/place.json"));
+        let city = |lat| City { lat, ..City::default() };
+        let geography = Geography {
+            rules: rules.unwrap(),
+            cities: vec![city(0.0), city(0.1), city(5.0)],
+            ..Geography::default()
+        };
+        let vote = |city, radius| Vote {
+            lat: 0.0,
+            lon: 0.0,
+            radius,
+            country: 0,
+            region: None,
+            city,
+            is_too_wide: false,
+        };
+        let score = |radius, other: Option<u32>| {
+            let other = other.map(|city| vote(Some(city), 500.0));
+            confidence(&geography, &vote(Some(0), radius), other.as_ref())
+        };
+        assert_eq!(score(5.0, Some(1)), 94);
+        assert_eq!(score(5.0, Some(2)), 88);
+        assert_eq!(score(200.0, Some(0)), 40);
+        assert_eq!(score(200.0, None), 25);
+        assert_eq!(score(1000.0, Some(2)), 57);
+        assert_eq!(confidence(&geography, &vote(None, 1000.0), None), 55);
     }
 
     #[test]

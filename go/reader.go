@@ -578,7 +578,7 @@ func parseAddress(text string) netip.Addr {
 }
 
 // Lookup returns all that is known about an address except its reverse names. What is
-// not known is zero.
+// not known is nil, zero or empty.
 func (r *Reader) Lookup(text string) (Answer, error) {
 	var answer Answer
 	address := parseAddress(text)
@@ -647,6 +647,10 @@ func (r *Reader) Lookup(text string) (Answer, error) {
 func assign(field reflect.Value, decoded any) error {
 	if decoded == nil {
 		return nil
+	}
+	if field.Kind() == reflect.Pointer {
+		field.Set(reflect.New(field.Type().Elem()))
+		field = field.Elem()
 	}
 	value := reflect.ValueOf(decoded)
 	if !value.CanConvert(field.Type()) {

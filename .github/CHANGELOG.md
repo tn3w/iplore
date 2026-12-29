@@ -3,6 +3,12 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
+## Next version
+
+- Go: numbers that can truly be zero, such as `Risk`, `Lat`, `Lon` and `Users`, are pointers, and nil where
+  nothing is known. Before, an unknown risk looked like no risk. Code that reads them needs a check for nil
+- Rust: `Special::networks` lists all reserved networks
+
 ## 0.6.1 (2026-12-26)
 
 - Rust: crafted offsets in a reverse DNS file no longer overflow

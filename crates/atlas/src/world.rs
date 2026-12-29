@@ -21,7 +21,7 @@ use crate::{
     resolve::UNANSWERED,
     routing::Routes,
     sources::{Organisations, Registered, Registration, Sources, Users, WikidataCompany},
-    space::{MAPPED, Prefix, address, is_public, number},
+    space::{MAPPED, Prefix, address, is_public, is_v4, number},
 };
 
 const ALL: usize = usize::MAX;
@@ -30,7 +30,7 @@ const DOMAINS_PER_ROUTE: usize = 10;
 const RISKY: f64 = 0.4;
 const POLICY_FIELDS: [&str; 5] =
     ["sender_policy", "services", "report_action", "certificate_issuers", "is_signed"];
-const LABELS: [&str; 27] = [
+const LABELS: [&str; 28] = [
     "botnet",
     "malware",
     "phishing",
@@ -58,6 +58,7 @@ const LABELS: [&str; 27] = [
     "military",
     "non-profit",
     "search_engine_spider",
+    "user_triggered_fetcher",
 ];
 
 #[derive(Deserialize, Default, Clone)]
@@ -808,6 +809,50 @@ impl World {
                 }
             }
         }
+    }
+
+    /// A website is usually one server, so where its IPv4 and IPv6 address in the same
+    /// network lie in two countries, one of them is wrong.
+    pub fn check_countries(&self, sources: &Sources) -> io::Result<String> {
+        let database = maxminddb::Reader::open_readfile(sources.path("iplore-full.mmdb"))
+            .map_err(io::Error::other)?;
+        let country = |number: u128| {
+            let answer: Answer =
+                database.lookup(address(number)).ok()?.decode().ok().flatten()?;
+            let mut flags = answer.abuse.and_then(|abuse| abuse.flags).into_iter();
+            let is_anycast =
+                flags.any(|flags| flags.iter().any(|flag| flag == "anycast"));
+            let code = answer.place?.country?["code"].as_str().map(String::from);
+            code.filter(|_| !is_anycast)
+        };
+        let compared = self.websites.par_iter().flatten().filter_map(|website| {
+            let (v4, v6): (Vec<u128>, Vec<u128>) =
+                website.addresses.iter().partition(|number| is_v4(**number));
+            let (&[v4], &[v6]) = (&v4[..], &v6[..]) else {
+                return None;
+            };
+            let asn = self.routes.origin(v4)?;
+            let is_one_network = self.routes.origin(v6) == Some(asn);
+            let countries = is_one_network.then(|| Some((country(v4)?, country(v6)?)));
+            let (v4, v6) = countries??;
+            Some((asn, v4 != v6))
+        });
+        let compared: Vec<(u32, bool)> = compared.collect();
+        let mut networks: HashMap<u32, usize> = HashMap::new();
+        for (asn, _) in compared.iter().filter(|(_, differs)| *differs) {
+            *networks.entry(*asn).or_default() += 1;
+        }
+        let total: usize = networks.values().sum();
+        let mut networks: Vec<(u32, usize)> = networks.into_iter().collect();
+        networks.sort_unstable_by_key(|(asn, count)| (Reverse(*count), *asn));
+        networks.truncate(20);
+        let worst: Vec<String> =
+            networks.iter().map(|(asn, count)| format!("AS{asn} {count}")).collect();
+        Ok(format!(
+            "IPv4 and IPv6 in two countries: {total} of {} websites, most in {}",
+            compared.len(),
+            worst.join(", ")
+        ))
     }
 
     pub fn read_reverse_names(&mut self, sources: &Sources) -> io::Result<()> {

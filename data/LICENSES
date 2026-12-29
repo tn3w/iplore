@@ -1795,6 +1795,10 @@ Operators publish their own addresses for others to use, without a license.
     metro_set_geofeed
   https://www.microsoft.com/en-us/download/details.aspx?id=56519
     azure
+  https://www.microsoft.com/en-us/download/details.aspx?id=57062
+    azure_china
+  https://www.microsoft.com/en-us/download/details.aspx?id=57063
+    azure_government
   https://www.mnsi.net/geofeed.csv
     mnsi_geofeed
   https://www.mojeek.com/mojeekbot.json

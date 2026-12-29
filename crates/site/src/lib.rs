@@ -85,6 +85,10 @@ const UNKNOWN_KIND: Failure = Failure::invalid(
 const NOTHING_ASKED: Failure = Failure::invalid("missing_query", "q is empty");
 const TOO_SHORT: Failure =
     Failure::invalid("too_short", "names are found by at least 2 letters");
+const NOT_TEXTS: Failure = Failure::invalid(
+    "not_a_list_of_texts",
+    "JSON must be a list of texts, [\"1.1.1.1\"]",
+);
 const NOTHING_TO_COMPARE: Failure =
     Failure::invalid("not_two_things", "name 2 to 10 things to compare");
 const TOO_MANY: Failure = Failure::invalid(
@@ -432,15 +436,21 @@ async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text
     as_json(found.to_string(), Keep::UntilNewData)
 }
 
+/// The texts of a JSON list, or nothing for plain text.
+fn posted_list(body: &str) -> Result<Option<Vec<String>>, Failure> {
+    // "[2001:db8::1]" is an address, not broken JSON
+    let is_json = body.trim_start().starts_with('{')
+        || serde_json::from_str::<Vec<Value>>(body).is_ok();
+    let read = || serde_json::from_str(body).map(Some).map_err(|_| NOT_TEXTS);
+    if is_json { read() } else { Ok(None) }
+}
+
 async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Text {
     describe_batch(data, &search.q, MOST_THINGS, Keep::UntilNewData).await
 }
 
 async fn batch_posted(State(data): State<Data>, body: String) -> Text {
-    let things = match serde_json::from_str::<Vec<String>>(&body) {
-        Ok(things) => things.join("\n"),
-        Err(_) => body,
-    };
+    let things = posted_list(&body)?.map_or(body, |things| things.join("\n"));
     describe_batch(data, &things, MOST_POSTED, Keep::Never).await
 }
 

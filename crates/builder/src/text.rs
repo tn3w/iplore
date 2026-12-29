@@ -108,7 +108,11 @@ impl Text {
 
     pub fn company(&self, text: &str) -> Option<String> {
         let company = self.clean(text)?;
-        if !company.contains(char::is_alphabetic) {
+        let letters: Vec<char> = company.chars().collect();
+        let has_lost_letters = letters.windows(3).any(|near| {
+            near[1] == '?' && near[0] != ' ' && !matches!(near[2], ' ' | ')' | '"')
+        }) || letters.contains(&'\u{fffd}');
+        if has_lost_letters || !company.contains(char::is_alphabetic) {
             return None;
         }
 
@@ -269,6 +273,10 @@ mod tests {
         for name in ["Via Net Works", "Route 66 Broadband", "1&1 Internet SE"] {
             assert_eq!(company(name).as_deref(), Some(name));
         }
+        assert_eq!(company("Pre?aria Ltda"), None);
+        assert!(company("The Why? Network").is_some());
+        let mended = company("Associa\u{fffd}\u{fffd}o de Ensino");
+        assert_eq!(mended.as_deref(), Some("Associação de Ensino"));
     }
 
     #[test]

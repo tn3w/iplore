@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
 
+use reader::Special;
+
 use crate::log;
 use crate::spans::Address;
 use crate::write::{ColumnSpec, Output};
@@ -79,7 +81,25 @@ struct Data<'a> {
     strings: HashMap<&'a str, u32>,
     rows: HashMap<(&'a str, u64), u32>,
     composites: HashMap<(&'a str, Vec<u64>), u32>,
-    records: HashMap<Vec<u64>, u32>,
+    records: HashMap<(Vec<u64>, Option<usize>), u32>,
+    special: Vec<SpecialRange>,
+}
+
+struct SpecialRange {
+    family: usize,
+    first: Address,
+    last: Address,
+    special: &'static Special,
+}
+
+fn special_ranges() -> Vec<SpecialRange> {
+    let range = |(first, length, special): (Address, u32, &'static Special)| {
+        let last = first | Address::MAX.checked_shr(length).unwrap_or(0);
+        let is_ipv4 = (MAPPED..MAPPED + IPV4_SPACE).contains(&first);
+        let (family, start) = if is_ipv4 { (4, MAPPED) } else { (6, 0) };
+        SpecialRange { family, first: first - start, last: last - start, special }
+    };
+    Special::networks().map(range).collect()
 }
 
 impl<'a> Data<'a> {
@@ -190,17 +210,54 @@ impl<'a> Data<'a> {
         self.map([linked, extras].concat());
     }
 
-    fn record(&mut self, columns: &'a [String], row: &[u64]) -> u32 {
-        if row.iter().all(|&value| value == 0) {
+    fn special(&mut self, special: &'static Special) {
+        control(&mut self.bytes, MAP, 4);
+        let Special { kind, network, reference, reachable, .. } = special;
+        for (key, value) in
+            [("kind", kind), ("network", network), ("reference", reference)]
+        {
+            self.text(key);
+            self.text(value);
+        }
+        self.text("reachable");
+        control(&mut self.bytes, BOOLEAN, usize::from(*reachable));
+    }
+
+    fn record(
+        &mut self,
+        columns: &'a [String],
+        row: Vec<u64>,
+        special: Option<usize>,
+    ) -> u32 {
+        if special.is_none() && row.iter().all(|&value| value == 0) {
             return EMPTY;
         }
-        if let Some(&offset) = self.records.get(row) {
+        let key = (row, special);
+        if let Some(&offset) = self.records.get(&key) {
             return DATA | offset;
         }
         let offset = self.offset();
-        self.records.insert(row.to_vec(), offset);
-        let groups = groups(columns, row);
-        control(&mut self.bytes, MAP, groups.len());
+        let groups = groups(columns, &key.0);
+        self.records.insert(key, offset);
+        let risks = [("abuse", "address_risk"), ("network", "network_risk")];
+        let risks = risks.into_iter().filter_map(|(table, name)| {
+            let (_, link, _) =
+                groups.iter().find(|(head, link, _)| *head == table && *link > 0)?;
+            let (.., risk) =
+                self.present(table, *link).into_iter().find(|it| it.0 == "risk")?;
+            Some((name, table, "risk", risk))
+        });
+        let risks: Vec<Entry> = risks.collect();
+        let size = groups.len() + risks.len() + usize::from(special.is_some());
+        control(&mut self.bytes, MAP, size);
+        if let Some(index) = special {
+            self.text("special");
+            self.special(self.special[index].special);
+        }
+        for (name, table, column, risk) in risks {
+            self.text(name);
+            self.value(table, column, risk);
+        }
         for (head, link, extras) in groups {
             self.text(head);
             if !extras.is_empty() {
@@ -230,6 +287,12 @@ impl<'a> Data<'a> {
             .chain(host_keys.iter().copied())
             .collect();
         boundaries.extend(after_hosts);
+        let special = self.special.iter().filter(|range| range.family == family);
+        boundaries.extend(
+            special
+                .flat_map(|range| [Some(range.first), range.last.checked_add(1)])
+                .flatten(),
+        );
         boundaries.sort_unstable();
         boundaries.dedup();
         let blank = vec![0; columns.len()];
@@ -248,8 +311,14 @@ impl<'a> Data<'a> {
             {
                 row[column] = host_rows[host][0];
             }
-            let leaf =
-                if hidden(family, address) { EMPTY } else { self.record(columns, &row) };
+            let special = self.special.iter().position(|range| {
+                range.family == family && (range.first..=range.last).contains(&address)
+            });
+            let leaf = if hidden(family, address) {
+                EMPTY
+            } else {
+                self.record(columns, row, special)
+            };
             if steps.last().is_none_or(|&(_, previous)| previous != leaf) {
                 steps.push((address, leaf));
             }
@@ -369,6 +438,7 @@ pub fn write(
         rows: HashMap::new(),
         composites: HashMap::new(),
         records: HashMap::new(),
+        special: special_ranges(),
     };
     let mut steps = data.steps(4);
     steps.retain(|&(start, _)| start < IPV4_SPACE);

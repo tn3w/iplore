@@ -18,7 +18,7 @@ routes.csv.gz	Every announced block with RPKI state, one row for every AS number
 anonymizers.csv.gz	VPNs, proxies, Tor and private relays, with the brand or the network where known
 clouds.csv	Clouds and content delivery networks with provider, and region or city where published
 crawlers.csv	Search engines and AI crawlers with their names
-services.csv	Mail senders, webhooks, monitoring and other online services with their names
+services.csv	Mail senders, webhooks, monitoring, page fetchers and other online services with their names
 countries.tar.gz	One list of blocks for every country
 blocklist.netset	Networks that attack others, for firewalls, without services many people share
 tor.netset	Exit nodes of the Tor network

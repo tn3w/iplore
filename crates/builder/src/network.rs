@@ -70,6 +70,14 @@ pub struct Categories {
     institution: String,
     institution_users: u64,
     eyeball: Eyeball,
+    company: CompanyNames,
+}
+
+#[derive(Deserialize)]
+struct CompanyNames {
+    category: String,
+    forms: Vec<String>,
+    provider_parts: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -710,7 +718,6 @@ fn operator_row(
         .map(|listed| &*listed.name)
         .into_iter()
         .chain(ipinfo_name.as_deref())
-        .filter(|name| !name.contains('\u{fffd}'))
         .collect();
     let (handle, company) = routed
         .map(|routed| split_description(&routed.description, &known_names))
@@ -722,7 +729,7 @@ fn operator_row(
         .filter(is_assigned)
         .collect();
     let is_telling = |company: &&String| Some(*company) != handle.as_ref();
-    let is_whole = |company: &&String| !company.contains(['?', '\u{fffd}']);
+    let is_whole = |company: &&String| !company.contains('?');
     let mut telling = companies.iter().filter(is_telling);
     let company = telling.clone().find(is_whole).or(telling.next());
     let company = company.or(companies.first());
@@ -829,19 +836,30 @@ fn located(
 }
 
 fn unify_spellings(rows: &mut [NetworkRow], text: &Text) {
+    unify_by(rows, |operator| Some(text.fold(operator.company.as_ref()?)));
+    // "U.S. Sprint" is "US Sprint", but "Fiber Net" of another country is not "Fibernet"
+    unify_by(rows, |operator| {
+        let name = text.fold(operator.company.as_ref()?).replace(' ', "");
+        Some(format!("{name} {}", operator.country.as_ref()?))
+    });
+}
+
+fn unify_by(rows: &mut [NetworkRow], key: impl Fn(&Operator) -> Option<String>) {
     let mut spellings: HashMap<String, BTreeMap<String, usize>> = HashMap::new();
-    for company in rows.iter().filter_map(|row| row.operator.company.as_ref()) {
-        let known = spellings.entry(text.fold(company)).or_default();
-        *known.entry(company.clone()).or_default() += 1;
+    for operator in rows.iter().map(|row| &row.operator) {
+        if let (Some(key), Some(company)) = (key(operator), &operator.company) {
+            let known = spellings.entry(key).or_default();
+            *known.entry(company.clone()).or_default() += 1;
+        }
     }
-    for company in rows.iter_mut().filter_map(|row| row.operator.company.as_mut()) {
-        let known = spellings.get(&text.fold(company)).into_iter().flatten();
-        let best = known.max_by_key(|(spelling, count)| {
+    for operator in rows.iter_mut().map(|row| &mut row.operator) {
+        let known = key(operator).and_then(|key| spellings.get(&key));
+        let best = known.into_iter().flatten().max_by_key(|(spelling, count)| {
             let is_shouted = !spelling.contains(char::is_lowercase);
             (*count, !is_shouted, spelling.len(), Reverse(*spelling))
         });
         if let Some((spelling, _)) = best {
-            company.clone_from(spelling);
+            operator.company = Some(spelling.clone());
         }
     }
 }
@@ -866,6 +884,37 @@ fn share_addresses(rows: &mut [NetworkRow], text: &Text) {
     for operator in rows.iter_mut().map(|row| &mut row.operator) {
         if !operator.address.as_deref().is_some_and(has_number) {
             operator.address = most_common(operator).or(operator.address.take());
+        }
+    }
+}
+
+/// A network without a contact takes that of the same company, or of its website
+/// where the mailbox is on that website's domain.
+fn share_mailboxes(rows: &mut [NetworkRow], text: &Text) {
+    let company = |operator: &Operator| {
+        let name = text.fold(operator.company.as_ref()?);
+        Some(format!("{name} {}", operator.country.as_ref()?))
+    };
+    let mut known: HashMap<String, BTreeMap<String, usize>> = HashMap::new();
+    for operator in rows.iter().map(|row| &row.operator) {
+        let Some(mailbox) = &operator.abuse_email else {
+            continue;
+        };
+        let domain = mailbox.split_once('@').map(|(_, domain)| domain);
+        let website = operator.website.clone().filter(|site| Some(&**site) == domain);
+        for key in [company(operator), website].into_iter().flatten() {
+            *known.entry(key).or_default().entry(mailbox.clone()).or_default() += 1;
+        }
+    }
+    let most_common = |key: String| {
+        let mailboxes = known.get(&key)?.iter();
+        mailboxes.max_by_key(|(_, count)| **count).map(|(mailbox, _)| mailbox.clone())
+    };
+    for operator in rows.iter_mut().map(|row| &mut row.operator) {
+        if operator.abuse_email.is_none() {
+            let website = operator.website.clone().and_then(most_common);
+            let shared = website.or_else(|| most_common(company(operator)?));
+            operator.abuse_email = shared;
         }
     }
 }
@@ -1130,8 +1179,30 @@ fn categorize(
     } else if described.as_ref().is_some_and(|own| categories.trusted.contains(own)) {
         votes.push(described);
     }
-    row.operator.category = strongest_category(&votes, &categories.strength);
+    row.operator.category = strongest_category(&votes, &categories.strength)
+        .or_else(|| likely_category(row, categories, text));
     strongest_category(&lists, &categories.strength)
+}
+
+/// For networks that no list and no word of their name tells anything about.
+fn likely_category(
+    row: &NetworkRow,
+    categories: &Categories,
+    text: &Text,
+) -> Option<String> {
+    let Categories { eyeball, company, .. } = categories;
+    let users = row.users.unwrap_or_default();
+    if users > eyeball.users {
+        return Some(eyeball.category.clone());
+    }
+    let operator = &row.operator;
+    let name = text.fold(operator.company.as_deref()?);
+    let has_form = company.forms.iter().any(|form| text.contains_word(&name, form));
+    let website = operator.website.as_deref().unwrap_or_default();
+    let names = text.fold(&format!("{name} {website} {}", row.names.join(" ")));
+    let is_provider = company.provider_parts.iter().any(|part| names.contains(part));
+    let sells_nothing = users == 0 && operator.tier == Some(eyeball.tier);
+    (has_form && sells_nothing && !is_provider).then(|| company.category.clone())
 }
 
 struct MobileCode {
@@ -1306,6 +1377,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
         registration.is_some_and(|it| rirs[it.rir as usize] == rules.mailboxes.stated_by)
     };
     drop_carrier_mailboxes(&mut rows, is_stated, &rules, text);
+    share_mailboxes(&mut rows, text);
     let share = rules.holder_company_share;
     let holder_spans = holder_spans(&registry, &mut rows, &asn_rows, &routes, share);
     let mut spans: Families<NetworkSpan> = Default::default();
@@ -1410,6 +1482,32 @@ mod tests {
     }
 
     #[test]
+    fn networks_of_a_company_share_its_mailbox() {
+        let row = |company: &str, website: &str, mailbox: Option<&str>| NetworkRow {
+            operator: Operator {
+                company: Some(company.into()),
+                website: Some(website.into()),
+                country: Some("US".into()),
+                abuse_email: mailbox.map(Into::into),
+                ..Operator::default()
+            },
+            ..NetworkRow::default()
+        };
+        let mut rows = [
+            row("Example, Inc.", "example.com", Some("abuse@example.com")),
+            row("Example Inc", "example.net", None),
+            row("Example Labs", "example.com", None),
+            row("Carrier", "shop.com", Some("abuse@carrier.net")),
+            row("Shop", "shop.com", None),
+        ];
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        share_mailboxes(&mut rows, &text);
+        let mailboxes = rows.each_ref().map(|row| row.operator.abuse_email.as_deref());
+        let own = Some("abuse@example.com");
+        assert_eq!(mailboxes, [own, own, own, Some("abuse@carrier.net"), None]);
+    }
+
+    #[test]
     fn a_register_only_adds_streets_in_the_known_city() {
         let text = Text::from_rules(include_str!("../../../data/text.json"));
         let found = |known: Option<&str>, street: &str, is_vague| {
@@ -1438,6 +1536,20 @@ mod tests {
         let companies = rows.each_ref().map(|row| row.operator.company.as_deref());
         let expected = ["RENATER", "RENATER", "RENATER", "Xerox", "Xerox"];
         assert_eq!(companies, expected.map(Some));
+
+        let row = |(company, country): (&str, &str)| {
+            let mut row = row(company);
+            row.operator.country = Some(country.into());
+            row
+        };
+        let sprints = [("U.S. Sprint", "US"), ("U.S. Sprint", "US"), ("US Sprint", "US")];
+        let mut rows = [&sprints[..], &[("USSprint", "BR")]].concat();
+        let mut rows: Vec<_> = rows.drain(..).map(row).collect();
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        unify_spellings(&mut rows, &text);
+        let companies: Vec<_> =
+            rows.iter().filter_map(|row| row.operator.company.as_deref()).collect();
+        assert_eq!(companies, ["U.S. Sprint", "U.S. Sprint", "U.S. Sprint", "USSprint"]);
     }
 
     #[test]
@@ -1541,6 +1653,24 @@ mod tests {
         assert_eq!(category(None, business, 900_000), provider);
         assert_eq!(category(Some("residential"), business, 2000), provider);
         assert_eq!(category(None, None, 2000), provider);
+    }
+
+    #[test]
+    fn unlisted_networks_get_a_likely_category() {
+        let rules = include_str!("../../../data/network.json");
+        let rules: NetworkRules = serde_json::from_str(rules).unwrap();
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        let category = |company: &str, users, tier| {
+            let mut row = NetworkRow { users, ..NetworkRow::default() };
+            row.operator.company = Some(company.into());
+            row.operator.tier = Some(tier);
+            likely_category(&row, &rules.categories, &text)
+        };
+        assert_eq!(category("CONECEL", Some(970_000), 2).unwrap(), "residential");
+        assert_eq!(category("Mattress Firm, Inc.", None, 3).unwrap(), "business");
+        assert_eq!(category("Example Networks, Inc.", None, 3), None);
+        assert_eq!(category("Example, Inc.", None, 2), None);
+        assert_eq!(category("Someone", None, 3), None);
     }
 
     #[test]

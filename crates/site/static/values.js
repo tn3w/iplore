@@ -149,6 +149,7 @@ const FORMATS = {
   country_share_percent: percent,
   currency: (value) => attempt(currencies, value),
   employees: full,
+  employees_year: String,
   founded: String,
   handle: mono,
   languages: spoken,

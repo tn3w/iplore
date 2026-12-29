@@ -1,7 +1,7 @@
 // Copyright the iplore contributors
 // SPDX-License-Identifier: MIT
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 
 use rayon::prelude::*;
@@ -15,7 +15,8 @@ use crate::spans::{Address, Families, Span, parse_range, prefix_range, slot};
 use crate::text::{Patterns, Text, decode_line};
 use crate::{load_json, log};
 
-const SMALLEST_SITE: Address = (1 << 80) - 1;
+/// The smallest block that networks accept from each other, so it has one owner.
+const ROUTED_PREFIX: [u32; 2] = [24, 48];
 const GEOFEED_CITY: &str =
     r#"^"?([\da-fA-F.:/]+)"?(?:,[^,\n]*)?(?:,[^,\n]*)?(?:,)?(?<region>[^,\r\n]*)"#;
 
@@ -122,8 +123,10 @@ fn vocabulary_threat(threat: Option<&String>, ratings: &Ratings) -> Option<Strin
 
 impl Meaning {
     pub fn is_online_service(&self) -> bool {
-        matches!(self.user.as_deref(), Some("content" | "business"))
-            && !self.weak
+        matches!(
+            self.user.as_deref(),
+            Some("content" | "business" | "user_triggered_fetcher")
+        ) && !self.weak
             && self.threat.is_none()
             && self.provider.is_some()
     }
@@ -168,6 +171,38 @@ impl Parsed {
     fn range(&mut self, family: usize, first: Address, last: Address, meaning: &Meaning) {
         let id = self.meanings.id(meaning);
         self.ranges.push((family, first, last, id));
+    }
+
+    /// Hosts list most customers of a block and leave gaps between them. Of listed ones
+    /// left out as a test, 98% lie where at least 95% of their block does.
+    fn spread_regions(&mut self) {
+        type Weights = HashMap<u32, Address>;
+        let mut blocks: BTreeMap<(usize, Address), Weights> = BTreeMap::new();
+        for &(family, first, last, id) in &self.ranges {
+            let block = prefix_range(family, first, ROUTED_PREFIX[slot(family)]);
+            if last <= block.1 {
+                let weights = blocks.entry((family, block.0)).or_default();
+                *weights.entry(id).or_default() += last - first + 1;
+            }
+        }
+        blocks.retain(|_, weights| {
+            let total: Address = weights.values().sum();
+            weights.retain(|&id, weight| {
+                let has_region = self.meanings.list[id as usize].cloud_region.is_some();
+                has_region && *weight >= total / 100 * 95
+            });
+            !weights.is_empty()
+        });
+        let spread = |&(family, first, last, id): &(usize, Address, Address, u32)| {
+            let block = prefix_range(family, first, ROUTED_PREFIX[slot(family)]);
+            let weights = blocks.get(&(family, block.0));
+            last <= block.1 && weights.is_some_and(|weights| weights.contains_key(&id))
+        };
+        self.ranges.retain(|range| !spread(range));
+        for (&(family, first), weights) in &blocks {
+            let (first, last) = prefix_range(family, first, ROUTED_PREFIX[slot(family)]);
+            self.ranges.extend(weights.keys().map(|&id| (family, first, last, id)));
+        }
     }
 
     fn count(&self) -> usize {
@@ -311,10 +346,10 @@ fn parse_feed(
         if prefix_range(family, first, widest).1 < last {
             continue;
         }
-        if has_cities && family == 6 && last - first < SMALLEST_SITE {
-            meaning.cloud_region = None;
-        }
         parsed.range(family, first, last, &meaning);
+    }
+    if has_cities {
+        parsed.spread_regions();
     }
     parsed
 }
@@ -446,6 +481,8 @@ mod tests {
             "2001:db8::/32,US,US-NJ,\"North Bergen\",07047",
             "\"198.51.100.0/24\",\"NL\",\"\",\"\"",
             "2001:db9::/64,DE,DE-SN,Falkenstein,",
+            "203.0.113.0/26,FI,FI-18,Helsinki,",
+            "203.0.113.128/26,DE,DE-SN,Falkenstein,",
         ];
         let feed = Feed {
             geofeed: true,
@@ -456,7 +493,18 @@ mod tests {
         let parsed = parse_feed(&feed, true, &scoring.unwrap(), text.patterns());
 
         let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
-        let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
-        assert_eq!(regions, [Some("falkenstein"), Some("north bergen"), None, None]);
+        let regions: Vec<_> =
+            parsed.ranges.iter().map(|range| (range.0, region(range.3))).collect();
+        let expected = [
+            (6, Some("north bergen")),
+            (4, None),
+            (4, Some("helsinki")),
+            (4, Some("falkenstein")),
+            (4, Some("falkenstein")),
+            (6, Some("falkenstein")),
+        ];
+        assert_eq!(regions, expected);
+        let (_, first, last, _) = parsed.ranges[5];
+        assert_eq!(last - first, (1 << 80) - 1, "the rest of a /48 is there too");
     }
 }

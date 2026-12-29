@@ -2,16 +2,21 @@
   "snap_radii_km": [25, 100, 500],
   "snap_fallback_km": 3000,
   "name_match_km": 150,
-  "geofeed_confidence": 95,
   "confidence": {
-    "same_city": 100,
-    "distance_km": [[25, 80], [100, 65], [500, 50]],
-    "farther": 35,
+    "published": 85,
+    "by_radius_km": [
+      {"radius": 10, "agreed": 94, "disputed": 88, "borrowed": 88},
+      {"radius": 25, "agreed": 90, "disputed": 80, "borrowed": 83},
+      {"radius": 50, "agreed": 68, "disputed": 55, "borrowed": 72},
+      {"radius": 100, "agreed": 57, "disputed": 36, "borrowed": 68},
+      {"radius": 250, "agreed": 40, "disputed": 25, "borrowed": 53}
+    ],
+    "wider": 57,
+    "agreed_km": 25,
+    "without_city": 35,
     "country_agrees": 70,
     "country_disagrees": 40,
-    "single_source_region": 60,
-    "single_source_country": 55,
-    "borrowed_city": 35
+    "single_source_country": 55
   },
   "unstated_radius_km": 500,
   "widest_borrowed_block": 15,

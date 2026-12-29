@@ -25,7 +25,7 @@ mod whois;
 mod wikimedia;
 mod write;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io;
 use std::time::Instant;
@@ -195,6 +195,9 @@ fn score_places(
         };
         let (lat, lon) = (f64::from(position.lat) / 1e4, f64::from(position.lon) / 1e4);
         let error = geo::distance_km(lat, lon, city.lat, city.lon);
+        let [near, all] = tally.by_confidence.entry(point.confidence).or_default();
+        *near += usize::from(error <= NEARBY_KM);
+        *all += 1;
         tally.covered += usize::from(error <= f64::from(position.accuracy));
         tally.nearby += usize::from(error <= NEARBY_KM);
         tally.errors.push(error);
@@ -211,6 +214,7 @@ struct PlaceTally {
     covered: usize,
     nearby: usize,
     errors: Vec<f64>,
+    by_confidence: BTreeMap<u32, [usize; 2]>,
 }
 
 impl PlaceTally {
@@ -225,6 +229,13 @@ impl PlaceTally {
             let index = self.errors.len().saturating_sub(1) * rank / 100;
             self.errors.get(index).map(|error| error.round())
         };
+        let by_confidence: BTreeMap<String, f64> = self
+            .by_confidence
+            .iter()
+            .map(|(confidence, [near, all])| {
+                (confidence.to_string(), percent(*near, *all))
+            })
+            .collect();
         json!({
             "tested_ranges": self.total,
             "right_country_percent": percent(self.countries, self.total),
@@ -232,6 +243,7 @@ impl PlaceTally {
             "within_50_km_percent": percent(self.nearby, self.total),
             "with_coordinates_percent": percent(located, self.total),
             "within_accuracy_percent": percent(self.covered, located),
+            "within_50_km_percent_by_confidence": by_confidence,
             "median_error_km": error(50),
             "error_km_of_90_percent": error(90),
         })

@@ -400,7 +400,7 @@ links followed from `spine`).
 | `abuse.risk` | address risk 0–1 |
 | `abuse.reports` | independent reporting groups; empty if only the neighbourhood is risky |
 | `abuse.last_seen_days` | tightest listing window that hit, rounded up to a step of `freshness` in `scoring.json` |
-| `abuse.cloud_region` | region as the cloud names it (`us-east-1`): Amazon, Google, Oracle, Azure over IPv4 |
+| `abuse.cloud_region` | region as the cloud names it (`us-east-1`): Amazon, Google, Oracle, Azure, or the city a host publishes in its geofeed. A /24 or /48 of a host takes the city of at least 95% of its listed addresses |
 | `abuse.user_type` | category of this range: named feed, else the words in its reverse names (`adsl`, `gprs`, `vps`, …) |
 | `abuse.flags` | `anycast`, `satellite` |
 
@@ -448,7 +448,9 @@ AdGuard, Mullvad, DNS.SB) are trusted because they show up in DNS-recursion and 
 by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `voipbl`
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
 weakness, evidence, service order; an address is named after a published service on it (iCloud
-Private Relay) before the network it leaves from (Akamai). `yields_to` in `feeds.json` drops a
+Private Relay) before the network it leaves from (Akamai). Addresses that fetch pages because a user asked for it (`user_triggered_fetcher`: the proxies
+of Google, ChatGPT-User, …) are no crawlers and not trusted: anyone can make them send requests, so reports about
+them count. They stay out of the blocklist like every shared service. `yields_to` in `feeds.json` drops a
 feed where the named provider has its own claim: Akamai's list contains all of Linode, IP2Proxy 75% of the Tor relays that are no exits; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
 brands, satellite operators) reach every address but carry no address risk. The threat is the one
@@ -490,14 +492,22 @@ data/sources.json ─► fetch ─► inputs/ ─► parse ─► resolve ─►
 | `write.rs` | schema → fields, selection rebuild, encoding |
 
 Place: geofeeds > MaxMind GeoLite2 City > DB-IP City Lite; DB-IP leads only where MaxMind
-is silent and otherwise votes once per MaxMind range (majority by address mass) to set
-confidence, never the radius: `accuracy` is what the source states, `city_radius_km` for a city its
+is silent and otherwise votes once per MaxMind range (majority by address mass). `accuracy` is what the source states, `city_radius_km` for a city its
 network published and `unstated_radius_km` where DB-IP leads, which states none. Where MaxMind knows only the country (or region), DB-IP lends its city if it
-agrees on country and region: MaxMind keeps its radius, confidence drops to
-`borrowed_city` (35; such cities are within 25 km of the geofeed city for 52% of v4 and
-42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
+agrees on country and region: MaxMind keeps its radius, and `confidence` has its own column, `borrowed`. It lends every city of its smaller ranges, not one for the whole MaxMind range.
 Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
 Districts in its names, "Bonn (Beuel)", count as their city.
+
+`confidence` is the measured share of addresses within 50 km of the point, or without a point in the
+right country. `place.json` → `confidence` has it by the radius the source states and by whether DB-IP names
+a city within `agreed_km`, because the radius tells far more: with a radius of 10 km 88 to 94% are that
+near, with 250 km 25 to 40%. The values come from Atlas probes (2026-12-29, 13,559 v4 and 6,631 v6 blocks,
+only for testing), which are harder than published ranges. Before, only the agreement of the sources counted:
+100 held 87%, and 35, 50 and 65 all held 57 to 67%. `bench-place` prints the share for every score.
+
+Where IPv4 and IPv6 of one host lie in different countries, IPv6 is wrong three times out of four: it repeats
+the country its block was registered in. The place of the network's IPv4 blocks does not help, it is right in half of
+the cases. `atlas build` counts such websites and names the networks with most of them.
 Anycast ranges and those nobody announces, such as the networks of internet exchanges, get no city
 unless a geofeed names one: free databases put them at the office of the holder.
 Whether a network of `anycatch` really is anycast was measured on 2026-12-29 with a ping from New York,
@@ -516,7 +526,9 @@ company holds at least `holder_company_share` (0.5) of them, its most-routed ASN
 operator (company, category, website, abuse contact, …) without `asn`. The share check
 keeps NIR pools (one APNIC id holds 5,431 ASNs of IRINN members, others CNNIC, IDNIC) out.
 
-Abuse contact per ASN: asn-abuse.
+Abuse contact per ASN: asn-abuse, which leaves out domains that no longer exist. A network without one takes
+that of the same company in the same country, or of its website if the mailbox is on that domain. No register with an
+open license names the rest, mostly networks of AFRINIC and ARIN.
 
 Whois geofeeds: `geofeed:` and `remarks: Geofeed` on LACNIC inetnums (short v4 prefixes like
 `2.152.34/23` are expanded before parsing).
@@ -531,8 +543,8 @@ The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) a
 `websites` lists domains that never name a company (`shared`), those of mail providers and other
 services that count only for a company of that name (`services`), and `wrong` IPinfo domains. A
 website is only the host, without its path. Names without a letter are dropped, damaged ones give
-way to the next source, and spellings that differ only in case, accents or punctuation take the most
-common one. `since` is the year of the current registration: a number given to a new holder starts
+way to the next source, and spellings that differ only in
+case, accents or punctuation, within one country also in spaces, take the most common one. `since` is the year of the current registration: a number given to a new holder starts
 again. Routes of AS numbers no registry was ever handed (IANA's in `nro_delegated`) are leaks and
 left out, also from `relations`. So are blocks smaller than `maximum_prefix` (/24, /48), which most
 networks ignore. The first origin of a block names it, `routes.csv.gz` has all that 3 views saw.
@@ -580,6 +592,12 @@ networks out of the government lists (Jisc, SWITCH, RedIRIS, BELNET). For all ot
    Wikidata also votes against lists. Hosting name keywords and `.host`/`.hosting` domains were
    scored against the `vpsh`/risk-db hosting tags: 64% / 81% hosting, base rate 8%.
 
+5. Nothing at all: more than 1,000 users → residential, also for networks that sell transit. A network
+   without customers or users whose name has a legal form (`company` → `forms`) and no word of a provider
+   (`provider_parts`) → business. Against PeeringDB (2026-12-29, only for testing) 91% of the first are providers.
+   Of the second 63% call themselves enterprise or content and 27% provider, though companies that are no
+   provider rarely join it. Active networks without category 35,682 → 23,450.
+
 Names are searched for `keywords` in their order, the first match counts. Banks, insurers, hospitals,
 airports and other businesses are found last but one: unless a list tags them as a provider or they
 have `institution_users` (20,000), nothing makes them residential or cellular. Before, their guest
@@ -622,7 +640,9 @@ Each selection is also written as `dist/iplore-<selection>.mmdb` (MaxMind DB 2.0
 from `::ffff:0:0/96`. Records are the `.ipl` answer as nested maps; every table row,
 merged `network` map and record is written once and referenced by pointer, the first
 use of a string inline and later uses by pointer when shorter. Hosts are folded into
-the spine as single-address ranges.
+the spine as single-address ranges. Reserved networks have `special`, and every record its `address_risk` and
+`network_risk`, as the readers answer (250,030 of 250,031 addresses equal). The exception is `::/104`: MaxMind
+readers keep IPv4 there, so `::1` answers as 0.0.0.1.
 
 ### Reverse DNS
 

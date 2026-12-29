@@ -68,13 +68,12 @@ ask_wikidata() {
 fetch_wikidata() {
     ask_wikidata wikidata.csv '
         SELECT ?item (SAMPLE(?site) AS ?website) (MIN(YEAR(?start)) AS ?founded)
-            (SAMPLE(?staff) AS ?employees) (SAMPLE(?parentLabel) AS ?parent)
+            (SAMPLE(?parentLabel) AS ?parent)
             (SAMPLE(?seatLabel) AS ?headquarters) (SAMPLE(?text) AS ?description)
         WHERE {
             ?item wdt:P3797 [].
             OPTIONAL { ?item wdt:P856 ?site }
             OPTIONAL { ?item wdt:P571 ?start }
-            OPTIONAL { ?item wdt:P1128 ?staff }
             OPTIONAL { ?item p:P749 ?owned. ?owned a wikibase:BestRank;
                     ps:P749/rdfs:label ?parentLabel.
                 FILTER NOT EXISTS { ?owned pq:P582 ?sold }
@@ -91,8 +90,7 @@ fetch_wikidata() {
             VALUES (?claim ?property ?relation) {
                 (p:P452 ps:P452 "industry") (p:P355 ps:P355 "subsidiary")
                 (p:P127 ps:P127 "owner") (p:P414 ps:P414 "exchange")
-                (p:P169 ps:P169 "chief_executive") (p:P1454 ps:P1454 "legal_form")
-                (p:P112 ps:P112 "founder")
+                (p:P1454 ps:P1454 "legal_form") (p:P112 ps:P112 "founder")
             }
             ?item ?claim ?statement.
             ?statement ?property ?value; a wikibase:BestRank.
@@ -109,6 +107,12 @@ fetch_wikidata() {
             VALUES (?property ?relation) { (wdt:P1278 "lei") (wdt:P946 "isin") }
             ?item ?property ?value
         }'
+    ask_wikidata wikidata-employees.csv '
+        SELECT ?item (YEAR(?day) AS ?year) ?employees WHERE {
+            ?item wdt:P3797 []; p:P1128 ?stated.
+            ?stated ps:P1128 ?employees; pq:P585 ?day; wikibase:rank ?rank.
+            FILTER(?rank != wikibase:DeprecatedRank && YEAR(?day) >= YEAR(NOW()) - 3)
+        } ORDER BY ?year'
     ask_wikidata wikidata-tickers.csv '
         SELECT DISTINCT ?item ?ticker WHERE { ?item wdt:P3797 []; p:P414/pq:P249 ?ticker }'
 }

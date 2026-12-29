@@ -72,6 +72,27 @@ func TestMatchesNativeReader(t *testing.T) {
 	}
 }
 
+func TestUnknownNumbersAreNil(t *testing.T) {
+	reader, err := NewReader(database(t, "full"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	private, err := reader.Lookup("10.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if private.AddressRisk != nil || private.NetworkRisk != nil || private.Place.Lat != nil {
+		t.Errorf("unknown is not nil: %+v", private)
+	}
+	exit, err := reader.Lookup("185.220.101.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exit.AddressRisk == nil || *exit.AddressRisk <= 0 || exit.Place.Country.EU == nil {
+		t.Errorf("known is missing: %+v", exit)
+	}
+}
+
 func TestAddressGrammarMatchesTheSharedCases(t *testing.T) {
 	content, err := os.ReadFile("../crates/reader/tests/addresses.json")
 	if err != nil {

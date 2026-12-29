@@ -2744,7 +2744,7 @@
               "integer",
               "null"
             ],
-            "description": "Confidence in percent: in the city, or without one in the region or country",
+            "description": "Measured chance in percent that the address is within 50 km of the point, or without a point that the country is right",
             "minimum": 0,
             "examples": [
               60
@@ -3181,6 +3181,7 @@
               "military",
               "non-profit",
               "search_engine_spider",
+              "user_triggered_fetcher",
               null
             ],
             "description": "Kind of operator"
@@ -3391,6 +3392,7 @@
               "military",
               "non-profit",
               "search_engine_spider",
+              "user_triggered_fetcher",
               null
             ],
             "description": "Kind of user behind the address"
@@ -3838,13 +3840,6 @@
                 },
                 "description": "Labels computed from all sources. Each opens a page with everything that has it."
               },
-              "chief_executive": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "Head of the company, from Wikidata. May be outdated."
-              },
               "country": {
                 "type": "string",
                 "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
@@ -3855,7 +3850,11 @@
               },
               "employees": {
                 "type": "integer",
-                "description": "Number of employees, from Wikidata."
+                "description": "Number of employees, from Wikidata, at most three years old."
+              },
+              "employees_year": {
+                "type": "integer",
+                "description": "Year of the number of employees."
               },
               "exchange": {
                 "type": "array",
@@ -5877,6 +5876,7 @@
                     "military",
                     "non-profit",
                     "search_engine_spider",
+                    "user_triggered_fetcher",
                     null
                   ]
                 },
@@ -6933,7 +6933,8 @@
                     "government",
                     "military",
                     "non-profit",
-                    "search_engine_spider"
+                    "search_engine_spider",
+                    "user_triggered_fetcher"
                   ]
                 }
               }
@@ -7508,7 +7509,8 @@
                     "government",
                     "military",
                     "non-profit",
-                    "search_engine_spider"
+                    "search_engine_spider",
+                    "user_triggered_fetcher"
                   ]
                 }
               }
