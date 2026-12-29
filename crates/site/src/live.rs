@@ -3,9 +3,8 @@
 
 use std::{
     collections::HashMap,
-    env,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket},
-    sync::{Arc, LazyLock, Mutex},
+    sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime},
 };
 
@@ -81,14 +80,6 @@ const DNS: Source = Source {
 const REVERSE: Source = Source { name: "reverse", ..DNS };
 const BLOCKLISTS: Source =
     Source { name: "blocklists", lasts: HOUR, most: 300, window: MINUTE };
-const GOOGLE: Source =
-    Source { name: "google", lasts: Duration::from_secs(300), most: 60, window: MINUTE };
-
-const SAFE_BROWSING: &str =
-    "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=";
-static SAFE_BROWSING_KEY: LazyLock<Option<String>> =
-    LazyLock::new(|| env::var("SAFE_BROWSING_KEY").ok());
-
 const LISTED: &str = "listed ";
 const ALL_RECORDS: &str = "records ";
 const ONLY_TEXT: &str = "text ";
@@ -98,7 +89,6 @@ const BLOCKLIST_ZONES: [(&str, &str); 3] = [
     ("DroneBL", "dnsbl.dronebl.org"),
 ];
 const CHECK: &str = "filters ";
-const ADVISORY: &str = "google ";
 // a lost packet costs little, a slow server still has time to answer
 const DNS_TIMEOUTS: [Duration; 3] =
     [Duration::from_millis(400), Duration::from_secs(1), Duration::from_secs(2)];
@@ -208,24 +198,16 @@ impl Live {
         Ok(texts(&found.await?.ok_or(NO_ANSWER)?))
     }
 
-    pub async fn detection(&self, host: &str, address: &str) -> Result<Value, Failure> {
-        let address = address.split(['?', '#']).next().unwrap_or_default();
+    pub async fn detection(&self, host: &str) -> Result<Value, Failure> {
         let filters = self.ask(format!("{CHECK}{host}"), &DNS, |agent, subject| {
             ask_filters(agent, subject.strip_prefix(CHECK)?)
         });
-        let google = format!("{ADVISORY}{address}");
-        let google = self.ask(google, &GOOGLE, |agent, subject| {
-            ask_google(agent, subject.strip_prefix(ADVISORY)?)
-        });
-        let (filters, google) = tokio::join!(filters, google);
-        let filters = filters?.ok_or(UNKNOWN)?;
-        let filters = google.ok().flatten().into_iter().chain(items(&filters).cloned());
-        let filters: Vec<Value> = filters.collect();
-        let blocked = filters.iter().filter(|filter| filter["is_blocked"] == true);
+        let filters = filters.await?.ok_or(UNKNOWN)?;
+        let blocked = items(&filters).filter(|filter| filter["is_blocked"] == true);
         Ok(json!({
             "host": host,
             "blocked": blocked.count(),
-            "checked": filters.len(),
+            "checked": items(&filters).count(),
             "filters": filters,
         }))
     }
@@ -558,25 +540,6 @@ fn is_listed(answer: &Value) -> Option<bool> {
         3 => Some(false),
         _ => None,
     }
-}
-
-fn ask_google(agent: &Agent, address: &str) -> Option<Value> {
-    let key = SAFE_BROWSING_KEY.as_deref()?;
-    let question = json!({
-        "client": { "clientId": "iplore", "clientVersion": "1" },
-        "threatInfo": {
-            "threatTypes": ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
-            "platformTypes": ["ANY_PLATFORM"],
-            "threatEntryTypes": ["URL"],
-            "threatEntries": [{ "url": address }],
-        },
-    });
-    let request = agent.post(format!("{SAFE_BROWSING}{key}"));
-    let request = request.header("Content-Type", "application/json");
-    let answer = read(request.send(question.to_string()).ok()?)?;
-    let answer: Value = serde_json::from_slice(&answer).ok()?;
-    let is_blocked = items(&answer["matches"]).next().is_some();
-    Some(json!({ "name": "Google Safe Browsing", "is_blocked": is_blocked }))
 }
 
 fn question(host: &str) -> Vec<u8> {

@@ -1314,7 +1314,7 @@
           "request": {
             "name": "How many security filters block a domain",
             "description": {
-              "content": "Asks Google Safe Browsing and five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers of Google are remembered for 5 minutes, the others for 6 hours. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+              "content": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers are remembered for 6 hours. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
               "type": "text/plain"
             },
             "url": {

@@ -18,7 +18,7 @@ The API and the downloads are free for companies and for everybody else: no paid
 
 This product includes GeoLite2 data created by [MaxMind](https://www.maxmind.com). IP address data is powered by [IPinfo](https://ipinfo.io). [IP Geolocation by DB-IP](https://db-ip.com). iplore uses the IP2Proxy LITE database for proxy and VPN detection: [www.ip2location.com](https://www.ip2location.com). This product utilizes data provided by RouteViews ([www.routeviews.org](https://www.routeviews.org)). Attackers are also known from [NetAPI](https://netapi.com/compromised-ips/), [OffSeq Mirage](https://github.com/offseq/mirage-feed), [KubeHive](https://kubehive.net) and [CyberSPF](https://cyberspf.com). Use of these data is subject to the CC BY 4.0 license. [All sources and their licenses](https://ip.tn3w.dev/sources).
 
-Warnings from Google Safe Browsing are for non-commercial use only. They are not perfect: a site can be harmful without one, or safe with one.
+Warnings of security filters are not perfect: a site can be harmful without one, or safe with one.
 
 ## Our promise
 

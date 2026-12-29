@@ -361,10 +361,6 @@ function filterContact(detection) {
     roles: ["filters"],
     name: checked ? `${blocked} of ${checked} block it` : "No answer",
     note: notes.filter(Boolean).join(". "), isResult: true,
-    ...(blockers.join().includes("Google") && {
-      url: "https://developers.google.com/safe-browsing/v4/advisory",
-      action: "Advisory provided by Google",
-    }),
   };
 }
 
