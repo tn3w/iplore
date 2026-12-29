@@ -12,7 +12,7 @@ use flate2::read::MultiGzDecoder;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::space::parse_range;
+use crate::{space::parse_range, world::item_id};
 
 const REGISTRIES: [&str; 5] = ["afrinic", "apnic", "arin", "lacnic", "ripencc"];
 const UNKNOWN_DATES: [&str; 2] = ["00000000", "19700101"];
@@ -101,7 +101,6 @@ pub struct Registration {
 
 #[derive(Deserialize, Default, Clone)]
 pub struct WikidataCompany {
-    pub asn: String,
     pub item: String,
     pub website: String,
     pub founded: String,
@@ -128,6 +127,13 @@ pub struct OperatedNetwork {
 #[derive(Deserialize)]
 pub struct KnownCompany {
     pub legal: Option<LegalEntity>,
+    pub wikidata: Option<KnownItem>,
+}
+
+#[derive(Deserialize)]
+pub struct KnownItem {
+    pub id: String,
+    pub matched_by: String,
 }
 
 #[derive(Deserialize)]
@@ -241,15 +247,9 @@ impl Sources {
         Ok(names.map(|(_, name)| name.trim().to_string()).collect())
     }
 
-    pub fn wikidata(&self) -> io::Result<HashMap<u32, WikidataCompany>> {
-        let mut companies = HashMap::new();
-        for row in csv::Reader::from_reader(self.open("wikidata.csv")?).deserialize() {
-            let company: WikidataCompany = row?;
-            if let Ok(asn) = company.asn.parse() {
-                companies.entry(asn).or_insert(company);
-            }
-        }
-        Ok(companies)
+    pub fn wikidata(&self) -> io::Result<HashMap<String, WikidataCompany>> {
+        let rows = self.table::<WikidataCompany>("wikidata.csv")?.into_iter();
+        Ok(rows.map(|company| (item_id(&company.item).into(), company)).collect())
     }
 
     pub fn operators(&self) -> io::Result<Vec<Operated>> {

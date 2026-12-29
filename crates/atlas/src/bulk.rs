@@ -185,21 +185,17 @@ impl Sources {
     }
 
     pub fn endings(&self) -> io::Result<HashMap<String, TopLevelDomain>> {
-        #[derive(Deserialize)]
-        struct Known {
-            tld: String,
-            year: String,
-        }
-        let known = self.table::<Known>("wikidata-tlds.csv")?;
         let mut years: HashMap<String, u32> = HashMap::new();
-        for Known { tld, year } in known {
-            if let Ok(year) = year.parse() {
-                years.insert(tld.trim_start_matches('.').to_lowercase(), year);
-            }
+        for line in self.lines("ending-dates.tsv")? {
+            let (name, date) = line.split_once('\t').unwrap_or_default();
+            years.extend(
+                date.get(..4).and_then(|it| Some((name.into(), it.parse().ok()?))),
+            );
         }
 
         let file = self.json("endings.json")?;
-        let endings = items(&file["domains"]).map(|ending| {
+        let active = items(&file["domains"]).filter(|it| it["status"] == "active");
+        let endings = active.map(|ending| {
             let name = text(&ending["name"]).to_lowercase();
             let company = &ending["manager"];
             let facts = TopLevelDomain {

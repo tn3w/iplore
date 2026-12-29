@@ -15,7 +15,6 @@ const NETWORKS_PER_PART: u8 = 8;
 const MOST_LISTED: usize = 1000;
 
 pub fn scanned(directory: &Path, address: IpAddr) -> Option<Vec<String>> {
-    let is_asked_live = address.is_ipv6();
     let records = read(directory, address).unwrap_or_default();
     let own = format!("{address}\t");
     let names = records
@@ -24,7 +23,13 @@ pub fn scanned(directory: &Path, address: IpAddr) -> Option<Vec<String>> {
         .map_while(|record| record.strip_prefix(&own))
         .filter(|name| is_name(name));
     let names: Vec<String> = names.map(String::from).collect();
-    (!names.is_empty() || !is_asked_live).then_some(names)
+    // servers that refused the scan leave their whole block without names
+    let is_scanned = address.is_ipv4() && {
+        let text = address.to_string();
+        let block = &text[..=text.rfind('.').unwrap_or_default()];
+        records.lines().any(|record| record.starts_with(block))
+    };
+    (!names.is_empty() || is_scanned).then_some(names)
 }
 
 pub fn of_network(directory: &Path, start: IpAddr, length: u8) -> Vec<[String; 2]> {
@@ -112,10 +117,12 @@ mod tests {
         let names = |address: &str| scanned(&directory, address.parse().unwrap());
         assert_eq!(names("8.8.8.8").unwrap(), ["dns.google", "second"]);
         assert_eq!(names("8.8.8.80").unwrap(), ["other"]);
-        for unnamed in ["8.8.8.0", "8.8.8.7", "8.8.8.9", "9.9.9.9"] {
+        for unnamed in ["8.8.8.0", "8.8.8.7", "8.8.8.9"] {
             assert!(names(unnamed).unwrap().is_empty(), "{unnamed}");
         }
-        assert_eq!(names("2001:db8::1"), None);
+        for unknown in ["8.8.9.8", "9.9.9.9", "2001:db8::1"] {
+            assert_eq!(names(unknown), None, "{unknown}");
+        }
 
         let in_network = |start: &str, length| {
             let names = of_network(&directory, start.parse().unwrap(), length);

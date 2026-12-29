@@ -48,11 +48,16 @@ use std::{
     time::{Duration, SystemTime},
 };
 use store::{Store, registrable};
-use tokio::{sync::Semaphore, task::spawn_blocking, time::sleep};
+use tokio::{
+    sync::Semaphore,
+    task::spawn_blocking,
+    time::{sleep, timeout},
+};
 
 const DESCRIBED_AT_ONCE: usize = 4;
 const MOST_THINGS: usize = 50;
 const MOST_POSTED: usize = 1000;
+const LONGEST_WAIT: Duration = Duration::from_secs(2);
 const MOST_COMPARED: usize = 10;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
 const LONGEST_HOST: usize = 253;
@@ -345,9 +350,9 @@ async fn no_such_path() -> Failure {
 }
 
 async fn names_to_keep(data: &Data, address: IpAddr) -> (Option<Vec<String>>, Keep) {
-    match find_names(data, address).await {
-        Ok(names) => (Some(names), Keep::UntilNewData),
-        Err(_) => (None, Keep::Minutes),
+    match timeout(LONGEST_WAIT, find_names(data, address)).await {
+        Ok(Ok(names)) => (Some(names), Keep::UntilNewData),
+        _ => (None, Keep::Minutes),
     }
 }
 
@@ -869,7 +874,7 @@ mod tests {
     #[tokio::test]
     async fn names_need_no_database() {
         let nothing = (StatusCode::OK, String::new());
-        for address in ["1.1.1.1", "%201.1.1.1", "10.0.0.1", "fe80::1"] {
+        for address in ["10.0.0.1", "%2010.0.0.1", "fe80::1"] {
             assert_eq!(ask(&format!("/ptr/{address}"), "::1").await, nothing);
         }
     }
@@ -937,7 +942,7 @@ mod tests {
     #[tokio::test]
     async fn unchanged_answers_are_not_sent_again() {
         let ask = |tag: &str| {
-            let request = Request::get("/ptr/1.1.1.1").header(IF_NONE_MATCH, tag);
+            let request = Request::get("/ptr/10.0.0.1").header(IF_NONE_MATCH, tag);
             answer(request.body(Body::empty()).unwrap())
         };
         let first = ask("").await;
@@ -965,7 +970,6 @@ mod tests {
         let (_, answer) = ask("/lookup/1.1.1.1", "192.0.2.1").await;
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
         assert_eq!(answer["network"]["asn"], 13335);
-        assert_eq!(answer["ptr"], serde_json::json!([]));
         let (_, own) = ask("/lookup", "1.1.1.1").await;
         let own: Value = serde_json::from_str(&own).unwrap();
         assert_eq!((&own["ip"], &own), (&json!("1.1.1.1"), &answer));

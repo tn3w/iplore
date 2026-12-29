@@ -69,7 +69,7 @@ Keep the copyright notice.
 CC-BY-3.0-US (commercial use: yes)
 Name the source.
   https://metrics.torproject.org/
-    tor_onionoo, tor_exits
+    tor_onionoo, tor_exits, tor_relays
 
 CC-BY-4.0 (commercial use: yes)
 Name the source.
@@ -157,7 +157,7 @@ CC0-1.0 (commercial use: yes)
   https://www.iana.org/help/licensing-terms
     iana_special_v4, iana_special_v6
   https://www.wikidata.org/wiki/Wikidata:Licensing
-    wikidata_iso_3166_2, wikidata_postal, wikidata_companies, wikidata_networks, wikidata_entities, wikidata_categories, wikidata_addresses
+    wikidata_iso_3166_2, wikidata_postal, wikidata_companies, wikidata_as_numbers, wikidata_entities, wikidata_categories, wikidata_addresses
   https://zenodo.org/records/6347574
     research_organizations
 
