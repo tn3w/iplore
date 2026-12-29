@@ -9,6 +9,7 @@ use std::path::Path;
 use maxminddb::{Reader, WithinOptions};
 use serde::Deserialize;
 
+use crate::companies::without_note;
 use crate::fetch::input_path;
 use crate::interner::Interner;
 use crate::network::{Registration, Route};
@@ -27,6 +28,7 @@ pub struct PlaceRules {
     geofeed_confidence: u32,
     confidence: ConfidenceRules,
     unstated_radius_km: f64,
+    widest_borrowed_block: u32,
     postal_radius_km: f64,
     postal_codes: HashMap<String, String>,
     city_section: String,
@@ -590,6 +592,7 @@ struct Vote {
     country: u16,
     region: Option<u32>,
     city: Option<u32>,
+    is_too_wide: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -672,6 +675,15 @@ struct VoteSource {
 }
 
 impl VoteSource {
+    // no town has that many neighbouring addresses, it is the seat of their holder
+    fn mark_too_wide(&mut self, widest: u32) {
+        for span in &self.spans[slot(4)] {
+            if span.last - span.first >= 1 << (32 - widest) {
+                self.votes[span.value as usize].is_too_wide = true;
+            }
+        }
+    }
+
     fn push(&mut self, family: usize, first: Address, last: Address, vote: Vote) {
         let reuse = self.votes.last().is_some_and(|previous| *previous == vote);
         if !reuse {
@@ -949,6 +961,7 @@ fn lends_city(winner: &Vote, other: &Vote) -> bool {
     let region_agrees = winner.region.is_none() || winner.region == other.region;
     winner.city.is_none()
         && other.city.is_some()
+        && !other.is_too_wide
         && winner.country == other.country
         && region_agrees
 }
@@ -1017,6 +1030,7 @@ fn make_vote(
         country: known.country(country),
         region,
         city: city_index.map(|index| index as u32),
+        is_too_wide: false,
     }
 }
 
@@ -1030,7 +1044,11 @@ fn locate(
     snap_cache: &mut HashMap<(i64, i64, String), Option<usize>>,
 ) -> Option<usize> {
     let name = name.filter(|name| !name.is_empty())?;
-    let found = geography.city_by_name(text, country, region, name, Some(coordinates));
+    let named = |name: &str| {
+        geography.city_by_name(text, country, region, name, Some(coordinates))
+    };
+    // DB-IP names the district too: "Bonn (Beuel)"
+    let found = named(name).or_else(|| named(&without_note(name)?));
     if found.is_some() {
         return found;
     }
@@ -1117,6 +1135,7 @@ fn dbip_votes(
         let vote = make_vote(geography, known, country, region, city, (lat, lon), radius);
         source.push(family, first, last, vote);
     });
+    source.mark_too_wide(geography.rules.widest_borrowed_block);
     source
 }
 
@@ -1288,6 +1307,7 @@ mod tests {
             country: 0,
             region: None,
             city,
+            is_too_wide: false,
         };
         let accuracy = |point: Point| point.position.map(|position| position.accuracy);
         let far = vote(5.0, 500.0, Some(2));
@@ -1311,6 +1331,7 @@ mod tests {
             country: 0,
             region: None,
             city,
+            is_too_wide: false,
         };
         let source = |votes: Vec<(Address, Address, Vote)>| {
             let mut source = VoteSource::default();
@@ -1331,5 +1352,25 @@ mod tests {
             .map(|span| (span.range(), known.points.list[span.value as usize].city))
             .collect();
         assert_eq!(cities, [((0, 69), Some(1)), ((70, 99), Some(2))]);
+    }
+
+    #[test]
+    fn a_block_too_wide_for_a_town_lends_no_city() {
+        let empty = Vote {
+            lat: 1.0,
+            lon: 0.0,
+            radius: 0.0,
+            country: 0,
+            region: None,
+            city: None,
+            is_too_wide: false,
+        };
+        let town = |city| Vote { city: Some(city), ..empty };
+        let mut lender = VoteSource::default();
+        lender.push(4, 0, (1 << 17) - 1, town(1));
+        lender.push(4, 1 << 17, 1 << 19, town(2));
+        lender.mark_too_wide(15);
+        assert!(lends_city(&empty, &lender.votes[0]));
+        assert!(!lends_city(&empty, &lender.votes[1]));
     }
 }

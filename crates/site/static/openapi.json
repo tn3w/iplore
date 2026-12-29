@@ -8107,7 +8107,7 @@
                     "null"
                   ],
                   "format": "date",
-                  "description": "Null if the source did not answer, or if `is_fetched_daily` is true: then another build reads it every day"
+                  "description": "Null if the source did not answer, if its few ranges are part of iplore's rules, or if `is_fetched_daily` is true: then another build reads it every day"
                 },
                 "is_fetched_daily": {
                   "type": "boolean",
