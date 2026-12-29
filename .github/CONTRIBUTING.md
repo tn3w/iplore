@@ -498,8 +498,11 @@ agrees on country and region: MaxMind keeps its radius, confidence drops to
 42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
 Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
 Districts in its names, "Bonn (Beuel)", count as their city.
-Anycast ranges and the unannounced networks of internet exchanges get no city unless a geofeed names
-one: free databases put them at the office of the operator.
+Anycast ranges and those nobody announces, such as the networks of internet exchanges, get no city
+unless a geofeed names one: free databases put them at the office of the holder.
+Whether a network of `anycatch` really is anycast was measured on 2026-12-29 with a ping from New York,
+Frankfurt and Singapore: answers too fast for light to reach any single place prove it. Networks whose
+times fit one place are in `except`.
 MaxMind's city-less coordinates are one fixed point per country (Dublin for all of IE), so
 they are never snapped to a city. DB-IP overrides MaxMind's country only on DB-IP ranges
 where IPinfo Lite names DB-IP's country (alone DB-IP is right 11–37% of the time when they
@@ -726,7 +729,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,016 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,016 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |

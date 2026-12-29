@@ -297,8 +297,11 @@ fn parse_feed(
             meaning.cloud_region = Some(region).filter(|region| !region.is_empty());
         }
         let token = captures.get(1).or(captures.get(0));
-        let range = token.and_then(|token| parse_range(token.as_str()));
-        let Some((family, mut first, mut last)) = range else {
+        let token = token.map_or("", |token| token.as_str());
+        if feed.except.iter().any(|range| range == token) {
+            continue;
+        }
+        let Some((family, mut first, mut last)) = parse_range(token) else {
             continue;
         };
         if let Some(suffix) = feed.suffix.filter(|_| family == 4) {
@@ -395,6 +398,19 @@ mod tests {
         let region = |id: u32| parsed.meanings.list[id as usize].cloud_region.as_deref();
         let regions: Vec<_> = parsed.ranges.iter().map(|range| region(range.3)).collect();
         assert_eq!(regions, [Some("eu-one-1"), Some("eu-one-1"), Some("us-two-1")]);
+    }
+
+    #[test]
+    fn ranges_a_feed_is_wrong_about_are_left_out() {
+        let scoring = serde_json::from_str(include_str!("../../../data/scoring.json"));
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        let feed = Feed {
+            ranges: ["192.0.2.0/24", "198.51.100.0/24"].map(String::from).to_vec(),
+            except: vec!["192.0.2.0/24".into()],
+            ..Feed::default()
+        };
+        let parsed = parse_feed(&feed, false, &scoring.unwrap(), text.patterns());
+        assert_eq!(parsed.ranges.len(), 1);
     }
 
     #[test]
