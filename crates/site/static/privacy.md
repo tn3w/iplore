@@ -12,6 +12,8 @@ ip.tn3w.dev is run from Germany, on servers in Germany. For anything about your 
 
 Our server keeps no log of visits. Your address is used to show it to you and to count your live questions, for about an hour and only in memory.
 
+Other websites can show you your address or country with our API or a badge. The same applies then: we only answer, and keep nothing.
+
 ## What you look up
 
 We keep no record of who looked up what. Cloudflare may keep a copy of an answer until the end of the day.

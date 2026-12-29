@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Badges with IP, network and website facts</title>
+<meta name="description" content="Free SVG badges, cards and banners with facts about an IP address, network, website or company, for a README or any website.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="TN3W">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e4e7e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ip.tn3w.dev/badges">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="service-desc" href="/openapi.json" type="application/json">
+<link rel="service-doc" href="/docs">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ip.tn3w.dev">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://ip.tn3w.dev/badges">
+<meta property="og:title" content="Badges with IP, network and website facts">
+<meta property="og:description" content="Free SVG badges, cards and banners with facts about an IP address, network, website or company, for a README or any website.">
+<meta property="og:image" content="https://ip.tn3w.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ip.tn3w.dev: an address linked to its network, company, place and websites">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ip.tn3w.dev","item":"https://ip.tn3w.dev/"},{"@type":"ListItem","position":2,"name":"Badges","item":"https://ip.tn3w.dev/badges"}]}</script>
+<link rel="preload" href="/s/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link id="dark" rel="stylesheet" href="/dark.css" media="(prefers-color-scheme: dark)">
+<script src="/theme.js"></script>
+<script type="module" src="/badges.js"></script>
+</head>
+<body>
+<header class="bar"><a class="wordmark" href="/">iplore</a></header>
+<main>
+  <div class="hero asn">
+    <h1 class="medium">Badges</h1>
+    <p class="about">Facts about an address, network, website or company as a picture, for
+    a README or any website.</p>
+  </div>
+  <noscript><p>The builder needs JavaScript. All options: <a href="/badges.md">badges.md</a>.</p></noscript>
+  <section id="build" class="builder" aria-label="Build a badge">
+    <form id="options"></form>
+    <div>
+      <div id="preview"></div>
+      <div id="formats" class="choices"></div>
+      <div id="code"></div>
+    </div>
+  </section>
+  <section aria-labelledby="styles-title">
+    <h2 id="styles-title">Badges</h2>
+    <div id="badge" class="sheets"></div>
+  </section>
+  <section aria-labelledby="cards-title">
+    <h2 id="cards-title">Cards</h2>
+    <div id="card" class="sheets"></div>
+  </section>
+  <section aria-labelledby="banners-title">
+    <h2 id="banners-title">Banners</h2>
+    <div id="banner" class="sheets wide"></div>
+  </section>
+  <section aria-labelledby="readme-title">
+    <h2 id="readme-title">In a README</h2>
+    <div id="readme" class="sheets"></div>
+  </section>
+  <section aria-labelledby="visitor-title">
+    <h2 id="visitor-title">Your visitor</h2>
+    <div class="content">
+      <p class="about"><code>/badge/me.svg</code> shows everybody their own address. More for
+      your own website: <a href="/snippets">snippets</a>.</p>
+      <div id="visitor" class="sheets"></div>
+    </div>
+  </section>
+  <section aria-labelledby="options-title">
+    <h2 id="options-title">Options</h2>
+    <div class="content">
+      <p class="about"><code>https://ip.tn3w.dev/badge/{kind}/{id}.svg</code></p>
+      <div class="table" tabindex="0" role="region" aria-label="Options">
+        <table>
+          <thead><tr><th>Option</th><th>Values</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>size</code></td><td>badge, card, banner</td><td>badge</td></tr>
+            <tr><td><code>style</code></td><td>node, grain, split, solid, line</td><td>node, for cards and banners grain</td></tr>
+            <tr><td><code>theme</code></td><td>auto (follows the reader), light, dark</td><td>auto</td></tr>
+            <tr><td><code>show</code></td><td>Fields in your order, up to 4, in a card 6</td><td>The first ones below</td></tr>
+            <tr><td><code>label</code></td><td>Your text instead of the name, up to 40 letters</td><td></td></tr>
+            <tr><td><code>color</code></td><td>Six hex digits without #</td><td>Colour of the kind</td></tr>
+            <tr><td><code>corner</code></td><td>0, 4, 8, 12</td><td>4, for cards and banners 8</td></tr>
+            <tr><td><code>height</code></td><td>Badges: 20, 24, 28</td><td>20</td></tr>
+            <tr><td><code>width</code></td><td>Cards: 320, 420, 520. Banners: 800, 1000, 1200</td><td>420, 1200</td></tr>
+            <tr><td><code>grain</code></td><td>yes, only for solid and split</td><td>no</td></tr>
+            <tr><td><code>dot</code></td><td>yes, no</td><td>yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table" tabindex="0" role="region" aria-label="Fields">
+        <table>
+          <thead><tr><th>Kind</th><th>Fields</th></tr></thead>
+          <tbody id="fields"></tbody>
+        </table>
+      </div>
+      <p class="about">Pictures are kept for a day by browsers and a week by the cache. They
+      leave out risk, VPN and Tor, which change faster.</p>
+    </div>
+  </section>
+</main>
+<p id="status" class="hidden" role="status"></p>
+
+<footer>
+  <nav aria-label="More">
+    <a href="/docs">API</a>
+    <a href="/snippets">Snippets</a>
+    <a href="/downloads/">Downloads</a>
+    <a href="/sources">Data and accuracy</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms of use</a>
+    <a href="https://status.tn3w.dev/">Status</a>
+    <a href="https://github.com/tn3w/iplore">Source</a>
+  </nav>
+</footer>
+</body>
+</html>

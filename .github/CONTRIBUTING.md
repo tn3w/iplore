@@ -274,6 +274,9 @@ A new request usually also becomes a tool in `mcp.rs`.
 | `crates/site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |
 | `crates/site/src/summary.rs` | `/api/summary` and `contents` of a network: counts who many addresses are |
 | `crates/site/src/sentence.rs`, `table.rs` | `summary` of an answer, `?format=csv` of a list |
+| `crates/site/src/badge.rs`, `draw.rs` | `/badge/…`: picks the facts, draws the SVG. Every option has few values, or Cloudflare would keep too many pictures |
+| `crates/site/src/glyphs.json` | Letters of the site's fonts as outlines, written by `uv run crates/site/glyphs.py` |
+| `crates/site/static/snippets.md` | The snippets, also read by the page `/snippets`. A new one needs its result in `snippets.js` |
 | `crates/site/src/prompts.rs` | Prompts of the MCP server |
 
 `.github/workflows/atlas.yml` runs after every database build: four jobs ask DNS about the 5.6

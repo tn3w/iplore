@@ -1,7 +1,9 @@
 // Copyright the iplore contributors
 // SPDX-License-Identifier: MIT
 
-import { ask, element, isNumeric, notify, path, source, words } from "./dom.js";
+import {
+  ask, element, isNumeric, notify, path, source, withQuery, words,
+} from "./dom.js";
 import { emailPage } from "./emails.js";
 import { explain, hinted, loadHints, startHints, withHint } from "./hints.js";
 import {
@@ -14,8 +16,8 @@ import { placeMap } from "./places.js";
 import { batchAddress, findBest, listedWords, startSearch } from "./search.js";
 import { addressGrid, heading, screenshot, section, sectionLinks } from "./sections.js";
 import {
-  batchPage, compareAddress, reportAddress, reportPage, sharedPage, sourcesPage,
-  splitThings,
+  batchPage, compareAddress, identify, reportAddress, reportPage, sharedPage,
+  sourcesPage, splitThings,
 } from "./tools.js";
 
 const MAP_ENTRIES = 9;
@@ -40,6 +42,8 @@ const ASKED_LATER = {
 };
 const REPORTABLE = ["ip", "domain"];
 const HAS_PATH = ["ip", "network", "asn", "domain"];
+const HAS_BADGE = ["ip", "network", "asn", "company", "domain", "country", "provider",
+  "service"];
 const ONLY_ADDRESSES = ["exchange", "tor_exit_node", "anonymous_vpn", "public_proxy",
   "residential_proxy", "private_relay", "cloud", "tor_relay", "crawler",
   "search_engine_spider", "user_triggered_fetcher", "name_server", "mail_server",
@@ -143,6 +147,7 @@ function entityPage(target, data) {
   const nav = sectionLinks(sections, [
     isReportable && ["Report abuse", reportAddress(target.id)],
     ["Compare", compareAddress(target)],
+    HAS_BADGE.includes(target.kind) && ["Badge", withQuery("/badges", identify(target))],
     HAS_PATH.includes(target.kind) && !data.special && ["Path", pathAddress(target)],
   ].filter(Boolean));
   return {

@@ -2113,6 +2113,306 @@
           }
         }
       ]
+    },
+    {
+      "name": "Badges",
+      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges).",
+      "item": [
+        {
+          "id": "a5876343-fbe9-47f8-8318-3f6b157d8bae",
+          "name": "Badge, card or banner",
+          "request": {
+            "name": "Badge, card or banner",
+            "description": {
+              "content": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "badge",
+                ":kind",
+                ":file"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner",
+                    "type": "text/plain"
+                  },
+                  "key": "size",
+                  "value": "card"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`node` is the default of badges, `grain` of cards and banners",
+                    "type": "text/plain"
+                  },
+                  "key": "style",
+                  "value": "solid"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`auto` follows the system of the reader",
+                    "type": "text/plain"
+                  },
+                  "key": "theme",
+                  "value": "dark"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+                    "type": "text/plain"
+                  },
+                  "key": "show",
+                  "value": "country"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Your text instead of the name",
+                    "type": "text/plain"
+                  },
+                  "key": "label",
+                  "value": "Hosted at"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Six hex digits without #. The text on it turns black or white",
+                    "type": "text/plain"
+                  },
+                  "key": "color",
+                  "value": "2448e8"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Radius, 4 for badges, 8 for cards and banners",
+                    "type": "text/plain"
+                  },
+                  "key": "corner",
+                  "value": "4"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only badges",
+                    "type": "text/plain"
+                  },
+                  "key": "height",
+                  "value": "24"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200",
+                    "type": "text/plain"
+                  },
+                  "key": "width",
+                  "value": "420"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`yes` adds the grain, only to `solid` and `split`",
+                    "type": "text/plain"
+                  },
+                  "key": "grain",
+                  "value": "yes"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`no` hides the dot",
+                    "type": "text/plain"
+                  },
+                  "key": "dot",
+                  "value": "no"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) `ip`, `network`, `asn`, `company`, `domain`, `country`, `provider`, `service`",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "24940.svg",
+                  "key": "file",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) The `id` as in `/api/{kind}/{id}` with `.svg`",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "image/svg+xml"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "d498fbeb-5336-455b-93c6-b3416f91bb9f",
+          "name": "Badge with the address of whoever sees it",
+          "request": {
+            "name": "Badge with the address of whoever sees it",
+            "description": {
+              "content": "For your own website. Options and fields as for `ip`. Never cached.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "badge",
+                "me.svg"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner",
+                    "type": "text/plain"
+                  },
+                  "key": "size",
+                  "value": "card"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`node` is the default of badges, `grain` of cards and banners",
+                    "type": "text/plain"
+                  },
+                  "key": "style",
+                  "value": "solid"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`auto` follows the system of the reader",
+                    "type": "text/plain"
+                  },
+                  "key": "theme",
+                  "value": "dark"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+                    "type": "text/plain"
+                  },
+                  "key": "show",
+                  "value": "country"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Your text instead of the name",
+                    "type": "text/plain"
+                  },
+                  "key": "label",
+                  "value": "Hosted at"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Six hex digits without #. The text on it turns black or white",
+                    "type": "text/plain"
+                  },
+                  "key": "color",
+                  "value": "2448e8"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Radius, 4 for badges, 8 for cards and banners",
+                    "type": "text/plain"
+                  },
+                  "key": "corner",
+                  "value": "4"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only badges",
+                    "type": "text/plain"
+                  },
+                  "key": "height",
+                  "value": "24"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200",
+                    "type": "text/plain"
+                  },
+                  "key": "width",
+                  "value": "420"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`yes` adds the grain, only to `solid` and `split`",
+                    "type": "text/plain"
+                  },
+                  "key": "grain",
+                  "value": "yes"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`no` hides the dot",
+                    "type": "text/plain"
+                  },
+                  "key": "dot",
+                  "value": "no"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "image/svg+xml"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
     }
   ],
   "event": [],
@@ -2127,7 +2427,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
       "type": "text/plain"
     }
   }
