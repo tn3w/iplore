@@ -6,14 +6,14 @@ use std::{future::Future, sync::LazyLock};
 use axum::http::request::Parts;
 
 use crate::{
-    Data, Failure, MOST_COMPARED, UNKNOWN, address_in,
+    Data, Failure, MOST_COMPARED, Selection, UNKNOWN, address_in,
     atlas::Page,
     check, current, emails,
     explore::{self, Thing, batch, shared, things},
     filter, find_everything, find_listings, find_names, find_records, find_registration,
     list_page,
     live::VISITOR,
-    path, report, similar, summary, visitor_of,
+    names_to_keep, path, report, similar, summary, visitor_of,
 };
 use rmcp::{
     ServerHandler,
@@ -169,8 +169,9 @@ impl Tools {
     ) -> CallToolResult {
         let found = async {
             let address = address_in(&query.address)?;
-            let names = find_names(&self.data, address).await;
-            find_everything(&self.data, address, names.ok())
+            let (names, _) =
+                names_to_keep(&self.data, address, &Selection::default()).await;
+            find_everything(&self.data, address, names)
         };
         answer_visitor(&parts, found).await
     }
