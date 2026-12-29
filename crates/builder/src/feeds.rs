@@ -189,7 +189,7 @@ impl Parsed {
             let total: Address = weights.values().sum();
             weights.retain(|&id, weight| {
                 let has_region = self.meanings.list[id as usize].cloud_region.is_some();
-                has_region && *weight >= total / 100 * 95
+                has_region && *weight * 100 >= total * 95
             });
             !weights.is_empty()
         });
@@ -506,5 +506,19 @@ mod tests {
         assert_eq!(regions, expected);
         let (_, first, last, _) = parsed.ranges[5];
         assert_eq!(last - first, (1 << 80) - 1, "the rest of a /48 is there too");
+    }
+
+    #[test]
+    fn few_addresses_do_not_name_a_whole_block() {
+        let mut parsed = Parsed::default();
+        for (first, region) in [(0, "tampere"), (8, "oulu")] {
+            let cloud_region = Some(region.to_string());
+            let meaning = Meaning { cloud_region, ..Meaning::default() };
+            parsed.range(4, first, first + 7, &meaning);
+        }
+
+        parsed.spread_regions();
+
+        assert_eq!(parsed.ranges, [(4, 0, 7, 0), (4, 8, 15, 1)]);
     }
 }
