@@ -18,6 +18,7 @@ pub const CONES: &str = "cones";
 const ROUTES: [(&str, &str); 2] =
     [("routeviews_v4", "routes_v4"), ("routeviews_v6", "routes_v6")];
 const FEWEST_VIEWS: u32 = 3;
+const CARRIER_SALES: usize = 20;
 const TABLE_DUMP: u16 = 13;
 const UNICAST: [u16; 2] = [2, 4];
 const SEQUENCE: u8 = 2;
@@ -78,28 +79,67 @@ pub fn run() -> io::Result<()> {
 
 fn relations(table: &str, routes: &str, largest: &HashSet<u32>) -> io::Result<Routed> {
     let is_peak = |a: u32, b: u32| largest.contains(&a) && largest.contains(&b);
-    let certain = below_peaks(table, largest, is_peak, sales)?;
-    let is_sale = |a, b| certain.contains(&(a, b)) && !certain.contains(&(b, a));
-    let is_down = |a, b| is_peak(a, b) || is_sale(a, b);
-    let sales = below_peaks(table, largest, is_down, sales)?;
+    let certain = sales(table, largest, is_peak)?;
+    let is_down = |a, b| is_peak(a, b) || certain.contains(&(a, b));
+    let sales = sales(table, largest, is_down)?;
+    let sold_length = |chain: &[u32]| {
+        let is_sale = |pair: &[u32]| sales.contains(&(pair[0], pair[1]));
+        chain.windows(2).take_while(|pair| is_sale(pair)).count() + 1
+    };
     Ok(Routed {
         networks: write_routes(table, routes)?,
         peers: peers(table, |a, b| sales.contains(&(a, b)))?,
+        cones: cones(table, largest, is_down, sold_length)?,
         sales,
-        cones: below_peaks(table, largest, is_down, everyone_below)?,
     })
 }
 
-fn below_peaks(
+fn sales(
     table: &str,
     largest: &HashSet<u32>,
     is_down: impl Fn(u32, u32) -> bool,
-    links: fn(&[u32], &mut Links),
+) -> io::Result<Links> {
+    let mut viewers: HashMap<(u32, u32), HashSet<u32>> = HashMap::new();
+    each_route(table, |_, _, paths| {
+        for path in paths {
+            for pair in customers(path, largest, &is_down).windows(2) {
+                viewers.entry((pair[0], pair[1])).or_default().insert(path[0]);
+            }
+        }
+        Ok(())
+    })?;
+    let views = viewers.into_iter().map(|(link, viewers)| (link, viewers.len()));
+    Ok(sold(&views.collect()))
+}
+
+fn sold(views: &HashMap<(u32, u32), usize>) -> Links {
+    let mut sales = views.clone();
+    sales.retain(|&(seller, buyer), count| {
+        *count > views.get(&(buyer, seller)).copied().unwrap_or(0)
+    });
+    let mut customers: HashMap<u32, usize> = HashMap::new();
+    for (seller, _) in sales.keys() {
+        *customers.entry(*seller).or_default() += 1;
+    }
+    // a leaked route turns a carrier into a customer, but only few see it
+    sales.retain(|(_, buyer), count| {
+        let is_carrier = customers.get(buyer).is_some_and(|&sold| sold >= CARRIER_SALES);
+        !is_carrier || *count > 1
+    });
+    sales.into_keys().collect()
+}
+
+fn cones(
+    table: &str,
+    largest: &HashSet<u32>,
+    is_down: impl Fn(u32, u32) -> bool,
+    sold_length: impl Fn(&[u32]) -> usize,
 ) -> io::Result<Links> {
     let mut found = Links::new();
     each_route(table, |_, _, paths| {
         for path in paths {
-            links(customers(path, largest, &is_down), &mut found);
+            let chain = customers(path, largest, &is_down);
+            everyone_below(&chain[..sold_length(chain).min(chain.len())], &mut found);
         }
         Ok(())
     })?;
@@ -177,10 +217,6 @@ fn each_route(
             each(to_address(network, subtype == UNICAST[0]), length, &paths)?;
         }
     }
-}
-
-fn sales(chain: &[u32], links: &mut Links) {
-    links.extend(chain.windows(2).map(|pair| (pair[0], pair[1])));
 }
 
 fn everyone_below(chain: &[u32], links: &mut Links) {
@@ -285,11 +321,20 @@ mod tests {
 
     #[test]
     fn a_cone_holds_every_network_seen_below() {
-        let [mut sold, mut below] = [Links::new(), Links::new()];
-        sales(&[1, 2, 3], &mut sold);
+        let mut below = Links::new();
         everyone_below(&[1, 2, 3], &mut below);
-        assert_eq!(sold, HashSet::from([(1, 2), (2, 3)]));
         assert_eq!(below, HashSet::from([(1, 2), (1, 3), (2, 3)]));
+    }
+
+    #[test]
+    fn a_leak_that_few_see_is_no_sale() {
+        let customers = (100..120).map(|buyer| ((2, buyer), 1));
+        let leaks = [((1, 2), 1), ((3, 2), 2), ((4, 5), 9), ((5, 4), 2), ((6, 7), 1)];
+        let sold = sold(&customers.chain(leaks).collect());
+        let is_sale = |seller, buyer| sold.contains(&(seller, buyer));
+        assert!(!is_sale(1, 2) && is_sale(3, 2));
+        assert!(is_sale(4, 5) && !is_sale(5, 4));
+        assert!(is_sale(6, 7) && is_sale(2, 100));
     }
 
     #[test]

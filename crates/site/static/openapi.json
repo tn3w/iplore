@@ -2011,7 +2011,7 @@
                 },
                 "example": {
                   "evidence": "mail_server",
-                  "first_seen": "2026-12-24",
+                  "first_seen": "2014-09-02",
                   "status": "active",
                   "lists": 11,
                   "mail_server": "smtp.yopmail.com",
@@ -2109,7 +2109,7 @@
                 "example": [
                   {
                     "evidence": "mail_server",
-                    "first_seen": "2026-12-24",
+                    "first_seen": "2014-09-02",
                     "status": "active",
                     "lists": 11,
                     "mail_server": "smtp.yopmail.com",
@@ -2723,7 +2723,7 @@
               "integer",
               "null"
             ],
-            "description": "Radius of the estimate in kilometers. Null if only a large country is known",
+            "description": "Radius around the point in kilometers, as the source states it. Where it states none: 25 for a city its network published, else 500. Null if only a large country is known",
             "minimum": 0,
             "examples": [
               153
@@ -2734,7 +2734,7 @@
               "integer",
               "null"
             ],
-            "description": "Confidence in percent",
+            "description": "Confidence in percent: in the city, or without one in the region or country",
             "minimum": 0,
             "examples": [
               60
@@ -8107,7 +8107,11 @@
                     "null"
                   ],
                   "format": "date",
-                  "description": "Null if the source did not answer"
+                  "description": "Null if the source did not answer, or if `is_fetched_daily` is true: then another build reads it every day"
+                },
+                "is_fetched_daily": {
+                  "type": "boolean",
+                  "description": "Whether it is read at least once a day"
                 }
               },
               "required": [
@@ -8116,7 +8120,8 @@
                 "license_url",
                 "commercial_use",
                 "published",
-                "fetched"
+                "fetched",
+                "is_fetched_daily"
               ],
               "additionalProperties": false
             }

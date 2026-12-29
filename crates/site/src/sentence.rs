@@ -70,12 +70,15 @@ fn location(address: &Value) -> Option<String> {
     }
     let is_exact = place["confidence"].as_u64() >= Some(LIKELY_PERCENT)
         && place["accuracy"].as_f64().is_none_or(|radius| radius <= CITY_KM);
-    let city = place["city"]["name"].as_str().filter(|_| is_exact);
-    let city = city.map(|city| format!("{city}, ")).unwrap_or_default();
+    let place_name = match place["city"]["name"].as_str() {
+        Some(city) if is_exact => format!("{city}, {country}"),
+        Some(city) => format!("{country}, possibly {city}"),
+        None => country.to_string(),
+    };
     let certainty = place["confidence"].as_u64();
     let certainty = certainty.map(|percent| format!(" ({percent}% certain)"));
     let certainty = certainty.unwrap_or_default();
-    Some(format!("Probable location: {city}{country}{certainty}"))
+    Some(format!("Probable location: {place_name}{certainty}"))
 }
 
 fn autonomous(found: &Value) -> Option<String> {
@@ -182,8 +185,9 @@ mod tests {
         };
         let expected = "Probable location: Lenti, Hungary (70% certain)";
         assert_eq!(located(70, 20, &[]), expected);
-        assert_eq!(located(70, 500, &[]), "Probable location: Hungary (70% certain)");
-        assert_eq!(located(35, 20, &[]), "Probable location: Hungary (35% certain)");
+        let possible = "Probable location: Hungary, possibly Lenti";
+        assert_eq!(located(70, 500, &[]), format!("{possible} (70% certain)"));
+        assert_eq!(located(35, 20, &[]), format!("{possible} (35% certain)"));
         let anycast = "Served from many locations, registered in Hungary";
         assert_eq!(located(70, 20, &["anycast"]), anycast);
 
