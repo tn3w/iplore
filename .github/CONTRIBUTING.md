@@ -749,7 +749,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,016 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,020 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -806,6 +806,10 @@ former (its `replace` only serves local builds).
   ranges, MaxMind's own radius holds 90%. Places and cities stay the same.
 - 2026-12-29, relations against CAIDA (only for testing): sales the wrong way round 715 → 291, right
   98.7 → 99.0% of those CAIDA knows, found 82.0 → 81.2%, equal cones 91.4 → 91.6%.
+- 2026-12-29, two lists without a license, same inputs before → after: `knock_knock` (37,460 addresses
+  that tried to log in to honeypots in 30 days, 19% without any risk before) and `bsdly_greytrap` (2,915
+  that wrote to spam traps in 24 hours, 85%). Blocklist 448,890 → 451,904 lines (+0.7%), full file
+  +30 KB. None of 763 addresses of large websites, mail servers and resolvers changed.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -850,7 +854,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,076 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,102 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -877,7 +881,7 @@ solved):
 | AbuseIPDB mirrors, DataPlane, StopForumSpam, GreenSnow, DShield, Turris, Binary Defense, abuse.ch ThreatFox and URLhaus, CleanTalk | removed 2026-12-22 | their terms forbid commercial use or passing the data on |
 | IPsum | `stamparm/ipsum` | copy: holds 97–99% of AbuseIPDB's daily list, DataPlane, GreenSnow and Turris |
 | FFraud | `FFraud-com/ip-fraud-database` | copy: holds 99.6% of AbuseIPDB's addresses last seen 60–180 days ago and 92% of ThreatFox |
-| knock-knock.net, Vetter, ip-db.com | `knock-knock.net/blocklist`, `vetter.sh`, `ip-db.com/en/datasets` | no license / no redistribution / merges closed lists |
+| Vetter, ip-db.com | `vetter.sh`, `ip-db.com/en/datasets` | no redistribution / merges closed lists |
 | James Brine, myip.ms (also FireHOL `myip`), FireHOL `firehol_proxies` | removed 2026-12-22 | non-commercial / no redistribution / contains iBlocklist, for personal use only; its large part, IP2Proxy LITE, is read from the publisher (only PX1 and PX10 are CC BY-SA 4.0) |
 | FireHOL level1 | `iplists.firehol.org/files/firehol_level1.netset` | contains bogons (`0.0.0.0/8`, `10.x`); level4 (186k) too broad |
 | bitwire inbound / outbound | `bitwire-it/ipblocklist` `inbound.txt` (67 MB, 1.4M IPs) / `outbound.txt` (99k) | aggregate of feeds already listed |
@@ -907,12 +911,12 @@ solved):
 | SSLBL IPs, darklist.de, CruzIT, C2-Tracker | `sslbl.abuse.ch/blacklist/sslipblacklist.txt`, `darklist.de/raw.php`, `cruzit.com/xwbl2txt.php`, `montysecurity/C2-Tracker` | deprecated 2025 / empty / parked / 404 |
 | Turkish Cyber Security Directorate (USOM) and its mirrors | `siberguvenlik.gov.tr` API, `Tagoletta`, `elliotwutingfeng` | site terms forbid passing the data on without written permission |
 | CriticalPathSecurity | `CriticalPathSecurity/Public-Intelligence-Feeds` | origin of 18,878 "C2" addresses not named, contains Cloudflare / 2.4% confirmed by other lists |
-| ISX DNSBL, CaptSpify, MagicTeaMC, scriptzteam | `bl.isx.fr`, `CaptSpify/abusive_ips`, `MagicTeaMC/bad-ips`, `scriptzteam/badIPS` | no license / spoofed addresses, never expires / 1.6M without origin / copy of IPsum |
+| ISX DNSBL, CaptSpify, MagicTeaMC, scriptzteam | `bl.isx.fr`, `CaptSpify/abusive_ips`, `MagicTeaMC/bad-ips`, `scriptzteam/badIPS` | partly copied from "another block list" / spoofed addresses, never expires / 1.6M without origin / copy of IPsum |
 | Criminal IP, Adversary-Hunter, NDY-A, CrowdSec copies | `criminalip/C2-Daily-Feed`, `NDY-A/malware-egress-blocklist` | no license / Shodan data / AlienVault OTX data / copy of a closed list |
 | Stratosphere AIP, The Hateful List, NERD, honeynet.asia | `mcfp.felk.cvut.cz`, `Luccifer/The-Hateful-List`, `nerd.cesnet.cz`, `honeynet.asia` | last update 2026-08 / one day old, blocks unexplained / 1.5% and 4.2% new |
 | Ultimate Hosts, mastodon spam ranges, `tyabus/banned_ips` | GitHub | no confirmed address / 34 ranges / hosting ranges chosen by hand |
 | Local blocks of Wikipedia | `en.wikipedia.org/w/api.php?list=blocks` | pages of 500 only, then no answer; global blocks are read already |
-| FCC Form 499 filers, NIC.br owners | `apps.fcc.gov/cgb/form499`, `ftp.registro.br` | refuses automated access / no terms |
+| FCC Form 499 filers, NIC.br owners | `apps.fcc.gov/cgb/form499`, `ftp.registro.br` | refuses automated access / "distribution, commercialization, reproduction [...] expressly prohibited" |
 | rezmoss Selectel, Qrator, CDNvideo, EdgeCenter, VK Cloud | `rezmoss/cloud-provider-ip-addresses` | whole announced space of their AS, not a published list (verified 2026-12-23) |
 | Lumar, Freshping, Kimi-User, Kimi-SearchBot | `lumar_ip_list_feb_2026.json`, GoodBots `freshpingbot`, `kimi.ai/policies/*.json` | dated file, mostly regional proxies / service ended 2026-03 / same four addresses as KimiBot |
 | cl0q, Conare, Sofya, Hydrozen, CookieHub, OneUptime, IsonSearchBot | `<site>/bot/ips.json` and similar | 1–6 addresses of little known services |
@@ -927,7 +931,7 @@ solved):
 | ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 | lula73 | `lula73/bot-detector` | 205,252 decoy visitors in home networks, listed for months, 187,856 with one expiry date / scanners listed for 18 months (verified 2026-12-28) |
-| SmartLoader C2, Serp07, HProxy, BSDly greytrap | `studennikov-serg/smartloader-c2-tracker`, `Serp07/dude_blacklist_ip`, HProxy, `bsdly.net.traplist` | keeps servers of 2025-03 / nothing expires / 98% known / author wants to be asked |
+| SmartLoader C2, Serp07, HProxy | `studennikov-serg/smartloader-c2-tracker`, `Serp07/dude_blacklist_ip`, HProxy | keeps servers of 2025-03 / nothing expires / 98% known |
 | Geofeeds with one city for most rows | Tele2, Videotron, Fastwyre, Tricolink, Sunwire, AS4226, Database Mart, EBOX, Devoli, CentraCom | the head office, not the place of the addresses |
 | Geofeeds of address brokers, SFR, Altima, Versa | IPXO, IPv4Center, Code200, InterLIR, PrefixBroker, SFR upload of 2023 | rented space / no reference in the registry / refuses the builder or answers rarely |
 | SPF of GoDaddy, Locaweb, one.com, Cloudflare Email | `_spf.*` | ranges shared with other services, too wide |
@@ -935,7 +939,7 @@ solved):
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
 | M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
 | Avastel, 1 day | `antoinevastel/avastel-bot-ips-lists` | 499,798 mostly shared home addresses, 5% of them listed the next day, the author advises against blocking; the 8-day ranges are read |
-| CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 20% new; no license, ask first, needs a daily file name |
+| CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 18% new; the [terms](https://haas.nic.cz/static/pdf/en/conditions_of_use_of_haas.pdf) reserve the database right (3.5) and grant nothing: ask first |
 | PSBL, SERPRO, Public Mosaic | `psbl.org`, `serpro.gov.br` blocklist | needs rsync, 62% in clouds / no license, origin not stated / license needed for feeds |
 | Litport proxies, copy of the PIA servers | `litportnet/free-proxy-list`, `Joe12387/open-source-vpn-ip-lists` | exits change within 20 minutes, 45 on CDNs / second-hand |
 | Fixed lists of single cloud addresses | Workato, Braze, Customer.io, Klarna, Make, Snyk and 30 more | on documentation pages only, rented addresses change owner unnoticed |
@@ -944,7 +948,7 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,016 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,020 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
