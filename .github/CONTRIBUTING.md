@@ -496,6 +496,8 @@ network published and `unstated_radius_km` where DB-IP leads, which states none.
 agrees on country and region: MaxMind keeps its radius, confidence drops to
 `borrowed_city` (35; such cities are within 25 km of the geofeed city for 52% of v4 and
 42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
+Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
+Districts in its names, "Bonn (Beuel)", count as their city.
 MaxMind's city-less coordinates are one fixed point per country (Dublin for all of IE), so
 they are never snapped to a city. DB-IP overrides MaxMind's country only on DB-IP ranges
 where IPinfo Lite names DB-IP's country (alone DB-IP is right 11–37% of the time when they
@@ -731,7 +733,7 @@ former (its `replace` only serves local builds).
 | `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
 | `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
-| `place.json` | snap radii, confidence, votes, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
+| `place.json` | snap radii, confidence, votes, widest borrowed block, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
 ## Results (2026-11-06)

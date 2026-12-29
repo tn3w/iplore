@@ -75,7 +75,6 @@ struct Licensed {
     name: String,
     license: String,
     license_url: String,
-    url: Option<String>,
     #[serde(rename = "use")]
     purpose: Option<String>,
     max_age_hours: Option<u64>,
@@ -111,8 +110,7 @@ fn licensed() -> [Vec<Licensed>; 4] {
 pub fn write_sources(path: &str) -> io::Result<()> {
     let [sources, feeds, emails, registers] = licensed();
     let terms = terms();
-    let feeds = feeds.into_iter().filter(|feed| feed.url.is_some());
-    let feeds = feeds.map(|feed| (format!("feeds/{}", feed.name), feed));
+    let feeds = feeds.into_iter().map(|feed| (format!("feeds/{}", feed.name), feed));
     let sources = sources.into_iter().chain(emails).chain(registers);
     let sources = sources.map(|source| (source.name.clone(), source));
     let described = sources.chain(feeds).map(|(file, source)| {
