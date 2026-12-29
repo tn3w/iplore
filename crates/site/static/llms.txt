@@ -73,8 +73,7 @@ Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1
 
 The API and the downloads are free for commercial and non-commercial use, without a key or a paid plan.
 Name the sources that ask for it: [LICENSES](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
-lists the credits, share-alike duties and the sources that state no license. Warnings of Google Safe
-Browsing on the website are for non-commercial use only.
+lists the credits, share-alike duties and the sources that state no license.
 
 ## Optional
 

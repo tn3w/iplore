@@ -550,9 +550,7 @@ async fn domain_registration(State(data): State<Data>, Path(name): Path<String>)
 async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Text {
     let name = host_name(&name);
     registrable(&name).ok_or(NOT_A_DOMAIN)?;
-    let address = format!("https://{name}/");
-    let found = data.live.detection(&name, &address).await?;
-    as_json(found.to_string(), Keep::Minutes)
+    as_json(data.live.detection(&name).await?.to_string(), Keep::Hour)
 }
 
 async fn address_detection(

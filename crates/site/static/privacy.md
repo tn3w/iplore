@@ -16,7 +16,7 @@ Our server keeps no log of visits. Your address is used to show it to you and to
 
 We keep no record of who looked up what. Cloudflare may keep a copy of an answer until the end of the day.
 
-Some answers need a live question. We then send the domain, host name or address you asked about, never who asked, to the registry of the domain, to the name servers of Cloudflare, Quad9, OpenDNS, DNS4EU and Control D, and to Google Safe Browsing. The page of an IPv4 address asks the blocklists s5h.net, blocklist.de and DroneBL about it, through Cloudflare. Checking the settings of a domain or an email domain and reading DNS records also asks the name servers of Cloudflare. Answers stay in memory for up to a day. The start page looks up your own address in the same way.
+Some answers need a live question. We then send the domain, host name or address you asked about, never who asked, to the registry of the domain and to the name servers of Cloudflare, Quad9, OpenDNS, DNS4EU and Control D. The page of an IPv4 address asks the blocklists s5h.net, blocklist.de and DroneBL about it, through Cloudflare. Checking the settings of a domain or an email domain and reading DNS records also asks the name servers of Cloudflare. Answers stay in memory for up to a day. The start page looks up your own address in the same way.
 
 A text you send to be summed up, such as a log, is only processed in memory. We never store or log it, and send nothing from it to others. Cloudflare passes it on to us like every request.
 
