@@ -81,7 +81,7 @@ function highlight(text) {
   return [...parts, text.slice(end)];
 }
 
-function code(text) {
+export function code(text) {
   const button = element("button", { type: "button", textContent: "Copy" });
   button.onclick = () => copy(text, "Code");
   return element("div", { className: "code" },
@@ -110,6 +110,7 @@ export function apiSection() {
       element("p", { textContent: "Free, no key, JSON, open to every website." }),
       Object.entries(EXAMPLES).map(example), liveAnswer(),
       element("p", { className: "links" }, link("Documentation", "/docs"),
+        link("Snippets", "/snippets"), link("Badges", "/badges"),
         link("Run in Postman", POSTMAN), link("OpenAPI", "/openapi.json"))),
     element("div", {},
       element("h3", { textContent: "Connect an agent by MCP" }),

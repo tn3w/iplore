@@ -74,6 +74,7 @@ impl IntoResponse for Failure {
 #[derive(Clone, Copy)]
 pub enum Keep {
     UntilNewData,
+    Days,
     Hour,
     Minutes,
     Never,
@@ -87,6 +88,7 @@ impl Keep {
                 let seconds = until_new_data(now.unwrap_or_default().as_secs());
                 format!("public, max-age={}, s-maxage={seconds}", seconds.min(3600))
             }
+            Self::Days => "public, max-age=86400, s-maxage=604800".into(),
             Self::Hour => "public, max-age=3600".into(),
             Self::Minutes => "public, max-age=300".into(),
             Self::Never => "no-store".into(),

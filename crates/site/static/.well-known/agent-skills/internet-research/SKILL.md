@@ -28,6 +28,8 @@ tools have the names in the last column.
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Which names imitate a domain? | `GET /api/domain/{name}/similar` | `similar_domains` |
 | Are its DNS and mail set up well? | `GET /api/domain/{name}/check` | `check_domain` |
+| A picture for a README or website | `GET /badge/{kind}/{id}.svg`, options in https://ip.tn3w.dev/badges.md | |
+| Address or country of the visitors of a website | Ready JavaScript in https://ip.tn3w.dev/snippets.md | |
 | Is an email domain disposable? | `GET /api/email/{domain}` | `check_email` |
 | Up to 1,000 email domains | `POST /api/email`, one per line in the body | |
 | DNS records of any host name | `GET /api/dns/{host}` | `dns_records` |

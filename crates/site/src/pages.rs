@@ -109,7 +109,7 @@ fn fill(path: &str, summary: Option<Summary>) -> String {
         .replace(NO_SCRIPT, &format!("<h1>{title}</h1><p>{description}</p>"))
 }
 
-fn escape(text: &str) -> String {
+pub fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

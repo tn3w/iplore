@@ -154,6 +154,12 @@ not stored. Lists also come as CSV with `?format=csv`.
 
 [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-3bff541e-f669-4221-a410-90ee3b35fee1%26entityType%3Dcollection%26workspaceId%3D61ef819d-90b0-44c4-b83b-412733065f77)
 
+**On your website**: a few lines of [JavaScript](https://ip.tn3w.dev/snippets) show the country, city or
+provider of a visitor. [Badges](https://ip.tn3w.dev/badges) put facts about an address, network, website or
+company into a README:
+
+[![github.com](https://ip.tn3w.dev/badge/domain/github.com.svg?size=banner)](https://ip.tn3w.dev/domain/github.com)
+
 **A quick yes or no** without a database: [snippets](snippets/README.md) recognize hosting, mobile
 networks, countries and crawlers from a small list or your own logs.
 

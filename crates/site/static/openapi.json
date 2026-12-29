@@ -3,8 +3,8 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.4.0",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "version": "2.5.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -37,6 +37,10 @@
     {
       "name": "Your address",
       "description": "Facts about the address the request comes from, never cached"
+    },
+    {
+      "name": "Badges",
+      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges)."
     }
   ],
   "paths": {
@@ -2397,6 +2401,181 @@
           }
         }
       }
+    },
+    "/badge/{kind}/{id}.svg": {
+      "get": {
+        "operationId": "badge",
+        "tags": [
+          "Badges"
+        ],
+        "summary": "Badge, card or banner",
+        "description": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "What it is",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ip",
+                "network",
+                "asn",
+                "company",
+                "domain",
+                "country",
+                "provider",
+                "service"
+              ]
+            },
+            "example": "asn"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The `id` as in `/api/{kind}/{id}`, for `network` with its length, such as `1.1.1.0/24`",
+            "schema": {
+              "type": "string"
+            },
+            "example": "24940"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeSize"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeStyle"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeTheme"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeShow"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeLabel"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeColor"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeCorner"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeHeight"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeWidth"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeGrain"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeDot"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/badge/me.svg": {
+      "get": {
+        "operationId": "ownBadge",
+        "tags": [
+          "Badges"
+        ],
+        "summary": "Badge with the address of whoever sees it",
+        "description": "For your own website. Options and fields as for `ip`. Never cached.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BadgeSize"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeStyle"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeTheme"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeShow"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeLabel"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeColor"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeCorner"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeHeight"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeWidth"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeGrain"
+          },
+          {
+            "$ref": "#/components/parameters/BadgeDot"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2452,6 +2631,156 @@
           "minimum": 0,
           "default": 0
         }
+      },
+      "BadgeSize": {
+        "name": "size",
+        "in": "query",
+        "description": "A line of 20 pixels, a card with up to 6 facts or a wide banner",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "badge",
+            "card",
+            "banner"
+          ],
+          "default": "badge"
+        },
+        "example": "card"
+      },
+      "BadgeStyle": {
+        "name": "style",
+        "in": "query",
+        "description": "`node` is the default of badges, `grain` of cards and banners",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "node",
+            "grain",
+            "split",
+            "solid",
+            "line"
+          ]
+        },
+        "example": "solid"
+      },
+      "BadgeTheme": {
+        "name": "theme",
+        "in": "query",
+        "description": "`auto` follows the system of the reader",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto"
+        },
+        "example": "dark"
+      },
+      "BadgeShow": {
+        "name": "show",
+        "in": "query",
+        "description": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+        "schema": {
+          "type": "string"
+        },
+        "example": "country"
+      },
+      "BadgeLabel": {
+        "name": "label",
+        "in": "query",
+        "description": "Your text instead of the name",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "example": "Hosted at"
+      },
+      "BadgeColor": {
+        "name": "color",
+        "in": "query",
+        "description": "Six hex digits without #. The text on it turns black or white",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{6}$"
+        },
+        "example": "2448e8"
+      },
+      "BadgeCorner": {
+        "name": "corner",
+        "in": "query",
+        "description": "Radius, 4 for badges, 8 for cards and banners",
+        "schema": {
+          "type": "integer",
+          "enum": [
+            0,
+            4,
+            8,
+            12
+          ]
+        },
+        "example": 4
+      },
+      "BadgeHeight": {
+        "name": "height",
+        "in": "query",
+        "description": "Only badges",
+        "schema": {
+          "type": "integer",
+          "enum": [
+            20,
+            24,
+            28
+          ],
+          "default": 20
+        },
+        "example": 24
+      },
+      "BadgeWidth": {
+        "name": "width",
+        "in": "query",
+        "description": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200",
+        "schema": {
+          "type": "integer",
+          "enum": [
+            320,
+            420,
+            520,
+            800,
+            1000,
+            1200
+          ]
+        },
+        "example": 420
+      },
+      "BadgeGrain": {
+        "name": "grain",
+        "in": "query",
+        "description": "`yes` adds the grain, only to `solid` and `split`",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no"
+          ]
+        },
+        "example": "yes"
+      },
+      "BadgeDot": {
+        "name": "dot",
+        "in": "query",
+        "description": "`no` hides the dot",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no"
+          ],
+          "default": "yes"
+        },
+        "example": "no"
       }
     },
     "responses": {

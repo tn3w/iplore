@@ -3,8 +3,10 @@
 
 mod answer;
 mod atlas;
+mod badge;
 mod check;
 mod downloads;
+mod draw;
 mod emails;
 mod explore;
 mod filter;
@@ -224,6 +226,8 @@ fn routes(data: Data) -> Router {
         .route("/api/email/{address}", get(check_email))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
+        .route("/badge/me.svg", get(badge::own_badge))
+        .route("/badge/{*path}", get(badge::badge))
         .route("/sitemap/{file}", get(pages::sitemap))
         .route("/network/{address}/{length}", get(pages::network_page))
         .route("/{kind}/{id}", get(pages::page))
@@ -931,6 +935,15 @@ mod tests {
             ("/api/email", 400, "invalid_domain"),
             ("/api/email/someone@localhost", 400, "invalid_domain"),
             ("/api/email/someone@example.org", 503, "not_loaded"),
+            ("/badge/asn/13335.svg", 503, "not_loaded"),
+            ("/badge/me.svg?corner=5", 400, "invalid_option"),
+            ("/badge/asn/13335.svg?show=rank", 400, "invalid_option"),
+            ("/badge/asn/13335.svg?x=1", 400, "invalid_request"),
+            ("/badge/asn/13335.png", 404, "unknown_path"),
+            ("/badge/asn/abc.svg", 400, "invalid_asn"),
+            ("/badge/network/1.1.1.0.svg", 400, "invalid_network"),
+            ("/badge/ip/x.svg", 400, "invalid_address"),
+            ("/badge/color/red.svg", 400, "unknown_kind"),
             ("/api/domain/not_a_domain/similar", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/check", 400, "invalid_domain"),
         ] {
