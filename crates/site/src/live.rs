@@ -24,6 +24,8 @@ const DAY: Duration = Duration::from_secs(86400);
 const FAILURE_LASTS: Duration = Duration::from_secs(600);
 const PER_VISITOR_AND_HOUR: usize = 1_000;
 const TIMEOUT: Duration = Duration::from_secs(8);
+// a new connection takes several times as long as the question itself
+const IDLE: Duration = Duration::from_secs(120);
 const LARGEST_ANSWER: u64 = 1 << 20;
 const NEW_DAYS: i64 = 30;
 const DAYS_TO_1970: i64 = 719_469;
@@ -97,7 +99,9 @@ const BLOCKLIST_ZONES: [(&str, &str); 3] = [
 ];
 const CHECK: &str = "filters ";
 const ADVISORY: &str = "google ";
-const DNS_TIMEOUT: Duration = Duration::from_secs(2);
+// a lost packet costs little, a slow server still has time to answer
+const DNS_TIMEOUTS: [Duration; 3] =
+    [Duration::from_millis(400), Duration::from_secs(1), Duration::from_secs(2)];
 const DNS_ATTEMPTS: usize = 2;
 const DNS_HEADER: usize = 12;
 const NO_SUCH_NAME: u8 = 3;
@@ -147,6 +151,8 @@ impl Default for Live {
     fn default() -> Self {
         let config = Agent::config_builder()
             .timeout_global(Some(TIMEOUT))
+            .max_idle_age(IDLE)
+            .max_idle_connections_per_host(CONCURRENT)
             .https_only(true)
             .user_agent("iplore (+https://github.com/tn3w/iplore)");
         Self {
@@ -576,9 +582,9 @@ fn question(host: &str) -> Vec<u8> {
 fn ask_server(server: Ipv4Addr, question: &[u8]) -> Option<Vec<u8>> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     socket.connect((server, 53)).ok()?;
-    socket.set_read_timeout(Some(DNS_TIMEOUT)).ok()?;
     let mut answer = [0; 2048];
-    (0..DNS_ATTEMPTS).find_map(|_| {
+    DNS_TIMEOUTS.into_iter().find_map(|timeout| {
+        socket.set_read_timeout(Some(timeout)).ok()?;
         socket.send(question).ok()?;
         let length = socket.recv(&mut answer).ok()?;
         let answer = answer.get(..length)?;
