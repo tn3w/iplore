@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+idna = "1"
 memmap2 = "0.9"
 psl = "2"
 

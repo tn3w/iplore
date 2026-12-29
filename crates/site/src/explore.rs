@@ -10,7 +10,7 @@ use std::{
 use axum::http::StatusCode;
 use reader::parse_address;
 use serde_json::{Map, Value, json};
-use store::{Store, registrable};
+use store::{Store, host_name, registrable};
 
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
@@ -75,7 +75,7 @@ impl Thing {
         if let Ok(asn) = number.parse::<u32>() {
             return Some(Self::new("asn", asn));
         }
-        let name = without_port.trim_end_matches('.').to_lowercase();
+        let name = host_name(without_port);
         registrable(&name).map(|domain| Self::new("domain", domain))
     }
 
@@ -167,7 +167,7 @@ pub fn check(kind: &str, id: &str) -> Result<(), Failure> {
     let failure = match kind {
         "ip" => parse_address(id).is_none().then_some(NOT_AN_ADDRESS),
         "asn" => atlas::known_id(kind, id).parse::<u32>().is_err().then_some(NOT_AN_ASN),
-        "domain" => registrable(&id.to_lowercase()).is_none().then_some(NOT_A_DOMAIN),
+        "domain" => registrable(&host_name(id)).is_none().then_some(NOT_A_DOMAIN),
         "network" => Some(NOT_A_NETWORK),
         _ => (!KINDS.contains(&kind)).then_some(UNKNOWN_KIND),
     };

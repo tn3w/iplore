@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use store::{operator, registrable};
+use store::{host_name, operator, registrable};
 
 use crate::{Data, Failure, NOT_A_DOMAIN, UNKNOWN, items};
 
@@ -17,7 +17,7 @@ struct Check {
 }
 
 pub async fn find(data: &Data, name: &str) -> Result<Value, Failure> {
-    let name = name.trim().trim_end_matches('.').to_lowercase();
+    let name = host_name(name);
     let name = registrable(&name).ok_or(NOT_A_DOMAIN)?;
     let (own, dmarc, mta_sts, tls_reports) = tokio::join!(
         data.live.dns(name),

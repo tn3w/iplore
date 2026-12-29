@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use store::{Store, operator, operator_name, registrable};
+use store::{Store, host_name, operator, operator_name, registrable};
 
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY,
@@ -109,7 +109,7 @@ pub fn of_domain(data: &Data, domain: &str) -> Option<Value> {
 
 fn domain_of(address: &str) -> Option<String> {
     let address = address.trim().trim_matches(['<', '>']);
-    let domain = address.rsplit('@').next()?.trim_end_matches('.').to_lowercase();
+    let domain = host_name(address.rsplit('@').next()?);
     let is_domain = domain.len() <= LONGEST_DOMAIN && registrable(&domain).is_some();
     is_domain.then_some(domain)
 }

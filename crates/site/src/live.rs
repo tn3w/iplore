@@ -12,7 +12,7 @@ use std::{
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio::{sync::Semaphore, task::spawn_blocking};
-use ureq::{Agent, Body, http::Response};
+use ureq::{Agent, Body, Error, http::Response};
 
 use crate::{UNKNOWN, answer::Failure, ending, items, texts};
 
@@ -123,6 +123,9 @@ pub const BUSY: Failure = Failure::new(
 const NO_ANSWER: Failure =
     Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
 
+const REGISTRY_REFUSED: Failure =
+    Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "the registry did not answer");
+
 const ONLY_IPV4: Failure =
     Failure::invalid("only_ipv4", "the blocklists are only asked about IPv4 addresses");
 
@@ -172,12 +175,9 @@ impl Live {
         let servers = servers.await?.ok_or(NO_REGISTRIES)?;
         let server = servers[ending(domain)].as_str().ok_or(UNKNOWN)?;
         let registry = Source { name: server, ..REGISTRY };
-        let found =
-            self.ask(format!("{server}domain/{domain}"), &registry, |agent, address| {
-                let object = get(agent, address, "application/rdap+json")?;
-                Some(registration(&object))
-            });
-        found.await?.ok_or(UNKNOWN)
+        let found = self.ask(format!("{server}domain/{domain}"), &registry, ask_registry);
+        let found = found.await?.ok_or(REGISTRY_REFUSED)?;
+        if found.is_null() { Err(UNKNOWN) } else { Ok(found) }
     }
 
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
@@ -343,6 +343,18 @@ fn get(agent: &Agent, address: &str, accept: &str) -> Option<Value> {
 
 fn read(mut answer: Response<Body>) -> Option<Vec<u8>> {
     answer.body_mut().with_config().limit(LARGEST_ANSWER).read_to_vec().ok()
+}
+
+fn ask_registry(agent: &Agent, address: &str) -> Option<Value> {
+    let request = agent.get(address).header("Accept", "application/rdap+json");
+    match request.call() {
+        Ok(answer) => {
+            let object = serde_json::from_slice(&read(answer)?).ok()?;
+            Some(registration(&object))
+        }
+        Err(Error::StatusCode(404)) => Some(Value::Null),
+        Err(_) => None,
+    }
 }
 
 fn registry_servers(list: &Value) -> Value {

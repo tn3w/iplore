@@ -47,7 +47,7 @@ use std::{
     sync::{Arc, RwLock},
     time::{Duration, SystemTime},
 };
-use store::{Store, registrable};
+use store::{Store, host_name, registrable};
 use tokio::{
     sync::Semaphore,
     task::spawn_blocking,
@@ -548,7 +548,7 @@ async fn domain_registration(State(data): State<Data>, Path(name): Path<String>)
 }
 
 async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Text {
-    let name = name.trim().to_lowercase();
+    let name = host_name(&name);
     registrable(&name).ok_or(NOT_A_DOMAIN)?;
     let address = format!("https://{name}/");
     let found = data.live.detection(&name, &address).await?;
@@ -650,7 +650,7 @@ async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>)
 }
 
 async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
-    let name = name.trim().to_lowercase();
+    let name = host_name(name);
     data.live.registration(registrable(&name).ok_or(NOT_A_DOMAIN)?).await
 }
 
@@ -663,7 +663,7 @@ async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
 }
 
 async fn find_records(data: &Data, host: &str) -> Result<Value, Failure> {
-    let host = host.trim().trim_end_matches('.').to_lowercase();
+    let host = host_name(host);
     let is_name = host.len() <= LONGEST_HOST && registrable(&host).is_some();
     let found = data.live.dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?).await?;
     let is_empty = items(&found["records"]).next().is_none();

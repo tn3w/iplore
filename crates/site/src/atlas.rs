@@ -9,8 +9,8 @@ use std::{
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use store::{
-    Store, Table, address as address_of, is_v4, number, operator, operator_name,
-    read_varint, registrable, unpack_ranges,
+    Store, Table, address as address_of, host_name, is_v4, number, operator,
+    operator_name, read_varint, registrable, unpack_ranges,
 };
 
 use crate::{ending, items, link};
@@ -324,7 +324,7 @@ pub fn domain(store: &Store, name: &str) -> Option<Value> {
 }
 
 pub fn domain_facts(store: &Store, name: &str) -> Option<(String, Map<String, Value>)> {
-    let name = name.trim_end_matches('.').to_lowercase();
+    let name = host_name(name);
     let domains = store.table("domains");
     let is_known = domains.get(&name).is_some();
     let name = if is_known { name } else { registrable(&name)?.to_string() };
@@ -436,8 +436,9 @@ fn users_table(kind: &str) -> Option<&'static str> {
 pub fn known_id(kind: &str, id: &str) -> String {
     match kind {
         "country" => id.to_uppercase(),
-        "domain" => id.trim_end_matches('.').to_lowercase(),
-        "tld" | "service" | "category" => id.trim_start_matches('.').to_lowercase(),
+        "domain" => host_name(id),
+        "tld" => host_name(id.trim_start_matches('.')),
+        "service" | "category" => id.trim_start_matches('.').to_lowercase(),
         "asn" => id.trim_start_matches(['A', 'a', 'S', 's']).to_string(),
         _ => id.to_string(),
     }
