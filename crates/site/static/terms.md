@@ -24,7 +24,7 @@ Warnings of security filters are not perfect: a site can be harmful without one,
 
 The site and its API do not end from one day to the next. We announce an end, or a change to the API that breaks programs, on this page at least 90 days before. Only the law, a security problem or the loss of a data source can force us to act sooner.
 
-Our goal is that the site and the API work 99% of every month. That is a goal and not a guarantee: the [status page](https://status.tn3w.dev/) shows how well we keep it.
+Our goal is that the site and the API work 99.9% of every month. That is a goal and not a guarantee: the [status page](https://status.tn3w.dev/) shows how well we keep it.
 
 ## No guarantee
 
@@ -46,4 +46,4 @@ To report something illegal, send its exact address, the reason, your name and e
 
 German law applies. If you are a consumer, you keep every protection of the country you live in. If one part is not valid, the rest still is.
 
-These terms are of 22 December 2026. New ones apply from the day they are here and never to the past. A weaker promise applies only 90 days after it is announced here. Older versions are in the [public repository](https://github.com/tn3w/iplore).
+These terms are of 29 December 2026. New ones apply from the day they are here and never to the past. A weaker promise applies only 90 days after it is announced here. Older versions are in the [public repository](https://github.com/tn3w/iplore).

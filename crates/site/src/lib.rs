@@ -27,12 +27,9 @@ use axum::{
     Json, Router,
     body::Bytes,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, RawQuery, Request, State},
-    http::{
-        Extensions, HeaderName, StatusCode,
-        header::{CONTENT_TYPE, LOCATION},
-    },
+    http::{Extensions, HeaderName, StatusCode, header::CONTENT_TYPE},
     middleware::{Next, from_fn},
-    response::{IntoResponse, Response},
+    response::Response,
     routing::{get, post},
 };
 use explore::Thing;
@@ -201,11 +198,7 @@ fn routes(data: Data) -> Router {
         .route("/lookup", get(own_lookup))
         .route("/lookup/{address}", get(lookup))
         .route("/ptr/{address}", get(ptr))
-        .route("/country/{address}/{length}", get(to_network))
-        .route("/lookup/{address}/{length}", get(to_network))
-        .route("/ptr/{address}/{length}", get(to_network))
         .route("/api/search", get(search))
-        .route("/api/resolve", get(resolve))
         .route("/api/batch", get(batch).post(batch_posted))
         .route("/api/shared", get(shared))
         .route("/api/overview", get(overview))
@@ -223,7 +216,6 @@ fn routes(data: Data) -> Router {
         .route("/api/network/{address}/{length}/{list}", get(explore_network_list))
         .route("/api/report", get(where_to_report))
         .route("/api/domain/{name}", get(explore_domain))
-        .route("/api/domain/{name}/addresses.txt", get(old_addresses))
         .route("/api/domain/{name}/registration", get(domain_registration))
         .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/domain/{name}/similar", get(similar_domains))
@@ -241,6 +233,9 @@ fn routes(data: Data) -> Router {
         .route("/api/ip", get(no_address))
         .route("/api/domain", get(no_domain))
         .route("/api/dns", get(no_domain))
+        .route("/lookup/{address}/{*rest}", get(no_such_path))
+        .route("/country/{address}/{*rest}", get(no_such_path))
+        .route("/ptr/{address}/{*rest}", get(no_such_path))
         .route("/api/{path}", get(no_such_path))
         .route("/api/{kind}/{id}/{list}/{*rest}", get(no_such_path))
         .layer(from_fn(finish))
@@ -329,20 +324,6 @@ async fn country(
     Ok((Keep::UntilNewData.header(), country))
 }
 
-async fn to_network(Path((address, length)): Path<(String, String)>) -> Response {
-    match network_in(&address, &length) {
-        Ok((address, length)) => moved_to_network(address, length),
-        Err(failure) => failure.into_response(),
-    }
-}
-
-fn moved_to_network(address: IpAddr, length: u8) -> Response {
-    let place = format!("/api/network/{address}/{length}");
-    let message = format!("networks are described at {place}");
-    let body = Json(json!({ "error": "is_a_network", "message": message }));
-    (StatusCode::PERMANENT_REDIRECT, [(LOCATION, place)], body).into_response()
-}
-
 async fn no_address() -> Failure {
     NOT_AN_ADDRESS
 }
@@ -429,13 +410,6 @@ async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text 
     as_json(json!(found).to_string(), Keep::UntilNewData)
 }
 
-async fn resolve(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    let matches = explore::search(&*current(&data.atlas)?, search.asked()?, "")?;
-    let best = matches.first().ok_or(UNKNOWN)?;
-    let found = json!({ "kind": best["kind"], "id": best["id"], "matches": matches });
-    as_json(found.to_string(), Keep::UntilNewData)
-}
-
 /// The texts of a JSON list, or nothing for plain text.
 fn posted_list(body: &str) -> Result<Option<Vec<String>>, Failure> {
     // "[2001:db8::1]" is an address, not broken JSON
@@ -512,19 +486,11 @@ async fn explore_list(
     Path((kind, id, list)): Path<(String, String, String)>,
     Query(page): Query<Page>,
     RawQuery(query): RawQuery,
-) -> Result<Response, Failure> {
+) -> Text {
     explore::check(&kind, &id)?;
-    if kind == "ip"
-        && let Ok((address, length)) = network_in(&id, &list)
-    {
-        return Ok(moved_to_network(address, length));
-    }
-    if let Some(list) = list.strip_suffix(".txt") {
-        return Ok(moved_to_text(&kind, &id, list));
-    }
     let query = query.unwrap_or_default();
     let found = list_page(&data, Thing { kind, id }, list, page, query).await?;
-    Ok(as_json(found.to_string(), Keep::UntilNewData).into_response())
+    as_json(found.to_string(), Keep::UntilNewData)
 }
 
 async fn explore_network_list(
@@ -537,15 +503,6 @@ async fn explore_network_list(
     let thing = Thing { kind: "network".into(), id: format!("{address}/{length}") };
     let found = list_page(&data, thing, list, page, query.unwrap_or_default()).await?;
     as_json(found.to_string(), Keep::UntilNewData)
-}
-
-fn moved_to_text(kind: &str, id: &str, list: &str) -> Response {
-    let place = format!("/api/{kind}/{}/{}?format=txt", encoded(id), encoded(list));
-    (StatusCode::MOVED_PERMANENTLY, [(LOCATION, place)]).into_response()
-}
-
-async fn old_addresses(Path(name): Path<String>) -> Response {
-    moved_to_text("domain", &name, "ranges")
 }
 
 async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> Text {
@@ -659,7 +616,11 @@ async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>)
 
 async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
     let name = host_name(name);
-    data.live.registration(registrable(&name).ok_or(NOT_A_DOMAIN)?).await
+    let domain = registrable(&name).ok_or(NOT_A_DOMAIN)?;
+    let mut found = data.live.registration(domain).await?;
+    found["kind"] = "domain".into();
+    found["id"] = domain.into();
+    Ok(found)
 }
 
 async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
@@ -938,9 +899,8 @@ mod tests {
             ("/api/ip", 400, "invalid_address"),
             ("/api/domain", 400, "invalid_domain"),
             ("/api/dns", 400, "invalid_domain"),
-            ("/lookup/8.8.8.0/99", 400, "invalid_network"),
-            ("/lookup/8.8.8.0/24", 308, "is_a_network"),
-            ("/api/ip/8.8.8.0/24", 308, "is_a_network"),
+            ("/lookup/8.8.8.0/24", 404, "unknown_path"),
+            ("/api/ip/8.8.8.0/24", 503, "not_loaded"),
             ("/api/network/8.8.8.0/x", 400, "invalid_network"),
             ("/api/domain/not_a_domain", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/registration", 400, "invalid_domain"),
@@ -1035,18 +995,6 @@ mod tests {
             let request = Request::get(path).header("accept", "text/markdown");
             let found = answer(request.body(Body::empty()).unwrap()).await;
             assert_eq!(found.status(), status, "{path}");
-        }
-    }
-
-    #[tokio::test]
-    async fn old_text_files_lead_to_the_same_list_as_text() {
-        for (path, place) in [
-            ("/api/asn/3320/prefixes.txt", "/api/asn/3320/prefixes?format=txt"),
-            ("/api/domain/a.com/addresses.txt", "/api/domain/a.com/ranges?format=txt"),
-        ] {
-            let found = answer(Request::get(path).body(Body::empty()).unwrap()).await;
-            assert_eq!(found.status(), StatusCode::MOVED_PERMANENTLY);
-            assert_eq!(found.headers()[LOCATION], place);
         }
     }
 

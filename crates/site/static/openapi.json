@@ -75,9 +75,6 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
-          },
-          "308": {
-            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
@@ -126,9 +123,6 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
-          },
-          "308": {
-            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
@@ -171,9 +165,6 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
-          },
-          "308": {
-            "$ref": "#/components/responses/IsNetwork"
           }
         },
         "parameters": [
@@ -1398,9 +1389,6 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
-          },
-          "308": {
-            "$ref": "#/components/responses/IsNetwork"
           }
         }
       }
@@ -2542,27 +2530,6 @@
             "example": {
               "error": "unknown",
               "message": "nothing known about this"
-            }
-          }
-        }
-      },
-      "IsNetwork": {
-        "description": "A network was asked for, it is described at `/api/network/{address}/{length}`",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Failure"
-            },
-            "example": {
-              "error": "is_a_network",
-              "message": "networks are described at /api/network/1.1.1.0/24"
-            }
-          }
-        },
-        "headers": {
-          "Location": {
-            "schema": {
-              "type": "string"
             }
           }
         }
@@ -6432,6 +6399,14 @@
       "RegistrationAnswer": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "const": "domain"
+          },
+          "id": {
+            "type": "string",
+            "description": "The registered domain, also if a host name below it was asked about."
+          },
           "registrar": {
             "type": [
               "string",
@@ -6549,6 +6524,8 @@
         },
         "additionalProperties": false,
         "required": [
+          "kind",
+          "id",
           "registrar_id",
           "registrar_url",
           "abuse_phone",
@@ -6702,8 +6679,13 @@
       "Detection": {
         "type": "object",
         "properties": {
-          "host": {
-            "type": "string"
+          "kind": {
+            "type": "string",
+            "const": "domain"
+          },
+          "id": {
+            "type": "string",
+            "description": "The host name that was asked about."
           },
           "blocked": {
             "type": "integer",
@@ -6735,7 +6717,8 @@
           }
         },
         "required": [
-          "host",
+          "kind",
+          "id",
           "blocked",
           "checked",
           "filters"
@@ -6745,8 +6728,13 @@
       "AddressDetection": {
         "type": "object",
         "properties": {
-          "address": {
-            "type": "string"
+          "kind": {
+            "type": "string",
+            "const": "ip"
+          },
+          "id": {
+            "type": "string",
+            "description": "The address that was asked about."
           },
           "listed": {
             "type": "integer",
@@ -6778,7 +6766,8 @@
           }
         },
         "required": [
-          "address",
+          "kind",
+          "id",
           "listed",
           "checked",
           "blocklists"
@@ -7882,7 +7871,6 @@
               "other_address_type",
               "unknown",
               "unknown_path",
-              "is_a_network",
               "too_many_live_questions",
               "no_answer",
               "not_loaded",

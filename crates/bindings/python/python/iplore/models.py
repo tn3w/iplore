@@ -264,7 +264,8 @@ class Filter(TypedDict):
 
 
 class Detection(TypedDict):
-    host: str
+    kind: str
+    id: str
     blocked: int
     checked: int
     filters: list[Filter]
@@ -276,7 +277,8 @@ class Blocklist(TypedDict):
 
 
 class Listings(TypedDict):
-    address: str
+    kind: str
+    id: str
     listed: int
     checked: int
     blocklists: list[Blocklist]
@@ -364,6 +366,8 @@ class DnsRecords(TypedDict):
 
 
 class Registration(TypedDict):
+    kind: str
+    id: str
     registrar: str | None
     registrar_id: str | None
     registrar_url: str | None

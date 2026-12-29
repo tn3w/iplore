@@ -258,7 +258,8 @@ type Filter struct {
 }
 
 type Detection struct {
-	Host    string   `json:"host"`
+	Kind    string   `json:"kind"`
+	ID      string   `json:"id"`
 	Blocked int      `json:"blocked"`
 	Checked int      `json:"checked"`
 	Filters []Filter `json:"filters"`
@@ -270,7 +271,8 @@ type Blocklist struct {
 }
 
 type Listings struct {
-	Address    string      `json:"address"`
+	Kind       string      `json:"kind"`
+	ID         string      `json:"id"`
 	Listed     int         `json:"listed"`
 	Checked    int         `json:"checked"`
 	Blocklists []Blocklist `json:"blocklists"`
@@ -360,6 +362,8 @@ type DNSRecords struct {
 }
 
 type Registration struct {
+	Kind          string   `json:"kind"`
+	ID            string   `json:"id"`
 	Registrar     string   `json:"registrar"`
 	RegistrarID   string   `json:"registrar_id"`
 	RegistrarURL  string   `json:"registrar_url"`

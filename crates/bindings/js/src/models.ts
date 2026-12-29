@@ -173,7 +173,8 @@ export interface Filter {
 }
 
 export interface Detection {
-  host: string;
+  kind: string;
+  id: string;
   blocked: number;
   checked: number;
   filters: Filter[];
@@ -185,7 +186,8 @@ export interface Blocklist {
 }
 
 export interface Listings {
-  address: string;
+  kind: string;
+  id: string;
   listed: number;
   checked: number;
   blocklists: Blocklist[];
@@ -277,6 +279,8 @@ export interface DnsRecords {
 }
 
 export interface Registration {
+  kind: string;
+  id: string;
   registrar: string | null;
   registrar_id: string | null;
   registrar_url: string | null;

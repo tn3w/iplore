@@ -1255,7 +1255,7 @@
           "request": {
             "name": "Who registered a domain",
             "description": {
-              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. Some country endings have no such service, then 404.",
+              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 502 if the registry did not answer: some refuse servers that ask often.",
               "type": "text/plain"
             },
             "url": {
@@ -1314,7 +1314,7 @@
           "request": {
             "name": "How many security filters block a domain",
             "description": {
-              "content": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers are remembered for 6 hours. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+              "content": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers are remembered for 6 hours. Those that do not answer are left out. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
               "type": "text/plain"
             },
             "url": {
@@ -1950,7 +1950,7 @@
           "request": {
             "name": "Reverse DNS names of an address",
             "description": {
-              "content": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan, IPv6 names it has not found are asked right now.",
+              "content": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan. IPv6 names it has not found and IPv4 blocks of 256 addresses where it found none are asked right now.",
               "type": "text/plain"
             },
             "url": {
@@ -2127,7 +2127,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, websites twice a week and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore).\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Words with two meanings:** `service` on an address is an anonymising service such as a VPN or Tor. The kind `service` and `services` of a website are online services such as Slack that the website proved its domain to.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).\n\nContact Support:\n Name: TN3W",
       "type": "text/plain"
     }
   }
