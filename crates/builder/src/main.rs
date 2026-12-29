@@ -97,8 +97,13 @@ fn build(selections: &[String]) -> io::Result<()> {
     let started = Instant::now();
     let inputs = load_inputs();
     let anycast = inputs.claims.flagged(ANYCAST);
-    let places =
-        geo::resolve(&inputs.geography, &inputs.text, &inputs.geofeeds, &anycast);
+    let places = geo::resolve(
+        &inputs.geography,
+        &inputs.text,
+        &inputs.geofeeds,
+        &anycast,
+        &inputs.networks.registry,
+    );
     log(&format!("places ready after {:.1?}", started.elapsed()));
     let schema = write::Schema::load();
     let abuse =
@@ -145,8 +150,13 @@ fn benchmark_places() -> io::Result<()> {
     };
     let held: Vec<(geo::GeofeedRow, usize)> =
         held.into_iter().filter_map(expected).collect();
-    let places =
-        geo::resolve(&inputs.geography, &inputs.text, &kept, &Default::default());
+    let places = geo::resolve(
+        &inputs.geography,
+        &inputs.text,
+        &kept,
+        &Default::default(),
+        &inputs.networks.registry,
+    );
     let mut accuracy = score_places(&inputs.geography, &places, &held);
     let others = geo::free_databases(&inputs.geography, &inputs.text);
     accuracy["others"] = others

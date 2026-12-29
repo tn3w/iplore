@@ -231,7 +231,7 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
             continue;
         };
         let code = columns[1].as_bytes();
-        let country = if code.len() == 2 { [code[0], code[1]] } else { [0, 0] };
+        let country = if code.len() == 2 { [code[0], code[1]] } else { *b"ZZ" };
         let registration = Registration {
             rir: rir as u8,
             country,

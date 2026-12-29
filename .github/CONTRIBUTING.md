@@ -344,7 +344,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
 | `builder wikimedia` | write the feeds `wikimedia_*`: addresses all Wikipedias have blocked in the last year as proxies or for abuse, without data centres. At most 200 requests a minute are allowed |
-| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 82% of its sales are found, 91% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
+| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
@@ -491,7 +491,8 @@ data/sources.json ─► fetch ─► inputs/ ─► parse ─► resolve ─►
 
 Place: geofeeds > MaxMind GeoLite2 City > DB-IP City Lite; DB-IP leads only where MaxMind
 is silent and otherwise votes once per MaxMind range (majority by address mass) to set
-confidence. Where MaxMind knows only the country (or region), DB-IP lends its city if it
+confidence, never the radius: `accuracy` is what the source states, `city_radius_km` for a city its
+network published and `unstated_radius_km` where DB-IP leads, which states none. Where MaxMind knows only the country (or region), DB-IP lends its city if it
 agrees on country and region: MaxMind keeps its radius, confidence drops to
 `borrowed_city` (35; such cities are within 25 km of the geofeed city for 52% of v4 and
 42% of v6 rows). It lends every city of its smaller ranges, not one for the whole MaxMind range.
@@ -514,7 +515,7 @@ Whois geofeeds: `geofeed:` and `remarks: Geofeed` on LACNIC inetnums (short v4 p
 `2.152.34/23` are expanded before parsing).
 A geofeed row counts only inside the range that references it, and rows of a feed with
 `announced_by` only in ranges these AS numbers announce. Anycast ranges without a
-published city keep only their country, and a range of which only the country is known has
+published city keep only the country of their registration, and a range of which only the country is known has
 coordinates only if the country is small (MaxMind radius up to `country_radius_km`). Parts of a city (`PPLX`) count as the city around them.
 
 Operator per ASN: handle and company come from the iptoasn description, else from bgp.tools and
@@ -771,6 +772,12 @@ former (its `replace` only serves local builds).
   carrier lists; their other matches name the host of a reseller). 234 peering networks from the
   member exports of 62 operators: `exchange` 65 → 234, right city 70 → 182 of 182. Yahoo's geofeed:
   right city 442 → 455 of 594 rows, 106 of the others are not announced at all.
+- 2026-12-29, `accuracy` as the source states it, no longer raised to the median of all ranges nor to the
+  distance of DB-IP's place: median of 1,500 random v4 addresses 690 → 200 km, at most 25 km for 0 → 31%.
+  The published city lies inside it for 96.3 → 89.8% of the held-out v4 and 97.3 → 91.2% of the v6
+  ranges, MaxMind's own radius holds 90%. Places and cities stay the same.
+- 2026-12-29, relations against CAIDA (only for testing): sales the wrong way round 715 → 291, right
+  98.7 → 99.0% of those CAIDA knows, found 82.0 → 81.2%, equal cones 91.4 → 91.6%.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only

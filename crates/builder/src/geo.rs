@@ -11,10 +11,10 @@ use serde::Deserialize;
 
 use crate::fetch::input_path;
 use crate::interner::Interner;
-use crate::network::Route;
+use crate::network::{Registration, Route};
 use crate::spans::{
-    Address, Families, Span, add_vote, from_ip, heaviest, merged_intervals, minus,
-    narrowest, prefix_range, push_merged, slot, sweep,
+    Address, Families, Span, add_vote, from_ip, heaviest, lookup, merged_intervals,
+    minus, narrowest, prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
 use crate::{load_json, log};
@@ -26,7 +26,7 @@ pub struct PlaceRules {
     name_match_km: f64,
     geofeed_confidence: u32,
     confidence: ConfidenceRules,
-    accuracy_floor_percentile: usize,
+    unstated_radius_km: f64,
     postal_radius_km: f64,
     postal_codes: HashMap<String, String>,
     city_section: String,
@@ -687,11 +687,13 @@ pub fn resolve(
     text: &Text,
     geofeeds: &[GeofeedRow],
     anycast: &[Vec<(Address, Address)>; 2],
+    registry: &Families<Registration>,
 ) -> Places {
     let mut known = Known::default();
     let mut metro_mass: HashMap<(usize, u16), u128> = HashMap::new();
     let maxmind = maxmind_votes(geography, text, &mut known, &mut metro_mass);
-    let dbip = dbip_votes(geography, text, &mut known);
+    let dbip =
+        dbip_votes(geography, text, &mut known, geography.rules.unstated_radius_km);
     let count = |source: &VoteSource| source.spans[0].len() + source.spans[1].len();
     log(&format!("place votes: maxmind {} dbip {}", count(&maxmind), count(&dbip)));
     let arbiter = ipinfo_countries(&mut known);
@@ -722,7 +724,13 @@ pub fn resolve(
             let is_anycast = placed.len() < active.len();
             let is_published = winner.0 == 0 && point(winner.1).city.is_some();
             if is_anycast && !is_published {
-                let country = country_only(geography, point(winner.1));
+                let registered = lookup(&registry[family_slot], first)
+                    .map(|registration| String::from_utf8_lossy(&registration.country))
+                    .filter(|code| geography.countries.contains_key(&**code));
+                let mut country = country_only(geography, point(winner.1));
+                if let Some(code) = registered {
+                    country.country = known.country(&code);
+                }
                 return push_merged(&mut output, first, last, known.points.id(&country));
             }
             let refined =
@@ -733,26 +741,8 @@ pub fn resolve(
         });
         exact[family_slot] = output;
     }
-    let floors = accuracy_floors(
-        &known.points.list,
-        &exact,
-        geography.rules.accuracy_floor_percentile,
-    );
-    let mut floored: Interner<Point> = Interner::default();
-    for family in exact.iter_mut() {
-        let mut output = Vec::new();
-        for span in family.iter() {
-            let mut point = known.points.list[span.value as usize];
-            let floor = floors[granularity(&point)];
-            if let Some(position) = &mut point.position {
-                position.accuracy = position.accuracy.max(floor);
-            }
-            push_merged(&mut output, span.first, span.last, floored.id(&point));
-        }
-        *family = output;
-    }
     Places {
-        points: floored.list,
+        points: known.points.list,
         exact,
         region_keys: known.regions.list,
         country_codes: known.countries.list,
@@ -763,7 +753,7 @@ pub fn resolve(
 pub fn free_databases(geography: &Geography, text: &Text) -> [(&'static str, Places); 3] {
     let mut known = Known::default();
     let maxmind = maxmind_votes(geography, text, &mut known, &mut HashMap::new());
-    let dbip = dbip_votes(geography, text, &mut known);
+    let dbip = dbip_votes(geography, text, &mut known, 0.0);
     let ipinfo = ipinfo_countries(&mut known);
     let codes = known.countries.list;
     let countries = (0..codes.len() as u16).map(|country| Point {
@@ -927,26 +917,6 @@ pub fn granularity(point: &Point) -> usize {
     }
 }
 
-fn accuracy_floors(
-    points: &[Point],
-    spans: &Families<u32>,
-    percentile: usize,
-) -> [u32; 3] {
-    let mut accuracies: [Vec<u32>; 3] = Default::default();
-    for span in spans.iter().flatten() {
-        let point = &points[span.value as usize];
-        let accuracy = point.position.map_or(0, |position| position.accuracy);
-        if accuracy > 0 {
-            accuracies[granularity(point)].push(accuracy);
-        }
-    }
-    accuracies.map(|mut values| {
-        values.sort_unstable();
-        let index = values.len() * percentile / 100;
-        values.get(index.min(values.len().saturating_sub(1))).copied().unwrap_or(0)
-    })
-}
-
 fn majority_metros(mass: HashMap<(usize, u16), u128>) -> HashMap<usize, u16> {
     let mut best: HashMap<usize, (u128, u16)> = HashMap::new();
     for ((city, metro), weight) in mass {
@@ -966,22 +936,13 @@ fn decide(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
     let is_near =
         winner.radius > 0.0 && winner.radius <= geography.rules.country_radius_km;
     let is_located = winner.city.is_some() || winner.region.is_some() || is_near;
-    let radius = disputed_radius(winner, other);
     Point {
-        position: is_located.then(|| position(winner.lat, winner.lon, radius)),
+        position: is_located.then(|| position(winner.lat, winner.lon, winner.radius)),
         country: winner.country,
         region: winner.region,
         city: winner.city,
         confidence: confidence(geography, winner, other),
     }
-}
-
-fn disputed_radius(winner: &Vote, other: Option<&Vote>) -> f64 {
-    let Some(other) = other.filter(|other| other.country == winner.country) else {
-        return winner.radius;
-    };
-    let distance = distance_km(winner.lat, winner.lon, other.lat, other.lon);
-    winner.radius.max(distance)
 }
 
 fn lends_city(winner: &Vote, other: &Vote) -> bool {
@@ -993,7 +954,9 @@ fn lends_city(winner: &Vote, other: &Vote) -> bool {
 }
 
 fn borrow_city(geography: &Geography, winner: &Vote, lender: &Vote) -> Point {
-    let radius = winner.radius.max(lender.radius);
+    let distance = distance_km(winner.lat, winner.lon, lender.lat, lender.lon);
+    // where only the country is known, its middle is far from any city
+    let radius = winner.radius.max(distance.min(geography.rules.unstated_radius_km));
     Point {
         position: Some(position(lender.lat, lender.lon, radius)),
         country: winner.country,
@@ -1129,7 +1092,12 @@ fn maxmind_votes(
     source
 }
 
-fn dbip_votes(geography: &Geography, text: &Text, known: &mut Known) -> VoteSource {
+fn dbip_votes(
+    geography: &Geography,
+    text: &Text,
+    known: &mut Known,
+    radius: f64,
+) -> VoteSource {
     let mut source = VoteSource::default();
     let mut cache = HashMap::new();
     walk_mmdb(&input_path("dbip_city"), |family, first, last, result| {
@@ -1146,7 +1114,7 @@ fn dbip_votes(geography: &Geography, text: &Text, known: &mut Known) -> VoteSour
             region_name.and_then(|name| geography.region_by_name(text, country, name));
         let name = place.city.names.en;
         let city = locate(geography, text, country, region, name, (lat, lon), &mut cache);
-        let vote = make_vote(geography, known, country, region, city, (lat, lon), 0.0);
+        let vote = make_vote(geography, known, country, region, city, (lat, lon), radius);
         source.push(family, first, last, vote);
     });
     source
@@ -1175,12 +1143,15 @@ fn geofeed_points(
         };
         let anchor = city.or_else(|| geography.largest_city(region?));
         let anchor = anchor.map(|index| &geography.cities[index]);
+        let rules = &geography.rules;
+        let radius =
+            if city.is_some() { rules.city_radius_km } else { rules.unstated_radius_km };
         let point = Point {
-            position: anchor.map(|anchor| position(anchor.lat, anchor.lon, 0.0)),
+            position: anchor.map(|anchor| position(anchor.lat, anchor.lon, radius)),
             country: known.country(&row.country),
             region: region.map(|key| known.regions.id(key)),
             city: city.map(|index| index as u32),
-            confidence: geography.rules.geofeed_confidence,
+            confidence: rules.geofeed_confidence,
         };
         let value = known.points.id(&point);
         spans[slot(row.family)].push(Span { first: row.first, last: row.last, value });
@@ -1303,6 +1274,30 @@ mod tests {
         assert_eq!(read(&["11511\u{2013}11668"]), None);
         assert_eq!(read(&["100001", "100002"]), None);
         assert_eq!(read(&["CEDEX"]), None);
+    }
+
+    #[test]
+    fn the_radius_is_that_of_the_source_whatever_others_say() {
+        let mut geography = Geography::default();
+        geography.rules.country_radius_km = 100.0;
+        geography.rules.unstated_radius_km = 500.0;
+        let vote = |lat, radius, city| Vote {
+            lat,
+            lon: 0.0,
+            radius,
+            country: 0,
+            region: None,
+            city,
+        };
+        let accuracy = |point: Point| point.position.map(|position| position.accuracy);
+        let far = vote(5.0, 500.0, Some(2));
+        let known =
+            decide(&geography, &vote(0.0, 50.0, None), Some(&vote(5.0, 500.0, None)));
+        assert_eq!(accuracy(known), Some(50));
+        let borrowed = borrow_city(&geography, &vote(30.0, 1000.0, None), &far);
+        assert_eq!(accuracy(borrowed), Some(1000));
+        let borrowed = borrow_city(&geography, &vote(0.0, 50.0, None), &far);
+        assert_eq!(accuracy(borrowed), Some(500));
     }
 
     #[test]
