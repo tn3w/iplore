@@ -5,6 +5,9 @@
 set -euo pipefail
 
 source=https://ip.tn3w.dev/downloads/rdns/v4
+# 223 first bytes without 10 and 127, each with every second byte
+networks_listed=221
+files_listed=256
 files_per_pause=450
 output=$(realpath "$1")
 work=$(mktemp -d)
@@ -25,7 +28,12 @@ cd "$work"
 curl -fsS --retry 5 "$source/" |
     grep -oE 'href="[0-9]+' | cut -d '"' -f 2 | sort -n > networks
 download / .html < networks
-while read -r network; do list_files_with_names "$network"; done < networks > files
+# an empty or changed listing would publish a part of the names as all of them
+[ "$(wc -l < networks)" -eq "$networks_listed" ]
+while read -r network; do
+    [ "$(grep -cE 'href="[0-9]+\.tsv\.zst"' "$network.html")" -eq "$files_listed" ]
+    list_files_with_names "$network"
+done < networks > files
 
 split -l "$files_per_pause" files batch.
 for batch in batch.*; do

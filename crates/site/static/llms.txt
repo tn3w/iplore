@@ -73,7 +73,7 @@ so that we can write to you if something goes wrong. The same goes for scrapers 
   `clouds.csv` (cloud ranges with provider and region), `crawlers.csv`, `services.csv` and
   `anonymizers.csv.gz` (ranges with the name of the crawler, online service, VPN or proxy),
   `countries.tar.gz` (one `.netset` per country) and `tor`, `vpn`, `proxies`, `relays`, `hosting`,
-  `crawlers` and `scanners`, each as `.netset`
+  `crawlers`, `scanners` and `blocklist`, each as `.netset`
 - Email domains, new every day, in the same folder: `disposable-domains.csv.gz` (every disposable domain with
   evidence and status), `disposable-domains-strict.txt` (those to block at a signup), `disposable-domains.txt`,
   `disposable-mail-servers.csv` and `mail-providers.csv`

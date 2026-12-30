@@ -19,8 +19,9 @@ anonymizers.csv.gz	VPNs, proxies, Tor and private relays, with the brand or the 
 clouds.csv	Clouds and content delivery networks with provider, and region or city where published
 crawlers.csv	Search engines and AI crawlers with their names
 services.csv	Mail senders, webhooks, monitoring, page fetchers and other online services with their names
+company-addresses.csv	Registered address of companies with an AS number
 countries.tar.gz	One list of blocks for every country
-blocklist.netset	Networks that attack others, for firewalls, without services many people share
+blocklist.netset	Attacking networks and exits of VPNs, proxies and Tor, for firewalls, without shared services
 tor.netset	Exit nodes of the Tor network
 vpn.netset	Exits of VPN providers
 proxies.netset	Public and residential proxies

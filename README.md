@@ -61,7 +61,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,217 sources, 330 allow commercial use in their license. The other 887 state no license, mostly
+Of 1,218 sources, 330 allow commercial use in their license. The other 887 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -80,27 +80,32 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |
 | `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 146 MB |
-| `blocklist.netset` | 450,000 attacking networks for nftables, ipset, nginx, without shared services such as mail senders and monitoring | 8 MB | |
+| `blocklist.netset` | 450,000 attacking networks and exits of VPNs, proxies and Tor, without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
-| `company-addresses.csv` | registered address of companies with an AS number, from 24 public registers | about 3 MB | |
+| `company-addresses.csv` | registered address of companies with an AS number, from public registers | about 3 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |
 | `routes.csv.gz` | every announced block with RPKI state, one row for every AS number that announces it | about 5 MB | |
-| `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 4 MB | |
-| `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the name of the provider. Empty if the source lists only addresses | about 11 MB | |
-| `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders, webhooks and ChatGPT fetching a page for a user | about 0.2 and 0.3 MB | |
+| `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 3 MB | |
+| `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the provider: the brand, or the hosting network where no brand is known. Empty if the source lists only addresses | about 11 MB | |
+| `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders, webhooks and ChatGPT fetching a page for a user | about 0.2 and 0.6 MB | |
 | `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
-| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 5.6, 0.1 and 3.5 MB | |
+| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 7.8, 0.1 and 1 MB | |
 | [`disposable-domains.csv.gz`](https://ip.tn3w.dev/downloads/disposable-domains.csv.gz) | 310,000 disposable email domains with evidence, status and service, new every day. Also as [`.txt`](https://ip.tn3w.dev/downloads/disposable-domains.txt), and [`-strict.txt`](https://ip.tn3w.dev/downloads/disposable-domains-strict.txt) with the 70,000 to block at a signup | about 3 MB | |
 | [`disposable-mail-servers.csv`](https://ip.tn3w.dev/downloads/disposable-mail-servers.csv), [`mail-providers.csv`](https://ip.tn3w.dev/downloads/mail-providers.csv) | mail servers of throwaway services, and domains of mailboxes, forwarding services and internet providers | about 0.1 and 0.2 MB | |
-| `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
+| `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 5 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
-| [`rdns-v4.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) | the same as text, one `address<TAB>name` per line, sorted: 680 million names, 35 GB unpacked | about 830 MB | |
+| [`rdns-v4.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) | the same as text, one `address<TAB>name` per line, sorted: 1.2 billion names, about 60 GB unpacked | about 1.6 GB | |
 | [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) | reverse DNS of IPv6 as found so far, the same format. Also as [`.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst), only on ip.tn3w.dev | about 8 MB | |
 
 `.ipl` is small and read by iplore. `.mmdb` has the same answers for every MaxMind reader, also
 for private and other reserved addresses (`special`), so it replaces a GeoIP file without new code. Only
 fields that are null are left out. Check a download with
-`sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`.
+`sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`. Take
+`SHA256SUMS` from where the file came from. The mail files have no attestation.
+
+The site compresses text files for those who ask, `curl --compressed` loads `proxies.netset` with
+a fifth of the traffic. Netsets hold comments, IPv4 and IPv6: `grep -v '[#:]' tor.netset` keeps
+the IPv4 blocks. `ipset` needs `maxelem` above its default of 65,536 for the larger lists.
 
 Need only a part? `builder abuse.service=tor_exit_node` makes a file with nothing but Tor exits, see
 [selections](.github/CONTRIBUTING.md#selections).
@@ -333,7 +338,7 @@ The `.mmdb` files and packages up to 0.6.1 call `anonymizer` still `service`.
 
   Tested on December 29, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 1,127 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 1,128 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same

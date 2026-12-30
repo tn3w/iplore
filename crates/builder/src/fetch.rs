@@ -243,6 +243,20 @@ fn restore(copy: &Path, target: &Path) -> bool {
     true
 }
 
+/// Adds to what the job reports as missing.
+pub fn report_missing(names: BTreeSet<String>) -> io::Result<()> {
+    if names.is_empty() {
+        return Ok(());
+    }
+    let mut lines: BTreeSet<String> = fs::read_to_string(FAILED)
+        .unwrap_or_default()
+        .lines()
+        .map(String::from)
+        .collect();
+    lines.extend(names);
+    fs::write(FAILED, lines.into_iter().collect::<Vec<_>>().join("\n"))
+}
+
 fn older_copy(target: &Path) -> PathBuf {
     Path::new(OLDER).join(target.strip_prefix("inputs").unwrap_or(target))
 }

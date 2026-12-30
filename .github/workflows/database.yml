@@ -126,7 +126,7 @@ jobs:
       - name: Build reverse DNS database
         run: |
           set -o pipefail
-          [ ! -f dist/rdns-v4.rdns ] || exit 0
+          [ ! -f dist/rdns-v4.rdns ] || [ ! -f dist/rdns-v4.tsv.xz ] || exit 0
           .github/fetch-rdns.sh inputs/rdns-v4.tsv.zst
           crates/target/release/builder rdns
           zstd -dc inputs/rdns-v4.tsv.zst | xz -1 -T0 > dist/rdns-v4.tsv.xz
@@ -168,7 +168,7 @@ jobs:
           crates/target/release/iplore release/rdns-v4.rdns 8.8.8.8 | grep -q dns.google
           xz -dc release/rdns-v4.tsv.xz | grep -m 1 -P '^8\.8\.8\.8\tdns\.google$'
 
-      - name: Download previous blocklist
+      - name: Download previous lists
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -177,7 +177,7 @@ jobs:
             --jq '[.[] | select(.isDraft | not) | .tagName | select(startswith("db-"))]
               | sort | last // empty')
           if [ -n "$tag" ]; then
-            gh release download "$tag" --pattern blocklist.netset --dir previous
+            gh release download "$tag" --pattern '*.netset' --dir previous
           fi
 
       - name: Canary checks
@@ -272,6 +272,19 @@ jobs:
                   failures.append(f"blocklist size changed {before} -> {now}")
           else:
               print("no previous blocklist, size comparison skipped")
+
+          def ipv4_count(path):
+              with open(path) as lines:
+                  for line in lines:
+                      if line.startswith("# IPv4 addresses:"):
+                          return int(line.split(":")[1])
+              return 0
+
+          for name in sorted(os.listdir("previous")):
+              before = ipv4_count(f"previous/{name}")
+              now = ipv4_count(f"release/{name}")
+              if abs(now - before) > 0.1 * before:
+                  print(f"::warning::{name} IPv4 addresses changed {before} -> {now}")
 
           # front ends of many websites, where the list of the atlas has them
           shared = set()
