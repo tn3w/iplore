@@ -163,7 +163,7 @@ export function Country() {
 
 ## Without JavaScript
 
-A picture, with all options of the [badges](https://ip.tn3w.dev/badges).
+A picture, with all options of the [badges](https://ip.tn3w.dev/badges?q=me).
 
 ```html
 <img src="https://ip.tn3w.dev/badge/me.svg?show=company,country" alt="Your IP address">
