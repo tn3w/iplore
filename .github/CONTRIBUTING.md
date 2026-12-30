@@ -319,7 +319,7 @@ list did. The service is taken over from the day before.
 Sources are in `data/emails.json`. `use` is the evidence they give (`careful`, `checked`,
 `collected`), `mailbox` and `old_mailbox` for domains that are not disposable, `provider` for described
 providers or `servers`. A new source needs a license that allows this. Forwarding services such as
-SimpleLogin are never disposable: their users can be reached.
+SimpleLogin are never disposable: their users can be reached. Lines with a `"hostname"` name a mail server and are not read.
 
 | file | content |
 | --- | --- |
@@ -865,7 +865,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,211 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,213 sources and feeds (~5 KB).
 
 ## Sources
 
