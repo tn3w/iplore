@@ -62,7 +62,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,213 sources, 326 allow commercial use in their license. The other 887 state no license, mostly
+Of 1,217 sources, 330 allow commercial use in their license. The other 887 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
