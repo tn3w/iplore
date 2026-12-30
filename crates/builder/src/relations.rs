@@ -17,6 +17,8 @@ pub const RELATIONS: &str = "relations";
 pub const CONES: &str = "cones";
 const ROUTES: [(&str, &str); 2] =
     [("routeviews_v4", "routes_v4"), ("routeviews_v6", "routes_v6")];
+// one collector sees few peers, this one at an exchange adds those of its members
+const EXCHANGE: &str = "routeviews_amsix";
 const FEWEST_VIEWS: u32 = 3;
 const CARRIER_SALES: usize = 20;
 const TABLE_DUMP: u16 = 13;
@@ -40,6 +42,11 @@ pub fn run() -> io::Result<()> {
     let read = |(table, routes): &(&str, &str)| relations(table, routes, &largest);
     let found: io::Result<Vec<Routed>> = ROUTES.par_iter().map(read).collect();
     let mut found = found?;
+    if input_path(EXCHANGE).exists() {
+        let [first, ..] = &mut found[..] else { unreachable!("two tables") };
+        let sales = &first.sales;
+        first.peers.extend(peers(EXCHANGE, |a, b| sales.contains(&(a, b)))?);
+    }
     let routed = found.iter().flat_map(|routed| &routed.networks).copied().collect();
     let registered = known_asns(&routed);
     for Routed { networks, sales, peers, cones } in &mut found {
