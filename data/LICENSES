@@ -43,6 +43,8 @@ Credits to pass on with the data
   Contains data of the Estonian e-Business Register (https://avaandmed.ariregister.rik.ee).
   Contains data of the Companies Registration Office (https://opendata.cro.ie).
   Contains data of AJPES (https://podatki.gov.si).
+  Contains data of the International Trade Administration, Ministry of Economic Affairs, Taiwan (https://data.gov.tw/dataset/79641), Open Government Data License 1.0.
+  Contains data of INEGI, Directorio Estadístico Nacional de Unidades Económicas (https://www.inegi.org.mx/app/descarga/?ti=6).
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -318,14 +320,18 @@ Name the source.
     uke
   https://data.gov.sg/open-data-licence
     acra
+  https://data.gov.tw/license
+    taiwan_traders
   https://data.norge.no/nlod/en/2.0
     brreg
   https://download.companieshouse.gov.uk/en_output.html
     companies_house
   https://github.com/tn3w/iplore/blob/master/data/registers.json
     company_addresses
+  https://inegi.org.mx/inegi/terminos.html
+    denue_51, denue_93
   https://open.canada.ca/en/open-government-licence-canada
-    corporations_canada
+    corporations_canada, cra_charities
   https://opendata.swiss/de/dataset/zefix-zentraler-firmenindex
     zefix
   https://stats.labs.apnic.net/aspop

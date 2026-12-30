@@ -41,7 +41,8 @@ Domain data (lists, URLs, weights, regexes) lives in `data/*.json`, code holds
 mechanisms only. Adding a feed or source is a JSON entry in `data/feeds.json` or
 `data/sources.json` with its `license` (a name from `data/licenses.json`) and `license_url`.
 Take only sources that allow commercial use and
-passing the data on, and that collected it themselves: a free license on a copy of a closed list
+passing the data on. The license of the provider counts, also where it computed its data from sources with
+stricter terms, because it may have a contract with them. Only a free license on a plain copy of a closed list
 is worth nothing. A feed without a machine-readable list carries its documented addresses inline
 in `ranges` (no `url`, nothing fetched). `listing` finds a download link that changes on a page.
 Only the resolved addresses of a feed with `hosts` count, not those on its page. Senders that publish
@@ -846,6 +847,8 @@ former (its `replace` only serves local builds).
   their name (before: 3). Country as stated by the operator for 198 → 248 of 250 tunnels of Hurricane
   Electric and 156 → 221 of 224 networks of Akamai, whose geofeed is read for the place only: its header
   forbids naming Akamai by it. Blocklist 448,941 → 449,749 lines (+0.2%), full file +21 KB.
+- 2026-12-30, registers of Taiwan, Canada's charities and Mexico, same inputs before → after: 286 more networks
+  with a street (Taiwan 181), none replaced. The town is the one in GLEIF for 8 of 8 in Taiwan and 49 of 53 in Canada, the other four only spell it differently.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -865,7 +868,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,213 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,217 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -951,6 +954,8 @@ solved):
 | Government domains of Software Heritage | `SoftwareHeritage/world-gov-domain-names` | CC0, but the new ones are mostly French laboratories, museums and schools without a sector |
 | RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
+| opengeoip geofeed catalog | `opengeoip/geofeeds` | without address brokers it changes the place of 17 of 1,620 Atlas probes, 5 for the better and 11 for the worse, for 7,000 more requests (5,021 tried, 2026-12-30) |
+| ipverse categories | `ipverse/as-metadata` | CC0, but where we have none it guesses by names: "Adhesives Research" is education, "Capital City Home Loans" government (verified 2026-12-30) |
 | Sat-geoip | `ipanalytics/Sat-geoip` | everything derived from it must exclude certain parties too |
 | M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
 | Avastel, 1 day | `antoinevastel/avastel-bot-ips-lists` | 499,798 mostly shared home addresses, 5% of them listed the next day, the author advises against blocking; the 8-day ranges are read |
@@ -970,7 +975,7 @@ geofeeds and 1,127 feeds. `data/LICENSES` links the license or terms of each one
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 26 of them. Left out so far, with the number of AS
+**More company registers.** `registers.json` reads 30 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -979,4 +984,9 @@ numbers that would gain a street (2026-12-28):
 | Israel, companies | 143 | addresses only in Hebrew, the file is refused to programs |
 | Finland, PRH | 131 | 1.5 GB of nested JSON |
 | US, E-Rate providers of USAC | | where Texas or Colorado agrees, only 18 to 31% are in the town GLEIF names, those two together 82% |
+| Indonesia, members of APJII | 1,720 | 87 pages of a website, no license stated: ask first |
+| Australia, charities of the ACNC | 108 | usable (CC BY 3.0 AU), but data.gov.au did not answer on 2026-12-30 |
+| Cyprus, registrar | 109 | streets only in Greek, the known cities in Latin letters |
+| Mexico, other sectors of the DENUE | | the server broke off, finance (52) lists branches |
+| Brazil, CNPJ of the Receita Federal | 700 | 7 GB in twenty files |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
