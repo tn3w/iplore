@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
+use ureq::config::IpFamily;
 
 use jiff::fmt::rfc2822;
 use jiff::tz::TimeZone;
@@ -65,6 +66,9 @@ struct Settings {
 struct FeedSource {
     name: String,
     url: Option<String>,
+    // further addresses, tried if the first one fails
+    #[serde(default)]
+    urls: Vec<String>,
     listing: Option<String>,
     hosts: Option<String>,
     reject: Option<String>,
@@ -99,6 +103,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     sources.extend(fetched.map(|feed| Source {
         name: format!("feeds/{}", feed.name),
         url: feed.url,
+        urls: feed.urls,
         listing: feed.listing,
         hosts: feed.hosts,
         reject: feed.reject,
@@ -153,6 +158,8 @@ pub fn project_agent() -> ureq::Agent {
 fn agent(user_agent: &str, timeout_seconds: u64, https_only: bool) -> ureq::Agent {
     ureq::Agent::config_builder()
         .https_only(https_only)
+        // the build runners have no IPv6
+        .ip_family(IpFamily::Ipv4Only)
         .user_agent(user_agent)
         .timeout_global(Some(Duration::from_secs(timeout_seconds)))
         .build()
