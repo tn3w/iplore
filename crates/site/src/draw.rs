@@ -445,7 +445,9 @@ impl Canvas {
         let size = if look.size == Size::Card { 34.0 } else { 58.0 };
         let (name, font) = named(entity, look);
         let mut real = if font == Font::Mono { size * 0.8 } else { size };
-        while real > size * 0.5 && width(name, real, font) > most {
+        // half an address is useless, half a name is not
+        let least = size * if font == Font::Mono { 0.26 } else { 0.5 };
+        while real > least && width(name, real, font) > most {
             real -= 1.0;
         }
         let small = (size * 0.36_f64).max(13.0);
@@ -472,6 +474,41 @@ impl Canvas {
         let fill = look.unless_solid("ink");
         let value = Words { size, font: Font::Bold, fill, most };
         self.write(&field.value, x, y + size * 1.25, &value);
+    }
+
+    /// In one row, or in two if the letters would get too small.
+    fn facts(&mut self, look: &Look, fields: &[&Field], x: f64, most: f64) {
+        let gap = 28.0;
+        let column = |columns: usize, index: usize, size: f64| {
+            let fields = fields.iter().skip(index).step_by(columns);
+            let widths = fields.map(|field| {
+                let name = width(field.name, size * 0.78, Font::Text);
+                name.max(width(&field.value, size, Font::Bold))
+            });
+            widths.fold(0.0, f64::max)
+        };
+        let all = |columns: usize, size: f64| {
+            let widths = (0..columns).map(|index| column(columns, index, size) + gap);
+            widths.sum::<f64>() - gap
+        };
+        let one = fields.len().max(1);
+        let is_one_row = one < 3 || all(one, (look.width / 75.0).max(14.0)) <= most;
+        let (columns, top, mut size) =
+            if is_one_row { (one, 204.0, 23.0) } else { (one.div_ceil(2), 184.0, 19.0) };
+        while size > 13.0 && all(columns, size) > most {
+            size -= 1.0;
+        }
+        let gaps = columns.saturating_sub(1).max(1) as f64;
+        let spare = ((most - all(columns, size)) / gaps).clamp(0.0, 40.0);
+        let mut left = 0.0;
+        for index in 0..columns {
+            let fields = fields.iter().skip(index).step_by(columns);
+            for (row, field) in fields.enumerate() {
+                let y = top + row as f64 * 46.0;
+                self.fact(field, look, x + left, y, size, (most - left).max(0.0) + 1.0);
+            }
+            left += column(columns, index, size) + gap + spare;
+        }
     }
 
     fn sign(&mut self, right: f64, y: f64, fill: &'static str) {
@@ -506,82 +543,98 @@ fn card(entity: &Entity, look: &Look, fields: &[&Field]) -> String {
 
 fn banner(entity: &Entity, look: &Look, fields: &[&Field]) -> String {
     let (w, h, pad) = (look.width, 280.0, 40.0);
-    let has_near = !look.is(Style::Split) && !entity.near.is_empty();
-    let right = (w * 0.36).min(430.0);
-    let taken = if has_near { right + 30.0 } else { 0.0 };
-    let most = w - pad * 2.0 - taken;
     let mut canvas =
         Canvas { body: backdrop(look, w, h, 168.0), letters: BTreeSet::new() };
-    canvas.heading(entity, look, pad, 30.0, most);
+    let free = relations(&mut canvas, entity, look, w - pad) - 34.0 - pad;
+    canvas.heading(entity, look, pad, 30.0, free);
 
-    let gap = 34.0;
-    let wide = |field: &Field, size: f64| {
-        let name = width(field.name, size * 0.78, Font::Text);
-        name.max(width(&field.value, size, Font::Bold))
-    };
-    let all = |size: f64| fields.iter().map(|it| wide(it, size) + gap).sum::<f64>() - gap;
-    let mut size = 23.0;
-    while size > 13.0 && all(size) > most {
-        size -= 1.0;
-    }
-    let gaps = fields.len().saturating_sub(1).max(1) as f64;
-    let spare = ((most - all(size)) / gaps).clamp(0.0, 40.0);
-    let mut x = pad;
-    for field in fields {
-        canvas.fact(field, look, x, 204.0, size, (pad + most - x).max(0.0) + 1.0);
-        x += wide(field, size) + gap + spare;
-    }
-
+    let most = if look.is(Style::Split) { w - pad * 2.0 } else { free };
+    canvas.facts(look, fields, pad, most);
     canvas.sign(w - pad, h - 18.0, look.unless_solid("muted"));
-    if has_near {
-        relations(&mut canvas, entity, look, w - right - pad + 10.0, w - pad);
-    }
     canvas.finish(&title(entity, look, fields), entity.kind, look, w, h)
 }
 
-fn relations(canvas: &mut Canvas, entity: &Entity, look: &Look, x: f64, end: f64) {
-    let (h, middle) = (256.0, 126.0);
-    let step = (h - 76.0) / entity.near.len().saturating_sub(1).max(1) as f64;
-    let own = variable(look.unless_solid("accent"));
-    let ink = look.unless_solid("ink");
+/// Draws the entity as a ball with its neighbours, up to `end`. Returns where it starts.
+fn relations(canvas: &mut Canvas, entity: &Entity, look: &Look, end: f64) -> f64 {
+    if entity.near.is_empty() && !look.has_grain {
+        return end;
+    }
+    let scale = (look.width / 1200.0).max(0.78);
+    let (middle, tall) = if look.is(Style::Split) { (84.0, 0.64) } else { (130.0, 1.0) };
+    // the fewer neighbours, the larger, or they look lost
+    let (ball, r, size, step) = match entity.near.len() {
+        0 => (84.0, 0.0, 0.0, 0.0),
+        1 => (70.0, 26.0, 24.0, 0.0),
+        2 => (66.0, 19.0, 21.0, 104.0),
+        3 => (64.0, 15.0, 19.0, 76.0),
+        4 => (62.0, 13.0, 18.0, 60.0),
+        _ => (62.0, 12.0, 18.0, 47.0),
+    };
+    let small = scale.min(if tall < 1.0 { 0.8 } else { 1.0 });
+    let [ball, r, size] = [ball, r, size].map(|it| it * small);
+    let (step, beside) = (step * tall, r + size * 0.45);
+    let top = middle - step * entity.near.len().saturating_sub(1) as f64 / 2.0;
+    let arm = |index: usize| {
+        (142.0 + [34.0, 4.0, 26.0, 0.0, 30.0][index % 5]) * look.width / 1200.0
+    };
+    let most = (look.width * 0.43 - ball - arm(0) - beside).min(230.0);
+
+    let names = entity.near.iter().map(|(_, name)| fitted(name, size, Font::Text, most));
+    let names: Vec<String> = names.collect();
+    let ends = names
+        .iter()
+        .enumerate()
+        .map(|(index, name)| arm(index) + beside + width(name, size, Font::Text));
+    let x = (end - ends.fold(ball, f64::max)).round();
+
+    let ink = look.on_head("ink");
     let mut drawn = String::new();
-    for (index, (kind, name)) in entity.near.iter().enumerate() {
-        let left = x + 92.0 + [34.0, 4.0, 26.0, 0.0, 30.0][index % 5];
-        let y = 36.0 + index as f64 * step;
-        let most = end - left - 17.0;
-        let words = Words { size: 16.0, font: Font::Text, fill: ink, most };
-        canvas.write(name, left + 17.0, y + 5.2, &words);
+    for (index, ((kind, _), name)) in entity.near.iter().zip(&names).enumerate() {
+        let (to, y) = (x + arm(index), top + index as f64 * step);
+        let words = Words { size, font: Font::Text, fill: ink, most: EVERYWHERE };
+        canvas.write(name, to + beside, y + size * 0.33, &words);
+        // providers have the colour of the ink
+        let kind = if *kind == "provider" { ink } else { kind };
         let color = variable(look.unless_solid(kind));
-        let [from, to, away] =
-            [x + 38.0, left, (left - x) * 0.55].map(|it| (it * 10.0).round() / 10.0);
+        let [from, near, far, y] =
+            [x + ball - 2.0, x + arm(index) * 0.6, to - arm(index) * 0.45, y].map(number);
         drawn += &if look.has_grain {
             format!(
-                "<path d=\"M{from} {middle}C{} {middle} {} {y} {to} {y}\" fill=\"none\" \
-                 stroke=\"{color}\" stroke-opacity=\".5\" stroke-width=\"2.4\"/>",
-                number(x + away),
-                number(left - away),
-            ) + &dot(left, y, 10.0, &color, "mask=\"url(#s)\"")
+                "<path d=\"M{from} {middle}C{near} {middle} {far} {y} {} {y}\" \
+                 fill=\"none\" stroke=\"{color}\" stroke-opacity=\".5\" \
+                 stroke-width=\"{}\"/>",
+                number(to),
+                number(2.6 * small),
+            )
         } else {
             format!(
-                "<path d=\"M{} {middle}L{to} {y}\" stroke=\"var(--{ink})\" \
+                "<path d=\"M{x} {middle}L{} {y}\" stroke=\"var(--{ink})\" \
                  stroke-opacity=\".4\" stroke-width=\"1.5\"/>",
-                number(x)
-            ) + &dot(left, y, 6.0, &color, "")
+                number(to)
+            )
+        };
+        let (y, flat) = (top + index as f64 * step, r * 0.6);
+        drawn += &if look.has_grain {
+            dot(to, y, r, &color, "mask=\"url(#s)\"")
+        } else {
+            dot(to, y, flat, &color, "")
         };
     }
+    let own = variable(look.unless_solid("accent"));
     if !look.has_grain {
-        canvas.body += &(drawn + &dot(x, middle, 17.0, &own, ""));
-        return;
+        canvas.body += &(drawn + &dot(x, middle, ball * 0.46, &own, ""));
+        return x - ball * 0.46;
     }
-    drawn += &dot(x, middle, 40.0, &own, "mask=\"url(#s)\"");
+    drawn += &dot(x, middle, ball, &own, "mask=\"url(#s)\"");
     // shading of a ball: light from the upper left
     canvas.body += "<radialGradient id=\"b\" cx=\".36\" cy=\".32\" r=\".8\">\
         <stop stop-color=\"#fff\" stop-opacity=\".22\"/><stop offset=\"1\" \
         stop-color=\"#fff\"/></radialGradient><mask id=\"s\" \
         maskContentUnits=\"objectBoundingBox\">\
         <rect width=\"1\" height=\"1\" fill=\"url(#b)\"/></mask>";
-    let start = number(x - 60.0);
+    let start = (x - ball - 10.0).round();
     let inside = format!("<g transform=\"translate(-{start} 0)\">{drawn}</g>");
-    let grain = grainy("o", end - x + 60.0, h, &inside);
+    let grain = grainy("o", (end - start).ceil(), 256.0, &inside);
     canvas.body += &format!("<g transform=\"translate({start} 0)\">{grain}</g>");
+    x - ball
 }

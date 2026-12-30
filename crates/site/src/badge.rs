@@ -140,7 +140,7 @@ impl Options {
     fn draw(&self, entity: &Entity, look: &Look, show: Option<&[&str]>) -> String {
         let fields = &entity.fields;
         let is_new = |field: &&Field| {
-            let is_said = field.value == entity.about || field.name.is_empty();
+            let is_said = entity.about.ends_with(&field.value) || field.name.is_empty();
             self.size == Size::Badge || !is_said
         };
         let most = if self.size == Size::Badge { 2 } else { 4 };
@@ -417,7 +417,10 @@ fn of_asn(store: &Store, found: &Value) -> Entity {
         peers.into_iter().filter(|peer| !close.contains(peer)).collect::<Vec<_>>(),
     );
     close.truncate(MOST_NEAR - 1);
-    close.extend(near("domain", &lists["websites"]["items"], 1));
+    close.extend(near("domain", &lists["websites"]["items"], MOST_NEAR));
+    close.push(("country", country.clone()));
+    close.retain(|(_, name)| !name.is_empty());
+    close.truncate(MOST_NEAR);
     Entity {
         kind: "asn",
         label: format!("AS{}", text(&found["id"])),
@@ -536,8 +539,8 @@ fn operators(servers: &Value) -> Vec<String> {
 
 fn of_domain(store: &Store, name: &str) -> Result<Entity, Failure> {
     let found = atlas::domain(store, name).ok_or(UNKNOWN)?;
-    let facts = &found["facts"];
-    let network = items(&facts["networks"]).next().map(name_of).unwrap_or_default();
+    let (facts, addresses) = (&found["facts"], &found["lists"]["addresses"]["items"]);
+    let network = name_of(&addresses[0]["network"]);
     let (dns, mail) =
         (operators(&facts["name_servers"]), operators(&facts["mail_servers"]));
 
@@ -559,11 +562,13 @@ fn of_domain(store: &Store, name: &str) -> Result<Entity, Failure> {
     fields.count("linked", "Linked from networks", linked, linking);
 
     let operators = dns.into_iter().take(2).chain(mail.into_iter().take(1));
-    let mut close = near("asn", &facts["networks"], 1);
+    let mut close = vec![("asn", network.to_string())];
     close.extend(operators.map(|name| ("domain", name)));
-    close.extend(near("service", &facts["services"], MOST_NEAR - close.len()));
-    let mut seen = HashSet::new();
+    close.extend(near("service", &facts["services"], MOST_NEAR));
+    close.extend(near("ip", addresses, 2));
+    let mut seen = HashSet::from([String::new(), text(&found["id"]).into()]);
     close.retain(|(_, name)| seen.insert(name.clone()));
+    close.truncate(MOST_NEAR);
     let hosted = if network.is_empty() { "" } else { "Hosted by " };
     Ok(Entity {
         kind: "domain",
@@ -664,6 +669,23 @@ mod tests {
         assert!(drawn("theme=auto").contains("prefers-color-scheme"));
         assert!(!drawn("theme=dark").contains("prefers-color-scheme"));
         assert!(drawn("label=%3Cb%3E").contains("&lt;b&gt;"));
+    }
+
+    #[test]
+    fn addresses_are_never_cut_whatever_is_next_to_them() {
+        let label = "2a01:4f8:c2c:123f:6464:5555:6810:c665";
+        for count in 0..=MOST_NEAR {
+            let mut entity = nothing_known(label.into());
+            entity.kind = "ip";
+            entity.about = String::new();
+            entity.near = vec![("asn", "1".into()); count];
+            for query in ["width=800", "width=1200&style=split", "width=800&style=node"] {
+                let options = options(&format!("size=banner&{query}")).unwrap();
+                let svg = picture(&entity, &options.look().unwrap(), &[]);
+                let ellipsis = format!("id=\"m{}\"", u32::from('…'));
+                assert!(!svg.contains(&ellipsis), "{count} {query}");
+            }
+        }
     }
 
     #[test]
