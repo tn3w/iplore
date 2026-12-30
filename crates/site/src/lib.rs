@@ -655,22 +655,27 @@ async fn find_records(data: &Data, host: &str) -> Result<Value, Failure> {
     if is_empty { Err(UNKNOWN) } else { Ok(found) }
 }
 
-async fn describe_domain(data: &Data, name: &str) -> Result<Value, Failure> {
+async fn describe_domain(data: &Data, name_asked: &str) -> Result<Value, Failure> {
     let store = current(&data.atlas)?;
     let (name, mut facts) =
-        atlas::domain_facts(&store, name.trim()).ok_or(NOT_A_DOMAIN)?;
+        atlas::domain_facts(&store, name_asked.trim()).ok_or(NOT_A_DOMAIN)?;
+    // the lists know subdomains that the atlas shortens to their domain
+    let email = emails::of_domain(data, &host_name(name_asked.trim()));
     if !facts.contains_key("rank") {
-        let records = data.live.records(&name).await;
-        if facts.is_empty() || records.is_ok() {
-            facts.insert("is_asked_now".into(), true.into());
-            facts.extend(records?.as_object().cloned().unwrap_or_default());
+        match data.live.records(&name).await {
+            Ok(records) => {
+                facts.insert("is_asked_now".into(), true.into());
+                facts.extend(records.as_object().cloned().unwrap_or_default());
+            }
+            Err(failure) if facts.is_empty() && email.is_none() => return Err(failure),
+            Err(_) => {}
         }
     } else if !facts.contains_key("name_servers") {
         let mut records = data.live.records(&name).await.unwrap_or_default();
         facts.insert("name_servers".into(), records["name_servers"].take());
     }
-    data.in_background(move |data| {
-        if let Some(email) = emails::of_domain(data, &name) {
+    data.in_background(move |_| {
+        if let Some(email) = email {
             facts.insert("email".into(), email);
         }
         Ok(summarized("domain", atlas::describe_domain(&store, &name, facts)))

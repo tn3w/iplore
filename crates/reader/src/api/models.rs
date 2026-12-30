@@ -259,10 +259,11 @@ answers! {
         #[serde(flatten)]
         domain: EmailDomain,
         kind: String,
-        can_receive_mail: bool,
+        can_receive_mail: Option<bool>,
         mail_servers: Vec<MailServer>,
-        spf: MailPolicy,
-        dmarc: MailPolicy,
+        spf: Option<MailPolicy>,
+        dmarc: Option<MailPolicy>,
+        unanswered: Vec<String>,
         summary: String,
     }
 

@@ -123,8 +123,12 @@ impl Thing {
                 describe_network(data, address, length)
             }
             "domain" => {
-                let mut found = atlas::domain(&store, &self.id).ok_or(UNKNOWN)?;
-                if let Some(email) = emails::of_domain(data, &self.id) {
+                let email = emails::of_domain(data, &self.id);
+                let bare = || atlas::describe_domain(&store, &self.id, Map::new());
+                let found = atlas::domain(&store, &self.id);
+                let mut found =
+                    found.or_else(|| email.as_ref().map(|_| bare())).ok_or(UNKNOWN)?;
+                if let Some(email) = email {
                     found["facts"]["email"] = email;
                 }
                 Ok(summarized("domain", found))

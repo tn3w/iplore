@@ -332,10 +332,11 @@ type EmailDomain struct {
 type EmailCheck struct {
 	EmailDomain
 	Kind           string       `json:"kind"`
-	CanReceiveMail bool         `json:"can_receive_mail"`
+	CanReceiveMail *bool        `json:"can_receive_mail"` // nil if DNS did not answer
 	MailServers    []MailServer `json:"mail_servers"`
-	SPF            MailPolicy   `json:"spf"`
-	DMARC          MailPolicy   `json:"dmarc"`
+	SPF            *MailPolicy  `json:"spf"`
+	DMARC          *MailPolicy  `json:"dmarc"`
+	Unanswered     []string     `json:"unanswered"`
 	Summary        string       `json:"summary"`
 }
 
