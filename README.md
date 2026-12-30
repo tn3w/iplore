@@ -138,22 +138,6 @@ maxminddb.open_database("iplore-full.mmdb").get("1.1.1.1")["network"]["asn"]  # 
 claude mcp add --transport http ip https://ip.tn3w.dev/mcp
 ```
 
-**HTTP**, without installing anything: 1,000 requests in 10 seconds
-
-```sh
-curl https://ip.tn3w.dev/lookup/1.1.1.1
-curl https://ip.tn3w.dev/api/domain/paypal.com/similar
-curl https://ip.tn3w.dev/api/email/yopmail.com
-curl --data-binary @access.log https://ip.tn3w.dev/api/summary
-```
-
-The API and the MCP server also find websites by the services, DNS or mail they use and networks by
-category and country, recognize [disposable email domains](https://ip.tn3w.dev/email), check the DNS and mail settings of a domain, read DNS records, estimate the way
-between two networks, find names that imitate a domain and sum up who is in a log. The text of a log is
-not stored. Lists also come as CSV with `?format=csv`.
-
-[![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-3bff541e-f669-4221-a410-90ee3b35fee1%26entityType%3Dcollection%26workspaceId%3D61ef819d-90b0-44c4-b83b-412733065f77)
-
 **On your website**: a few lines of [JavaScript](https://ip.tn3w.dev/snippets) show the country, city or
 provider of a visitor. [Badges](https://ip.tn3w.dev/badges) put facts about an address, network, website or
 company into a README:
@@ -303,6 +287,26 @@ curl -i -H "X-Forwarded-For: 185.220.101.1" "http://127.0.0.1:8080/?block_risk=0
 ```
 
 More in [CONTRIBUTING](.github/CONTRIBUTING.md#integrations).
+
+## API
+
+The [API](https://ip.tn3w.dev/docs) needs no key and allows 1,000 requests in 10 seconds.
+[`openapi.json`](https://ip.tn3w.dev/openapi.json) describes every request and field in the
+OpenAPI 3.1 format, to generate a client or give to an AI assistant.
+
+```sh
+curl https://ip.tn3w.dev/lookup/1.1.1.1
+curl https://ip.tn3w.dev/api/domain/paypal.com/similar
+curl https://ip.tn3w.dev/api/email/yopmail.com
+curl --data-binary @access.log https://ip.tn3w.dev/api/summary
+```
+
+The API and the MCP server also find websites by the services, DNS or mail they use and networks by
+category and country, recognize [disposable email domains](https://ip.tn3w.dev/email), check the DNS and mail settings of a domain, read DNS records, estimate the way
+between two networks, find names that imitate a domain and sum up who is in a log. The text of a log is
+not stored. Lists also come as CSV with `?format=csv`.
+
+[![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-3bff541e-f669-4221-a410-90ee3b35fee1%26entityType%3Dcollection%26workspaceId%3D61ef819d-90b0-44c4-b83b-412733065f77)
 
 ## What it knows
 
