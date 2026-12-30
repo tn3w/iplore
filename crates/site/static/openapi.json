@@ -8622,7 +8622,10 @@
                 "description": "The domain"
               },
               "can_receive_mail": {
-                "type": "boolean",
+                "type": [
+                  "boolean",
+                  "null"
+                ],
                 "description": "Whether it has a mail server or, without one, an address right now"
               },
               "mail_servers": {
@@ -8648,7 +8651,10 @@
                 }
               },
               "spf": {
-                "type": "object",
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "description": "Servers that may send mail for the domain. Passed if it ends in -all, ~all or a redirect",
                 "properties": {
                   "result": {
@@ -8669,7 +8675,10 @@
                 }
               },
               "dmarc": {
-                "type": "object",
+                "type": [
+                  "object",
+                  "null"
+                ],
                 "description": "What receivers do with forged mail. Passed for quarantine or reject, a warning for none",
                 "properties": {
                   "result": {
@@ -8687,6 +8696,13 @@
                     ],
                     "description": "The record"
                   }
+                }
+              },
+              "unanswered": {
+                "type": "array",
+                "description": "Fields DNS did not answer just now",
+                "items": {
+                  "type": "string"
                 }
               },
               "summary": {

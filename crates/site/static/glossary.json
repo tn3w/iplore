@@ -81,7 +81,7 @@
     "categories": "Labels computed from all sources. Each opens a page with everything that has it.",
     "website": "Official website.",
     "websites": "Websites from a list of about 5 million popular domains whose DNS points to these addresses. Anyone can enter any address there, so not all of them are really hosted here.",
-    "nearby_websites": "Websites in the same 256 addresses.",
+    "nearby_websites": "Websites in the same 256 addresses, without those listed for the address.",
     "postal_address": "Postal address of the company, from Wikidata or the register of legal entities (GLEIF).",
     "address": "Postal address, or the address a website answers on.",
     "since": "Year of the registration, for an AS number to its current holder. The company can be much older.",
@@ -471,6 +471,7 @@
     "first_seen": "Day the domain was first listed as disposable. Missing if unknown.",
     "listed_as": "The listed domain it belongs to.",
     "cost": "Whether a mailbox costs money. Freemium is free with paid extras.",
+    "unanswered": "Fields DNS did not answer just now.",
     "can_receive_mail": "Whether the domain has a mail server or an address right now."
   }
 }

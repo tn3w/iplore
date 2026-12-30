@@ -131,7 +131,18 @@ pub fn members(store: &Store, table: &str, filters: &Members) -> Result<Value, F
         return Err(LOADING);
     }
 
+    let quoted = |ids: &[String]| -> Vec<String> {
+        ids.iter().map(|id| format!("\"{id}\"")).collect()
+    };
+    let (every, any) = (quoted(&wanted), quoted(&countries));
     let found = members.starting_at(&[]).filter_map(|(_, member)| {
+        // parsing every row costs ten times as much as looking for the wanted ids
+        let text = std::str::from_utf8(member).ok()?;
+        let may_match = every.iter().all(|id| text.contains(id))
+            && (any.is_empty() || any.iter().any(|id| text.contains(id)));
+        if !may_match {
+            return None;
+        }
         let mut member: Value = serde_json::from_slice(member).ok()?;
         let categories = member.as_object_mut()?.remove("categories")?;
         let has = |id: &String| crate::items(&categories).any(|it| it == id);

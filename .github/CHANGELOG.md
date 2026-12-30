@@ -5,6 +5,10 @@ day and named by date.
 
 ## Next version
 
+- Website and API: lists of networks and companies are ten times as fast and no longer slow
+  single answers. Answers no longer wait long for a reverse name. A failed DNS question is
+  named as such, mail checks then still say what the lists know, and `can_receive_mail`, `spf`
+  and `dmarc` are null. Websites nearby leave out those of the address itself
 - `abuse.service` is now called `abuse.anonymizer`, in the API and in all packages, because services of websites
   are something else. **Code that blocks by it needs the new name, or it no longer finds Tor and VPNs.** The data
   files keep the old name, so installed packages can still read them

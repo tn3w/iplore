@@ -9,7 +9,9 @@ use store::{Store, host_name, operator, operator_name, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY,
     check::{judge_dmarc, judge_spf, record, starts_with, values},
-    current, posted_list, texts,
+    current,
+    live::BUSY,
+    posted_list, texts,
 };
 
 const DISPOSABLE: &str = "disposable";
@@ -25,7 +27,14 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
         data.live.dns(&domain),
         data.live.dns_text(format!("_dmarc.{organisation}")),
     );
-    let (own, dmarc) = (own?, dmarc?);
+    let answered = |found: Result<Value, Failure>| match found {
+        Err(failure) if failure == BUSY => Err(failure),
+        found => Ok(found.ok()),
+    };
+    let (own, dmarc) = (answered(own)?, answered(dmarc)?);
+    let is_asked = own.is_some();
+    let has_policy = dmarc.is_some();
+    let (own, dmarc) = (own.unwrap_or_default(), dmarc.unwrap_or_default());
 
     let hosts: Vec<String> = values(&own, "MX")
         .iter()
@@ -66,13 +75,26 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
     facts.extend(Map::from_iter([
         ("kind".into(), "email".into()),
         ("id".into(), domain.clone().into()),
-        ("can_receive_mail".into(), (!hosts.is_empty() || is_implicit).into()),
+        (
+            "can_receive_mail".into(),
+            json!(is_asked.then_some(!hosts.is_empty() || is_implicit)),
+        ),
         ("mail_servers".into(), servers.collect()),
-        ("spf".into(), judged(judge_spf(&policies))),
-        ("dmarc".into(), judged(judge_dmarc(record(&dmarc, "v=dmarc1")))),
+        ("spf".into(), json!(is_asked.then(|| judged(judge_spf(&policies))))),
+        (
+            "dmarc".into(),
+            json!(has_policy.then(|| judged(judge_dmarc(record(&dmarc, "v=dmarc1"))))),
+        ),
+        ("unanswered".into(), unanswered(is_asked, has_policy)),
     ]));
     found["summary"] = sentence(&domain, &found).into();
     Ok(found)
+}
+
+fn unanswered(is_asked: bool, has_policy: bool) -> Value {
+    let own = ["can_receive_mail", "mail_servers", "spf"];
+    let own = own.into_iter().filter(|_| !is_asked);
+    own.chain((!has_policy).then_some("dmarc")).collect()
 }
 
 pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> {
@@ -175,8 +197,8 @@ fn sentence(domain: &str, found: &Value) -> String {
         _ => "is not known as disposable".into(),
     };
     let receives = match found["can_receive_mail"].as_bool() {
-        Some(true) => "",
-        _ => " It cannot receive mail.",
+        Some(false) => " It cannot receive mail.",
+        _ => "",
     };
     format!("{domain} {what}.{receives}")
 }
@@ -246,5 +268,14 @@ mod tests {
         let found = json!({ "type": OTHER, "can_receive_mail": false });
         let expected = "a.com is not known as disposable. It cannot receive mail.";
         assert_eq!(sentence("a.com", &found), expected);
+    }
+
+    #[test]
+    fn what_dns_did_not_answer_is_named_and_not_judged() {
+        assert_eq!(unanswered(true, true), json!([]));
+        let all = json!(["can_receive_mail", "mail_servers", "spf", "dmarc"]);
+        assert_eq!(unanswered(false, false), all);
+        let found = json!({ "type": OTHER, "can_receive_mail": null });
+        assert_eq!(sentence("a.com", &found), "a.com is not known as disposable.");
     }
 }

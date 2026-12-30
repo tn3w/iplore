@@ -119,12 +119,6 @@ const REGISTRY_REFUSED: Failure =
 const ONLY_IPV4: Failure =
     Failure::invalid("only_ipv4", "the blocklists are only asked about IPv4 addresses");
 
-const NO_REGISTRIES: Failure = Failure::new(
-    StatusCode::SERVICE_UNAVAILABLE,
-    "no_answer",
-    "the list of registries is missing",
-);
-
 type Remembered = (Instant, Option<Value>);
 type Counted = HashMap<(String, Option<IpAddr>), (Instant, usize)>;
 
@@ -162,7 +156,7 @@ impl Live {
         let servers = self.ask(REGISTRIES.to_string(), &IANA, |agent, address| {
             Some(registry_servers(&get(agent, address, "application/json")?))
         });
-        let servers = servers.await?.ok_or(NO_REGISTRIES)?;
+        let servers = servers.await?.unwrap_or_else(known_registries);
         let server = servers[ending(domain)].as_str().ok_or(UNKNOWN)?;
         let registry = Source { name: server, ..REGISTRY };
         let found = self.ask(format!("{server}domain/{domain}"), &registry, ask_registry);
@@ -172,7 +166,8 @@ impl Live {
 
     pub async fn records(&self, host: &str) -> Result<Value, Failure> {
         let found = self.ask(host.to_string(), &DNS, records);
-        found.await?.ok_or(UNKNOWN)
+        let found = found.await?.ok_or(NO_ANSWER)?;
+        if found.is_null() { Err(UNKNOWN) } else { Ok(found) }
     }
 
     pub async fn dns(&self, host: &str) -> Result<Value, Failure> {
@@ -250,8 +245,10 @@ impl Live {
         let (live, lasts) = (self.clone(), source.lasts);
         // remembered in here, so a late answer is there for the next visitor
         let answer = spawn_blocking(move || {
-            let answer = question(&live.agent, &subject);
-            let lasts = if answer.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
+            let asked = question(&live.agent, &subject);
+            let lasts = if asked.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
+            // an old answer is better than none
+            let answer = asked.or_else(|| live.outdated(&subject));
             live.remember(subject, Instant::now() + lasts, answer.clone());
             answer
         });
@@ -262,6 +259,10 @@ impl Live {
         let answers = self.answers.lock().unwrap();
         let (until, answer) = answers.get(subject)?;
         (Instant::now() < *until).then(|| answer.clone())
+    }
+
+    fn outdated(&self, subject: &str) -> Option<Value> {
+        self.answers.lock().unwrap().get(subject)?.1.clone()
     }
 
     fn remember(&self, subject: String, until: Instant, answer: Option<Value>) {
@@ -353,6 +354,12 @@ fn registry_servers(list: &Value) -> Value {
     Value::Object(unlisted.into_iter().chain(listed).collect())
 }
 
+/// The list of IANA as it was when the program was built.
+fn known_registries() -> Value {
+    let list = serde_json::from_str(include_str!("registries.json"));
+    registry_servers(&list.expect("valid JSON"))
+}
+
 fn registration(object: &Value) -> Value {
     let event = |name: &str| {
         let found = items(&object["events"]).find(|event| event["eventAction"] == name);
@@ -415,10 +422,7 @@ fn contact<'a>(entity: &'a Value, field: &str) -> Option<&'a str> {
 }
 
 fn records(agent: &Agent, host: &str) -> Option<Value> {
-    let ask = |kind: &str| {
-        let question = format!("{RESOLVER}?name={host}&type={kind}");
-        get(agent, &question, "application/dns-json").unwrap_or_default()
-    };
+    let ask = |kind: &str| ask_resolver(agent, host, kind).unwrap_or_default();
     let [v4, v6, name_servers, mail_servers] = std::thread::scope(|scope| {
         let asked = ["A", "AAAA", "NS", "MX"].map(|kind| scope.spawn(move || ask(kind)));
         asked.map(|answer| answer.join().unwrap_or_default())
@@ -437,28 +441,35 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
     let mail_servers = values(&mail_servers, MX);
     let is_unknown =
         addresses.is_empty() && name_servers.is_empty() && mail_servers.is_empty();
-    (!is_unknown).then(|| {
-        json!({
+    if unanswered.len() == 3 || (is_unknown && !unanswered.is_empty()) {
+        return None;
+    }
+    if is_unknown {
+        return Some(Value::Null);
+    }
+    Some(json!({
             "addresses": addresses,
             "aliases": values(&v4, CNAME),
             "is_signed": v4["AD"],
             "name_servers": name_servers,
             "mail_servers": mail_servers,
             "unanswered": unanswered,
-        })
+    }))
+}
+
+fn ask_resolver(agent: &Agent, host: &str, kind: &str) -> Option<Value> {
+    let question = format!("{RESOLVER}?name={host}&type={kind}");
+    (0..DNS_ATTEMPTS).find_map(|_| {
+        let answer = get(agent, &question, "application/dns-json")?;
+        is_answered(&answer).then_some(answer)
     })
 }
 
 fn ask_records(agent: &Agent, host: &str, types: &[(&str, u16)]) -> Option<Value> {
     let answers: Vec<Option<Value>> = std::thread::scope(|scope| {
         let ask = |(name, _): &(&str, u16)| {
-            let question = format!("{RESOLVER}?name={host}&type={name}");
-            scope.spawn(move || {
-                (0..DNS_ATTEMPTS).find_map(|_| {
-                    let answer = get(agent, &question, "application/dns-json")?;
-                    is_answered(&answer).then_some(answer)
-                })
-            })
+            let name = name.to_string();
+            scope.spawn(move || ask_resolver(agent, host, &name))
         };
         let asked: Vec<_> = types.iter().map(ask).collect();
         asked.into_iter().map(|answer| answer.join().ok().flatten()).collect()
@@ -727,5 +738,21 @@ mod tests {
         };
         assert_eq!(holder("org"), "A");
         assert_eq!(holder("individual"), Value::Null);
+    }
+
+    #[tokio::test]
+    async fn an_old_answer_outlasts_a_failed_question() {
+        let live = Live::default();
+        live.remember("name".into(), Instant::now(), Some(json!("old")));
+        let failed = live.ask("name".into(), &DNS, |_, _| None).await;
+        assert_eq!(failed, Ok(Some(json!("old"))));
+    }
+
+    #[test]
+    fn the_registries_are_known_without_asking() {
+        let registries = known_registries();
+        for ending in ["com", "org", "de"] {
+            assert!(registries[ending].is_string(), "{ending}");
+        }
     }
 }
