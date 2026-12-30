@@ -449,6 +449,18 @@ mod tests {
     }
 
     #[test]
+    fn networks_in_the_configuration_have_a_length() {
+        let feeds = serde_json::from_str(include_str!("../../../data/feeds.json"));
+        let feeds: Vec<Feed> = feeds.expect("feeds");
+        // resolvers really answer at the first address of their network
+        let others =
+            feeds.iter().filter(|it| it.user.as_deref() != Some("infrastructure"));
+        let ranges = others.flat_map(|feed| &feed.ranges);
+        let bare: Vec<_> = ranges.filter(|range| range.ends_with("::")).collect();
+        assert!(bare.is_empty(), "{bare:?}");
+    }
+
+    #[test]
     fn regions_of_geofeeds_get_their_country() {
         let read = |country, region| {
             let (country, region) = country_and_region(country, region);
