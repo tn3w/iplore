@@ -9,6 +9,10 @@ day and named by date.
   names below mail providers, names the careful list removed or popular domains on it. The strict
   list is about a tenth smaller with far fewer real domains, more throwaway servers are known,
   and lists are built twice a day
+- Lists: an ISP no longer counts as hosting over a few leased blocks, the scanner list drops
+  widened DigitalOcean space, Gmail servers are no proxies, CloudFront and Microsoft 365 keep
+  their names, `clouds.csv` is much smaller, `crawlers.csv` names more crawlers, country lists
+  hold only known space, and netset headers name their sources
 - Website: the grain of badges and cards no longer shows a dot pattern or vanishes when zoomed
 - Databases: a sharp range of MaxMind names the city inside a wider geofeed row
 - A VPN or residential proxy that is known by the name of its network has the name of the

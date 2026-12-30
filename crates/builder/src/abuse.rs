@@ -111,7 +111,10 @@ struct Rater<'a> {
 }
 
 impl Rater<'_> {
-    fn strength(&self, claim: &Active) -> (bool, u32, usize, bool) {
+    fn strength(
+        &self,
+        claim: &Active,
+    ) -> (bool, u32, usize, bool, std::cmp::Reverse<u32>, String) {
         let order = &self.scoring.service_order;
         let meaning = claim.meaning;
         let evidence = meaning.evidence.as_ref();
@@ -120,7 +123,14 @@ impl Rater<'_> {
         let service = meaning.service.as_ref();
         let rank =
             service.and_then(|service| order.iter().position(|item| item == service));
-        (meaning.weak, doubt, rank.unwrap_or(order.len()), claim.baseline)
+        (
+            meaning.weak,
+            doubt,
+            rank.unwrap_or(order.len()),
+            claim.baseline,
+            std::cmp::Reverse(meaning.quality),
+            meaning.feed.clone(),
+        )
     }
 
     fn accepted(&self, claim: &Active, is_shared: bool) -> bool {
@@ -170,7 +180,13 @@ impl Rater<'_> {
             .min_by_key(|claim| {
                 let meaning = claim.meaning;
                 let is_unnamed = meaning.provider.is_none();
-                (meaning.weak, is_unnamed, claim.size, !meaning.trusted)
+                (
+                    meaning.weak,
+                    is_unnamed,
+                    claim.size,
+                    !meaning.trusted,
+                    meaning.feed.clone(),
+                )
             });
         let located = claims.iter().filter(|claim| claim.meaning.cloud_region.is_some());
         let located = located.min_by_key(|claim| claim.size);

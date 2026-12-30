@@ -912,6 +912,8 @@ pub fn write_netset(
     Ok(())
 }
 
+const LICENSES_URL: &str = "https://github.com/tn3w/iplore/blob/master/data/LICENSES";
+
 pub fn netset(title: &str, description: &str, blocks: &Families<()>) -> String {
     let mut lines = Vec::new();
     let mut addresses = [0u128; 2];
@@ -925,7 +927,9 @@ pub fn netset(title: &str, description: &str, blocks: &Families<()>) -> String {
     }
     let header = format!(
         "#\n# iplore {title}\n#\n# {}\n#\n\
-         # Generated: {}\n# Entries: {}\n\
+         # Generated: {}\n# Sources and licenses: {LICENSES_URL}\n\
+         # With IP2Proxy LITE data (https://lite.ip2location.com, CC BY-SA 4.0) and\n\
+         # data of The Spamhaus Project (https://www.spamhaus.org).\n# Entries: {}\n\
          # IPv4 addresses: {}\n# IPv6 addresses: {}\n#\n",
         description.replace('\n', "\n# "),
         now(),

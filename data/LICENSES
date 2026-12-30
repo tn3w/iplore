@@ -269,7 +269,7 @@ Keep the copyright notice.
   https://github.com/shucayb-sec/honeypot-threat-intel/blob/main/LICENSE
     shucayb_honeypot
   https://github.com/stamparm/maltrail/blob/master/LICENSE
-    maltrail_scanner, maltrail_scanner_cidr
+    maltrail_scanner
   https://github.com/tn3w/asn-abuse/blob/master/LICENSE
     abuse_contacts
   https://github.com/tn3w/iplore/blob/master/LICENSE
@@ -769,6 +769,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_free_fr
   https://dns.google/resolve?name=_spf.freshmail.pl&type=TXT
     spf_freshmail
+  https://dns.google/resolve?name=_spf.google.com&type=TXT
+    spf_google
   https://dns.google/resolve?name=_spf.hey.com&type=TXT
     spf_hey
   https://dns.google/resolve?name=_spf.hubspot.com&type=TXT
