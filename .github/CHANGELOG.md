@@ -5,6 +5,7 @@ day and named by date.
 
 ## Next version
 
+- Website: the grain of badges and cards no longer shows a dot pattern or vanishes when zoomed
 - Databases: a sharp range of MaxMind names the city inside a wider geofeed row
 - A VPN or residential proxy that is known by the name of its network has the name of the
   brand as `provider`, such as ProtonVPN and no longer Proton AG
