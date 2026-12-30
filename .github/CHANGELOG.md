@@ -5,6 +5,8 @@ day and named by date.
 
 ## Next version
 
+- A VPN or residential proxy that is known by the name of its network has the name of the
+  brand as `provider`, such as ProtonVPN and no longer Proton AG
 - Website and API: lists of networks and companies are ten times as fast and no longer slow
   single answers. Answers no longer wait long for a reverse name. A failed DNS question is
   named as such, mail checks then still say what the lists know, and `can_receive_mail`, `spf`

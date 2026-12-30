@@ -31,7 +31,8 @@ struct BlocklistRules {
 #[derive(Deserialize)]
 struct Inference {
     evidence: String,
-    services: BTreeMap<String, Vec<String>>,
+    /// Brands of every service, each with the words a network of it is named by.
+    services: BTreeMap<String, BTreeMap<String, Vec<String>>>,
     flags: BTreeMap<String, Vec<String>>,
     flag_asns: BTreeMap<String, Vec<u32>>,
 }
@@ -259,13 +260,6 @@ fn inferred_meaning(scoring: &Scoring, feed: String, service: Option<&str>) -> M
     }
 }
 
-// "Mullvad VPN AB" is the provider that other lists call "Mullvad"
-fn known_name(company: &str, known: &HashSet<String>) -> String {
-    let ends = company.match_indices([' ', ',']).map(|(end, _)| end);
-    let name = ends.map(|end| &company[..end]).find(|name| known.contains(*name));
-    name.unwrap_or(company).into()
-}
-
 type Baselines = (Vec<Meaning>, HashMap<u32, Vec<u32>>);
 
 fn baselines(
@@ -276,11 +270,6 @@ fn baselines(
 ) -> Baselines {
     let inference = &scoring.inference;
     let mut meanings: Vec<Meaning> = claims.meanings.list.clone();
-    let known: HashSet<String> = meanings
-        .iter()
-        .filter(|meaning| meaning.service.is_some())
-        .filter_map(|meaning| meaning.provider.clone())
-        .collect();
     let mut by_row: HashMap<u32, Vec<u32>> = HashMap::new();
     for &(asn, meaning) in &claims.asns {
         if let Some(&row) = networks.asn_rows.get(&asn) {
@@ -289,8 +278,14 @@ fn baselines(
     }
     let fold_all =
         |names: &Vec<String>| names.iter().map(|name| text.fold(name)).collect();
-    let services: Vec<(&String, Vec<String>)> =
-        inference.services.iter().map(|(kind, names)| (kind, fold_all(names))).collect();
+    let services: Vec<(&String, &String, Vec<String>)> = inference
+        .services
+        .iter()
+        .flat_map(|(service, brands)| {
+            let brands = brands.iter();
+            brands.map(move |(brand, names)| (service, brand, fold_all(names)))
+        })
+        .collect();
     let flags: Vec<(&String, Vec<String>)> =
         inference.flags.iter().map(|(flag, names)| (flag, fold_all(names))).collect();
     for (&asn, &row) in &networks.asn_rows {
@@ -305,15 +300,11 @@ fn baselines(
             meanings.push(meaning);
             by_row.entry(row).or_default().push(meanings.len() as u32 - 1);
         };
-        for (service, needles) in &services {
+        for (service, brand, needles) in &services {
             if matches(needles) {
-                let mut meaning = inferred_meaning(
-                    scoring,
-                    format!("inferred:{service}"),
-                    Some(service),
-                );
-                let company = network.operator.company.as_deref();
-                meaning.provider = company.map(|company| known_name(company, &known));
+                let feed = format!("inferred:{service}");
+                let mut meaning = inferred_meaning(scoring, feed, Some(service));
+                meaning.provider = Some(brand.to_string());
                 push(meaning);
             }
         }
@@ -603,11 +594,24 @@ mod tests {
     }
 
     #[test]
-    fn a_company_has_the_name_of_its_service() {
-        let known = ["Mullvad".into(), "IPVanish".into()].into();
-        assert_eq!(known_name("Mullvad VPN AB", &known), "Mullvad");
-        assert_eq!(known_name("IPVanish, Inc.", &known), "IPVanish");
-        assert_eq!(known_name("Mullvadia AB", &known), "Mullvadia AB");
+    fn inferred_brands_are_named_as_the_feeds_name_them() {
+        #[derive(Deserialize)]
+        struct Named {
+            provider: Option<String>,
+        }
+        let plain = |name: &str| {
+            let letters = name.chars().filter(char::is_ascii_alphanumeric);
+            letters.collect::<String>().to_lowercase()
+        };
+        let scoring = include_str!("../../../data/scoring.json");
+        let scoring: Scoring = serde_json::from_str(scoring).unwrap();
+        let feeds = include_str!("../../../data/feeds.json");
+        let feeds: Vec<Named> = serde_json::from_str(feeds).unwrap();
+        let feeds: Vec<String> = feeds.into_iter().filter_map(|it| it.provider).collect();
+        for brand in scoring.inference.services.values().flat_map(BTreeMap::keys) {
+            let other = feeds.iter().find(|it| plain(it) == plain(brand) && *it != brand);
+            assert_eq!(other, None, "{brand}");
+        }
     }
 
     #[test]
