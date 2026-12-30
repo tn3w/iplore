@@ -566,7 +566,7 @@ of those name another city than GLEIF).
 Company registers (`registers.json`): an entry counts when its website, else its full name, else its
 name without legal form belongs to one address only. Its address fills in where only a city is
 known, and only if it lies in that city: of the companies with a name alone, 4.9% were the wrong one
-in Brazil, with the city 0.9%. Texas and Colorado (`is_vague`) also list foreign companies and agents:
+in Brazil, with the city 0.9%. Texas and Colorado (`is_vague`, as are the US non-profits and schools) also list foreign companies and agents:
 in 42 to 47% they name another city than the known one. Without a known city, they count only when
 two registers name the same town. Sole traders are left out, as their address is often their home,
 and so is what follows "c/o" or "attn".
@@ -752,7 +752,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,020 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,038 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -813,6 +813,10 @@ former (its `replace` only serves local builds).
   that tried to log in to honeypots in 30 days, 19% without any risk before) and `bsdly_greytrap` (2,915
   that wrote to spam traps in 24 hours, 85%). Blocklist 448,890 → 451,904 lines (+0.7%), full file
   +30 KB. None of 763 addresses of large websites, mail servers and resolvers changed.
+- 2026-12-30, 18 feeds and two registers, same inputs before → after: of 100 assigned blocks of each RIPE
+  exchange pool `exchange` 18 → 100 (v4) and 22 → 100 (v6). 264 more networks with a street from US
+  non-profits and schools: their town is the one in GLEIF for 76 and 83%, so they are `is_vague`.
+  Blocklist 448,893 → 454,135 lines (+1.2%), the canaries are unchanged.
 - Places against RIPE Atlas probes (2026-12-24, 16,357 v4 / 8,391 v6 blocks, only for testing, their
   terms forbid commercial use): within 50 km MaxMind 71.5 / 65.2%, DB-IP 66.2 / 64.7%, iplore
   73.0 / 72.6%, with every borrowed city 73.6 / 73.4%. IP2Location LITE reaches 85% there, but only
@@ -857,7 +861,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,102 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,122 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -931,13 +935,13 @@ solved):
 | Old proxy lists: clarketm, jetkai, ShiftyTR, vakhov, r00tee, proxifly, dpangestuw, TheSpeedX, mmpx12 | GitHub | not updated for 130–1,370 days, or fresh files that repeat those old ones |
 | sudesh0sudesh Surfshark, TorGuard, ExpressVPN, CyberGhost | GitHub | 575–609 days old; `surfshark_servers` and gluetun are newer |
 | Feodo Tracker, SSL Blacklist | `feodotracker.abuse.ch/downloads/ipblocklist*.txt`, `sslbl.abuse.ch` | CC0, but the address lists are unchanged since 2026-03 and 2025-01 |
-| ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old |
+| ImageKit, RSS API copies | `AnTheMaker/GoodBots` | 1,097 and 915 days old; ImageKit is read from its own list |
 | Snort, Talos, Bambenek, Dan.me.uk Tor | `snort.org/downloads/ip-block-list`, `talosintelligence.com/documents/ip-blacklist`, `faf.bambenekconsulting.com/feeds/c2-ipmasterlist.txt`, `dan.me.uk/torlist` | 403/404/rate-limited without a key or allowlisted UA |
 | lula73 | `lula73/bot-detector` | 205,252 decoy visitors in home networks, listed for months, 187,856 with one expiry date / scanners listed for 18 months (verified 2026-12-28) |
 | SmartLoader C2, Serp07, HProxy | `studennikov-serg/smartloader-c2-tracker`, `Serp07/dude_blacklist_ip`, HProxy | keeps servers of 2025-03 / nothing expires / 98% known |
 | Geofeeds with one city for most rows | Tele2, Videotron, Fastwyre, Tricolink, Sunwire, AS4226, Database Mart, EBOX, Devoli, CentraCom | the head office, not the place of the addresses |
 | Geofeeds of address brokers, SFR, Altima, Versa | IPXO, IPv4Center, Code200, InterLIR, PrefixBroker, SFR upload of 2023 | rented space / no reference in the registry / refuses the builder or answers rarely |
-| SPF of GoDaddy, Locaweb, one.com, Cloudflare Email | `_spf.*` | ranges shared with other services, too wide |
+| SPF of GoDaddy, Locaweb, one.com, Cloudflare Email, cyber_Folks, LH.pl, `spf.aliyun.com` | `_spf.*` | ranges shared with other services, too wide |
 | RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
 | M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
@@ -945,18 +949,20 @@ solved):
 | CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 18% new; the [terms](https://haas.nic.cz/static/pdf/en/conditions_of_use_of_haas.pdf) reserve the database right (3.5) and grant nothing: ask first |
 | PSBL, SERPRO, Public Mosaic | `psbl.org`, `serpro.gov.br` blocklist | needs rsync, 62% in clouds / no license, origin not stated / license needed for feeds |
 | Litport proxies, copy of the PIA servers | `litportnet/free-proxy-list`, `Joe12387/open-source-vpn-ip-lists` | exits change within 20 minutes, 45 on CDNs / second-hand |
+| OpenProxyDB | `NetworkCats/OpenProxyDB` | CC0, but blocks have no date and can be years old, 71% in no other list (verified 2026-12-30) |
+| Discord link previews | `cdn.discordapp.com/ipranges/discord.json` | all 20 are in `discord_ranges` (verified 2026-12-30) |
 | Fixed lists of single cloud addresses | Workato, Braze, Customer.io, Klarna, Make, Snyk and 30 more | on documentation pages only, rented addresses change owner unnoticed |
 | Geofeeds of Claro and Vivo Brazil, Aruba, EGIHosting | GitHub | personal accounts, 15 million addresses, ask the operators / of 2023 / broker |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,020 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,038 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 24 of them. Left out so far, with the number of AS
+**More company registers.** `registers.json` reads 26 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -964,4 +970,5 @@ numbers that would gain a street (2026-12-28):
 | India, internet providers of the DoT | 935 | PDF under a changing address, with names of contact persons, no license stated |
 | Israel, companies | 143 | addresses only in Hebrew, the file is refused to programs |
 | Finland, PRH | 131 | 1.5 GB of nested JSON |
+| US, E-Rate providers of USAC | | where Texas or Colorado agrees, only 18 to 31% are in the town GLEIF names, those two together 82% |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |

@@ -248,6 +248,8 @@ Keep the copyright notice.
     throwlist, mailboxes_of_throwlist, throwaway_mail_servers
   https://github.com/manavdoshi-dev/burner-radar
     burner_radar
+  https://github.com/mannfredcom/daily-proxy-ips/blob/main/LICENSE
+    mannfred_proxies_v4, mannfred_proxies_v6
   https://github.com/maximilianfeix/proxy-scraper
     maximilianfeix_exits
   https://github.com/monosans/proxy-list/blob/main/LICENSE
@@ -449,8 +451,12 @@ public domain (commercial use: yes)
     rtr
   https://data.texas.gov/d/9cir-efmm
     texas
+  https://datahub.usac.org/d/7i5i-83qf
+    usac_schools
   https://nces.ed.gov/ipeds/
     ipeds
+  https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf
+    irs_nonprofits
   https://www.naturalearthdata.com/about/terms-of-use/
     naturalearth_admin1
 
@@ -635,10 +641,14 @@ Operators publish their own addresses for others to use, without a license.
     clickhouse_cloud
   https://cloud.medianova.com/api/v1/ip/blocks-list
     medianova
+  https://cloud.mongodb.com/api/atlas/v2/unauth/controlPlaneIPAddresses
+    mongodb_atlas
   https://cloudstorage.iboss.com/google/Geolocation.csv
     iboss_geofeed
   https://clouvider.com/geoipfeed.csv
     clouvider_geofeed
+  https://cognition.com/cogbot.json
+    cogbot
   https://config.zscaler.com/api/zscaler.net/cenr/json
     zscaler
   https://config.zscaler.com/api/zscaler.net/hubs/cidr/json/required
@@ -719,6 +729,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_mailgun_eu
   https://dns.google/resolve?name=_spf.forpsi.com&type=TXT
     spf_forpsi
+  https://dns.google/resolve?name=_spf.fortimailcloud.com&type=TXT
+    spf_fortimail
   https://dns.google/resolve?name=_spf.free.fr&type=TXT
     spf_free_fr
   https://dns.google/resolve?name=_spf.hey.com&type=TXT
@@ -735,6 +747,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_linkedin
   https://dns.google/resolve?name=_spf.mail.ru&type=TXT
     spf_mail_ru
+  https://dns.google/resolve?name=_spf.mail.yahoo.com&type=TXT
+    spf_yahoo_mail
   https://dns.google/resolve?name=_spf.mailersend.net&type=TXT
     spf_mailersend
   https://dns.google/resolve?name=_spf.mlsend.com&type=TXT
@@ -969,20 +983,36 @@ Operators publish their own addresses for others to use, without a license.
     spf_naver_works
   https://dns.google/resolve?name=spf.zoho.com&type=TXT
     spf_zoho
+  https://dns.google/resolve?name=spf1.dm.aliyun.com&type=TXT
+    spf_alibaba_directmail_1
   https://dns.google/resolve?name=spf1.myworkday.com&type=TXT
     spf_workday_1
+  https://dns.google/resolve?name=spf1.netcore.co.in&type=TXT
+    spf_netcore_1
   https://dns.google/resolve?name=spf1.webapps.net&type=TXT
     spf_register_it_1
   https://dns.google/resolve?name=spf2.flat.mailbaby.net&type=TXT
     spf_mailbaby_3
   https://dns.google/resolve?name=spf2.myworkday.com&type=TXT
     spf_workday_2
+  https://dns.google/resolve?name=spf2.netcore.co.in&type=TXT
+    spf_netcore_2
   https://dns.google/resolve?name=spf2.webapps.net&type=TXT
     spf_register_it_2
+  https://dns.google/resolve?name=spf3.netcore.co.in&type=TXT
+    spf_netcore_3
+  https://dns.google/resolve?name=spf4.netcore.co.in&type=TXT
+    spf_netcore_4
+  https://dns.google/resolve?name=spf5.netcore.co.in&type=TXT
+    spf_netcore_5
+  https://dns.google/resolve?name=spf6.netcore.co.in&type=TXT
+    spf_netcore_6
   https://dns.google/resolve?name=spfb.tmes.trendmicro.com&type=TXT
     spf_trend_micro_2
   https://dns.google/resolve?name=spfc.tmes.trendmicro.com&type=TXT
     spf_trend_micro_3
+  https://dns.google/resolve?name=spfdm-global-1.aliyun.com&type=TXT
+    spf_alibaba_directmail_2
   https://dns.google/resolve?name=us._netblocks.mimecast.com&type=TXT
     spf_mimecast_us
   https://dns.google/resolve?name=wm.spf.163.com&type=TXT
@@ -1339,6 +1369,8 @@ Operators publish their own addresses for others to use, without a license.
     iframely
   https://iframely.com/ips-v6
     iframely_v6
+  https://imagekit.io/public-ip-list
+    imagekit
   https://imoncommunications.github.io/geofeed/geofeed.csv
     imon_geofeed
   https://index.commoncrawl.org/ccbot.json
@@ -1401,6 +1433,8 @@ Operators publish their own addresses for others to use, without a license.
     mackerel
   https://magnet.me/bot-ips.txt
     magnet_me
+  https://mailtrap.io/ip-ranges.json
+    mailtrap
   https://manual.sakura.ad.jp/cloud/webaccel/webaccel.html
     sakura_web_accelerator
   https://mask-api.icloud.com/egress-ip-ranges.csv
@@ -1543,6 +1577,8 @@ Operators publish their own addresses for others to use, without a license.
     okta
   https://sapphire-networks.com/geofeed.csv
     sapphire_networks_geofeed
+  https://scalr.io/.well-known/allowlist.txt
+    scalr
   https://scanner.modat.io/ipv4.txt
     modat_scanner
   https://scraper.buffer.com/about/bots/link-preview-bot.json
@@ -1849,6 +1885,8 @@ Operators publish their own addresses for others to use, without a license.
     qualys
   https://www.raksmart.com/ip2location.csv
     raksmart_geofeed
+  https://www.ripe.net/publications/docs/ripe-822/
+    exchange_pools
   https://www.safedns.com/
     safedns
   https://www.seobility.net/bots.json

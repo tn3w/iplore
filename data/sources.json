@@ -7,6 +7,9 @@
   "host_headers": {
     "api.github.com": {"Authorization": "Bearer {GITHUB_TOKEN}"},
     "bgp.tools": {"User-Agent": "{BGPTOOLS_USER_AGENT}"},
+    "cloud.mongodb.com": {
+      "Accept": "application/vnd.atlas.2023-11-15+json"
+    },
     "query.wikidata.org": {"Accept": "text/csv"},
     "qlever.dev": {"Accept": "text/csv"}
   },
