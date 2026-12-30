@@ -30,6 +30,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      failed: ${{ steps.fetch.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,12 +47,21 @@ jobs:
           path: |
             inputs/bgptools_asns
             inputs/wikidata_*
-            inputs/feeds/github*
-            inputs/feeds/ip2proxy_*
+            inputs/feeds
+            inputs/geofeeds
           key: sources-${{ github.run_id }}
           restore-keys: sources-
 
+      # kept for feeds that fail today; GitHub and IP2Proxy allow few downloads a day
+      - name: Set older feeds aside
+        run: |
+          mkdir -p inputs/feeds inputs/geofeeds inputs/older/feeds inputs/older/geofeeds
+          find inputs/feeds -type f ! -name 'github*' ! -name 'ip2proxy_*' \
+            -exec mv -t inputs/older/feeds {} +
+          find inputs/geofeeds -type f -exec mv -t inputs/older/geofeeds {} +
+
       - name: Fetch sources
+        id: fetch
         env:
           MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
           IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
@@ -63,6 +74,7 @@ jobs:
           crates/target/release/builder crawlers
           crates/target/release/builder relations
           crates/target/release/builder wikimedia || echo "no blocks of Wikimedia today"
+          echo "failed=$(paste -sd' ' inputs/failed.txt)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
@@ -70,8 +82,8 @@ jobs:
           path: |
             inputs/bgptools_asns
             inputs/wikidata_*
-            inputs/feeds/github*
-            inputs/feeds/ip2proxy_*
+            inputs/feeds
+            inputs/geofeeds
           key: sources-${{ github.run_id }}
 
       - name: Read company registers
@@ -252,6 +264,25 @@ jobs:
           else:
               print("no previous blocklist, size comparison skipped")
 
+          # front ends of many websites, where the list of the atlas has them
+          shared = set()
+          if os.path.exists("inputs/feeds/front_ends"):
+              with open("inputs/feeds/front_ends") as lines:
+                  shared = set(lines.read().split())
+          popular = ["23.227.38.33", "23.227.38.65", "160.153.0.1", "72.163.4.185",
+                     "223.130.192.248", "216.239.32.21", "141.193.213.10", "75.2.60.5",
+                     "199.36.158.100", "216.150.16.129"]
+          for text in shared.intersection(popular):
+              output = subprocess.run(
+                  ["crates/target/release/iplore", "release/iplore-full.ipl", text],
+                  capture_output=True, text=True, check=True,
+              ).stdout
+              abuse = json.loads(output).get("abuse") or {}
+              if abuse.get("anonymizer") and abuse.get("evidence") != "published":
+                  failures.append(f"{text} is called {abuse['anonymizer']}")
+              if holds(networks, text) and not abuse.get("anonymizer"):
+                  failures.append(f"{text} is in blocklist.netset")
+
           for failure in failures:
               print(f"::error::{failure}")
           sys.exit(1 if failures else 0)
@@ -269,6 +300,31 @@ jobs:
           name: release
           path: release
           retention-days: 1
+
+  report:
+    needs: build
+    if: ${{ needs.build.outputs.failed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open an issue about feeds that fail
+        env:
+          FAILED: ${{ needs.build.outputs.failed }}
+        run: |
+          title="Feeds fail and have no copy of the last 7 days"
+          body="The last build went without: $FAILED"
+          number=$(gh issue list --state open --search "$title in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body "$body"
+            exit 0
+          fi
+          gh issue create --title "$title" --body "$body"
 
   publish:
     needs: build

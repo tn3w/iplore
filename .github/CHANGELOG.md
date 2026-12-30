@@ -9,6 +9,9 @@ day and named by date.
   single answers. Answers no longer wait long for a reverse name. A failed DNS question is
   named as such, mail checks then still say what the lists know, and `can_receive_mail`, `spf`
   and `dmarc` are null. Websites nearby leave out those of the address itself
+- Databases: an address in front of many websites is no proxy or VPN because a list says so
+  and stays out of the blocklist, a feed that fails keeps its copy for up to 7 days, Google
+  Public DNS no longer names IPv6 web servers, and a few large networks changed category
 - `abuse.service` is now called `abuse.anonymizer`, in the API and in all packages, because services of websites
   are something else. **Code that blocks by it needs the new name, or it no longer finds Tor and VPNs.** The data
   files keep the old name, so installed packages can still read them

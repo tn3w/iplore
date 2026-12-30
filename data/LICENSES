@@ -260,8 +260,6 @@ Keep the copyright notice.
     monosans_http, monosans_socks5, monosans_socks4, monosans_exits
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
     mcc_mnc
-  https://github.com/psydrmic/Compilation-Blacklist-IP/blob/main/LICENSE
-    psydrmic_attackers
   https://github.com/qdm12/gluetun-servers/blob/main/LICENSE
     gluetun_torguard, gluetun_cyberghost, gluetun_expressvpn, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
   https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
@@ -455,6 +453,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     vpngate
 
 own scan (commercial use: yes)
+  https://github.com/tn3w/iplore
+    front_ends
   https://ip.tn3w.dev/downloads/rdns/v4/
     rdns_v4, verified_crawlers
   https://rdap.org/ip/63.245.216.1
@@ -708,7 +708,7 @@ Operators publish their own addresses for others to use, without a license.
   https://developers.cloudpayments.ru/
     cloudpayments
   https://developers.google.com/speed/public-dns/docs/using
-    google_dns
+    google_public_dns_v6, google_dns
   https://developers.google.com/static/crawling/ipranges/common-crawlers.json
     googlebot
   https://developers.google.com/static/crawling/ipranges/special-crawlers.json

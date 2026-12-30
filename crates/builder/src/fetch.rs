@@ -6,6 +6,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::net::ToSocketAddrs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
@@ -75,6 +76,9 @@ const PUBLISHED: &str = "published";
 const PART: &str = "{part}";
 const PARTIAL_CONTENT: u16 = 206;
 const OLDEST_BELIEVED_YEAR: i16 = 2000;
+const OLDER: &str = "inputs/older";
+const OLDEST_USED: Duration = Duration::from_secs(7 * 86400);
+const FAILED: &str = "inputs/failed.txt";
 
 type HostHeaders = HashMap<String, HashMap<String, String>>;
 
@@ -105,19 +109,27 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     let client = Client::new(&settings, environment);
     let lanes = group_lanes(sources);
     let failed_core = AtomicUsize::new(0);
+    let missing = Mutex::new(BTreeSet::new());
     parallel(&lanes, settings.concurrency, |lane| {
         for (index, source) in lane.iter().enumerate() {
             let path = input_path(&source.name);
             if index > 0 && !fresh(&path, source.max_age_hours) {
                 std::thread::sleep(Duration::from_secs(source.delay_seconds));
             }
-            let is_there = fetch_source(&client, source) || path.exists();
+            let is_fetched =
+                fetch_source(&client, source) || restore(&older_copy(&path), &path);
+            let is_there = is_fetched || path.exists();
+            if !is_there {
+                missing.lock().expect("lock").insert(source.name.clone());
+            }
             if source.core && !is_there {
                 failed_core.fetch_add(1, Ordering::Relaxed);
             }
         }
     });
     fetch_geofeeds(&settings, environment)?;
+    let missing: Vec<String> = missing.into_inner().expect("lock").into_iter().collect();
+    fs::write(FAILED, missing.join("\n"))?;
     if failed_core.load(Ordering::Relaxed) > 0 {
         return Err(io::Error::other("core source missing"));
     }
@@ -214,6 +226,27 @@ fn fetch_source(client: &Client, source: &Source) -> bool {
     false
 }
 
+/// Takes the copy an earlier build fetched, with its date, so that a source that fails
+/// for a while does not vanish from the release.
+fn restore(copy: &Path, target: &Path) -> bool {
+    let age = fs::metadata(copy)
+        .and_then(|metadata| metadata.modified())
+        .map(|modified| modified.elapsed().unwrap_or_default());
+    if !age.is_ok_and(|age| age <= OLDEST_USED) || fs::rename(copy, target).is_err() {
+        return false;
+    }
+    for extension in [PUBLISHED, "resolved"] {
+        let _ =
+            fs::rename(copy.with_extension(extension), target.with_extension(extension));
+    }
+    eprintln!("{:<40} older copy used", target.display());
+    true
+}
+
+fn older_copy(target: &Path) -> PathBuf {
+    Path::new(OLDER).join(target.strip_prefix("inputs").unwrap_or(target))
+}
+
 fn log_size(name: &str, path: &Path, status: &str) {
     let bytes = fs::metadata(path).map(|metadata| metadata.len()).unwrap_or(0);
     eprintln!("{name:<40} {bytes:>13} bytes  {status}");
@@ -240,6 +273,9 @@ fn download_source(
     }
     file.flush()?;
     drop(file);
+    if fs::metadata(&download)?.len() == 0 {
+        return Err(io::Error::other("empty answer"));
+    }
     reject_body(&download, source.reject.as_deref())?;
     unpack(&download, target, source, client.max_bytes.saturating_mul(UNPACK_FACTOR))?;
     if let Some(pattern) = &source.hosts {
@@ -540,7 +576,7 @@ fn resolve_hosts(target: &Path, pattern: &str) -> io::Result<()> {
     let hosts: BTreeSet<&str> =
         pattern.find_iter(&text).map(|found| found.as_str()).collect();
     let hosts = Vec::from_iter(hosts);
-    let addresses = std::sync::Mutex::new(BTreeSet::new());
+    let addresses = Mutex::new(BTreeSet::new());
     parallel(&hosts, 64, |host| {
         let Ok(resolved) = (*host, 0).to_socket_addrs() else {
             return;
@@ -592,8 +628,11 @@ fn fetch_geofeeds(settings: &Settings, environment: &Environment) -> io::Result<
         if fresh(&target, Some(geofeed.max_age_hours)) {
             return;
         }
-        if download_source(&client, &source, url, &target).is_err() {
-            let _ = fs::write(&target, "");
+        if let Err(error) = download_source(&client, &source, url, &target) {
+            eprintln!("geofeed {url} FAILED: {error}");
+            if !restore(&older_copy(&target), &target) {
+                let _ = fs::write(&target, "");
+            }
             return;
         }
         fetched.fetch_add(1, Ordering::Relaxed);
@@ -606,6 +645,23 @@ fn fetch_geofeeds(settings: &Settings, environment: &Environment) -> io::Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_missing_source_takes_the_copy_of_an_earlier_build() {
+        let folder = std::env::temp_dir().join(format!("older-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (copy, target) = (folder.join("copy"), folder.join("target"));
+        assert!(!restore(&copy, &target));
+        fs::write(&copy, "192.0.2.1").unwrap();
+        let week_ago = SystemTime::now() - OLDEST_USED - Duration::from_secs(60);
+        File::options().write(true).open(&copy).unwrap().set_modified(week_ago).unwrap();
+        assert!(!restore(&copy, &target));
+        fs::write(&copy, "192.0.2.1").unwrap();
+        assert!(restore(&copy, &target));
+        assert_eq!(fs::read_to_string(&target).unwrap(), "192.0.2.1");
+        assert_eq!(older_copy(&input_path("feeds/a")), Path::new(OLDER).join("feeds/a"));
+        fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn fills_in_keys_with_digits() {

@@ -1756,6 +1756,6 @@ mod tests {
         };
         assert_eq!(known(749, "DNIC-AS-00749").as_deref(), Some("military"));
         assert_eq!(known(13335, "CLOUDFLARENET").as_deref(), Some("cdn"));
-        assert_eq!(known(1, "DNIC-DISKOMINFO-NUNUKAN-AS-ID"), None);
+        assert_eq!(known(2, "DNIC-DISKOMINFO-NUNUKAN-AS-ID"), None);
     }
 }
