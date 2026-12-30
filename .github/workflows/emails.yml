@@ -100,6 +100,30 @@ jobs:
           sys.exit(1 if failures else 0)
           PYTHON
 
+      # a list that stopped changing still looks fine, only its history tells
+      - name: Warn about sources without a change for 60 days
+        run: |
+          raw=https://raw.githubusercontent.com
+          jq -r --arg raw "$raw/" '.[] | select(.url | startswith($raw))
+            | "\(.name) \(.url | ltrimstr($raw))"' data/emails.json |
+          while read -r name address; do
+            IFS=/ read -r owner repository branch path <<< "$address"
+            day=$(gh api "repos/$owner/$repository/commits?path=$path&per_page=1" \
+              --jq '.[0].commit.committer.date') || continue
+            [ $(($(date +%s) - $(date -d "$day" +%s))) -lt $((60 * 86400)) ] ||
+              echo "::warning::$name has not changed since ${day%T*}"
+          done
+
+      # one step back if a new list turns out to be wrong
+      - name: Keep the lists of the run before
+        run: |
+          gh release view emails > /dev/null 2>&1 || exit 0
+          gh release download emails --dir before \
+            --pattern 'disposable-*' --pattern mail-providers.csv --pattern SHA256SUMS
+          gh release view emails-before > /dev/null 2>&1 || gh release create emails-before \
+            --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains before"
+          gh release upload emails-before before/* --clobber
+
       - name: Publish
         run: |
           cd release
@@ -113,3 +137,10 @@ jobs:
           mail providers, new every day. https://ip.tn3w.dev/email
 
           Sources: https://github.com/tn3w/iplore/blob/master/data/LICENSES"
+
+      # a failed job sends a mail, the only sign that the databases stopped
+      - name: Check the age of the databases
+        run: |
+          day=$(gh release view --json publishedAt --jq .publishedAt)
+          [ $(($(date +%s) - $(date -d "$day" +%s))) -lt 86400 ] ||
+            { echo "::error::the databases are older than a day, from $day"; exit 1; }
