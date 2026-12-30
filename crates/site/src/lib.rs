@@ -1031,4 +1031,69 @@ mod tests {
         assert_eq!(status == StatusCode::OK, is_loaded);
         assert!(serde_json::from_str::<Value>(&body).is_ok());
     }
+
+    async fn mcp(method: &str, params: Value) -> Value {
+        let body =
+            json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+        let request = Request::post("/mcp")
+            .header("host", "localhost")
+            .header("content-type", "application/json")
+            .header("accept", "application/json, text/event-stream")
+            .extension(ConnectInfo(SocketAddr::from(([192, 0, 2, 1], 0))))
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let response = answer(request).await;
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let text = String::from_utf8_lossy(&body);
+        serde_json::from_str::<Value>(&text).expect(&text)["result"].take()
+    }
+
+    /// Without databases and questions to others, every tool still has to take its
+    /// arguments and say what is missing or wrong.
+    #[tokio::test]
+    async fn every_tool_answers() {
+        let loading = LOADING.message;
+        let no_domain = NOT_A_DOMAIN.message;
+        let calls = [
+            ("lookup_ip", json!({ "address": "x" }), NOT_AN_ADDRESS.message),
+            ("reverse_dns", json!({ "address": "x" }), NOT_AN_ADDRESS.message),
+            ("describe", json!({ "thing": "AS13335" }), loading),
+            ("list", json!({ "thing": "AS13335", "list": "websites" }), loading),
+            ("search", json!({ "query": "cloud" }), loading),
+            ("batch", json!({ "things": ["1.1.1.1"] }), loading),
+            ("shared", json!({ "things": ["a.com", "b.org"] }), loading),
+            ("registration", json!({ "domain": "x" }), no_domain),
+            ("where_to_report", json!({ "address": "" }), "not a web address"),
+            ("find_websites", json!({ "category": "banking" }), loading),
+            ("find_networks", json!({ "category": "hosting" }), loading),
+            ("find_companies", json!({ "category": "banking" }), loading),
+            ("similar_domains", json!({ "domain": "a.com" }), loading),
+            ("path", json!({ "from": "AS1", "to": "AS2" }), loading),
+            ("summarize", json!({ "text": "1.1.1.1" }), loading),
+            ("check_domain", json!({ "domain": "x" }), no_domain),
+            ("check_email", json!({ "domain": "x" }), no_domain),
+            ("dns_records", json!({ "host": "x" }), no_domain),
+            ("blocklists", json!({ "address": "10.0.0.1" }), UNKNOWN.message),
+            ("explain", json!({ "term": "anycast" }), "many places"),
+        ];
+
+        let listed = mcp("tools/list", json!({})).await;
+        let mut listed: Vec<&str> = listed["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|tool| tool["name"].as_str().unwrap())
+            .collect();
+        let mut tested: Vec<&str> = calls.iter().map(|(name, ..)| *name).collect();
+        listed.sort_unstable();
+        tested.sort_unstable();
+        assert_eq!(listed, tested, "a tool without a test");
+
+        for (name, arguments, expected) in calls {
+            let params = json!({ "name": name, "arguments": arguments });
+            let result = mcp("tools/call", params).await;
+            let said = result["content"][0]["text"].as_str().unwrap_or_default();
+            assert!(said.contains(expected), "{name}: {result}");
+        }
+    }
 }
