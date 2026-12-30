@@ -54,9 +54,10 @@ use tokio::{
 };
 
 const DESCRIBED_AT_ONCE: usize = 4;
+const LISTED_AT_ONCE: usize = 2;
 const MOST_THINGS: usize = 50;
 const MOST_POSTED: usize = 1000;
-const LONGEST_WAIT: Duration = Duration::from_millis(300);
+const LONGEST_WAIT: Duration = Duration::from_millis(100);
 const FROM_REVERSE_NAMES: [&str; 2] = ["ptr", "categories"];
 const MOST_COMPARED: usize = 10;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
@@ -96,7 +97,7 @@ const TOO_MANY: Failure = Failure::invalid(
 );
 const OTHER_TYPE: Failure = Failure::new(
     StatusCode::NOT_FOUND,
-    "other_address_type",
+    answer::OF_VISITOR,
     "you are connected with the other type",
 );
 const UNKNOWN: Failure =
@@ -122,6 +123,7 @@ struct Data {
     names: PathBuf,
     downloads: PathBuf,
     places: Arc<Semaphore>,
+    list_places: Arc<Semaphore>,
 }
 
 impl Data {
@@ -130,6 +132,17 @@ impl Data {
         work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
     ) -> Result<T, Failure> {
         let _place = self.places.acquire().await.map_err(|_| FAILED)?;
+        let data = self.clone();
+        spawn_blocking(move || work(&data)).await.unwrap_or(Err(FAILED))
+    }
+
+    /// Lists and batches take long and wait for places of their own, so that
+    /// single answers never wait behind them.
+    async fn in_turn<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
+    ) -> Result<T, Failure> {
+        let _place = self.list_places.acquire().await.map_err(|_| FAILED)?;
         let data = self.clone();
         spawn_blocking(move || work(&data)).await.unwrap_or(Err(FAILED))
     }
@@ -172,6 +185,7 @@ pub async fn router(
         names: names.into(),
         downloads,
         places: Arc::new(Semaphore::new(DESCRIBED_AT_ONCE)),
+        list_places: Arc::new(Semaphore::new(LISTED_AT_ONCE)),
     })
 }
 
@@ -434,7 +448,7 @@ async fn batch_posted(State(data): State<Data>, body: String) -> Text {
 
 async fn describe_batch(data: Data, things: &str, most: usize, keep: Keep) -> Text {
     let things = explore::things(things, most)?;
-    let found = data.in_background(move |data| explore::batch(data, &things));
+    let found = data.in_turn(move |data| explore::batch(data, &things));
     as_json(found.await?.to_string(), keep)
 }
 
@@ -536,7 +550,7 @@ async fn find_websites(
     Query(filters): Query<filter::Websites>,
     RawQuery(query): RawQuery,
 ) -> Text {
-    let found = data.in_background(move |data| {
+    let found = data.in_turn(move |data| {
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
         let names = &filter::WEBSITE_PARAMETERS;
@@ -567,7 +581,7 @@ async fn find_members(
     Query(filters): Query<filter::Members>,
     RawQuery(query): RawQuery,
 ) -> Text {
-    let found = data.in_background(move |data| {
+    let found = data.in_turn(move |data| {
         let found = filter::members(&*current(&data.atlas)?, kind, &filters)?;
         let query = query.unwrap_or_default();
         let names = &filter::MEMBER_PARAMETERS;
@@ -592,8 +606,7 @@ async fn check_email(State(data): State<Data>, Path(address): Path<String>) -> T
 }
 
 async fn check_emails(State(data): State<Data>, body: String) -> Text {
-    let found =
-        data.in_background(move |data| emails::find_all(data, &body, MOST_POSTED));
+    let found = data.in_turn(move |data| emails::find_all(data, &body, MOST_POSTED));
     as_json(found.await?.to_string(), Keep::Never)
 }
 
@@ -608,9 +621,8 @@ async fn find_path(State(data): State<Data>, Query(search): Query<Search>) -> Te
 }
 
 async fn summarize(State(data): State<Data>, body: Bytes) -> Text {
-    let found = data.in_background(move |data| {
-        summary::find_all(data, &String::from_utf8_lossy(&body))
-    });
+    let found = data
+        .in_turn(move |data| summary::find_all(data, &String::from_utf8_lossy(&body)));
     as_json(found.await?.to_string(), Keep::Never)
 }
 
@@ -840,6 +852,7 @@ mod tests {
             names: "missing".into(),
             downloads: "missing".into(),
             places: Arc::new(Semaphore::new(1)),
+            list_places: Arc::new(Semaphore::new(1)),
         });
         router.oneshot(request).await.unwrap()
     }

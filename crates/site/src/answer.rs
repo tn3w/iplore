@@ -38,6 +38,8 @@ const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
 const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
 
+pub const OF_VISITOR: &str = "other_address_type";
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Failure {
     pub status: StatusCode,
@@ -63,6 +65,14 @@ impl IntoResponse for Failure {
     fn into_response(self) -> Response {
         let body = Json(json!({ "error": self.code, "message": self.message }));
         let mut response = (self.status, body).into_response();
+        let is_about_path =
+            matches!(self.status, StatusCode::BAD_REQUEST | StatusCode::NOT_FOUND)
+                && self.code != OF_VISITOR;
+        if is_about_path {
+            response.headers_mut().extend(Keep::Minutes.header().map(|(name, value)| {
+                (name, HeaderValue::from_str(&value).expect("plain text"))
+            }));
+        }
         if self.status == StatusCode::TOO_MANY_REQUESTS {
             let wait = HeaderValue::from_static(WAIT_SECONDS);
             response.headers_mut().insert(RETRY_AFTER, wait);
@@ -376,5 +386,20 @@ mod tests {
         assert_eq!(until_new_data(NEW_DATA_IS_LOADED), NEW_DATA_EVERY);
         let last_second = 10 * NEW_DATA_EVERY + NEW_DATA_IS_LOADED - 1;
         assert_eq!(until_new_data(last_second), SHORTEST);
+    }
+
+    #[test]
+    fn only_errors_about_the_path_are_cached() {
+        for (status, code, is_cached) in [
+            (StatusCode::NOT_FOUND, "unknown", true),
+            (StatusCode::BAD_REQUEST, "invalid_address", true),
+            (StatusCode::NOT_FOUND, OF_VISITOR, false),
+            (StatusCode::BAD_GATEWAY, "no_answer", false),
+            (StatusCode::TOO_MANY_REQUESTS, "too_many_live_questions", false),
+        ] {
+            let response = Failure::new(status, code, "").into_response();
+            let cached = response.headers().contains_key(CACHE_CONTROL);
+            assert_eq!(cached, is_cached, "{status} {code}");
+        }
     }
 }

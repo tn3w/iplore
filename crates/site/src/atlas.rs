@@ -249,6 +249,11 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
     let exact = |table: &str| store.table(table).get(number.to_be_bytes()).map(raw);
     let around = |table: &str| ranges_around(store, table, number, number);
     let routes = covering_routes(store, number, bits(address));
+    let websites = hosted(store, address, Page::default());
+    let mut nearby = nearby(store, address, Page::default());
+    if let (Some(websites), Some(nearby)) = (&websites, &mut nearby) {
+        leave_out(nearby, websites);
+    }
     let facts = json!({
         "routes": routes,
         "registered": around("registered"),
@@ -257,10 +262,17 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
         "relays": around("relays"),
         "observed": around("observed"),
         "server": exact("servers"),
-        "websites": hosted(store, address, Page::default()),
-        "nearby_websites": nearby(store, address, Page::default()),
+        "websites": websites,
+        "nearby_websites": nearby,
     });
     facts.as_object().cloned().unwrap_or_default()
+}
+
+fn leave_out(nearby: &mut Value, shown: &Value) {
+    let shown: Vec<&Value> = items(&shown["items"]).map(|it| &it["id"]).collect();
+    if let Some(found) = nearby["items"].as_array_mut() {
+        found.retain(|it| !shown.contains(&&it["id"]));
+    }
 }
 
 fn size_of(address: IpAddr, length: u8) -> u128 {
@@ -605,4 +617,18 @@ fn text(bytes: &[u8]) -> String {
 
 fn raw(bytes: &[u8]) -> Value {
     serde_json::from_slice(bytes).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn websites_nearby_repeat_none_of_the_address() {
+        let shown = json!({ "items": [{ "id": "a.de" }] });
+        let mut nearby =
+            json!({ "total": 2, "items": [{ "id": "a.de" }, { "id": "b.de" }] });
+        leave_out(&mut nearby, &shown);
+        assert_eq!(nearby["items"], json!([{ "id": "b.de" }]));
+    }
 }

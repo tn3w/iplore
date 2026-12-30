@@ -279,7 +279,7 @@ impl Tools {
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
         let found = async {
             let things = things(&query.things.join("\n"), MOST_BATCHED)?;
-            let items = self.data.in_background(move |data| batch(data, &things));
+            let items = self.data.in_turn(move |data| batch(data, &things));
             Ok(json!({ "items": items.await? }))
         };
         answer(found.await)
@@ -369,7 +369,7 @@ impl Tools {
     ) -> CallToolResult {
         let found = self
             .data
-            .in_background(move |data| filter::websites(&*current(&data.atlas)?, &query));
+            .in_turn(move |data| filter::websites(&*current(&data.atlas)?, &query));
         answer(found.await)
     }
 
@@ -462,8 +462,7 @@ impl Tools {
         )
     )]
     async fn summarize(&self, Parameters(query): Parameters<Pasted>) -> CallToolResult {
-        let found =
-            self.data.in_background(move |data| summary::find_all(data, &query.text));
+        let found = self.data.in_turn(move |data| summary::find_all(data, &query.text));
         answer(found.await)
     }
 
