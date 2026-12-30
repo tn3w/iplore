@@ -259,7 +259,9 @@ fn files_for(purpose: &str) -> Vec<String> {
 }
 
 fn domains_in(text: &str) -> HashSet<String> {
-    let lines = text.lines().filter(|line| !line.starts_with('#'));
+    // mail servers beside a domain are no domains with mailboxes
+    let is_read = |line: &&str| !line.starts_with('#') && !line.contains("\"hostname\"");
+    let lines = text.lines().filter(is_read);
     let is_letter = |letter: char| letter.is_alphanumeric() || "-_.".contains(letter);
     let words = lines.flat_map(|line| line.split(|letter| !is_letter(letter)));
     words.map(str::to_lowercase).filter(|word| is_domain(word)).collect()
@@ -485,8 +487,8 @@ mod tests {
 
     #[test]
     fn domains_are_found_in_every_kind_of_list() {
-        let text =
-            "# https://github.com/a/b\nA.com\n\"b.org\",\n  - x@c.net\nword\n1.2.3.4";
+        let text = "# https://github.com/a/b\nA.com\n\"b.org\",\n  - x@c.net\nword\n\
+            1.2.3.4\n\"domain\": \"b.org\",\n\"hostname\": \"mx.d.net\"";
         let found = domains_in(text);
         assert_eq!(found, ["a.com", "b.org", "c.net"].map(String::from).into());
     }

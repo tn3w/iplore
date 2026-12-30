@@ -228,6 +228,8 @@ Keep the copyright notice.
     airnity_geofeed
   https://github.com/antoinevastel/avastel-bot-ips-lists
     avastel_proxy_ranges_8days
+  https://github.com/castle/disposable-email-domains
+    castle
   https://github.com/disposable/static-disposable-lists
     generator_email_hosts, mail_data_hosts, static_disposable_list, mail_services
   https://github.com/emth361h/honeypot-iocs/blob/master/LICENSE
@@ -274,6 +276,8 @@ Keep the copyright notice.
     previous_iplore
   https://github.com/tobilg/public-cloud-provider-ip-ranges/blob/main/LICENSE
     azure_regions
+  https://github.com/tompec/public-email-providers-domains
+    mailboxes_of_tompec
   https://github.com/wesbos/burner-email-providers
     burner_email_providers
   https://github.com/yuexuan521/honeypot-blocklist/blob/main/LICENSE
