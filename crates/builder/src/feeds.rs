@@ -391,6 +391,8 @@ fn country_and_region(country: &str, region: &str) -> (String, String) {
     if let ("CN", "CN-HK" | "CN-MO" | "CN-TW") = (country.as_str(), region.as_str()) {
         return (region[3..].to_string(), region);
     }
+    // the code of the internet for the United Kingdom, ISO 3166 only reserves it
+    let country = if country == "UK" { "GB".to_string() } else { country };
     let is_bare = !region.is_empty() && !region.contains(['-', '_']);
     let region = if is_bare { format!("{country}-{region}") } else { region };
     (country, region)
@@ -471,6 +473,7 @@ mod tests {
         assert_eq!(read("CN", "CN-HK"), "HK CN-HK");
         assert_eq!(read("CN", "CN-JS"), "CN CN-JS");
         assert_eq!(read("LT", ""), "LT ");
+        assert_eq!(read("uk", ""), "GB ");
     }
 
     #[test]

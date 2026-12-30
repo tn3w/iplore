@@ -42,5 +42,7 @@
   {"provider": "Blogtrottr", "suffix": ".cloud.blogtrottr.com",
     "documentation": "https://blogtrottr.com/robot"},
   {"provider": "YouBot", "suffix": ".search.you.com",
-    "documentation": "https://you.com/docs/youbot"}
+    "documentation": "https://you.com/docs/youbot"},
+  {"provider": "Stripebot", "suffix": ".crawl.stripe.com",
+    "documentation": "https://docs.stripe.com/stripebot-crawler"}
 ]

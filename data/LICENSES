@@ -367,10 +367,16 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     anycatch_v4, anycatch_v6
   https://github.com/borestad/blocklist-abuseipdb
     censys_scanner, sonar_scanner, palo_scanner
+  https://github.com/brandontroidl/blocklist
+    brandontroidl_30d
+  https://github.com/claylua/twopiz-blocklist
+    twopiz
   https://github.com/hookzof/socks5_list
     hookzof_socks5
   https://github.com/jhassine/server-ip-addresses
     jhassine_datacenters
+  https://github.com/onlinecrash24/fail2banlist
+    onlinecrash24
   https://github.com/roosterkid/openproxylist
     roosterkid_https, roosterkid_socks4
   https://github.com/vmheaven/VMHeaven-Free-Proxy-Updated
@@ -555,6 +561,8 @@ Operators publish their own addresses for others to use, without a license.
     pulsetic_v6
   https://api.surfshark.com/v4/server/clusters/all
     surfshark_servers
+  https://api.testingbot.com/v1/configuration/ip-ranges
+    testingbot
   https://api.uptrends.com/v4/Checkpoint/Server/Ipv4
     uptrends
   https://api.wlvpn.com/v2/list/wlvpnserverList.xml
@@ -663,6 +671,10 @@ Operators publish their own addresses for others to use, without a license.
     telegram
   https://cp.ibeo.hgc-intl.com/list.csv
     hgc_geofeed
+  https://cryptostorm.nu/nodes.txt
+    cryptostorm_servers
+  https://cursor.com/docs/ips.json
+    cursor_agents
   https://d7uri8nf7uskq.cloudfront.net/tools/list-cloudfront-ips
     cloudfront
   https://dataforseo.com/dataforseo-bot
@@ -709,6 +721,8 @@ Operators publish their own addresses for others to use, without a license.
     dfn_geofeed
   https://digitalocean.com/geo/google.csv
     digitalocean
+  https://dline-media.com/files/geo-ip-feed.csv
+    dline_media_geofeed
   https://dns.google/resolve?name=1amer.rp.oracleemaildelivery.com&type=TXT
     spf_oracle_email_2
   https://dns.google/resolve?name=_nblcust.gandi.net&type=TXT
@@ -719,10 +733,20 @@ Operators publish their own addresses for others to use, without a license.
     spf_icloud_2
   https://dns.google/resolve?name=_spf-eu.ionos.com&type=TXT
     spf_ionos
+  https://dns.google/resolve?name=_spf.activetrail.com&type=TXT
+    spf_activetrail
+  https://dns.google/resolve?name=_spf.anpdm.com&type=TXT
+    spf_apsis
   https://dns.google/resolve?name=_spf.aruba.it&type=TXT
     spf_aruba
+  https://dns.google/resolve?name=_spf.bluewin.ch&type=TXT
+    spf_bluewin
   https://dns.google/resolve?name=_spf.booking.com&type=TXT
     spf_booking
+  https://dns.google/resolve?name=_spf.btinternet.com&type=TXT
+    spf_bt
+  https://dns.google/resolve?name=_spf.centrum.cz&type=TXT
+    spf_centrum
   https://dns.google/resolve?name=_spf.createsend.com&type=TXT
     spf_campaign_monitor
   https://dns.google/resolve?name=_spf.eu.mailgun.org&type=TXT
@@ -733,6 +757,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_fortimail
   https://dns.google/resolve?name=_spf.free.fr&type=TXT
     spf_free_fr
+  https://dns.google/resolve?name=_spf.freshmail.pl&type=TXT
+    spf_freshmail
   https://dns.google/resolve?name=_spf.hey.com&type=TXT
     spf_hey
   https://dns.google/resolve?name=_spf.hubspot.com&type=TXT
@@ -741,6 +767,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_hubspot
   https://dns.google/resolve?name=_spf.icontact.com&type=TXT
     spf_icontact
+  https://dns.google/resolve?name=_spf.kakao.com&type=TXT
+    spf_kakao
   https://dns.google/resolve?name=_spf.kundenserver.de&type=TXT
     spf_ionos_de
   https://dns.google/resolve?name=_spf.linkedin.com&type=TXT
@@ -751,6 +779,10 @@ Operators publish their own addresses for others to use, without a license.
     spf_yahoo_mail
   https://dns.google/resolve?name=_spf.mailersend.net&type=TXT
     spf_mailersend
+  https://dns.google/resolve?name=_spf.mailfence.com&type=TXT
+    spf_mailfence
+  https://dns.google/resolve?name=_spf.mailspamprotection.com&type=TXT
+    spf_siteground
   https://dns.google/resolve?name=_spf.mlsend.com&type=TXT
     spf_mailerlite
   https://dns.google/resolve?name=_spf.perfora.net&type=TXT
@@ -759,10 +791,24 @@ Operators publish their own addresses for others to use, without a license.
     spf_proton_1
   https://dns.google/resolve?name=_spf.qualtrics.com&type=TXT
     spf_qualtrics
+  https://dns.google/resolve?name=_spf.rambler.ru&type=TXT
+    spf_rambler
+  https://dns.google/resolve?name=_spf.redlink.pl&type=TXT
+    spf_redlink
+  https://dns.google/resolve?name=_spf.retarus.com&type=TXT
+    spf_retarus
+  https://dns.google/resolve?name=_spf.roblox.com&type=TXT
+    spf_roblox
+  https://dns.google/resolve?name=_spf.sapo.pt&type=TXT
+    spf_sapo
   https://dns.google/resolve?name=_spf.smtp.com&type=TXT
     spf_smtp_com
   https://dns.google/resolve?name=_spf.strato.com&type=TXT
     spf_strato
+  https://dns.google/resolve?name=_spf.ukr.net&type=TXT
+    spf_ukr_net
+  https://dns.google/resolve?name=_spf.vadesecure.com&type=TXT
+    spf_vade
   https://dns.google/resolve?name=_spf.websupport.sk&type=TXT
     spf_websupport
   https://dns.google/resolve?name=_spf1.jupiter.salesmanago.pl&type=TXT
@@ -785,6 +831,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_sophos_3
   https://dns.google/resolve?name=_spf_euwest1.prod.hydra.sophos.com&type=TXT
     spf_sophos_2
+  https://dns.google/resolve?name=_spf_gp.orange.fr&type=TXT
+    spf_orange_1
   https://dns.google/resolve?name=_spf_useast2.prod.hydra.sophos.com&type=TXT
     spf_sophos_4
   https://dns.google/resolve?name=_spf_uswest2.prod.hydra.sophos.com&type=TXT
@@ -801,6 +849,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_amazon_ses
   https://dns.google/resolve?name=ap.rp.oracleemaildelivery.com&type=TXT
     spf_oracle_email_4
+  https://dns.google/resolve?name=aspmx.sailthru.com&type=TXT
+    spf_sailthru
   https://dns.google/resolve?name=au._netblocks.mimecast.com&type=TXT
     spf_mimecast_au
   https://dns.google/resolve?name=authsmtp.com&type=TXT
@@ -811,6 +861,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_alibaba_mail_2
   https://dns.google/resolve?name=b.spf.163.com&type=TXT
     spf_netease_2
+  https://dns.google/resolve?name=bigpond.com&type=TXT
+    spf_bigpond
   https://dns.google/resolve?name=biz-a.mail.qq.com&type=TXT
     spf_exmail_1
   https://dns.google/resolve?name=biz-b.mail.qq.com&type=TXT
@@ -821,12 +873,20 @@ Operators publish their own addresses for others to use, without a license.
     spf_exmail_4
   https://dns.google/resolve?name=bmsend.com&type=TXT
     spf_benchmark
+  https://dns.google/resolve?name=bulk-spf.yahoo.co.jp&type=TXT
+    spf_yahoo_japan_4
   https://dns.google/resolve?name=c.spf.ntesmail.com&type=TXT
     spf_netease_4
+  https://dns.google/resolve?name=ct.spf.sohu.com&type=TXT
+    spf_sohu_1
+  https://dns.google/resolve?name=cu.spf.sohu.com&type=TXT
+    spf_sohu_2
   https://dns.google/resolve?name=cust-spf.exacttarget.com&type=TXT
     spf_salesforce_marketing
   https://dns.google/resolve?name=de._netblocks.mimecast.com&type=TXT
     spf_mimecast_de
+  https://dns.google/resolve?name=docomo.ne.jp&type=TXT
+    spf_docomo
   https://dns.google/resolve?name=e2ma.net&type=TXT
     spf_emma
   https://dns.google/resolve?name=email-od.com&type=TXT
@@ -859,6 +919,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_namecheap_2
   https://dns.google/resolve?name=mail.zendesk.com&type=TXT
     spf_zendesk
+  https://dns.google/resolve?name=mailbox.org&type=TXT
+    spf_mailbox_org
   https://dns.google/resolve?name=mailcontrol.com&type=TXT
     spf_forcepoint
   https://dns.google/resolve?name=metal._spf.discoursemail.com&type=TXT
@@ -875,6 +937,10 @@ Operators publish their own addresses for others to use, without a license.
     spf_messagelabs_1
   https://dns.google/resolve?name=nets2.spf.messagelabs.com&type=TXT
     spf_messagelabs_2
+  https://dns.google/resolve?name=posteo.de&type=TXT
+    spf_posteo
+  https://dns.google/resolve?name=pp._spf.paypal.com&type=TXT
+    spf_paypal
   https://dns.google/resolve?name=qq-a.mail.qq.com&type=TXT
     spf_qq_1
   https://dns.google/resolve?name=qq-b.mail.qq.com&type=TXT
@@ -889,6 +955,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_oracle_email_1
   https://dns.google/resolve?name=s.emarsys.net&type=TXT
     spf_emarsys_2
+  https://dns.google/resolve?name=saigai.au.com&type=TXT
+    spf_au_5
   https://dns.google/resolve?name=send.aweber.com&type=TXT
     spf_aweber
   https://dns.google/resolve?name=sendgrid.net&type=TXT
@@ -899,14 +967,30 @@ Operators publish their own addresses for others to use, without a license.
     spf_simplelogin
   https://dns.google/resolve?name=smtp.forwardemail.net&type=TXT
     spf_forward_email_3
+  https://dns.google/resolve?name=spf-bg.im.kddi.ne.jp&type=TXT
+    spf_biglobe_3
+  https://dns.google/resolve?name=spf-msg.au.com&type=TXT
+    spf_au_1
+  https://dns.google/resolve?name=spf-msmx-relay.au.com&type=TXT
+    spf_au_4
+  https://dns.google/resolve?name=spf-msmx.au.com&type=TXT
+    spf_au_3
+  https://dns.google/resolve?name=spf-nao.ezweb.ne.jp&type=TXT
+    spf_au_2
   https://dns.google/resolve?name=spf.active24.com&type=TXT
     spf_active24
   https://dns.google/resolve?name=spf.anonaddy.me&type=TXT
     spf_addy_io
   https://dns.google/resolve?name=spf.antispamcloud.com&type=TXT
     spf_spamexperts
+  https://dns.google/resolve?name=spf.au-east.atmailcloud.com&type=TXT
+    spf_atmail
+  https://dns.google/resolve?name=spf.biglobe.ne.jp&type=TXT
+    spf_biglobe_1
   https://dns.google/resolve?name=spf.constantcontact.com&type=TXT
     spf_constant_contact
+  https://dns.google/resolve?name=spf.crsend.com&type=TXT
+    spf_cleverreach
   https://dns.google/resolve?name=spf.dotdigital.com&type=TXT
     spf_dotdigital
   https://dns.google/resolve?name=spf.dynect.net&type=TXT
@@ -931,6 +1015,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_hornetsecurity
   https://dns.google/resolve?name=spf.hostpoint.ch&type=TXT
     spf_hostpoint
+  https://dns.google/resolve?name=spf.iinet.net.au&type=TXT
+    spf_iinet
   https://dns.google/resolve?name=spf.improvmx.com&type=TXT
     spf_improvmx
   https://dns.google/resolve?name=spf.infomaniak.ch&type=TXT
@@ -939,10 +1025,18 @@ Operators publish their own addresses for others to use, without a license.
     spf_namecheap_1
   https://dns.google/resolve?name=spf.loopia.se&type=TXT
     spf_loopia
+  https://dns.google/resolve?name=spf.mailanyone.net&type=TXT
+    spf_fusemail
   https://dns.google/resolve?name=spf.mailjet.com&type=TXT
     spf_mailjet
+  https://dns.google/resolve?name=spf.mailkit.eu&type=TXT
+    spf_mailkit
+  https://dns.google/resolve?name=spf.mailroute.net&type=TXT
+    spf_mailroute
   https://dns.google/resolve?name=spf.mandrillapp.com&type=TXT
     spf_mandrill
+  https://dns.google/resolve?name=spf.masterbase.com&type=TXT
+    spf_masterbase
   https://dns.google/resolve?name=spf.messagingengine.com&type=TXT
     spf_fastmail
   https://dns.google/resolve?name=spf.migadu.com&type=TXT
@@ -951,68 +1045,134 @@ Operators publish their own addresses for others to use, without a license.
     spf_postmark
   https://dns.google/resolve?name=spf.mxthunder.com&type=TXT
     spf_spamhero
+  https://dns.google/resolve?name=spf.otenet.gr&type=TXT
+    spf_otenet
+  https://dns.google/resolve?name=spf.peytzmail.com&type=TXT
+    spf_peytzmail
   https://dns.google/resolve?name=spf.rapidmail.de&type=TXT
     spf_rapidmail
   https://dns.google/resolve?name=spf.runbox.com&type=TXT
     spf_runbox
+  https://dns.google/resolve?name=spf.sarbacane.com&type=TXT
+    spf_sarbacane_1
   https://dns.google/resolve?name=spf.securence.com&type=TXT
     spf_securence
   https://dns.google/resolve?name=spf.sendinblue.com&type=TXT
     spf_brevo
+  https://dns.google/resolve?name=spf.sendsay.ru&type=TXT
+    spf_sendsay
   https://dns.google/resolve?name=spf.seznam.cz&type=TXT
     spf_seznam
   https://dns.google/resolve?name=spf.simply.com&type=TXT
     spf_simply
   https://dns.google/resolve?name=spf.smtp2go.com&type=TXT
     spf_smtp2go
+  https://dns.google/resolve?name=spf.startmail.com&type=TXT
+    spf_startmail
   https://dns.google/resolve?name=spf.surveymonkey.com&type=TXT
     spf_surveymonkey
+  https://dns.google/resolve?name=spf.tipimail.com&type=TXT
+    spf_sarbacane_2
   https://dns.google/resolve?name=spf.titan.email&type=TXT
     spf_titan_1
   https://dns.google/resolve?name=spf.tmes.trendmicro.com&type=TXT
     spf_trend_micro_1
+  https://dns.google/resolve?name=spf.tpgtelecom.com.au&type=TXT
+    spf_tpg
   https://dns.google/resolve?name=spf.turbo-smtp.com&type=TXT
     spf_turbo_smtp
   https://dns.google/resolve?name=spf.tutanota.de&type=TXT
     spf_tuta
   https://dns.google/resolve?name=spf.umbler.com&type=TXT
     spf_umbler
+  https://dns.google/resolve?name=spf.unione.io&type=TXT
+    spf_unione
+  https://dns.google/resolve?name=spf.unisender.com&type=TXT
+    spf_unisender
   https://dns.google/resolve?name=spf.uol.com.br&type=TXT
     spf_uol
   https://dns.google/resolve?name=spf.worksmobile.com&type=TXT
     spf_naver_works
+  https://dns.google/resolve?name=spf.xtra.co.nz&type=TXT
+    spf_xtra
   https://dns.google/resolve?name=spf.zoho.com&type=TXT
     spf_zoho
+  https://dns.google/resolve?name=spf.zoho.com.cn&type=TXT
+    spf_zoho_cn_1
+  https://dns.google/resolve?name=spf.zoho.eu&type=TXT
+    spf_zoho_eu
+  https://dns.google/resolve?name=spf01.yahoo.co.jp&type=TXT
+    spf_yahoo_japan_1
+  https://dns.google/resolve?name=spf02.yahoo.co.jp&type=TXT
+    spf_yahoo_japan_2
+  https://dns.google/resolve?name=spf03.yahoo.co.jp&type=TXT
+    spf_yahoo_japan_3
+  https://dns.google/resolve?name=spf1.263.net&type=TXT
+    spf_263_1
   https://dns.google/resolve?name=spf1.dm.aliyun.com&type=TXT
     spf_alibaba_directmail_1
   https://dns.google/resolve?name=spf1.myworkday.com&type=TXT
     spf_workday_1
   https://dns.google/resolve?name=spf1.netcore.co.in&type=TXT
     spf_netcore_1
+  https://dns.google/resolve?name=spf1.ocn.ne.jp&type=TXT
+    spf_ocn_1
   https://dns.google/resolve?name=spf1.webapps.net&type=TXT
     spf_register_it_1
+  https://dns.google/resolve?name=spf10.biglobe.ne.jp&type=TXT
+    spf_biglobe_2
+  https://dns.google/resolve?name=spf2.263.net&type=TXT
+    spf_263_2
   https://dns.google/resolve?name=spf2.flat.mailbaby.net&type=TXT
     spf_mailbaby_3
   https://dns.google/resolve?name=spf2.myworkday.com&type=TXT
     spf_workday_2
   https://dns.google/resolve?name=spf2.netcore.co.in&type=TXT
     spf_netcore_2
+  https://dns.google/resolve?name=spf2.ocn.ne.jp&type=TXT
+    spf_ocn_2
   https://dns.google/resolve?name=spf2.webapps.net&type=TXT
     spf_register_it_2
+  https://dns.google/resolve?name=spf3.263.net&type=TXT
+    spf_263_3
   https://dns.google/resolve?name=spf3.netcore.co.in&type=TXT
     spf_netcore_3
+  https://dns.google/resolve?name=spf3.ocn.ne.jp&type=TXT
+    spf_ocn_3
+  https://dns.google/resolve?name=spf31.esputnik.com&type=TXT
+    spf_esputnik_1
+  https://dns.google/resolve?name=spf4.263.net&type=TXT
+    spf_263_4
   https://dns.google/resolve?name=spf4.netcore.co.in&type=TXT
     spf_netcore_4
+  https://dns.google/resolve?name=spf4.ocn.ne.jp&type=TXT
+    spf_ocn_4
+  https://dns.google/resolve?name=spf41.esputnik.com&type=TXT
+    spf_esputnik_2
+  https://dns.google/resolve?name=spf5.263.net&type=TXT
+    spf_263_5
   https://dns.google/resolve?name=spf5.netcore.co.in&type=TXT
     spf_netcore_5
+  https://dns.google/resolve?name=spf5.ocn.ne.jp&type=TXT
+    spf_ocn_5
+  https://dns.google/resolve?name=spf51.esputnik.com&type=TXT
+    spf_esputnik_3
+  https://dns.google/resolve?name=spf6.263.net&type=TXT
+    spf_263_6
   https://dns.google/resolve?name=spf6.netcore.co.in&type=TXT
     spf_netcore_6
+  https://dns.google/resolve?name=spf7.263.net&type=TXT
+    spf_263_7
+  https://dns.google/resolve?name=spfa.mailendo.com&type=TXT
+    spf_moosend
   https://dns.google/resolve?name=spfb.tmes.trendmicro.com&type=TXT
     spf_trend_micro_2
   https://dns.google/resolve?name=spfc.tmes.trendmicro.com&type=TXT
     spf_trend_micro_3
   https://dns.google/resolve?name=spfdm-global-1.aliyun.com&type=TXT
     spf_alibaba_directmail_2
+  https://dns.google/resolve?name=spffed-ip.orange.com&type=TXT
+    spf_orange_2
   https://dns.google/resolve?name=us._netblocks.mimecast.com&type=TXT
     spf_mimecast_us
   https://dns.google/resolve?name=wm.spf.163.com&type=TXT
@@ -1023,6 +1183,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_zoho_campaigns
   https://dns.google/resolve?name=zeptomail.net&type=TXT
     spf_zeptomail
+  https://dns.google/resolve?name=zoho.com.cn&type=TXT
+    spf_zoho_cn_2
   https://dns.sb/
     dnssb
   https://dns.watch/
@@ -1053,6 +1215,8 @@ Operators publish their own addresses for others to use, without a license.
     gitlab
   https://docs.halosecurity.com/docs/platform/targets/scan-configuration
     halo_security
+  https://docs.incident.io/admin/webhook-ips
+    incident_io
   https://docs.invicti.com/ip/trustlist-us
     invicti
   https://docs.midtrans.com/docs/ip-address
@@ -1347,6 +1511,8 @@ Operators publish their own addresses for others to use, without a license.
     tableau
   https://help.webex.com/en-us/article/WBX000028782
     webex
+  https://herza.id/Herza-Geo-IPs.csv
+    herza_geofeed
   https://hetrixtools.com/resources/uptime-monitor-ips.txt
     hetrixtools
   https://hightouch.com/docs/security/networking
@@ -1395,6 +1561,8 @@ Operators publish their own addresses for others to use, without a license.
     salesforce
   https://ip-ranges.vercel-infra.com/geofeed.csv
     vercel_infra_geofeed
+  https://ipgeo.akamai.com/edgecompute-geofeed.csv
+    akamai_edge_geofeed
   https://ipgeofeed.awasr.com/geofeed.csv
     awasr_geofeed
   https://jazz.com.pk/geo/ippools.csv
@@ -1557,6 +1725,8 @@ Operators publish their own addresses for others to use, without a license.
     winux_geofeed
   https://raw.githubusercontent.com/rise-broadband/rise-geofeed/main/rise_geo_ip.txt
     rise_geofeed
+  https://raw.githubusercontent.com/welltelecom/geofeeds/main/geofeeds.csv
+    welltelecom_geofeed
   https://razorpay.com/docs/security/whitelists/
     razorpay
   https://reflection.ai/legal/reflectionbot
@@ -1659,6 +1829,8 @@ Operators publish their own addresses for others to use, without a license.
     ringcentral
   https://support.zendesk.com/ips
     zendesk
+  https://tcpshield.com/v4/
+    tcpshield
   https://tech.enet.vn.ua/as49223-geofeed.csv
     enet_vinnytsia_geofeed
   https://tech.ripplefiber.com/geofeed.csv
@@ -1677,6 +1849,8 @@ Operators publish their own addresses for others to use, without a license.
     trust_zone
   https://trychannel3.com/channel3bot/ip.json
     channel3
+  https://tunnelbroker.net/export/google
+    hurricane_tunnels
   https://upcloud.com/geofeed.csv
     upcloud
   https://updown.io/api/nodes/ipv4
@@ -1695,6 +1869,8 @@ Operators publish their own addresses for others to use, without a license.
     voonami_geofeed
   https://waicore.com/geofeed.csv
     waicore_geofeed
+  https://wainet.com.ve/geo/geofeed.csv
+    wainet_geofeed
   https://watchfor.io/bot
     watchfor
   https://wavex.co.ke/geofeed
@@ -1781,6 +1957,8 @@ Operators publish their own addresses for others to use, without a license.
     goctc_geofeed
   https://www.gonetspeed.com/wp-content/uploads/feed.csv
     gonetspeed_geofeed
+  https://www.gstatic.com/chrome/prefetchproxy/prefetch_proxy_geofeed
+    chrome_prefetch_proxy
   https://www.gstatic.com/fi/bridge/ipgeofeed.txt
     google_fi_vpn
   https://www.gstatic.com/geofeed/corp_external
