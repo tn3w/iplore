@@ -36,6 +36,7 @@
     "13118246": "894", "13118247": "894"
   },
   "city_section": "PPLX",
+  "sharp_radius_km": 20,
   "country_radius_km": 100,
   "city_radius_km": 25,
   "holdout_every": 10,
