@@ -377,7 +377,7 @@ pub fn address_categories(address: IpAddr, facts: &Map<String, Value>) -> Vec<St
         ("invalid_routes", is_invalid),
         ("unannounced", !has_any("routes") && !has("special")),
     ];
-    let labels = ["user_type", "service", "threat"];
+    let labels = ["user_type", "anonymizer", "threat"];
     let labels = labels.into_iter().filter_map(|label| abuse[label].as_str());
     let labels = field("special")["kind"].as_str().into_iter().chain(labels);
     let found = found.into_iter().filter(|(_, is_found)| *is_found).map(|(name, _)| name);
@@ -422,6 +422,14 @@ mod tests {
             short_facts("domain", found),
             json!({ "network": null, "summary": null })
         );
+    }
+
+    #[test]
+    fn anonymizers_are_categories() {
+        let facts = json!({ "abuse": { "anonymizer": "tor_exit_node" } });
+        let address = "192.0.2.1".parse().unwrap();
+        let categories = address_categories(address, facts.as_object().unwrap());
+        assert_eq!(categories, ["tor_exit_node", "unannounced"]);
     }
 
     #[test]
