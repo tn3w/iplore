@@ -108,21 +108,29 @@ jobs:
           builds=$(gh run list --workflow database.yml --status success \
             --created "$(date -u +%F)" --json databaseId --jq length)
           if [ "$(date -u +%u)" != 7 ] || [ "$builds" -gt 0 ]; then
-            gh release download --pattern rdns-v4.rdns --dir dist
+            gh release download --pattern 'rdns-v4.*' --dir dist
           fi
 
       - name: Build reverse DNS database
         run: |
+          set -o pipefail
           [ ! -f dist/rdns-v4.rdns ] || exit 0
           .github/fetch-rdns.sh inputs/rdns-v4.tsv.zst
           crates/target/release/builder rdns
+          zstd -dc inputs/rdns-v4.tsv.zst | xz -1 -T0 > dist/rdns-v4.tsv.xz
+
+      - name: Repack IPv6 reverse DNS names
+        run: |
+          set -o pipefail
+          curl -fsSL --retry 5 https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst |
+            zstd -dc | xz -T0 > dist/rdns-v6.tsv.xz
 
       - name: Name release assets
         run: |
           mkdir release
           cd dist
           cp *.netset *.csv *.csv.gz countries.tar.gz \
-            rdns-v4.rdns sources.json ../release/
+            rdns-v4.rdns rdns-*.tsv.xz sources.json ../release/
           if [ -s ../inputs/company_addresses ]; then
             cp ../inputs/company_addresses ../release/company-addresses.csv
           fi
@@ -146,6 +154,7 @@ jobs:
             release/iplore-network.ipl
           crates/target/release/iplore release/iplore-full.ipl 1.1.1.1
           crates/target/release/iplore release/rdns-v4.rdns 8.8.8.8 | grep -q dns.google
+          xz -dc release/rdns-v4.tsv.xz | grep -m 1 -P '^8\.8\.8\.8\tdns\.google$'
 
       - name: Download previous blocklist
         env:
@@ -260,7 +269,7 @@ jobs:
       - name: Checksums
         run: |
           cd release
-          sha256sum iplore-*.ipl iplore-*.mmdb rdns-v4.rdns *.netset *.csv \
+          sha256sum iplore-*.ipl iplore-*.mmdb rdns-* *.netset *.csv \
             *.csv.gz countries.tar.gz sources.json \
             atlas-sources.tar.zst > SHA256SUMS
 
