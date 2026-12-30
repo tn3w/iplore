@@ -12,7 +12,6 @@
   <a href="https://www.bestpractices.dev/projects/18746"><img src="https://www.bestpractices.dev/projects/18746/badge" alt="OpenSSF Best Practices"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/tn3w/iplore?label=code" alt="code license"></a>
   <a href="https://mcptry.com/servers/dev.tn3w/ip"><img src="https://mcptry.com/badge/dev.tn3w/ip" alt="mcptry"></a>
-  <a href="https://m8ven.ai/mcp/tn3w/iplore?s=readme"><img src="https://m8ven.ai/badge/mcp/tn3w/iplore" alt="M8ven Score"></a>
 </p>
 
 <p align="center">
@@ -352,3 +351,5 @@ read the files. [CONTRIBUTING](.github/CONTRIBUTING.md) explains sources, scorin
 
 Know a good source? [Open an issue](https://github.com/tn3w/iplore/issues/new) with its address and
 license.
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/tn3w/iplore)](https://m8ven.ai/mcp/tn3w/iplore?s=readme)
