@@ -1098,7 +1098,15 @@ fn list_sources(
     let tags = asn_users.get(&asn).into_iter().flatten();
     let tags = tags.filter(|tag| !(is_carrier && *tag == HOSTING));
     let tags = tags.cloned().map(Some).collect();
-    let primary = vec![class, covered.get(&asn).cloned()];
+    let is_home = |tag: &Option<String>| {
+        let eyeball = &categories.eyeball;
+        tag.as_ref()
+            .is_some_and(|it| *it == eyeball.category || *it == eyeball.mobile_category)
+    };
+    let tags: Vec<Option<String>> = tags;
+    let covered =
+        covered.get(&asn).filter(|it| *it != HOSTING || !tags.iter().any(is_home));
+    let primary = vec![class, covered.cloned()];
     (primary, tags)
 }
 

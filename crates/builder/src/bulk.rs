@@ -19,8 +19,8 @@ use crate::geo::{Geography, Places};
 use crate::network::{NetworkRow, Route};
 use crate::relations::RELATIONS;
 use crate::spans::{
-    Address, Families, Span, aligned_blocks, merged_families, minus, pick, push_merged,
-    to_ip,
+    Address, Families, Span, aligned_blocks, merged_families, minus, pick, prefix_range,
+    push_merged, to_ip,
 };
 use crate::write::{Schema, netset, write_netset};
 
@@ -107,6 +107,7 @@ pub fn write(
     let rpki_names = &schema.vocabularies["rpki"];
     write_routes(&networks.announced, &reserved, rpki_names, routes)?.finish()?;
     let mut not_servers = selected(&claims.ranges, |&id| is_relay(claims.meaning(id)));
+    widen_relays(&mut not_servers);
     not_servers.extend(selected(&reserved, |_| true));
     let clouds = owned_blocks(claims, &merged_families(not_servers), is_cloud);
     write_clouds(&clouds, File::create("dist/clouds.csv")?)?;
@@ -117,9 +118,20 @@ pub fn write(
     let relations = fs::read_to_string(input_path(RELATIONS))?;
     let output = GzEncoder::new(create("dist/relations.csv.gz")?, Compression::best());
     write_relations(&relations, output)?.finish()?;
-    write_countries(geography, places, &reserved, "dist/countries.tar.gz")?;
+    let announced = networks.announced.iter().zip(FAMILIES);
+    let announced = announced.flat_map(|(spans, family)| {
+        spans.iter().map(move |span| (family, span.first, span.last))
+    });
+    let mut known = selected(&networks.registry, |_| true);
+    known.extend(announced);
+    let known = merged_families(known);
+    write_countries(geography, places, &known, &reserved, "dist/countries.tar.gz")?;
 
-    let crawlers = selected(&claims.ranges, |&id| is_crawler(claims.meaning(id)));
+    // many people let this list in, so only crawlers whose reports count for nothing
+    let crawlers = selected(&claims.ranges, |&id| {
+        let meaning = claims.meaning(id);
+        meaning.trusted && is_crawler(meaning)
+    });
     let description = "Crawlers whose addresses are published by their operator or\n\
                        verified by reverse DNS.";
     let blocks = public_blocks(crawlers, &reserved);
@@ -147,7 +159,7 @@ fn is_service(record: &Record, services: &[&str]) -> bool {
 }
 
 fn is_crawler(meaning: &Meaning) -> bool {
-    meaning.trusted && meaning.user.as_deref() == Some(CRAWLER)
+    !meaning.weak && meaning.user.as_deref() == Some(CRAWLER)
 }
 
 fn is_cloud(meaning: &Meaning) -> bool {
@@ -157,6 +169,16 @@ fn is_cloud(meaning: &Meaning) -> bool {
 
 fn is_relay(meaning: &Meaning) -> bool {
     meaning.service.as_deref() == Some("private_relay")
+}
+
+// relays are single /64 in blocks of others, which would cut those into thousands of rows
+fn widen_relays(ranges: &mut Ranges) {
+    for (family, first, last) in ranges {
+        if *family == 6 {
+            *first = prefix_range(6, *first, 48).0;
+            *last = prefix_range(6, *last, 48).1;
+        }
+    }
 }
 
 fn answers(abuse: &Abuse) -> Families<u32> {
@@ -182,6 +204,11 @@ fn selected<T>(families: &Families<T>, holds: impl Fn(&T) -> bool) -> Ranges {
 fn public_blocks(ranges: Ranges, reserved: &Families<()>) -> Families<()> {
     let merged = merged_families(ranges);
     [0, 1].map(|family_slot| minus(&merged[family_slot], &reserved[family_slot]))
+}
+
+// space that is neither announced nor given out belongs to no country
+fn within(blocks: Families<()>, known: &Families<()>) -> Families<()> {
+    [0, 1].map(|slot| minus(&blocks[slot], &minus(&blocks[slot], &known[slot])))
 }
 
 fn write_networks(
@@ -258,7 +285,7 @@ fn owned_blocks<'a>(
         let picked = pick(&held, |span| {
             let meaning = span.value;
             let size = span.last - span.first;
-            (meaning.cloud_region.is_none(), meaning.yields_to.is_some(), size)
+            (meaning.yields_to.is_some(), meaning.cloud_region.is_none(), size)
         });
         let mut named = Vec::new();
         for span in picked {
@@ -349,6 +376,7 @@ fn write_relations<W: Write>(relations: &str, mut output: W) -> io::Result<W> {
 fn write_countries(
     geography: &Geography,
     places: &Places,
+    known: &Families<()>,
     reserved: &Families<()>,
     path: &str,
 ) -> io::Result<()> {
@@ -368,7 +396,7 @@ fn write_countries(
         let Some(country) = geography.countries.get(code) else {
             continue;
         };
-        let blocks = public_blocks(ranges, reserved);
+        let blocks = within(public_blocks(ranges, reserved), known);
         if blocks.iter().all(Vec::is_empty) {
             continue;
         }
@@ -410,6 +438,18 @@ mod tests {
         assert_eq!(entries(&text), ["8.0.0.0/23", "9.255.255.254/31", "2a00::/32"]);
         assert!(text.starts_with("#\n# iplore test\n#\n# First line.\n# Second line.\n"));
         assert!(text.contains("# Entries: 3\n# IPv4 addresses: 514\n"));
+    }
+
+    #[test]
+    fn countries_hold_known_space_and_relays_whole_blocks() {
+        let kept = within(blocks(&["8.0.0.0-9.255.255.255"]), &blocks(&["9.0.0.0/8"]));
+        let ranges =
+            |held: &Families<()>| held[0].iter().map(Span::range).collect::<Vec<_>>();
+        assert_eq!(ranges(&kept), ranges(&blocks(&["9.0.0.0/8"])));
+
+        let mut relays = vec![parse_range("2a02:26f7:1:2::/64").unwrap()];
+        widen_relays(&mut relays);
+        assert_eq!(relays, [parse_range("2a02:26f7:1::/48").unwrap()]);
     }
 
     #[test]
