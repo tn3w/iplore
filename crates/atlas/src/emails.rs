@@ -12,7 +12,7 @@ use flate2::{Compression, write::GzEncoder};
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use store::{Writer, platform, registrable};
+use store::{Writer, is_official_suffix, platform, registrable};
 
 use crate::{
     domains::is_domain,
@@ -25,17 +25,76 @@ const KNOWN: &str = "known-domains.csv.gz";
 const KNOWN_SERVERS: &str = "known-servers.csv";
 const WEBSITES: &str = "website-mail.tsv.zst";
 const FIRST_LISTED: &str = "first-listed.tsv";
+// taken off the careful list, but copies of it keep the name
+const REMOVED: &str = "removed.txt";
+// deleted from a list as unregistered, whoever holds the name now is someone else
+const LAPSED: &str = "lapsed.txt";
+// too few of their domains are on good lists to be learned
+const SURE_SERVERS: [&str; 12] = [
+    "akses.email",
+    "bansosmail.com",
+    "exolinker.com",
+    "mailmedi.com",
+    "mailwave.net",
+    "temp-mail-free.com",
+    "temp-mailo.org",
+    "tempatmail.com",
+    "tempmailmmo.com",
+    "tempy.email",
+    "tm-mails.com",
+    "xrouter.biz.id",
+];
+// this service shares its address with the other customers of its web host
+const SHARED_ADDRESS: &str = "24hour.email";
+// mail of aliases and mailboxes, a name there is one person and not throwaway
+const PERSONAL_MAIL: [&str; 9] = [
+    "addy.io",
+    "anonaddy.me",
+    "burnermail.io",
+    "freeola.com",
+    "junkemailfilter.com",
+    "mail.com",
+    "mail.dk",
+    "simplelogin.co",
+    "tlen.pl",
+];
+// many small firms have their mail there: a copied list alone is no proof
+const BUSINESS_MAIL: [&str; 20] = [
+    "aliyun.com",
+    "emailsrvr.com",
+    "feishu.cn",
+    "google.com",
+    "googlemail.com",
+    "icloud.com",
+    "ionos.com",
+    "ionos.de",
+    "ionos.fr",
+    "messagingengine.com",
+    "migadu.com",
+    "netease.com",
+    "one.com",
+    "protonmail.ch",
+    "qq.com",
+    "titan.email",
+    "yandex.net",
+    "yandex.ru",
+    "zoho.com",
+    "zoho.eu",
+];
 const LIST_BEGAN: &str = "2026-12-24";
 const FEWEST_DOMAINS: usize = 10;
 const LISTED_PERCENT: usize = 95;
 const SURE_PERCENT: usize = 30;
 // companies pay for these, throwaway services do not
-const COMPANY_MAIL: [&str; 6] = [
+const COMPANY_MAIL: [&str; 9] = [
     "barracudanetworks.com",
+    "cscdns.net",
     "iphmx.com",
     "messagelabs.com",
     "mimecast.com",
+    "mx.microsoft",
     "outlook.com",
+    "ppe-hosted.com",
     "pphosted.com",
 ];
 // the list of mail services counts it to its competitor daum.net
@@ -106,6 +165,7 @@ struct Throwaway {
 #[derive(Default)]
 struct Listed {
     lists: usize,
+    is_vouched: bool,
     evidence: Option<Evidence>,
 }
 
@@ -123,6 +183,8 @@ pub fn list(inputs: &str, output: &str) -> io::Result<()> {
     let websites = websites(&sources)?;
     let found = websites.filter(|(_, hosts)| hosts.iter().any(|it| is_throwaway(it)));
     domains.extend(found.map(|(domain, _)| domain));
+    let own = named.iter().filter_map(|(server, ..)| registrable(server));
+    domains.extend(own.map(String::from));
     fs::write(output, domains.into_iter().map(|it| it + "\n").collect::<String>())
 }
 
@@ -137,6 +199,8 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
     let addresses = addresses(&sources)?;
     let popular: HashSet<String> = sources.ranking("tranco.zip")?.into_iter().collect();
     let known = known(&sources)?;
+    let removed = names(&sources, REMOVED)?;
+    let lapsed = names(&sources, LAPSED)?;
     let first_listed: HashMap<String, String> =
         sources.lines(FIRST_LISTED)?.filter_map(|line| split(&line)).collect();
     let today = Timestamp::now().strftime("%Y-%m-%d").to_string();
@@ -151,18 +215,36 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
             .find_map(|host| Some((host, throwaway.service(host, addresses.get(host))?)));
         let known = known.get(domain);
         let listed = listed.get(domain).unwrap_or(&nothing);
+        let by_list = listed.evidence.map(|it| {
+            let is_lapsed = it == Evidence::CheckedList && lapsed.contains(domain);
+            if is_lapsed { Evidence::CollectedList } else { it }
+        });
+        // only without an answer does the service of yesterday still count
+        let carried = known.filter(|_| [UNANSWERED, ""].contains(&answer));
         let evidence = match server {
-            Some(_) => Some(Evidence::MailServer),
-            None => listed.evidence.max(known.and_then(Disposable::seen_before)),
-        }?;
-        let is_spared = popular.contains(domain) || is_company_mail(&hosts);
-        is_disposable(domain, evidence, is_spared).then(|| Disposable {
+            Some(_) => Evidence::MailServer,
+            None => by_list.max(carried.and_then(Disposable::seen_before))?,
+        };
+        let is_copy = evidence < Evidence::CarefulList
+            && registrable(domain) == Some(domain)
+            && removed.contains(domain);
+        let is_personal = evidence < Evidence::MailServer
+            && (is_personal_mail(&hosts) || is_below(domain, &providers));
+        let is_spared = if evidence < Evidence::CarefulList {
+            popular.contains(domain) || is_company_mail(&hosts)
+        } else {
+            popular.contains(domain) && !listed.is_vouched
+        };
+        if is_copy || is_personal || !is_disposable(domain, evidence, is_spared) {
+            return None;
+        }
+        Some(Disposable {
             domain: domain.clone(),
             status: status(answer, server.is_some()).into(),
             evidence,
             service: match server {
                 Some((_, service)) => service.into(),
-                None => known.map(|it| it.service.clone()).unwrap_or_default(),
+                None => carried.map(|it| it.service.clone()).unwrap_or_default(),
             },
             mail_server: server
                 .map(|(host, _)| host)
@@ -181,8 +263,10 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
         .collect();
     let names: HashSet<&String> = disposable.iter().map(|it| &it.domain).collect();
     let providers = providers.into_values().map(|(provider, _)| provider);
-    let providers =
-        providers.filter(|it| it.kind != "reserved" && !names.contains(&it.domain));
+    let providers = providers.filter(|it| {
+        let is_name = !is_official_suffix(&it.domain);
+        is_name && it.kind != "reserved" && !names.contains(&it.domain)
+    });
     let providers: Vec<Provider> = providers.collect();
 
     write(Path::new(output), &disposable, &providers, &throwaway)
@@ -194,7 +278,13 @@ impl Disposable {
     }
 
     fn is_certain(&self) -> bool {
-        self.evidence > Evidence::CollectedList && self.status != GONE
+        let is_business = || {
+            let operator = registrable(&self.mail_server);
+            operator.is_some_and(|it| BUSINESS_MAIL.contains(&it))
+        };
+        self.evidence > Evidence::CollectedList
+            && self.status != GONE
+            && !(self.evidence == Evidence::CheckedList && is_business())
     }
 }
 
@@ -211,9 +301,12 @@ impl Throwaway {
 fn is_disposable(domain: &str, evidence: Evidence, is_spared: bool) -> bool {
     let mut labels = domain.rsplit('.');
     let is_institution = labels.by_ref().take(2).any(|it| INSTITUTIONS.contains(&it));
+    if is_official_suffix(domain) {
+        return false;
+    }
     match evidence {
         Evidence::MailServer => true,
-        Evidence::CarefulList => !is_institution,
+        Evidence::CarefulList => !is_institution && !is_spared,
         _ => !is_institution && !is_spared && platform(domain) != Some(domain),
     }
 }
@@ -221,6 +314,19 @@ fn is_disposable(domain: &str, evidence: Evidence, is_spared: bool) -> bool {
 fn is_company_mail(hosts: &[String]) -> bool {
     let mut operators = hosts.iter().filter_map(|host| registrable(host));
     operators.any(|operator| COMPANY_MAIL.contains(&operator))
+}
+
+fn is_personal_mail(hosts: &[String]) -> bool {
+    let mut operators = hosts.iter().filter_map(|host| registrable(host));
+    operators.any(|operator| PERSONAL_MAIL.contains(&operator))
+}
+
+fn is_below(domain: &str, providers: &Providers) -> bool {
+    let mut parents = domain.match_indices('.').map(|(at, _)| &domain[at + 1..]);
+    parents.any(|parent| {
+        let is_sure = providers.get(parent).is_some_and(|(_, is_sure)| *is_sure);
+        is_sure && !is_official_suffix(parent)
+    })
 }
 
 fn first_seen(
@@ -246,7 +352,7 @@ fn status(answer: &str, is_throwaway: bool) -> &'static str {
 fn hosts(answer: &str) -> Vec<String> {
     let hosts = answer.split(',').filter_map(|entry| entry.split_once(' '));
     let hosts = hosts.map(|(_, host)| host.trim_end_matches('.').to_lowercase());
-    hosts.filter(|host| !host.is_empty()).collect()
+    hosts.filter(|host| !["", "localhost"].contains(&host.as_str())).collect()
 }
 
 fn split(line: &str) -> Option<(String, String)> {
@@ -267,6 +373,13 @@ fn domains_in(text: &str) -> HashSet<String> {
     words.map(str::to_lowercase).filter(|word| is_domain(word)).collect()
 }
 
+fn names(sources: &Sources, file: &str) -> io::Result<HashSet<String>> {
+    if !sources.path(file).exists() {
+        return Ok(HashSet::new());
+    }
+    Ok(sources.lines(file)?.collect())
+}
+
 fn listed(sources: &Sources) -> io::Result<HashMap<String, Listed>> {
     let mut found: HashMap<String, Listed> = HashMap::new();
     for (purpose, evidence) in [
@@ -278,6 +391,7 @@ fn listed(sources: &Sources) -> io::Result<HashMap<String, Listed>> {
             for domain in domains_in(&fs::read_to_string(sources.path(&file))?) {
                 let listed = found.entry(domain).or_default();
                 listed.lists += 1;
+                listed.is_vouched |= file == "throwlist";
                 listed.evidence.get_or_insert(evidence);
             }
         }
@@ -330,7 +444,8 @@ fn throwaway(sources: &Sources) -> io::Result<Throwaway> {
     let addresses = addresses(sources)?;
     let mut throwaway = Throwaway::default();
     for (host, service, has_own_address) in throwaway_servers(&text) {
-        let addresses = addresses.get(&host).filter(|_| has_own_address);
+        let is_own = has_own_address && service != SHARED_ADDRESS;
+        let addresses = addresses.get(&host).filter(|_| is_own);
         for address in addresses.into_iter().flat_map(|all| all.split(',')) {
             throwaway.addresses.insert(address.into(), service.clone());
         }
@@ -347,6 +462,8 @@ fn learn(
     own_operators: &HashSet<String>,
 ) -> io::Result<()> {
     let mut counts: HashMap<String, [usize; 3]> = HashMap::new();
+    // one owner with a name in many endings says nothing about the server
+    let mut brands: HashMap<String, HashSet<String>> = HashMap::new();
     let websites = websites(sources)?.filter(|(domain, _)| !mail.contains_key(domain));
     let asked = mail.iter().map(|(domain, answer)| (domain.clone(), hosts(answer)));
     for (domain, hosts) in websites.chain(asked) {
@@ -355,6 +472,9 @@ fn learn(
         let is_generated = registrable(&domain) != Some(&domain);
         let operators = hosts.iter().filter_map(|host| registrable(host));
         for operator in operators.collect::<BTreeSet<_>>() {
+            let brand = domain.split('.').next();
+            let found = brands.entry(operator.into()).or_default();
+            found.extend(brand.map(String::from));
             let [all, on_list, sure] = counts.entry(operator.into()).or_default();
             *all += 1;
             *on_list += usize::from(evidence.is_some());
@@ -366,9 +486,11 @@ fn learn(
         *all >= FEWEST_DOMAINS
             && on_list * 100 >= all * LISTED_PERCENT
             && sure * 100 >= all * SURE_PERCENT
+            && brands[operator].len() > 1
             && !own_operators.contains(operator)
     });
     throwaway.learned.extend(learned.map(|(operator, _)| operator));
+    throwaway.learned.extend(SURE_SERVERS.map(String::from));
     Ok(())
 }
 
@@ -376,12 +498,16 @@ type Providers = HashMap<String, (Provider, bool)>;
 
 fn providers(sources: &Sources) -> io::Result<(Providers, HashSet<String>)> {
     let mut providers = HashMap::new();
-    for (purpose, is_sure) in [("old_mailbox", false), ("mailbox", true)] {
+    for (purpose, kind, is_sure) in [
+        ("old_mailbox", "mailbox", false),
+        ("mailbox", "mailbox", true),
+        ("forwarding", "forwarding", true),
+    ] {
         for file in files_for(purpose) {
             for domain in domains_in(&fs::read_to_string(sources.path(&file))?) {
                 let provider = Provider {
                     domain: domain.clone(),
-                    kind: "mailbox".into(),
+                    kind: kind.into(),
                     name: String::new(),
                     cost: String::new(),
                 };
@@ -498,13 +624,30 @@ mod tests {
         for (domain, evidence, is_spared, expected) in [
             ("a.com", Evidence::CollectedList, false, true),
             ("a.com", Evidence::CheckedList, true, false),
-            ("a.com", Evidence::CarefulList, true, true),
+            ("a.com", Evidence::CarefulList, true, false),
             ("a.edu.co", Evidence::CarefulList, false, false),
             ("a.edu.co", Evidence::MailServer, true, true),
             ("github.io", Evidence::CheckedList, false, false),
+            ("co.id", Evidence::CarefulList, false, false),
+            ("go.id", Evidence::MailServer, false, false),
+            ("a.go.id.example.com", Evidence::CollectedList, false, true),
         ] {
             assert_eq!(is_disposable(domain, evidence, is_spared), expected, "{domain}");
         }
+    }
+
+    #[test]
+    fn a_name_below_a_provider_belongs_to_one_person() {
+        let provider = Provider {
+            domain: "aleeas.com".into(),
+            kind: "forwarding".into(),
+            name: String::new(),
+            cost: String::new(),
+        };
+        let providers = [("aleeas.com".to_string(), (provider, true))].into();
+        assert!(is_below("107.aleeas.com", &providers));
+        assert!(!is_below("aleeas.com", &providers));
+        assert!(is_personal_mail(&["mx1.simplelogin.co".into()]));
     }
 
     #[test]
@@ -573,7 +716,8 @@ mod tests {
 
     #[test]
     fn every_source_has_a_use() {
-        let uses = ["careful", "checked", "collected", "mailbox", "old_mailbox"];
+        let uses =
+            ["careful", "checked", "collected", "mailbox", "old_mailbox", "forwarding"];
         assert!(uses.iter().all(|purpose| !files_for(purpose).is_empty()));
         assert_eq!(files_for("provider"), ["mail_services"]);
         assert_eq!(files_for("servers"), ["throwaway_mail_servers"]);
