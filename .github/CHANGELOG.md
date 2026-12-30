@@ -5,6 +5,7 @@ day and named by date.
 
 ## Next version
 
+- Databases: VPN Gate, WebPageTest, Sentione, FreakHosting and Cryptostorm are read again
 - Disposable email: official endings such as `go.id` are no longer listed, nor are aliases,
   names below mail providers, names the careful list removed or popular domains on it. The strict
   list is about a tenth smaller with far fewer real domains, more throwaway servers are known,
