@@ -232,7 +232,8 @@ impl Rater<'_> {
 
 fn is_shared(claims: &[Active]) -> bool {
     let mut meanings = claims.iter().map(|claim| claim.meaning);
-    meanings.any(|meaning| meaning.trusted || meaning.is_online_service())
+    meanings
+        .any(|meaning| meaning.trusted || meaning.shared || meaning.is_online_service())
 }
 
 fn is_known_scanner(meaning: &Meaning) -> bool {
@@ -639,6 +640,18 @@ mod tests {
         let active = |meaning| Active { meaning, size: 0, baseline: false };
         assert!(is_shared(&[active(&mailer), active(&proxy)]));
         assert!(!is_shared(&[active(&proxy)]));
+    }
+
+    #[test]
+    fn a_front_end_of_many_websites_is_no_reported_proxy() {
+        let front_end = Meaning { shared: true, ..Meaning::default() };
+        let proxy = |evidence: &str| Meaning {
+            service: Some("public_proxy".into()),
+            evidence: Some(evidence.into()),
+            ..Meaning::default()
+        };
+        assert_eq!(rated(&[front_end.clone(), proxy("reported")]).service, None);
+        assert!(rated(&[front_end, proxy("published")]).service.is_some());
     }
 
     #[test]

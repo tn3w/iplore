@@ -132,6 +132,28 @@ jobs:
             zstd -q -T0 -12 -o website-mail.tsv.zst
           gh release upload emails website-mail.tsv.zst --clobber
 
+      # reports about an address of many websites say little about any one of them
+      - name: List front ends of many websites
+        run: |
+          awk -F '\t' '
+            NR == FNR { if (FNR <= 10000) popular[$1]; next }
+            {
+              split($2 "," $3, addresses, ",")
+              for (at in addresses) {
+                address = addresses[at]
+                if (address !~ /[.:]/) continue
+                websites[address]++
+                if ($1 in popular) top[address]
+              }
+            }
+            END {
+              for (address in websites)
+                if (websites[address] >= 100 || address in top) print address
+            }' sources/domains.txt sources/dns.tsv | sort | gzip > front-ends.txt.gz
+          gh release view atlas > /dev/null 2>&1 || gh release create atlas \
+            --prerelease --latest=false --target "$GITHUB_SHA" --title "Atlas"
+          gh release upload atlas front-ends.txt.gz --clobber
+
       - name: Build
         run: |
           crates/atlas/target/release/atlas build sources atlas.db

@@ -38,6 +38,8 @@ pub struct Feed {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    /// Addresses of many owners at once, so reports about them prove little.
+    pub shared: bool,
     pub yields_to: Option<String>,
     pub suffix: Option<u32>,
     pub geofeed: bool,
@@ -62,6 +64,7 @@ pub struct Meaning {
     pub flags: Vec<String>,
     pub weak: bool,
     pub trusted: bool,
+    pub shared: bool,
     pub yields_to: Option<String>,
 }
 
@@ -153,6 +156,7 @@ impl Feed {
             flags: self.flags.clone(),
             weak: self.weak,
             trusted: self.trusted,
+            shared: self.shared,
             yields_to: self.yields_to.clone(),
             ..Meaning::default()
         }
