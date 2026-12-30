@@ -249,10 +249,11 @@ export interface EmailCheck extends EmailDomain {
   kind: string;
   id: string;
   is_disposable: boolean;
-  can_receive_mail: boolean;
+  can_receive_mail: boolean | null;
   mail_servers: MailServer[];
-  spf: MailPolicy;
-  dmarc: MailPolicy;
+  spf: MailPolicy | null;
+  dmarc: MailPolicy | null;
+  unanswered: string[];
   summary: string;
 }
 

@@ -58,9 +58,10 @@ function foundSection(found) {
   const servers = found.mail_servers.map(({ host, operator }) => ({
     kind: "domain", id: host, via: [operator],
   }));
+  // null where DNS did not answer
   const policies = ["spf", "dmarc"].map((id) => ({
-    label: words(id), hint: explain("checks", id), note: words(found[id].result),
-    text: found[id].found,
+    label: words(id), hint: explain("checks", id),
+    note: words(found[id]?.result ?? "no answer"), text: found[id]?.found,
   }));
   const lists = [["Mail servers", servers], ["Protection against forgery", policies]];
   const blocks = lists.map(([title, items]) => listBlock({

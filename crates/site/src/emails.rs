@@ -17,6 +17,7 @@ use crate::{
 const DISPOSABLE: &str = "disposable";
 const OTHER: &str = "other";
 const LONGEST_DOMAIN: usize = 253;
+const LONGEST_LABEL: usize = 63;
 const SERVERS_RESOLVED: usize = 3;
 
 pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
@@ -132,7 +133,10 @@ pub fn of_domain(data: &Data, domain: &str) -> Option<Value> {
 fn domain_of(address: &str) -> Option<String> {
     let address = address.trim().trim_matches(['<', '>']);
     let domain = host_name(address.rsplit('@').next()?);
-    let is_domain = domain.len() <= LONGEST_DOMAIN && registrable(&domain).is_some();
+    let is_label = |label: &str| (1..=LONGEST_LABEL).contains(&label.len());
+    let is_domain = domain.len() <= LONGEST_DOMAIN
+        && domain.split('.').all(is_label)
+        && registrable(&domain).is_some();
     is_domain.then_some(domain)
 }
 
@@ -215,6 +219,8 @@ mod tests {
             (" <a@example.org> ", Some("example.org")),
             ("example.org.", Some("example.org")),
             ("someone@localhost", None),
+            ("a..example.org", None),
+            (".example.org", None),
             ("", None),
         ] {
             assert_eq!(domain_of(address).as_deref(), domain, "{address}");

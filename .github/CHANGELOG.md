@@ -13,6 +13,9 @@ day and named by date.
   widened DigitalOcean space, Gmail servers are no proxies, CloudFront and Microsoft 365 keep
   their names, `clouds.csv` is much smaller, `crawlers.csv` names more crawlers, country lists
   hold only known space, and netset headers name their sources
+- Email: clients take `can_receive_mail`, `spf` and `dmarc` as null when DNS did not answer and
+  name what is missing in `unanswered`. **In Rust and Go their types are now optional.**
+  Profiles and batch know disposable subdomains, and broken names are answered with 400
 - Website: the grain of badges and cards no longer shows a dot pattern or vanishes when zoomed
 - Databases: a sharp range of MaxMind names the city inside a wider geofeed row
 - A VPN or residential proxy that is known by the name of its network has the name of the

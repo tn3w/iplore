@@ -336,10 +336,11 @@ class EmailDomain(TypedDict):
 
 class EmailCheck(EmailDomain):
     kind: str
-    can_receive_mail: bool
+    can_receive_mail: bool | None
     mail_servers: list[MailServer]
-    spf: MailPolicy
-    dmarc: MailPolicy
+    spf: MailPolicy | None
+    dmarc: MailPolicy | None
+    unanswered: list[str]
     summary: str
 
 
