@@ -43,6 +43,8 @@ const SAMPLES = {
   country: "DE",
 };
 
+const VISITOR = { kind: "ip", id: "me", name: "Your IP address" };
+
 const $ = (id) => document.getElementById(id);
 const sample = (kind) => ({ kind, id: SAMPLES[kind] });
 
@@ -51,13 +53,15 @@ function address(thing, options = {}) {
   const changed = Object.entries(options).filter(([name, value]) =>
     value != null && value !== "" && value !== usual[name]);
   const query = new URLSearchParams(changed).toString().replaceAll("%2C", ",");
-  const place = thing === "me" ? "/badge/me" : source(thing).replace("/api", "/badge");
+  const place = thing === VISITOR
+    ? "/badge/me" : source(thing).replace("/api", "/badge");
   return `${place}.svg${query && "?"}${query}`;
 }
 
 function picture(thing, options) {
-  const alt = thing === "me" ? "Your IP address" : nameOf(thing);
-  return element("img", { loading: "lazy", src: address(thing, options), alt });
+  return element("img", {
+    loading: "lazy", src: address(thing, options), alt: nameOf(thing),
+  });
 }
 
 const grounds = (draw) => ["light", "dark"].map((theme) =>
@@ -80,7 +84,7 @@ function options(theme = state.theme) {
 }
 
 function embedded() {
-  const page = SITE + path(state.thing);
+  const page = SITE + (state.thing === VISITOR ? "/" : path(state.thing));
   const name = (state.label || nameOf(state.thing)).replace(/[[\]<>"&]/g, "");
   const picture = (theme) => SITE + address(state.thing, options(theme));
   const html = (theme) => picture(theme).replaceAll("&", "&amp;");
@@ -120,8 +124,8 @@ function drawForm() {
   const usual = USUAL[size];
   const names = Object.entries(FIELDS[thing.kind]);
   const about = element("input", {
-    name: "thing", type: "search", value: nameOf(thing), spellcheck: false,
-    autocapitalize: "none", placeholder: "IP, domain, name",
+    name: "thing", type: "search", value: thing === VISITOR ? "me" : nameOf(thing),
+    spellcheck: false, autocapitalize: "none", placeholder: "IP, domain, name, me",
   });
   const text = element("input", {
     name: "label", type: "text", value: label ?? "", maxLength: 40,
@@ -132,6 +136,7 @@ function drawForm() {
   });
   $("options").replaceChildren(
     element("label", { className: "wide-field" }, "About", about),
+    group("", choice("checkbox", "visitor", "me", thing === VISITOR, "Whoever sees it")),
     ...["size", "style", "theme"].map((name) =>
       oneOf(words(name), name, CHOICES[name], state[name] ?? usual[name])),
     group(show ? "Fields, in your order" : "Fields: chosen for you",
@@ -157,10 +162,15 @@ function draw() {
   $("code").replaceChildren(code(embedded()));
 }
 
-async function choose(text) {
+async function find(text) {
+  if (text.trim().toLowerCase() === "me") return VISITOR;
   const kinds = Object.keys(FIELDS).join(",");
   const query = new URLSearchParams({ q: text, kind: kinds });
-  const [thing] = await ask(`/api/search?${query}`).catch(() => []);
+  return (await ask(`/api/search?${query}`).catch(() => []))[0];
+}
+
+async function choose(text) {
+  const thing = await find(text);
   if (thing) Object.assign(state, { thing, show: null });
   drawForm();
   draw();
@@ -177,7 +187,9 @@ function change({ target: { name, value, checked, type } }) {
   if (name === "thing") return;
   const isNumber = ["corner", "height", "width"].includes(name);
   if (name === "show") state.show = toggled(value);
-  else if (name === "dot") state.dot = checked ? null : "no";
+  else if (name === "visitor") {
+    Object.assign(state, { thing: checked ? VISITOR : sample("asn"), show: null });
+  } else if (name === "dot") state.dot = checked ? null : "no";
   else if (name === "grain") state.grain = checked ? "yes" : null;
   else if (name === "own") state.color = checked ? "2448e8" : null;
   else if (name === "color") state.color = value.slice(1);
@@ -223,9 +235,9 @@ function examples() {
   $("visitor").append(
     sheet("/badge/me.svg?show=company,country", grounds((theme) =>
       ["node", "split", "solid"].map((style) =>
-        picture("me", { show, style, theme, height: 28 })))),
+        picture(VISITOR, { show, style, theme, height: 28 })))),
     sheet("/badge/me.svg?size=card", grounds((theme) =>
-      picture("me", { size: "card", theme }))));
+      picture(VISITOR, { size: "card", theme }))));
   $("fields").append(...Object.entries(FIELDS).map(([kind, names]) =>
     element("tr", {}, element("td", {}, element("code", { textContent: kind })),
       element("td", { textContent: Object.keys(names).join(", ") }))));
