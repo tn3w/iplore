@@ -27,6 +27,7 @@
     }
   },
   "mailboxes": {"stated_by": "ripencc", "registries": ["@nic.ad.jp", "@nic.or.kr"]},
+  "registry_mailboxes": ["@cnnic.cn", "@idnic.net", "@nic.ad.jp", "@nic.or.kr", "@twnic.tw"],
   "lacnic": "whois_lacnic",
   "reverse": {
     "share": 0.5,

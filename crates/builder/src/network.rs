@@ -119,6 +119,8 @@ pub struct NetworkRules {
     regions: Vec<String>,
     websites: Websites,
     mailboxes: Mailboxes,
+    // contacts of a national registry, which does not run the network
+    registry_mailboxes: Vec<String>,
     lacnic: String,
     reverse: ReverseRules,
     rir_names: HashMap<String, String>,
@@ -755,7 +757,11 @@ fn operator_row(
         website: website.clone(),
         address: city.and_then(|city| text.clean(city)),
         country,
-        abuse_email: sources.abuse.get(&asn).and_then(|mail| text.mailbox(mail)),
+        abuse_email: sources
+            .abuse
+            .get(&asn)
+            .and_then(|mail| text.mailbox(mail))
+            .filter(|mail| !rules.registry_mailboxes.iter().any(|it| mail.ends_with(it))),
         since: registration.and_then(|registration| registration.year).map(u64::from),
         tier: sources.tiers.get(&asn).copied(),
         cone: sources.cones.get(&asn).copied(),

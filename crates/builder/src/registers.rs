@@ -1,7 +1,7 @@
 // Copyright the iplore contributors
 // SPDX-License-Identifier: MIT
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufReader, Cursor, Read};
 use std::path::Path;
@@ -13,7 +13,7 @@ use regex::Regex;
 use serde::Deserialize;
 
 use crate::companies::{Names, Subject, host};
-use crate::fetch::{Source, fetch_one, input_path, parallel};
+use crate::fetch::{Source, fetch_one, input_path, parallel, report_missing};
 use crate::text::{Text, decode_line};
 use crate::{Environment, load_json, log, network};
 
@@ -93,6 +93,7 @@ pub fn run(environment: &Environment) -> io::Result<()> {
     let known = rows();
     fs::create_dir_all("inputs/registers")?;
     let found = Mutex::new(BTreeMap::new());
+    let empty = Mutex::new(BTreeSet::new());
     let numbers: Vec<usize> = (0..registers.len()).collect();
     parallel(&numbers, DOWNLOADS, |&number| {
         let register = &registers[number];
@@ -104,8 +105,12 @@ pub fn run(environment: &Environment) -> io::Result<()> {
             known.iter().filter(|row| row.register == *name).cloned().collect()
         });
         log(&format!("{name:<40} {:>13} networks", rows.len()));
+        if rows.is_empty() {
+            empty.lock().expect("lock").insert(format!("registers/{name}"));
+        }
         found.lock().expect("lock").insert(number, rows);
     });
+    report_missing(empty.into_inner().expect("lock"))?;
     let found = found.into_inner().expect("lock").into_values().flatten();
     let mut table = csv::Writer::from_path(input_path(TABLE))?;
     for row in confirmed(found.collect(), &text) {
