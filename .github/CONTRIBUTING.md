@@ -312,7 +312,8 @@ target/release/atlas emails build ../../sources ../../release
 | `collected_list` | only lists name it that were put together from others, or stopped changing | as above |
 
 No evidence lists an official ending such as `co.id`. Below `careful_list`, neither is a name
-below a mail provider, or one whose mail goes to aliases and mailboxes (`PERSONAL_MAIL`). The
+below a mail provider, a free
+subdomain zone (`SHARED_ZONES`), or one whose mail goes to aliases and mailboxes (`PERSONAL_MAIL`). The
 strict list also leaves out `checked_list` names with their mail at a business host
 (`BUSINESS_MAIL`).
 

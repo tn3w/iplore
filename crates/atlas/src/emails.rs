@@ -46,8 +46,36 @@ const SURE_SERVERS: [&str; 12] = [
 ];
 // this service shares its address with the other customers of its web host
 const SHARED_ADDRESS: &str = "24hour.email";
+// anybody gets a name below these, one abused name says nothing about the others
+const SHARED_ZONES: [&str; 25] = [
+    "25u.com",
+    "42web.io",
+    "4pu.com",
+    "biz.st",
+    "bot.nu",
+    "chickenkiller.com",
+    "ezua.com",
+    "fr.cr",
+    "fr.nf",
+    "ftp.sh",
+    "infos.st",
+    "mooo.com",
+    "pe.hu",
+    "qd.je",
+    "rf.gd",
+    "route64.de",
+    "rr.nu",
+    "soon.it",
+    "uk.org",
+    "uk.to",
+    "undo.it",
+    "us.to",
+    "vpn64.de",
+    "ydns.eu",
+    "zyns.com",
+];
 // mail of aliases and mailboxes, a name there is one person and not throwaway
-const PERSONAL_MAIL: [&str; 9] = [
+const PERSONAL_MAIL: [&str; 10] = [
     "addy.io",
     "anonaddy.me",
     "burnermail.io",
@@ -56,6 +84,7 @@ const PERSONAL_MAIL: [&str; 9] = [
     "mail.com",
     "mail.dk",
     "simplelogin.co",
+    "spamgourmet.com",
     "tlen.pl",
 ];
 // many small firms have their mail there: a copied list alone is no proof
@@ -230,12 +259,18 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
             && removed.contains(domain);
         let is_personal = evidence < Evidence::MailServer
             && (is_personal_mail(&hosts) || is_below(domain, &providers));
+        let is_zone =
+            evidence < Evidence::MailServer && SHARED_ZONES.contains(&domain.as_str());
         let is_spared = if evidence < Evidence::CarefulList {
             popular.contains(domain) || is_company_mail(&hosts)
         } else {
             popular.contains(domain) && !listed.is_vouched
         };
-        if is_copy || is_personal || !is_disposable(domain, evidence, is_spared) {
+        if is_copy
+            || is_personal
+            || is_zone
+            || !is_disposable(domain, evidence, is_spared)
+        {
             return None;
         }
         Some(Disposable {
@@ -257,7 +292,11 @@ pub fn build(inputs: &str, output: &str) -> io::Result<()> {
     });
     let disposable: Vec<Disposable> = judged
         .filter(|found| match providers.get(&found.domain) {
-            Some((_, is_sure)) => !is_sure && found.evidence > Evidence::CollectedList,
+            // a throwaway mail server says more than a list of providers
+            Some((_, is_sure)) => {
+                found.evidence == Evidence::MailServer
+                    || !is_sure && found.evidence > Evidence::CollectedList
+            }
             None => true,
         })
         .collect();
