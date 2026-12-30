@@ -28,8 +28,8 @@ use serde_json::{Map, Value, json};
 
 use crate::{atlas::Format, table};
 
-const NEW_DATA_EVERY: u64 = 6 * 3600;
-const NEW_DATA_IS_LOADED: u64 = 5 * 3600 + 30 * 60;
+const NEW_DATA_EVERY: u64 = 3600;
+const NEW_DATA_IS_LOADED: u64 = 20 * 60;
 const SHORTEST: u64 = 300;
 const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
 const TEXT: HeaderValue = HeaderValue::from_static("text/plain; charset=utf-8");

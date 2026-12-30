@@ -19,6 +19,8 @@ day and named by date.
 - Networks of five national registries no longer name the registry as abuse contact, British
   companies are read again, a part of the reverse DNS names is no longer published as all of
   them, and the file list and README are up to date
+- Website and API: new data shows within an hour or so, no longer only every six hours
+
 - Website: the grain of badges and cards no longer shows a dot pattern or vanishes when zoomed
 - Databases: a sharp range of MaxMind names the city inside a wider geofeed row
 - A VPN or residential proxy that is known by the name of its network has the name of the
