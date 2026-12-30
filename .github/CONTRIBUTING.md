@@ -752,7 +752,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,038 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
+| `feeds.json` | 1,127 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -842,6 +842,10 @@ former (its `replace` only serves local builds).
   regions (Tokyo `JP-40` is Fukuoka, Aichi `JP-01` is Hokkaido, Riyadh `SA-10`, Madrid
   the province `ES-M`) and was dropped; ~9% of sampled v4 addresses had a wrong code. Name
   match agrees with Wikidata 98.9%, Natural Earth 96.6%.
+- 2026-12-30, 89 more feeds, same inputs before → after: 321 of 325 sampled addresses of mail senders have
+  their name (before: 3). Country as stated by the operator for 198 → 248 of 250 tunnels of Hurricane
+  Electric and 156 → 221 of 224 networks of Akamai, whose geofeed is read for the place only: its header
+  forbids naming Akamai by it. Blocklist 448,941 → 449,749 lines (+0.2%), full file +21 KB.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -861,7 +865,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,122 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,211 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -929,7 +933,7 @@ solved):
 | cl0q, Conare, Sofya, Hydrozen, CookieHub, OneUptime, IsonSearchBot | `<site>/bot/ips.json` and similar | 1–6 addresses of little known services |
 | Mozilla VPN, Mullvad app relays, Windscribe browser list, Datadog synthetics | `vpn.mozilla.org/api/v1/vpn/servers`, `api.mullvad.net/app/v1/relays` | same servers as the listed feeds, or only their entry addresses |
 | Proton VPN location | `api.protonvpn.ch/vpn/location` | shows only the address of the visitor |
-| Stripebot, Semrush, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
+| Semrush, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
 | O-X-L `net/kind_crawler`, `asn/kind_{crawler,vpn}`, `{ip,net}/kind_vpn`, `ip/kind_{maybe_hacked,scanner}`, `net/kind_scanner` | `O-X-L/risk-db-lists` | files 172–181 days old; 198 of 200 sampled "crawler" addresses are home and mobile users of VNPT, FPT and China Mobile; whole hosting networks named VPN |
 | VoIPBL | `voipbl.org/update` | contains 0.0.0.0, 7.2% unrouted addresses and the websites of Netflix and Let's Encrypt; 73% in no other list |
 | Old proxy lists: clarketm, jetkai, ShiftyTR, vakhov, r00tee, proxifly, dpangestuw, TheSpeedX, mmpx12 | GitHub | not updated for 130–1,370 days, or fresh files that repeat those old ones |
@@ -941,9 +945,13 @@ solved):
 | SmartLoader C2, Serp07, HProxy | `studennikov-serg/smartloader-c2-tracker`, `Serp07/dude_blacklist_ip`, HProxy | keeps servers of 2025-03 / nothing expires / 98% known |
 | Geofeeds with one city for most rows | Tele2, Videotron, Fastwyre, Tricolink, Sunwire, AS4226, Database Mart, EBOX, Devoli, CentraCom | the head office, not the place of the addresses |
 | Geofeeds of address brokers, SFR, Altima, Versa | IPXO, IPv4Center, Code200, InterLIR, PrefixBroker, SFR upload of 2023 | rented space / no reference in the registry / refuses the builder or answers rarely |
-| SPF of GoDaddy, Locaweb, one.com, Cloudflare Email, cyber_Folks, LH.pl, `spf.aliyun.com` | `_spf.*` | ranges shared with other services, too wide |
+| SPF of GoDaddy, Locaweb, one.com, Cloudflare Email, cyber_Folks, LH.pl, `spf.aliyun.com`, KingHost, Jino, Hostland, Netim, Onet, SendCloud, plala | `_spf.*` | ranges shared with other services, too wide |
+| SPF of SoftBank, HiNet, Netvigator, Frontier, Oi, Mailganer, parts of au and Orange | `_spf.*` | also hold customers, phones or other companies by their reverse names (verified 2026-12-30) |
+| danilgpt85, 0x1-so | `danilgpt85/scanner-ip-list`, `0x1-so/honeypot-blocklist` | only 2% in no other list (verified 2026-12-30) |
+| Government domains of Software Heritage | `SoftwareHeritage/world-gov-domain-names` | CC0, but the new ones are mostly French laboratories, museums and schools without a sector |
 | RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
+| Sat-geoip | `ipanalytics/Sat-geoip` | everything derived from it must exclude certain parties too |
 | M-Lab, OpenINTEL, PCH, LACeS, RIPE RIS | their sites | signed agreement / non-commercial / logo on the product, revocable |
 | Avastel, 1 day | `antoinevastel/avastel-bot-ips-lists` | 499,798 mostly shared home addresses, 5% of them listed the next day, the author advises against blocking; the 8-day ranges are read |
 | CZ.NIC HaaS | `haas.nic.cz/stats/export/` | usable: 5,754 SSH attackers in 7 days, 18% new; the [terms](https://haas.nic.cz/static/pdf/en/conditions_of_use_of_haas.pdf) reserve the database right (3.5) and grant nothing: ask first |
@@ -957,7 +965,7 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,038 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,127 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
