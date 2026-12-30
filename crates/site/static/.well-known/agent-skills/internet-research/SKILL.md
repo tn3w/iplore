@@ -8,6 +8,9 @@ description: Find out who is behind an IP address, network, AS number, company o
 Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use https://ip.tn3w.dev/mcp: its
 tools have the names in the last column.
 
+Please send a `User-Agent` with a contact link of whoever runs you, such as
+`my-app/1.0 (+https://example.com/contact)`, also when you read the web pages.
+
 | Question | Request | Tool |
 | --- | --- | --- |
 | What is this? | `GET /api/search?q={anything}`, the first entry is the best guess | `describe` |
