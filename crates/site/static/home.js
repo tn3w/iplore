@@ -77,9 +77,7 @@ function actions({ lists }) {
     action("Latest transfers", listAddress("latest_transfers"),
       transfer && entity(transfer)),
     action("Websites by service", listAddress("services"),
-      entity({ kind: "service", id: "openai", name: "OpenAI" })),
-    action("Download the data", "/downloads/",
-      link("abuse.json", "/downloads/abuse.json")));
+      entity({ kind: "service", id: "openai", name: "OpenAI" })));
 }
 
 function browser({ lists }, chosen) {
