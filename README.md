@@ -95,7 +95,8 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | [`disposable-mail-servers.csv`](https://ip.tn3w.dev/downloads/disposable-mail-servers.csv), [`mail-providers.csv`](https://ip.tn3w.dev/downloads/mail-providers.csv) | mail servers of throwaway services, and domains of mailboxes, forwarding services and internet providers | about 0.1 and 0.2 MB | |
 | `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
 | `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
-| [`rdns-v6.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst) | reverse DNS of IPv6 as found so far, only on ip.tn3w.dev | | |
+| [`rdns-v4.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) | the same as text, one `address<TAB>name` per line, sorted: 680 million names, 35 GB unpacked | about 830 MB | |
+| [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) | reverse DNS of IPv6 as found so far, the same format. Also as [`.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst), only on ip.tn3w.dev | about 8 MB | |
 
 `.ipl` is small and read by iplore. `.mmdb` has the same answers for every MaxMind reader, also
 for private and other reserved addresses (`special`), so it replaces a GeoIP file without new code. Only
