@@ -2409,7 +2409,7 @@
           "Badges"
         ],
         "summary": "Badge, card or banner",
-        "description": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
+        "description": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Only `show=provider` names the VPN of an address, and is kept for an hour. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
         "parameters": [
           {
             "name": "kind",

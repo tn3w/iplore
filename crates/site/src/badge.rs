@@ -137,6 +137,16 @@ impl Options {
         is_allowed.then_some(Some(show)).ok_or(NOT_AN_OPTION)
     }
 
+    fn asks_for_provider(&self) -> bool {
+        let mut show = self.show.iter().flat_map(|show| show.split(','));
+        show.any(|field| field == "provider")
+    }
+
+    /// An address is a VPN for a shorter time than other facts are true.
+    fn keep(&self, kind: &str) -> Keep {
+        if kind == "ip" && self.asks_for_provider() { Keep::Hour } else { Keep::Days }
+    }
+
     fn draw(&self, entity: &Entity, look: &Look, show: Option<&[&str]>) -> String {
         let fields = &entity.fields;
         let is_new = |field: &&Field| {
@@ -169,11 +179,11 @@ pub async fn badge(
     let (look, id) = (options.look()?, id.to_string());
     options.shown(kind)?;
     let drawn = data.in_background(move |data| {
-        let found = match find(data, kind, &id) {
+        let found = match find(data, kind, &id, options.asks_for_provider()) {
             Err(failure) if failure == UNKNOWN => None,
             found => Some(found?),
         };
-        let keep = if found.is_some() { Keep::Days } else { Keep::Hour };
+        let keep = if found.is_some() { options.keep(kind) } else { Keep::Hour };
         let entity = found.unwrap_or_else(|| nothing_known(id));
         let show = options.shown(kind)?;
         Ok((keep, options.draw(&entity, &look, show.as_deref())))
@@ -190,7 +200,8 @@ pub async fn own_badge(
     let look = options.look()?;
     let address = visitor.ip().to_canonical();
     let drawn = data.in_background(move |data| {
-        let entity = Entity { word: "Your IP address", ..of_address(data, address)? };
+        let found = of_address(data, address, options.asks_for_provider())?;
+        let entity = Entity { word: "Your IP address", ..found };
         Ok(options.draw(&entity, &look, options.shown("ip")?.as_deref()))
     });
     Ok(((Keep::Never.header(), SVG), drawn.await?))
@@ -292,9 +303,14 @@ fn capitalized(text: &str) -> String {
     first.unwrap_or_default() + letters.as_str()
 }
 
-fn find(data: &Data, kind: &'static str, id: &str) -> Result<Entity, Failure> {
+fn find(
+    data: &Data,
+    kind: &'static str,
+    id: &str,
+    names_vpn: bool,
+) -> Result<Entity, Failure> {
     if kind == "ip" {
-        return of_address(data, address_in(id)?);
+        return of_address(data, address_in(id)?, names_vpn);
     }
     if kind == "network" {
         return of_network(data, id);
@@ -313,7 +329,7 @@ fn find(data: &Data, kind: &'static str, id: &str) -> Result<Entity, Failure> {
     })
 }
 
-fn of_address(data: &Data, address: IpAddr) -> Result<Entity, Failure> {
+fn of_address(data: &Data, address: IpAddr, names_vpn: bool) -> Result<Entity, Failure> {
     let names = names::scanned(&data.names, address).unwrap_or_default();
     let name = names.first().cloned().unwrap_or_default();
     let found = describe_address(data, address, Some(names))?;
@@ -324,9 +340,10 @@ fn of_address(data: &Data, address: IpAddr) -> Result<Entity, Failure> {
     let length = |block: &&str| block.split_once('/')?.1.parse::<u8>().ok();
     let block = blocks.max_by_key(length).unwrap_or_default();
     let asn = network["asn"].as_u64().map(|asn| format!("AS{asn}"));
-    // a badge lives for a week, too long to call an address a VPN
+    // most badges live for a week, too long to call an address a VPN
     let provider = text(&abuse["provider"]);
-    let provider = if abuse["anonymizer"].is_null() { provider } else { "" };
+    let is_named = names_vpn || abuse["anonymizer"].is_null();
+    let provider = if is_named { provider } else { "" };
     let is_anycast = items(&abuse["flags"]).any(|flag| flag == "anycast");
     let place = if is_anycast { "Registered in" } else { "Country" };
 
@@ -649,6 +666,20 @@ mod tests {
         }
         let accepted = options("size=card&width=320&corner=0&style=solid&grain=yes");
         assert!(accepted.unwrap().look().is_ok());
+    }
+
+    #[test]
+    fn pictures_that_may_name_a_vpn_are_kept_shortly() {
+        for (query, kind, is_short) in [
+            ("show=provider", "ip", true),
+            ("show=country,provider", "ip", true),
+            ("show=country", "ip", false),
+            ("", "ip", false),
+            ("show=countries", "provider", false),
+        ] {
+            let keep = options(query).unwrap().keep(kind);
+            assert_eq!(matches!(keep, Keep::Hour), is_short, "{query}");
+        }
     }
 
     #[test]

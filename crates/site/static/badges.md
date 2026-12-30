@@ -35,4 +35,4 @@ Build one at [ip.tn3w.dev/badges](https://ip.tn3w.dev/badges).
 | `service` | `websites`, `purpose` |
 
 Pictures are kept for a day by browsers and a week by the cache. They leave out risk, VPN and Tor, which change
-faster.
+faster. Only `show=provider` names the VPN of an address, and is kept for an hour.
