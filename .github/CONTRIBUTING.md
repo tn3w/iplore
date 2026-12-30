@@ -510,6 +510,16 @@ agrees on country and region: MaxMind keeps its radius, and `confidence` has its
 Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
 Districts in its names, "Bonn (Beuel)", count as their city.
 
+A range of MaxMind with a radius up to `sharp_radius_km` that is narrower than a geofeed row
+of the same country names its city instead: rows inside a wider one were right 62% (IPv4) and
+56% (IPv6) of the time, with this rule 67% and 73% (2026-12-30). Rejected: taking IPinfo's
+country for IPv6 where MaxMind is unsure. Latency supported it (nearer for 20 of 23 prefixes
+that answered), but the held-out country fell from 98.8 to 89.7%, all in one /32 in Macau,
+and a release needs 95%.
+
+`bench-place` also writes the rows behind every share, each /16 and /32 counted once, and
+rows inside a wider row apart from the others.
+
 `confidence` is the measured share of addresses within 50 km of the point, or without a point in the
 right country. `place.json` → `confidence` has it by the radius the source states and by whether DB-IP names
 a city within `agreed_km`, because the radius tells far more: with a radius of 10 km 88 to 94% are that

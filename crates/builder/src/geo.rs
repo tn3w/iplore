@@ -32,6 +32,7 @@ pub struct PlaceRules {
     postal_codes: HashMap<String, String>,
     city_section: String,
     country_radius_km: f64,
+    sharp_radius_km: u32,
     city_radius_km: f64,
     pub holdout_every: usize,
     country_fixes: HashMap<String, HashMap<String, String>>,
@@ -742,7 +743,8 @@ pub fn resolve(
         sweep(&ranges, |first, last, active| {
             let placed: Vec<Span<(u8, u32)>> =
                 active.iter().filter_map(|&index| combined.get(index)).cloned().collect();
-            let key = |span: &&Span<(u8, u32)>| (span.value.0, span.last - span.first);
+            let size = |span: &Span<(u8, u32)>| span.last - span.first;
+            let key = |span: &&Span<(u8, u32)>| (span.value.0, size(span));
             let Some(winner) = placed.iter().min_by_key(key).map(|span| span.value)
             else {
                 return;
@@ -760,10 +762,22 @@ pub fn resolve(
                 }
                 return push_merged(&mut output, first, last, known.points.id(&country));
             }
-            let refined =
-                placed.iter().map(|span| span.value).find(|&(priority, vote)| {
-                    priority == 1 && refines(point(winner.1), point(vote))
+            let voted = placed.iter().map(|span| span.value).find(|it| it.0 == 1);
+            let row_size = placed.iter().filter(|span| span.value.0 == 0).map(size).min();
+            let is_sharper = voted.zip(row_size).is_some_and(|((_, vote), row_size)| {
+                let spans = &maxmind.spans[family_slot];
+                let at = spans.partition_point(|span| span.first <= first);
+                let is_narrower = at.checked_sub(1).is_some_and(|at| {
+                    let span = &spans[at];
+                    span.last >= first && span.last - span.first < row_size
                 });
+                let radius = geography.rules.sharp_radius_km;
+                winner.0 == 0
+                    && is_narrower
+                    && beats(point(vote), point(winner.1), radius)
+            });
+            let refined = voted
+                .filter(|&(_, vote)| is_sharper || refines(point(winner.1), point(vote)));
             push_merged(&mut output, first, last, refined.unwrap_or(winner).1);
         });
         exact[family_slot] = output;
@@ -877,6 +891,12 @@ fn refines(geofeed: &Point, vote: &Point) -> bool {
         && granularity(vote) < granularity(geofeed)
         && vote.country == geofeed.country
         && geofeed.region.is_none_or(|region| vote.region == Some(region))
+}
+
+/// A wide row of a geofeed names one city for many, a sharp range knows its own.
+fn beats(vote: &Point, geofeed: &Point, sharp_radius_km: u32) -> bool {
+    let is_sharp = vote.position.is_some_and(|it| it.accuracy <= sharp_radius_km);
+    is_sharp && vote.city.is_some() && vote.country == geofeed.country
 }
 
 fn overruled(winner: &Vote, other: &Vote, arbiter_country: Option<u32>) -> bool {
@@ -1302,6 +1322,23 @@ mod tests {
         assert!(vouched(&allowed, &row(0, 511)));
         assert!(!vouched(&allowed, &row(256, 767)));
         assert!(!vouched(&allowed, &row(512, 527)));
+    }
+
+    #[test]
+    fn only_a_sharp_range_of_the_same_country_beats_a_wide_geofeed_row() {
+        let point = |country, city, accuracy| Point {
+            position: Some(position(0.0, 0.0, accuracy)),
+            country,
+            region: None,
+            city,
+            confidence: 0,
+        };
+        let row = point(1, Some(7), 25.0);
+        assert!(beats(&point(1, Some(8), 20.0), &row, 20));
+        for vote in [point(1, Some(8), 50.0), point(1, None, 5.0), point(2, Some(8), 5.0)]
+        {
+            assert!(!beats(&vote, &row, 20));
+        }
     }
 
     #[test]

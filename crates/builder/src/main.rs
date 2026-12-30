@@ -37,7 +37,10 @@ use crate::spans::{lookup, slot};
 const ANYCAST: &str = "anycast";
 const NEARBY_KM: f64 = 50.0;
 const OPERATORS: &str = "dist/operators.jsonl.zst";
-pub const ACCURACY: &str = "dist/accuracy.json";
+pub // a /16 of IPv4 and a /32 of IPv6, about what one operator holds
+const BLOCK_BITS: [u32; 2] = [16, 96];
+const WIDER_ROWS_SEARCHED: usize = 1000;
+const ACCURACY: &str = "dist/accuracy.json";
 
 pub type Environment = HashMap<String, String>;
 
@@ -145,13 +148,14 @@ fn benchmark_places() -> io::Result<()> {
         .cloned()
         .enumerate()
         .partition(|(index, _)| index % every == 0);
-    let kept: Vec<geo::GeofeedRow> = kept.into_iter().map(|(_, row)| row).collect();
+    let mut kept: Vec<geo::GeofeedRow> = kept.into_iter().map(|(_, row)| row).collect();
     let expected = |(_, row): (usize, geo::GeofeedRow)| {
         let place = geo::place_geofeed_row(&inputs.geography, &inputs.text, &row)?;
         Some((row, place.0?))
     };
     let held: Vec<(geo::GeofeedRow, usize)> =
         held.into_iter().filter_map(expected).collect();
+    kept.sort_by_key(|row| (row.family, row.first, std::cmp::Reverse(row.last)));
     let places = geo::resolve(
         &inputs.geography,
         &inputs.text,
@@ -160,6 +164,11 @@ fn benchmark_places() -> io::Result<()> {
         &inputs.networks.registry,
     );
     let mut accuracy = score_places(&inputs.geography, &places, &held);
+    // rows inside a wider one that stayed are the hardest case, few are like them
+    let (covered, apart): (Vec<_>, Vec<_>) =
+        held.iter().cloned().partition(|(row, _)| is_covered(&kept, row));
+    accuracy["inside_a_wider_row"] = score_places(&inputs.geography, &places, &covered);
+    accuracy["apart_from_other_rows"] = score_places(&inputs.geography, &places, &apart);
     let others = geo::free_databases(&inputs.geography, &inputs.text);
     accuracy["others"] = others
         .iter()
@@ -172,6 +181,14 @@ fn benchmark_places() -> io::Result<()> {
     fs::write(ACCURACY, accuracy.to_string())
 }
 
+fn is_covered(sorted: &[geo::GeofeedRow], row: &geo::GeofeedRow) -> bool {
+    let before =
+        sorted.partition_point(|it| (it.family, it.first) <= (row.family, row.first));
+    let near = sorted[..before].iter().rev().take(WIDER_ROWS_SEARCHED);
+    let mut wider = near.take_while(|it| it.family == row.family);
+    wider.any(|it| it.last >= row.last)
+}
+
 fn score_places(
     geography: &geo::Geography,
     places: &geo::Places,
@@ -182,14 +199,19 @@ fn score_places(
         let family_slot = slot(row.family);
         let tally = &mut tallies[family_slot];
         tally.total += 1;
+        let block = tally.blocks.entry(row.first >> BLOCK_BITS[family_slot]).or_default();
+        block[0] += 1;
         let Some(&point) = lookup(&places.exact[family_slot], row.first) else {
             continue;
         };
         let point = &places.points[point as usize];
         let city = &geography.cities[*expected];
-        tally.cities += usize::from(point.city == Some(*expected as u32));
-        tally.countries +=
-            usize::from(places.country_codes[point.country as usize] == city.country);
+        let is_city = point.city == Some(*expected as u32);
+        let is_country = places.country_codes[point.country as usize] == city.country;
+        tally.cities += usize::from(is_city);
+        tally.countries += usize::from(is_country);
+        block[1] += usize::from(is_city);
+        block[3] += usize::from(is_country);
         let Some(position) = point.position else {
             continue;
         };
@@ -200,6 +222,7 @@ fn score_places(
         *all += 1;
         tally.covered += usize::from(error <= f64::from(position.accuracy));
         tally.nearby += usize::from(error <= NEARBY_KM);
+        block[2] += usize::from(error <= NEARBY_KM);
         tally.errors.push(error);
     }
     let [v4, v6] = tallies.map(PlaceTally::summary);
@@ -215,6 +238,8 @@ struct PlaceTally {
     nearby: usize,
     errors: Vec<f64>,
     by_confidence: BTreeMap<u32, [usize; 2]>,
+    /// rows, right cities, rows within 50 km and right countries of every block
+    blocks: HashMap<spans::Address, [usize; 4]>,
 }
 
 impl PlaceTally {
@@ -236,7 +261,24 @@ impl PlaceTally {
                 (confidence.to_string(), percent(*near, *all))
             })
             .collect();
+        let tested: BTreeMap<String, usize> = self
+            .by_confidence
+            .iter()
+            .map(|(confidence, [_, all])| (confidence.to_string(), *all))
+            .collect();
+        let each_block_once = |column: usize| {
+            let shares = self.blocks.values();
+            let sum: f64 = shares.map(|it| it[column] as f64 / it[0] as f64).sum();
+            (sum * 1000.0 / self.blocks.len().max(1) as f64).round() / 10.0
+        };
         json!({
+            "tested_blocks": self.blocks.len(),
+            "tested_by_confidence": tested,
+            "each_block_once": {
+                "right_city_percent": each_block_once(1),
+                "within_50_km_percent": each_block_once(2),
+                "right_country_percent": each_block_once(3),
+            },
             "tested_ranges": self.total,
             "right_country_percent": percent(self.countries, self.total),
             "right_city_percent": percent(self.cities, self.total),
