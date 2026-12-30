@@ -9,6 +9,8 @@ day and named by date.
 - Disposable email: free subdomain zones such as `mooo.com` are no longer listed, Spamgourmet
   names all count as forwarding, and a provider with a throwaway mail server is disposable
 - Databases and `relations.csv.gz`: far more peers, also read from the collector at AMS-IX
+- API: an email check asks DNS for four record types instead of ten, so it fails less often and
+  costs less of the rate limit, which is now documented
 - Disposable email: official endings such as `go.id` are no longer listed, nor are aliases,
   names below mail providers, names the careful list removed or popular domains on it. The strict
   list is about a tenth smaller with far fewer real domains, more throwaway servers are known,
