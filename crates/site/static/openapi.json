@@ -1987,7 +1987,7 @@
           "Connect the dots"
         ],
         "summary": "Is an email domain disposable?",
-        "description": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists.",
+        "description": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few of the 1,000 live questions an hour that each visitor has, so check long lists with `POST /api/email`.",
         "parameters": [
           {
             "name": "address",

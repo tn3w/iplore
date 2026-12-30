@@ -83,6 +83,7 @@ const BLOCKLISTS: Source =
 const LISTED: &str = "listed ";
 const ALL_RECORDS: &str = "records ";
 const ONLY_TEXT: &str = "text ";
+const FOR_MAIL: &str = "mail ";
 const BLOCKLIST_ZONES: [(&str, &str); 3] = [
     ("s5h.net", "all.s5h.net"),
     ("blocklist.de", "bl.blocklist.de"),
@@ -173,6 +174,15 @@ impl Live {
     pub async fn dns(&self, host: &str) -> Result<Value, Failure> {
         let found = self.ask(format!("{ALL_RECORDS}{host}"), &DNS, |agent, subject| {
             ask_records(agent, subject.strip_prefix(ALL_RECORDS)?, &RECORD_TYPES)
+        });
+        found.await?.ok_or(NO_ANSWER)
+    }
+
+    /// Only what a check of mail needs, each type is a question of its own.
+    pub async fn dns_mail(&self, host: &str) -> Result<Value, Failure> {
+        let found = self.ask(format!("{FOR_MAIL}{host}"), &DNS, |agent, subject| {
+            let types = [("A", A), ("AAAA", AAAA), ("MX", MX), ("TXT", TXT)];
+            ask_records(agent, subject.strip_prefix(FOR_MAIL)?, &types)
         });
         found.await?.ok_or(NO_ANSWER)
     }

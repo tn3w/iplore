@@ -25,7 +25,7 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
     let store = current(&data.emails)?;
     let organisation = registrable(&domain).ok_or(NOT_A_DOMAIN)?;
     let (own, dmarc) = tokio::join!(
-        data.live.dns(&domain),
+        data.live.dns_mail(&domain),
         data.live.dns_text(format!("_dmarc.{organisation}")),
     );
     let answered = |found: Result<Value, Failure>| match found {
