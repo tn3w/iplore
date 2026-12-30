@@ -101,7 +101,7 @@ struct Network {
 struct Abuse {
     risk: Option<f64>,
     threat: Option<String>,
-    service: Option<String>,
+    anonymizer: Option<String>,
     provider: Option<String>,
     user_type: Option<String>,
     flags: Option<Vec<String>>,
@@ -299,7 +299,7 @@ impl Summary {
             self.anycast += addresses;
         }
         for (tally, label) in [
-            (&mut self.services, &abuse.service),
+            (&mut self.services, &abuse.anonymizer),
             (&mut self.threats, &abuse.threat),
             (&mut self.user_types, &abuse.user_type),
         ] {
@@ -1082,7 +1082,7 @@ mod tests {
         let abuse = Abuse {
             risk: Some(0.9),
             threat: Some("spam".into()),
-            service: Some("unheard_of".into()),
+            anonymizer: Some("unheard_of".into()),
             ..Abuse::default()
         };
         let mut summary = Summary::default();
@@ -1091,5 +1091,13 @@ mod tests {
         both.include(&summary);
         assert_eq!((both.addresses, both.risky), (8, 8));
         assert_eq!((both.threats, both.services), (vec![("spam", 8)], vec![]));
+    }
+
+    #[test]
+    fn anonymizers_of_the_reader_are_counted() {
+        let found = serde_json::json!({ "anonymizer": "tor_exit_node" });
+        let mut summary = Summary::default();
+        summary.count(&serde_json::from_value(found).unwrap(), 4);
+        assert_eq!(summary.services, [("tor_exit_node", 4)]);
     }
 }
