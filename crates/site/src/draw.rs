@@ -273,11 +273,12 @@ fn variable(name: &str) -> String {
 }
 
 /// Turns soft colour into random dots, denser where the colour is stronger.
+// At .8 the noise repeats on the pixel grid, and vanishes at 80 % zoom.
 fn grainy(id: &str, w: f64, h: f64, soft: &str) -> String {
     format!(
         "<filter id=\"{id}\" x=\"0\" y=\"0\" width=\"{w}\" height=\"{h}\" \
          filterUnits=\"userSpaceOnUse\" color-interpolation-filters=\"sRGB\">\
-         <feTurbulence type=\"fractalNoise\" baseFrequency=\".8\" numOctaves=\"2\" \
+         <feTurbulence type=\"fractalNoise\" baseFrequency=\".737\" numOctaves=\"2\" \
          seed=\"3\" result=\"t\"/><feComposite in=\"SourceAlpha\" in2=\"t\" \
          operator=\"arithmetic\" k2=\"6.6\" k3=\"12\" k4=\"-8.6\" result=\"d\"/>\
          <feComponentTransfer in=\"SourceGraphic\"><feFuncA type=\"linear\" \
