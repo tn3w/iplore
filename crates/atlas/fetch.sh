@@ -129,15 +129,31 @@ fetch_ending_dates() {
     mv ending-dates.part ending-dates.tsv
 }
 
+# every line a list ever gained or lost: day, sign, name
+list_history() {
+    local repository=$1
+    shift
+    git clone -q --bare "https://github.com/$repository.git" history
+    git -C history log --reverse --format='day %as' -p -- "$@" |
+        tr -d '\r' | awk '/^day / { day = $2 }
+            /^[+-][^+-]/ { print day "\t" substr($0, 1, 1) "\t" substr($0, 2) }'
+    rm -rf history
+}
+
 fetch_first_listed() {
     [ -s first-listed.tsv ] && return
-    local list=disposable_email_blocklist.conf old_list=disposable_email_blacklist.conf
-    git clone -q --bare \
-        https://github.com/disposable-email-domains/disposable-email-domains.git history
-    git -C history log --reverse --format='day %as' -p -- $list $old_list |
-        tr -d '\r' | awk '/^day / { day = $2 }
-            /^\+[^+]/ && !seen[$0]++ { print substr($0, 2) "\t" day }' > first-listed.part
-    rm -rf history
+    list_history disposable-email-domains/disposable-email-domains \
+        disposable_email_blocklist.conf disposable_email_blacklist.conf > careful.log
+    list_history wesbos/burner-email-providers emails.txt > wesbos.log
+    list_history FGRibreau/mailchecker list.txt > mailchecker.log
+
+    awk -F '\t' '$2 == "-" { print $3 }' careful.log | sort -u > removed.txt
+    # the day wesbos deleted every name that nobody had registered
+    awk -F '\t' '$1 == "2021-08-06" && $2 == "-" { print $3 }' wesbos.log > lapsed.txt
+    awk -F '\t' '$2 == "+" && (!($3 in day) || $1 < day[$3]) { day[$3] = $1 }
+        END { for (name in day) print name "\t" day[name] }' \
+        careful.log wesbos.log mailchecker.log > first-listed.part
+    rm careful.log wesbos.log mailchecker.log
     mv first-listed.part first-listed.tsv
 }
 

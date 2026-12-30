@@ -249,7 +249,7 @@ Keep the copyright notice.
   https://github.com/josephrocca/is-vpn/blob/main/LICENSE
     is_vpn_v4, is_vpn_v6
   https://github.com/locksec/throwlist
-    throwlist, mailboxes_of_throwlist, throwaway_mail_servers
+    throwlist, mailboxes_of_throwlist, relays_of_throwlist, throwaway_mail_servers
   https://github.com/manavdoshi-dev/burner-radar
     burner_radar
   https://github.com/mannfredcom/daily-proxy-ips/blob/main/LICENSE

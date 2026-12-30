@@ -5,7 +5,7 @@ name: emails
 
 on:
   schedule:
-    - cron: "23 3 * * *"
+    - cron: "23 3,15 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -80,12 +80,19 @@ jobs:
           if providers.get("duck.com") != "forwarding":
               failures.append("duck.com does not forward")
 
+          # as the builder decides it, without the business mail rule
+          def strict(rows):
+              return sum(row["evidence"] != "collected_list" and row["status"] != "gone"
+                         for row in rows.values())
+
           def active(rows):
               return sum(row["status"] == "active" for row in rows.values())
 
           print(f"domains: {len(before)} -> {len(found)}")
           print(f"active: {active(before)} -> {active(found)}")
-          if len(found) < 0.9 * len(before) or active(found) < 0.7 * active(before):
+          print(f"strict: {strict(before)} -> {strict(found)}")
+          if (len(found) < 0.9 * len(before) or active(found) < 0.7 * active(before)
+                  or strict(found) < 0.7 * strict(before)):
               failures.append("the list shrank")
 
           for failure in failures:
@@ -99,7 +106,9 @@ jobs:
           sha256sum * | tee SHA256SUMS
           gh release view emails > /dev/null 2>&1 || gh release create emails \
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains"
-          gh release upload emails * --clobber
+          # the sums last, so that a stop halfway is noticed
+          gh release upload emails $(ls | grep -v SHA256SUMS) --clobber
+          gh release upload emails SHA256SUMS --clobber
           gh release edit emails --notes "Disposable email domains, their mail servers and
           mail providers, new every day. https://ip.tn3w.dev/email
 

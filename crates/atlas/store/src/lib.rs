@@ -208,6 +208,13 @@ pub fn registrable(host: &str) -> Option<&str> {
     psl::domain_str(name).or((is_ending && name.contains('.')).then_some(name))
 }
 
+/// An ending under which anyone can register, such as `co.id`, and not a company's own.
+pub fn is_official_suffix(name: &str) -> bool {
+    psl::suffix(name.as_bytes()).is_some_and(|suffix| {
+        suffix.typ() == Some(psl::Type::Icann) && suffix.as_bytes() == name.as_bytes()
+    })
+}
+
 pub fn platform(host: &str) -> Option<&str> {
     let suffix = psl::suffix(host.as_bytes())?;
     let suffix = std::str::from_utf8(suffix.as_bytes()).ok()?;

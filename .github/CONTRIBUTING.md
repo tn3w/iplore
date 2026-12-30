@@ -307,24 +307,31 @@ target/release/atlas emails build ../../sources ../../release
 | evidence | a domain is listed because | not if |
 | --- | --- | --- |
 | `mail_server` | its mail goes to a throwaway service, known by name, by address or learned | it is a mail provider |
-| `careful_list` | a list names it whose keepers check every entry | also a university or government |
-| `checked_list` | a list names it that was collected first-hand, or a service was seen before | also in the Tranco list, many owners share it, or its mail goes to a service for companies (`COMPANY_MAIL`, such as Microsoft 365) |
-| `collected_list` | only lists name it that were put together from others | as above |
+| `careful_list` | a list names it whose keepers check every entry | also a university or government, or in the Tranco list and not on Throwlist |
+| `checked_list` | a list names it that was collected first-hand | also in the Tranco list, many owners share it, its mail goes to a service for companies (`COMPANY_MAIL`, such as Microsoft 365), or the careful list took it off |
+| `collected_list` | only lists name it that were put together from others, or stopped changing | as above |
 
-A mail server is learned if it serves at least 10 domains, 95% of them are on lists and 30% on good
-ones or generated subdomains. The atlas run adds `website-mail.tsv.zst`, the mail servers of all
-websites: without it, an ordinary mail host could look like a throwaway one. It also finds domains no
-list has. `first_seen` is the day disposable-email-domains added the domain, otherwise the day our
-list did. The service is taken over from the day before.
+No evidence lists an official ending such as `co.id`. Below `careful_list`, neither is a name
+below a mail provider, or one whose mail goes to aliases and mailboxes (`PERSONAL_MAIL`). The
+strict list also leaves out `checked_list` names with their mail at a business host
+(`BUSINESS_MAIL`).
+
+A mail server is learned if it serves at least 10 domains with different first labels, 95% of
+them on lists and 30% on good ones or generated subdomains. `SURE_SERVERS` are named by hand. The
+atlas run adds `website-mail.tsv.zst`, the mail servers of all websites: without it, an ordinary
+mail host could look like a throwaway one. It also finds domains no list has. `first_seen` is the
+day the first of three lists with a history added the domain, otherwise the day our list did. The
+service of the day before counts only when DNS gave no answer.
 
 Sources are in `data/emails.json`. `use` is the evidence they give (`careful`, `checked`,
-`collected`), `mailbox` and `old_mailbox` for domains that are not disposable, `provider` for described
+`collected`), `mailbox`, `old_mailbox`
+and `forwarding` for domains that are not disposable, `provider` for described
 providers or `servers`. A new source needs a license that allows this. Forwarding services such as
 SimpleLogin are never disposable: their users can be reached. Lines with a `"hostname"` name a mail server and are not read.
 
 | file | content |
 | --- | --- |
-| `disposable-domains.csv.gz` | every domain with status, evidence, service, mail server, number of lists and first day |
+| `disposable-domains.csv.gz` | every domain with status, evidence, service, mail server, number of lists (copies count, so it says little) and first day |
 | `disposable-domains.txt` | the same domains, also those that are gone |
 | `disposable-domains-strict.txt` | without `collected_list` and without those that are gone |
 | `disposable-mail-servers.csv` | servers of throwaway services with their number of domains |
