@@ -32,6 +32,11 @@ and what it is.
 Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1.1.1`, `/network/1.1.1.0/24`,
 `/domain/github.com`, `/asn/3320` and so on have all facts and the first entries of each list.
 
+## Say who you are
+
+Please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`,
+so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!
+
 ## API
 
 - [OpenAPI](https://ip.tn3w.dev/openapi.json): every request and the full schema of the answers

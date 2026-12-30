@@ -8,6 +8,9 @@ description: Look up the location, network, operator, abuse contact, VPN, proxy,
 Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use the tools `lookup_ip` and
 `reverse_dns` of https://ip.tn3w.dev/mcp instead.
 
+Please send a `User-Agent` with a contact link of whoever runs you, such as
+`my-app/1.0 (+https://example.com/contact)`, also when you read the web pages.
+
 | Question | Request |
 | --- | --- |
 | Everything about an address | `GET /lookup/{address}`, JSON |

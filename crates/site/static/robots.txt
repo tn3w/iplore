@@ -1,3 +1,7 @@
+# Welcome! Please put a contact link in your user agent, such as
+# "my-scraper/1.0 (+https://example.com/contact)", so that we can write to you
+# if something goes wrong. Thank you!
+
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
