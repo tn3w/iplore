@@ -9,7 +9,7 @@ use store::{Store, operator, read_varint};
 use crate::{
     Failure, NOT_A_DOMAIN,
     atlas::{self, unpack_ranks},
-    texts,
+    ending, texts,
 };
 
 const LISTED: usize = 100;
@@ -17,6 +17,8 @@ const SHORTEST_NAME: usize = 4;
 const MOST_NEIGHBOURS: u64 = 100;
 // who runs DNS or mail for more domains than this sells it to anybody
 const MOST_OWN_DOMAINS: u64 = 10_000;
+/// Services that read mail reports for customers have at least 5,000 of them.
+const MOST_PRIVATE: u64 = 2_000;
 const KEYBOARD: [&str; 4] = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const LOOKALIKES: [(&str, &str); 22] = [
     ("o", "0"),
@@ -199,15 +201,47 @@ fn is_same_operator(
     let is_shared = |address: &String| {
         own_addresses.contains(address) && websites_at(store, address) <= MOST_NEIGHBOURS
     };
+    // anybody can name such a reader, so lookalikes need better proof
+    let is_same_name = label(name) == label(other_name);
+    let own_readers = field(facts, "report_readers");
+    let is_own_reader = |reader: &String| {
+        reader == name
+            || label(name).as_deref() == Some(ending(reader))
+            || own_readers.contains(reader)
+                && count_of(store, "report_users", reader) <= MOST_PRIVATE
+    };
+    let is_shared_network = || {
+        let network = network_of(store, facts);
+        network == network_of(store, other)
+            && network.is_some_and(|network| is_private_network(store, &network))
+    };
     operator(name) == operator(other_name)
+        || is_same_name && field(other, "report_readers").iter().any(is_own_reader)
         || servers.concat().iter().any(is_own_operator)
         || servers[0].iter().any(is_shared_server)
         || field(other, "addresses").iter().any(is_shared)
+        || is_shared_network()
 }
 
 fn users_of(store: &Store, operator: &str) -> u64 {
-    let count = |table: &&str| read_varint(&mut store.table(table).get(operator)?);
-    ["dns_users", "mail_users"].iter().filter_map(count).max().unwrap_or(0)
+    count_of(store, "dns_users", operator).max(count_of(store, "mail_users", operator))
+}
+
+fn count_of(store: &Store, table: &str, name: &str) -> u64 {
+    store.table(table).get(name).and_then(|mut it| read_varint(&mut it)).unwrap_or(0)
+}
+
+fn network_of(store: &Store, facts: &Map<String, Value>) -> Option<String> {
+    let address = field(facts, "addresses").first()?.parse().ok()?;
+    Some(atlas::origin(store, address)?["id"].as_str()?.to_string())
+}
+
+fn is_private_network(store: &Store, network: &str) -> bool {
+    let facts = atlas::stored(store, "asn", network).map(|mut page| page["facts"].take());
+    facts.is_some_and(|facts| {
+        facts["websites"].as_u64().unwrap_or(0) <= MOST_PRIVATE
+            && matches!(facts["category"].as_str(), Some("business" | "content"))
+    })
 }
 
 fn websites_at(store: &Store, address: &str) -> u64 {
@@ -238,6 +272,9 @@ mod tests {
             [("google.com", 70_000), ("telekom.de", 1_892), ("wikimedia.org", 72)];
         let mut writer = Writer::create(&path).unwrap();
         writer.table("dns_users", users.map(|(name, it)| (name, count(it)))).unwrap();
+        let readers = [("agari.com", 5_025), ("google.com", 1_622)];
+        let readers = readers.map(|(name, it)| (name, count(it)));
+        writer.table("report_users", readers).unwrap();
         writer.finish().unwrap();
         let store = Store::open(&path).unwrap();
         std::fs::remove_file(&path).unwrap();
@@ -265,6 +302,19 @@ mod tests {
         ] {
             let [own, others] = [own_server, server]
                 .map(|server| Map::from_iter([("name_servers".into(), json!([server]))]));
+            let found = is_same_operator(&store, (name, &own), (other, &others));
+            assert_eq!(found, is_same, "{name} {other}");
+        }
+        for (name, other, own_reader, reader, is_same) in [
+            ("youtube.com", "youtube.de", "google.com", "google.com", true),
+            ("dhl.com", "dhl.de", "agari.com", "dhl.com", true),
+            ("microsoft.com", "microsoft.de", "microsoft.com", "dmarc.microsoft", true),
+            ("apple.com", "apple.top", "agari.com", "agari.com", false),
+            ("dhl.com", "dhi.com", "agari.com", "dhl.com", false),
+        ] {
+            let [own, others] = [own_reader, reader].map(|reader| {
+                Map::from_iter([("report_readers".into(), json!([reader]))])
+            });
             let found = is_same_operator(&store, (name, &own), (other, &others));
             assert_eq!(found, is_same, "{name} {other}");
         }
