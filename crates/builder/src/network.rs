@@ -47,6 +47,7 @@ pub struct Eyeball {
     mobile_category: String,
     mobile_codes: HashMap<String, Vec<u32>>,
     mobile_names: Vec<String>,
+    mobile_common_words: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -1223,14 +1224,23 @@ fn likely_category(
 
 struct MobileCode {
     needle: String,
-    code: String,
+    /// none for one that is no longer in operation
+    code: Option<String>,
+    bands: usize,
 }
 
-fn mobile_codes(text: &Text) -> HashMap<String, Vec<MobileCode>> {
+fn mobile_codes(
+    text: &Text,
+    common_words: &[String],
+) -> HashMap<String, Vec<MobileCode>> {
     let mut codes: HashMap<String, Vec<MobileCode>> = HashMap::new();
-    let mut add = |country: &str, name: &str, mcc: &str, mnc: &str| {
-        let code = MobileCode { needle: text.fold(name), code: format!("{mcc}-{mnc}") };
-        codes.entry(country.to_uppercase()).or_default().push(code);
+    let mut unused = HashSet::new();
+    let mut add = |country: &str, name: &str, code: Option<String>, bands: usize| {
+        let needle = text.fold(name);
+        if !common_words.contains(&needle) {
+            let code = MobileCode { needle, code, bands };
+            codes.entry(country.to_uppercase()).or_default().push(code);
+        }
     };
     let json = fs::read_to_string(input_path("mcc_mnc")).unwrap_or_default();
     let entries: Vec<Value> = serde_json::from_str(&json).unwrap_or_default();
@@ -1241,15 +1251,23 @@ fn mobile_codes(text: &Text) -> HashMap<String, Vec<MobileCode>> {
         else {
             continue;
         };
-        for name in [&entry["brand"], &entry["operator"]].into_iter().filter_map(text_of)
-        {
-            add(&country, name, mcc, mnc);
+        let mut code = Some(format!("{mcc}-{mnc}"));
+        if text_of(&entry["status"]) == Some("Not operational") {
+            unused.extend(code.take());
+        }
+        let bands = text_of(&entry["bands"]).map_or(0, |bands| bands.split('/').count());
+        add(&country, text_of(&entry["brand"]).unwrap_or_default(), code.clone(), bands);
+        // the operators of India are named by their state
+        if country != "IN" {
+            add(&country, text_of(&entry["operator"]).unwrap_or_default(), code, bands);
         }
     }
     for line in lines("mcc_mnc_table").iter().skip(1) {
         let columns: Vec<&str> = line.split(',').collect();
         if columns.len() >= 8 {
-            add(columns[4], columns[7].trim_matches('"'), columns[0], columns[2]);
+            let code = Some(format!("{}-{}", columns[0], columns[2]));
+            let code = code.filter(|code| !unused.contains(code));
+            add(columns[4], columns[7].trim_matches('"'), code, 0);
         }
     }
     codes
@@ -1288,10 +1306,15 @@ fn assign_carrier(
     let website = row.operator.website.as_deref().unwrap_or_default();
     let brand = website.split('.').next().unwrap_or_default();
     let haystack = text.fold(&format!("{} | {brand}", row.names.join(" | ")));
-    let mut counts: HashMap<&str, usize> = HashMap::new();
-    for code in codes.get(&country).into_iter().flatten() {
-        if text.contains_word(&haystack, &code.needle) {
-            *counts.entry(&code.code).or_default() += 1;
+    let mut counts: HashMap<&str, (usize, usize)> = HashMap::new();
+    for MobileCode { needle, code, bands } in codes.get(&country).into_iter().flatten() {
+        let is_named = text.contains_word(&haystack, needle)
+            || needle.contains(' ')
+                && text.contains_word(&haystack, &needle.replace(' ', ""));
+        if let Some(code) = code.as_ref().filter(|_| is_named) {
+            let (names, most_bands) = counts.entry(code).or_default();
+            *names += 1;
+            *most_bands = (*most_bands).max(*bands);
         }
     }
     let best = counts.into_iter().max_by_key(|(code, count)| (*count, Reverse(*code)));
@@ -1348,7 +1371,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     asns.extend(registry.asns.keys());
     let (operators, subjects) = operators(asns, &sources, &registry, &rules, text);
     let companies = companies::load(&subjects, text);
-    let codes = mobile_codes(text);
+    let codes = mobile_codes(text, &categories.eyeball.mobile_common_words);
     let mut rows = Vec::new();
     let mut asn_rows = HashMap::new();
     let item = |asn: u32| companies[&asn].wikidata.as_ref().map(|item| &item.id);
@@ -1467,6 +1490,42 @@ fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mobile_code_is_in_operation_and_has_the_most_bands() {
+        let rules: NetworkRules =
+            serde_json::from_str(include_str!("../../../data/network.json")).unwrap();
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        let code = |needle: &str, code: Option<&str>, bands| MobileCode {
+            needle: needle.into(),
+            code: code.map(String::from),
+            bands,
+        };
+        let codes = HashMap::from([(
+            "US".into(),
+            vec![
+                code("t mobile", None, 9),
+                code("t mobile", Some("310-160"), 1),
+                code("t mobile", Some("310-260"), 5),
+                code("china telecom", Some("460-03"), 5),
+            ],
+        )]);
+        for (name, expected) in [
+            ("T-Mobile USA, Inc.", Some("310-260")),
+            ("CHINATELECOM Hubei", Some("460-03")),
+            ("Example Wireless", None),
+        ] {
+            let operator = Operator {
+                category: Some("cellular".into()),
+                country: Some("US".into()),
+                ..Operator::default()
+            };
+            let names = vec![name.into()];
+            let mut row = NetworkRow { operator, names, ..NetworkRow::default() };
+            assign_carrier(&mut row, &codes, &rules.categories.eyeball, &text);
+            assert_eq!(row.mobile_code.as_deref(), expected, "{name}");
+        }
+    }
 
     #[test]
     fn networks_of_a_company_share_its_most_common_street() {

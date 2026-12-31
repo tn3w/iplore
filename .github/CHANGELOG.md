@@ -36,6 +36,9 @@ day and named by date.
   also by who runs their mail server
 - API: the subsidiaries of a company are complete, with GitHub at Microsoft, and leave out products,
   the company itself and more that were sold, such as Asda, McAfee and AppNexus
+- Databases: `mobile_code` is one in operation and the main one of its company, such as 310-410 for
+  AT&T, also for the mobile networks of Iran and China, and no longer comes from everyday words
+  such as Liberty, Wave or Gujarat. 215 networks no longer count as homes because of them
 - API: similar domains know more of the same owner, such as `youtube.de`, `dhl.de`, `github.org` and
   `deutsche-bank.es`
 - API: a service such as Anthropic has its company, website, a description and what Wikidata knows of
