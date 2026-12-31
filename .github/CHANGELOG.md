@@ -13,12 +13,20 @@ day and named by date.
   name alone makes no VPN of space that nobody announces
 - Databases: places with a radius of 1,000 km name no city, anycast addresses such as 1.1.1.1 have a
   `confidence` of 10
+- Databases: 107,000 more VPN addresses have a brand, the one all their neighbours share. 1,200 more
+  networks have a category, networks of hobbyists count as hosting and no longer as homes, and two
+  lists no longer make home connections of providers such as Init7 hosting
+- API: at 900 requests in 10 seconds the API itself answers 429 as JSON that scripts on websites can
+  read, with `Retry-After`. Answers that are not cached count down in `RateLimit`. Before, only the
+  block of Cloudflare at 1,000 existed
 - `relations.csv.gz`: peers also from exchanges in London, Singapore and São Paulo
 - Lists: `anonymizers.csv.gz` and all netsets of services hold only announced space. The
-  blocklist says that it holds VPNs and proxies only from a risk of 0.40 on
+  blocklist holds all of Spamhaus DROP, 13 million addresses more, and says that it holds VPNs and
+  proxies only from a risk of 0.40 on
 - API: companies have the facts of Wikidata again, without sold subsidiaries and ended tickers,
   the search finds companies by name and cities by their local names, networks have
-  `announced_addresses`, and mail providers have their real names
+  `announced_addresses`, and mail providers have their real names,
+  also by who runs their mail server
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and

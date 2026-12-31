@@ -41,6 +41,7 @@ pub struct Feed {
     /// Addresses of many owners at once, so reports about them prove little.
     pub shared: bool,
     pub yields_to: Option<String>,
+    pub not_in: Option<String>,
     pub suffix: Option<u32>,
     pub geofeed: bool,
     pub announced_by: Vec<u32>,
@@ -66,6 +67,7 @@ pub struct Meaning {
     pub trusted: bool,
     pub shared: bool,
     pub yields_to: Option<String>,
+    pub not_in: Option<String>,
 }
 
 #[derive(Default)]
@@ -158,6 +160,7 @@ impl Feed {
             trusted: self.trusted,
             shared: self.shared,
             yields_to: self.yields_to.clone(),
+            not_in: self.not_in.clone(),
             ..Meaning::default()
         }
     }

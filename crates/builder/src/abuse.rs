@@ -35,6 +35,13 @@ struct Inference {
     services: BTreeMap<String, BTreeMap<String, Vec<String>>>,
     flags: BTreeMap<String, Vec<String>>,
     flag_asns: BTreeMap<String, Vec<u32>>,
+    neighbors: Neighbors,
+}
+
+#[derive(Deserialize)]
+struct Neighbors {
+    service: String,
+    minimum: u128,
 }
 
 #[derive(Deserialize)]
@@ -161,7 +168,11 @@ impl Rater<'_> {
     }
 
     fn rate(&self, claims: &[Active], category: Option<&String>) -> (Record, f64) {
-        let claims = &without_yielding(claims);
+        let mut claims = without_yielding(claims);
+        claims.retain(|it| {
+            it.meaning.not_in.is_none() || it.meaning.not_in.as_ref() != category
+        });
+        let claims = &claims;
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
         let shared = is_shared(claims);
         let usable = || claims.iter().filter(move |claim| self.accepted(claim, shared));
@@ -469,10 +480,15 @@ pub fn build(
                     baseline: true,
                 })
                 .collect();
-            let segment = Segment { family_slot, first, last, network, is_announced };
+            let segment = Segment { family_slot, first, last, network };
             collector.record(&rater, &segment, &own, &base);
         });
     }
+    let rules = &scoring.inference.neighbors;
+    let brands = meanings.iter().filter(|it| it.service.as_ref() == Some(&rules.service));
+    let brands: HashSet<&String> = brands.filter_map(|it| it.provider.as_ref()).collect();
+    let Collector { records, spans, hosts, .. } = &mut collector;
+    name_by_neighbors(records, &mut spans[0], &mut hosts[0], &brands, rules);
     let network_risk =
         network_risks(claims, networks, &scoring, &collector.reported, &meanings);
     log(&format!(
@@ -492,12 +508,67 @@ pub fn build(
     }
 }
 
+const BLOCK_BITS: u32 = 8;
+
+/// A nameless service has the brand of its neighbours in the /24 if they all share one.
+fn name_by_neighbors(
+    records: &mut Interner<Record>,
+    spans: &mut Vec<Span<u32>>,
+    hosts: &mut [(Address, u32)],
+    brands: &HashSet<&String>,
+    rules: &Neighbors,
+) {
+    let mut blocks: BTreeMap<Address, (String, u128, bool)> = BTreeMap::new();
+    let single = hosts.iter().map(|&(address, id)| (address, address, id));
+    let ranges = spans.iter().map(|span| (span.first, span.last, span.value));
+    for (first, last, id) in ranges.chain(single) {
+        let record = &records.list[id as usize];
+        let brand = record.provider.as_ref().filter(|name| brands.contains(name));
+        let is_small = last - first < 16;
+        let Some(brand) = brand.filter(|_| is_small && rules.fits(record)) else {
+            continue;
+        };
+        let entry = blocks.entry(first >> BLOCK_BITS);
+        let entry = entry.or_insert_with(|| (brand.clone(), 0, true));
+        entry.1 += last - first + 1;
+        entry.2 &= entry.0 == *brand;
+    }
+    blocks.retain(|_, (_, count, is_one)| *is_one && *count >= rules.minimum);
+
+    let mut named = |id: u32, block: Address| {
+        let record = &records.list[id as usize];
+        if record.provider.is_some() || !rules.fits(record) {
+            return id;
+        }
+        let Some((brand, ..)) = blocks.get(&block) else { return id };
+        let record = Record { provider: Some(brand.clone()), ..record.clone() };
+        records.id(&record)
+    };
+    for (address, id) in hosts {
+        *id = named(*id, *address >> BLOCK_BITS);
+    }
+    let mut output = Vec::with_capacity(spans.len());
+    for Span { first, last, value } in spans.drain(..) {
+        for block in first >> BLOCK_BITS..=last >> BLOCK_BITS {
+            let start = first.max(block << BLOCK_BITS);
+            let end = last.min((block << BLOCK_BITS) | 0xff);
+            push_merged(&mut output, start, end, named(value, block));
+        }
+    }
+    *spans = output;
+}
+
+impl Neighbors {
+    fn fits(&self, record: &Record) -> bool {
+        record.service.as_ref() == Some(&self.service)
+    }
+}
+
 struct Segment {
     family_slot: usize,
     first: Address,
     last: Address,
     network: Option<u32>,
-    is_announced: bool,
 }
 
 impl Collector<'_> {
@@ -512,7 +583,7 @@ impl Collector<'_> {
         own: &[Active],
         base: &[Active],
     ) {
-        let Segment { family_slot, first, last, network, is_announced } = *segment;
+        let Segment { family_slot, first, last, network } = *segment;
         let nearby = |claim: &Active| claim.meaning.feed == NEIGHBORHOOD;
         let listed = own.iter().any(|claim| {
             !nearby(claim) && (claim.meaning.risk > 0 || claim.meaning.service.is_some())
@@ -541,7 +612,7 @@ impl Collector<'_> {
                 self.hosts[family_slot].push((first, id));
             }
         }
-        if is_announced && rater.blocklisted(own, risk) {
+        if rater.blocklisted(own, risk) {
             push_merged(&mut self.blocklist[family_slot], first, last, ());
         }
         if let Some(network) = network.filter(|_| risk > 0.0 && !filled) {
@@ -634,6 +705,40 @@ mod tests {
     }
 
     #[test]
+    fn a_nameless_service_has_the_brand_all_its_neighbors_share() {
+        let vpn = |provider: Option<&str>| Record {
+            service: Some("vpn".into()),
+            provider: provider.map(String::from),
+            ..Record::default()
+        };
+        let mut records = Interner::default();
+        let [nameless, one, two] =
+            [vpn(None), vpn(Some("One")), vpn(Some("Two"))].map(|it| records.id(&it));
+        let span = |first, last, value| Span { first, last, value };
+        // the block 1 has only One, 2 both, 3 too few
+        let mut spans = vec![
+            span(0x100, 0x102, one),
+            span(0x103, 0x3f0, nameless),
+            span(0x3fe, 0x3ff, one),
+        ];
+        let mut hosts = [(0x204, one), (0x205, one), (0x206, one), (0x207, two)];
+        let names = ["One", "Two"].map(String::from);
+        let rules = Neighbors { service: "vpn".into(), minimum: 3 };
+        name_by_neighbors(
+            &mut records,
+            &mut spans,
+            &mut hosts,
+            &names.iter().collect(),
+            &rules,
+        );
+        let found: Vec<_> =
+            spans.iter().map(|it| (it.first, it.last, it.value)).collect();
+        let expected =
+            [(0x100, 0x1ff, one), (0x200, 0x3f0, nameless), (0x3fe, 0x3ff, one)];
+        assert_eq!(found, expected);
+    }
+
+    #[test]
     fn a_relay_is_named_before_the_network_it_leaves_from() {
         let akamai = Meaning { trusted: true, ..named("Akamai") };
         let relay = Meaning {
@@ -712,6 +817,25 @@ mod tests {
         let edge = Meaning { trusted: true, user: Some("cdn".into()), ..named("Edge") };
         for claims in [[cloud.clone(), edge.clone()], [edge, cloud]] {
             assert_eq!(rated(&claims).user_type.as_deref(), Some("cdn"));
+        }
+    }
+
+    #[test]
+    fn a_list_does_not_count_in_the_networks_it_is_wrong_about() {
+        let scoring = include_str!("../../../data/scoring.json");
+        let scoring: Scoring = serde_json::from_str(scoring).unwrap();
+        let rater = Rater { scoring: &scoring, flags: Vec::new() };
+        let listed = Meaning {
+            user: Some("hosting".into()),
+            not_in: Some("residential".into()),
+            ..Meaning::default()
+        };
+        let claims = [Active { meaning: &listed, size: 0, baseline: false }];
+        for (category, expected) in
+            [("residential", "residential"), ("transit", "hosting")]
+        {
+            let record = rater.rate(&claims, Some(&category.to_string())).0;
+            assert_eq!(record.user_type.as_deref(), Some(expected));
         }
     }
 

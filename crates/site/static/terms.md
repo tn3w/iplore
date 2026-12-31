@@ -6,7 +6,7 @@ ip.tn3w.dev shows what an address, network, company or website is connected to, 
 
 ## Fair use
 
-One address may send 1,000 requests in 10 seconds and is then blocked for 10 seconds, on all pages and files. Live questions about domains and IPv6 names are limited to 1,000 an hour. Do not get around limits, attack or overload the site, or use it for anything illegal. Programs should say who they are.
+One address may send 900 requests in 10 seconds to the API. From 1,000 on it is blocked for 10 seconds, on all pages and files. Live questions about domains and IPv6 names are limited to 1,000 an hour. Do not get around limits, attack or overload the site, or use it for anything illegal. Programs should say who they are.
 
 ## People
 

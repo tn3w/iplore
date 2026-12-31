@@ -212,6 +212,7 @@ pub fn list(inputs: &str, output: &str) -> io::Result<()> {
     let sources = Sources { directory: inputs.into() };
     let mut domains: BTreeSet<String> = listed(&sources)?.into_keys().collect();
     domains.extend(known(&sources)?.into_keys());
+    domains.extend(providers(&sources)?.0.into_keys());
 
     let servers: HashSet<String> = known_servers(&sources)?.into_iter().collect();
     let named =
@@ -229,10 +230,11 @@ pub fn list(inputs: &str, output: &str) -> io::Result<()> {
 
 pub fn build(inputs: &str, output: &str) -> io::Result<()> {
     let sources = Sources { directory: inputs.into() };
-    let (providers, own_operators) = providers(&sources)?;
+    let (mut providers, own_operators) = providers(&sources)?;
     let listed = listed(&sources)?;
     let mail: HashMap<String, String> =
         sources.lines("mail.tsv")?.filter_map(|line| split(&line)).collect();
+    name_by_server(&mut providers, &mail);
     let mut throwaway = throwaway(&sources)?;
     learn(&mut throwaway, &sources, &mail, &listed, &own_operators)?;
     let addresses = addresses(&sources)?;
@@ -585,6 +587,25 @@ fn providers(sources: &Sources) -> io::Result<(Providers, HashSet<String>)> {
     Ok((providers, operators))
 }
 
+/// A provider that no list names has the name of whoever runs its mail server.
+fn name_by_server(providers: &mut Providers, mail: &HashMap<String, String>) {
+    let named = |domain: &str| {
+        let (provider, _) = providers.get(domain)?;
+        (!provider.name.is_empty()).then(|| provider.name.clone())
+    };
+    let nameless = providers.values().filter(|(provider, _)| provider.name.is_empty());
+    let found = nameless.filter_map(|(Provider { domain, .. }, _)| {
+        let hosts = hosts(mail.get(domain)?);
+        let operator = registrable(hosts.first()?)?;
+        let is_own = registrable(domain) == Some(operator);
+        let name = if is_own { Some(operator.into()) } else { named(operator) };
+        Some((domain.clone(), name?))
+    });
+    for (domain, name) in found.collect::<Vec<_>>() {
+        providers.get_mut(&domain).expect("known domain").0.name = name;
+    }
+}
+
 fn write(
     directory: &Path,
     disposable: &[Disposable],
@@ -762,6 +783,40 @@ mod tests {
         assert_eq!(throwaway.service("mail.a.com", Some(&addresses)), Some("One"));
         assert_eq!(throwaway.service("mx4.three.net", None), Some(""));
         assert_eq!(throwaway.service("mail.a.com", None), None);
+    }
+
+    #[test]
+    fn a_nameless_provider_is_named_by_its_mail_server() {
+        let provider = |domain: &str, name: &str| {
+            let provider = Provider {
+                domain: domain.into(),
+                kind: "mailbox".into(),
+                name: name.into(),
+                cost: String::new(),
+            };
+            (domain.to_string(), (provider, true))
+        };
+        let mut providers = Providers::from([
+            provider("gmx.net", "GMX"),
+            provider("old.de", ""),
+            provider("own.com", ""),
+            provider("rented.com", ""),
+            provider("silent.com", ""),
+        ]);
+        let mail = HashMap::from([
+            ("old.de".into(), "10 mx00.gmx.net.".into()),
+            ("own.com".into(), "10 mx.own.com.".into()),
+            ("rented.com".into(), "10 mx.nobody.com.".into()),
+        ]);
+        name_by_server(&mut providers, &mail);
+        for (domain, name) in [
+            ("old.de", "GMX"),
+            ("own.com", "own.com"),
+            ("rented.com", ""),
+            ("silent.com", ""),
+        ] {
+            assert_eq!(providers[domain].0.name, name, "{domain}");
+        }
     }
 
     #[test]
