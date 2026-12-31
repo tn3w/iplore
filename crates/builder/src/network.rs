@@ -26,6 +26,7 @@ use crate::{load_json, log};
 
 const HOSTING: &str = "hosting";
 const CDN: &str = "cdn";
+const CONTENT: &str = "content";
 const DASH: &str = " - ";
 const SHORTEST_BRAND: usize = 4;
 const AS112: u32 = 112;
@@ -1172,7 +1173,8 @@ fn categorize(
         && row.users.unwrap_or_default() < categories.institution_users;
     let believed = |vote: Option<String>| {
         vote.filter(|category| {
-            !((is_no_provider || is_institution) && household(category))
+            let is_content = is_institution && category == CONTENT;
+            !((is_no_provider || is_institution) && household(category)) && !is_content
         })
     };
     let eyeball = believed(eyeball);

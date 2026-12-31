@@ -140,11 +140,12 @@ type Page struct {
 }
 
 type BatchEntry struct {
-	Query string         `json:"query"`
-	Kind  string         `json:"kind"`
-	ID    string         `json:"id"`
-	Error string         `json:"error"`
-	Facts map[string]any `json:"facts"`
+	Query   string         `json:"query"`
+	Kind    string         `json:"kind"`
+	ID      string         `json:"id"`
+	Error   string         `json:"error"`
+	Message string         `json:"message"`
+	Facts   map[string]any `json:"facts"`
 }
 
 type SharedThing struct {
@@ -205,6 +206,7 @@ type Summary struct {
 	Mentions      int            `json:"mentions"`
 	LeftOut       int            `json:"left_out"`
 	Special       int            `json:"special"`
+	Anycast       int            `json:"anycast"`
 	Risky         int            `json:"risky"`
 	Countries     []Group        `json:"countries"`
 	Networks      []Group        `json:"networks"`
@@ -333,6 +335,7 @@ type EmailCheck struct {
 	EmailDomain
 	Kind           string       `json:"kind"`
 	CanReceiveMail *bool        `json:"can_receive_mail"` // nil if DNS did not answer
+	Exists         *bool        `json:"exists"`           // nil if DNS did not answer
 	MailServers    []MailServer `json:"mail_servers"`
 	SPF            *MailPolicy  `json:"spf"`
 	DMARC          *MailPolicy  `json:"dmarc"`

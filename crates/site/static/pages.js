@@ -28,8 +28,8 @@ const SECTIONS = [
   {
     id: "routing",
     title: "Routing",
-    fields: ["block", "prefix", "origins", "rpki", "visibility", "prefixes_v4",
-      "prefixes_v6", "tier", "cone", "type"],
+    fields: ["block", "prefix", "origins", "rpki", "visibility", "announced_addresses",
+      "prefixes_v4", "prefixes_v6", "tier", "cone", "type"],
     shares: ["rpki"],
     lists: ["routes", "more_specific", "asns", "networks", "networks_by_users",
       "prefixes",
@@ -154,6 +154,7 @@ const LABELS = {
   nearby_websites: "Websites nearby", observed: "Seen by our sensors",
   ptr: "Reverse name",
   prefix: "Size of the block", prefixes: "Address blocks", prefixes_v4: "IPv4 blocks",
+  announced_addresses: "Announced IPv4 addresses",
   prefixes_v6: "IPv6 blocks", ranges: "Ranges", rank: "Popularity",
   rank_chrome: "Chrome", rank_common_crawl: "Common Crawl", rank_majestic: "Majestic",
   rank_tranco: "Tranco",

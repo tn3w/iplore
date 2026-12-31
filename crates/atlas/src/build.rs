@@ -280,6 +280,8 @@ impl World {
             let link = self.network_link(asn).count(addresses);
             listed.push((Reverse(addresses), asn, with_categories(link, &found)));
 
+            let announced: u64 =
+                merged(&network.prefixes).iter().map(Prefix::addresses).sum();
             let mut facts = network.summary.facts();
             extend(
                 &mut facts,
@@ -303,6 +305,7 @@ impl World {
                     "registered": registration.map(|it| &it.date),
                     "registry": registration.map(|it| &it.registry),
                     "status": registration.map(|it| &it.status),
+                    "announced_addresses": announced,
                     "prefixes_v4": count_v4,
                     "prefixes_v6": network.prefixes.len() - count_v4,
                     "rpki": permitted,
@@ -441,9 +444,7 @@ impl World {
             ];
             let total = summary.addresses;
             entities.add("company", id, facts, lists);
-            if total > 0 {
-                search.add(company, weight(total / 256 + 1));
-            }
+            search.add(company, weight(total / 256 + 1));
         }
         numbered(largest_first)
     }
@@ -579,7 +580,8 @@ impl World {
             entities.add("city", &id.to_string(), facts, lists);
             let link =
                 Link::new("city", id, &city.name, &city.country).note(&area.region);
-            search.add(link, weight(city.population / 16 + 1));
+            let names = city.other_names.clone();
+            search.add_named(link, weight(city.population / 16 + 1), names);
         }
     }
 

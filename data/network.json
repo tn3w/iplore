@@ -27,14 +27,15 @@
     }
   },
   "mailboxes": {"stated_by": "ripencc", "registries": ["@nic.ad.jp", "@nic.or.kr"]},
-  "registry_mailboxes": ["@cnnic.cn", "@idnic.net", "@nic.ad.jp", "@nic.or.kr", "@twnic.tw"],
+  "registry_mailboxes": ["@cnnic.cn", "@idnic.net", "@irinn.in", "@nic.ad.jp", "@nic.or.kr", "@twnic.tw"],
   "lacnic": "whois_lacnic",
   "reverse": {
     "share": 0.5,
     "minimum_names": 16,
     "words": {
       "cellular": ["gprs", "lte", "umts", "ggsn", "pgw", "mobile", "mobil", "cellular", "gsm", "epc",
-        "volte", "movil", "celular", "wwan"],
+        "volte", "movil", "celular", "wwan", "wcdma", "mob", "mobiledyn", "mobileinternet",
+        "mobileonline"],
       "residential": ["dsl", "adsl", "vdsl", "xdsl", "dyndsl", "ftth", "fttb", "fttx", "fttc", "gpon",
         "pppoe", "ppp", "bras", "bng", "cable", "docsis", "cmts", "broadband", "residential",
         "dynamic", "dyn", "dialup", "dial", "catv", "cgnat", "cgn", "subscribers", "subscriber",
@@ -43,6 +44,16 @@
       "business": ["business", "corp", "corporate", "enterprise", "biz"],
       "hosting": ["hosting", "vps", "vds", "dedicated", "colo", "colocation", "cloud", "servers",
         "server", "srv", "dedi", "compute"]
+    },
+    "endings": {
+      "cellular": ["bmobile.ne.jp", "d1-online.com", "dyn.gprs.plus.pl", "iijmobile.jp", "kcell.kz",
+        "mob.proxad.it", "myvzw.com", "mymmode.com", "openmobile.ne.jp", "panda-world.ne.jp",
+        "simobil.net", "spmode.ne.jp", "telenormobil.no", "threembb.co.uk", "threembb.ie",
+        "tmodns.net", "tre.se", "vmobile.jp", "web.vodafone.de"]
+    },
+    "ranges": {
+      "cellular": ["2.160.0.0/12", "31.224.0.0/11", "37.50.0.0/15", "37.80.0.0/13", "46.114.0.0/16",
+        "80.187.0.0/16", "82.113.96.0/20", "89.204.128.0/22", "89.204.136.0/21", "176.0.0.0/13"]
     }
   },
   "rir_names": {
@@ -92,10 +103,10 @@
         22697, 23344, 32590, 32934, 33353, 36040, 40027, 43500, 47541, 47764, 57976, 59930, 62014,
         62041, 63293],
       "cdn": [13335, 20940, 54113, 60068, 199524, 16625, 36183],
-      "education": [224, 237, 559, 766, 786, 1101, 1955, 2500, 2611, 2614, 7660, 8517, 9885, 11686,
+      "education": [224, 237, 559, 766, 786, 1101, 1955, 2500, 2611, 2614, 7660, 8517, 9885, 11686, 12816,
         27750],
       "infrastructure": [42, 715, 1140, 1280, 3333, 19281, 19836, 26415, 32651, 36629, 36692, 396654, 3557, 30133],
-      "hosting": [16550, 137718, 150436, 209854],
+      "hosting": [16550, 47066, 137718, 150436, 209854],
       "business": [6878, 8444, 22003, 22616, 34086, 53813, 62044, 200238, 208488, 36459],
       "transit": [174, 702, 703, 1239, 1299, 2687, 2914, 3257, 3356, 3491, 5511, 6453, 6461, 6762,
         9002, 12956, 1],
@@ -127,7 +138,7 @@
     },
     "keywords": [
       ["non-profit", ["salvation army"]],
-      ["business", ["credit union", "old navy", "army navy building",
+      ["business", ["credit union", "savings bank", "old navy", "army navy building",
         "armed forces broadcasting"]],
       ["education", ["university", "universidad", "universidade", "universite",
         "universitat", "universita", "universiteit", "uniwersytet", "univerzita",

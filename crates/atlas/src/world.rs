@@ -174,6 +174,8 @@ pub struct Area {
 
 pub struct City {
     pub name: String,
+    // in other languages, such as München and Wien
+    pub other_names: Vec<String>,
     pub country: String,
     pub latitude: f64,
     pub longitude: f64,
@@ -1005,6 +1007,7 @@ fn read_cities(sources: &Sources) -> io::Result<HashMap<u32, City>> {
         let fields: Vec<&str> = row.split('\t').collect();
         let city = City {
             name: fields.get(1)?.to_string(),
+            other_names: fields.get(3)?.split(',').map(String::from).collect(),
             latitude: fields.get(4)?.parse().ok()?,
             longitude: fields.get(5)?.parse().ok()?,
             country: fields.get(8)?.to_string(),

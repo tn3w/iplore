@@ -116,7 +116,7 @@ Name the source.
   https://www.geonames.org/about.html
     geonames_cities, geonames_admin1, geonames_admin2, geonames_countries, geonames_postal
   https://www.routeviews.org/routeviews/licenses/
-    routeviews_v4, routeviews_v6, routeviews_amsix
+    routeviews_v4, routeviews_v6, routeviews_amsix, routeviews_linx, routeviews_sg, routeviews_gru
 
 CC-BY-SA-4.0 (commercial use: yes)
 Name the source and share adapted data under the same license.
@@ -261,7 +261,7 @@ Keep the copyright notice.
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
     mcc_mnc
   https://github.com/qdm12/gluetun-servers/blob/main/LICENSE
-    gluetun_torguard, gluetun_cyberghost, gluetun_expressvpn, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
+    gluetun_torguard, gluetun_cyberghost, cyberghost_hosts, gluetun_expressvpn, expressvpn_hosts, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, ipvanish_hosts, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, purevpn_hosts, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, vpn_unlimited_hosts, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
   https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
     sefinek
   https://github.com/shrinathsnayak/disposable-domains

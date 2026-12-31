@@ -356,7 +356,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
 | `builder wikimedia` | write the feeds `wikimedia_*`: addresses all Wikipedias have blocked in the last year as proxies or for abuse, without data centres. At most 200 requests a minute are allowed |
-| `builder relations` | read the RouteViews tables: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
+| `builder relations` | read the RouteViews tables, and those of the collectors at the exchanges in Amsterdam, London, Singapore and São Paulo for peers, which only meet there: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns`. The workflow also publishes the dump as `rdns-v4.tsv.xz` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
@@ -539,7 +539,7 @@ Where IPv4 and IPv6 of one host lie in different countries, IPv6 is wrong three 
 the country its block was registered in. The place of the network's IPv4 blocks does not help, it is right in half of
 the cases. `atlas build` counts such websites and names the networks with most of them.
 Anycast ranges and those nobody announces, such as the networks of internet exchanges, get no city
-unless a geofeed names one: free databases put them at the office of the holder.
+unless a geofeed names one: free databases put them at the office of the holder. Their `confidence` is 10.
 Whether a network of `anycatch` really is anycast was measured on 2026-12-29 with a ping from New York,
 Frankfurt and Singapore: answers too fast for light to reach any single place prove it. Networks whose
 times fit one place are in `except`.
@@ -644,7 +644,8 @@ operator's country; the most-matched code wins (lowest on ties).
 Range type (`abuse.user_type`) splits mixed operators the ASN category cannot: a /24 block with at
 least `minimum_names` (16) own reverse names, half of them with a word of one `network.json` →
 `reverse` class (cellular, residential, business, hosting), becomes a weak claim (any named feed
-wins, narrowest range next).
+wins, narrowest range next). `endings` do the same for operators whose names say it only by their domain,
+such as `d1-online.com`, and `ranges` hold the mobile pools of German carriers without such names.
 
 ## File format
 
@@ -779,16 +780,16 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,128 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to` |
+| `feeds.json` | 1,133 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to` |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
-| `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes |
+| `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes with `words`, `endings` of whole names and `ranges` checked by hand |
 | `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
-| `place.json` | snap radii, confidence, votes, widest borrowed block, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
+| `place.json` | snap radii, confidence, `unplaced` (the confidence of anycast and unannounced ranges), `widest_city_radius_km` (no city beyond it), votes, widest borrowed block, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
 
 ## Results (2026-11-06)
@@ -996,7 +997,7 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,128 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,133 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap

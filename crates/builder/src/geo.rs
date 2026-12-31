@@ -27,6 +27,8 @@ pub struct PlaceRules {
     name_match_km: f64,
     confidence: ConfidenceRules,
     unstated_radius_km: f64,
+    // a circle this wide covers a country, not a city
+    widest_city_radius_km: u32,
     widest_borrowed_block: u32,
     postal_radius_km: f64,
     postal_codes: HashMap<String, String>,
@@ -55,6 +57,8 @@ struct ConfidenceRules {
     wider: u32,
     agreed_km: f64,
     without_city: u32,
+    // anycast and unused addresses, whose country is only that of the holder
+    unplaced: u32,
     country_agrees: u32,
     country_disagrees: u32,
     single_source_country: u32,
@@ -880,10 +884,16 @@ fn vote_family(
 }
 
 fn combine(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
-    match other.filter(|other| lends_city(winner, other)) {
+    let point = match other.filter(|other| lends_city(winner, other)) {
         Some(lender) => borrow_city(geography, winner, lender),
         None => decide(geography, winner, other),
+    };
+    let widest = geography.rules.widest_city_radius_km;
+    if point.position.is_none_or(|position| position.accuracy < widest) {
+        return point;
     }
+    let confidence = geography.rules.confidence.without_city;
+    Point { region: None, city: None, confidence, ..point }
 }
 
 fn refines(geofeed: &Point, vote: &Point) -> bool {
@@ -943,7 +953,7 @@ fn country_only(geography: &Geography, point: &Point) -> Point {
         position: None,
         region: None,
         city: None,
-        confidence: geography.rules.confidence.country_agrees,
+        confidence: geography.rules.confidence.unplaced,
         ..*point
     }
 }
@@ -1381,7 +1391,8 @@ mod tests {
 
     #[test]
     fn a_range_without_city_borrows_every_city_of_the_other_source() {
-        let geography = Geography::default();
+        let mut geography = Geography::default();
+        geography.rules.widest_city_radius_km = 1000;
         let vote = |city, lat| Vote {
             lat,
             lon: 0.0,
@@ -1410,6 +1421,23 @@ mod tests {
             .map(|span| (span.range(), known.points.list[span.value as usize].city))
             .collect();
         assert_eq!(cities, [((0, 69), Some(1)), ((70, 99), Some(2))]);
+    }
+
+    #[test]
+    fn a_circle_as_wide_as_a_country_names_no_city() {
+        let rules = serde_json::from_str(include_str!("../../../data/place.json"));
+        let geography = Geography { rules: rules.unwrap(), ..Geography::default() };
+        let vote = Vote {
+            lat: 0.0,
+            lon: 0.0,
+            radius: 1000.0,
+            country: 0,
+            region: Some(3),
+            city: None,
+            is_too_wide: false,
+        };
+        let point = combine(&geography, &vote, None);
+        assert_eq!((point.city, point.region), (None, None));
     }
 
     #[test]

@@ -73,6 +73,7 @@ answers! {
         kind: Option<String>,
         id: Option<String>,
         error: Option<String>,
+        message: Option<String>,
         facts: Option<Map<String, Value>>,
     }
 
@@ -134,6 +135,8 @@ answers! {
         mentions: u64,
         left_out: u64,
         special: u64,
+        #[serde(default)]
+        anycast: u64,
         risky: u64,
         countries: Vec<Group>,
         networks: Vec<Group>,
@@ -253,6 +256,7 @@ answers! {
         cost: Option<String>,
         query: Option<String>,
         error: Option<String>,
+        message: Option<String>,
     }
 
     EmailCheck {
@@ -260,6 +264,7 @@ answers! {
         domain: EmailDomain,
         kind: String,
         can_receive_mail: Option<bool>,
+        exists: Option<bool>,
         mail_servers: Vec<MailServer>,
         spf: Option<MailPolicy>,
         dmarc: Option<MailPolicy>,

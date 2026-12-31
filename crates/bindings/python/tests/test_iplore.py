@@ -5,6 +5,8 @@ import json
 import os
 import random
 import subprocess
+from importlib.metadata import version
+from ipaddress import ip_address
 from pathlib import Path
 
 import iplore
@@ -153,6 +155,15 @@ def test_accepts_path_str_bytes_and_bytearray(country):
     expected = country.lookup("1.1.1.1")
     for source in [path, str(path), path.read_bytes(), bytearray(path.read_bytes())]:
         assert iplore.open(source).lookup("1.1.1.1") == expected
+
+
+def test_accepts_objects_of_ipaddress(country):
+    for address in ["1.1.1.1", "2606:4700:4700::1111"]:
+        assert country.lookup(ip_address(address)) == country.lookup(address)
+
+
+def test_version_is_the_one_of_the_package():
+    assert iplore.__version__ == version("iplore")
 
 
 def test_about_lists_fields_and_sources(country):

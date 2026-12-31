@@ -146,6 +146,7 @@ class BatchEntry(TypedDict):
     kind: NotRequired[str]
     id: NotRequired[str]
     error: NotRequired[str]
+    message: NotRequired[str]
     facts: NotRequired[dict[str, Any]]
 
 
@@ -211,6 +212,7 @@ class Summary(TypedDict):
     mentions: int
     left_out: int
     special: int
+    anycast: int
     risky: int
     countries: list[Group]
     networks: list[Group]
@@ -337,6 +339,7 @@ class EmailDomain(TypedDict):
 class EmailCheck(EmailDomain):
     kind: str
     can_receive_mail: bool | None
+    exists: bool | None
     mail_servers: list[MailServer]
     spf: MailPolicy | None
     dmarc: MailPolicy | None

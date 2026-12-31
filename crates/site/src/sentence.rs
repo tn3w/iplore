@@ -76,10 +76,7 @@ fn location(address: &Value) -> Option<String> {
         None => country.to_string(),
     };
     let certainty = place["confidence"].as_u64();
-    let certainty = certainty.map(|percent| match place["lat"].is_null() {
-        true => format!(" ({percent}% certain)"),
-        false => format!(" ({percent}% within 50 km)"),
-    });
+    let certainty = certainty.map(|percent| format!(" (confidence {percent} of 100)"));
     let certainty = certainty.unwrap_or_default();
     Some(format!("Probable location: {place_name}{certainty}"))
 }
@@ -108,6 +105,7 @@ fn company(found: &Value) -> Option<String> {
     let name = facts["name"].as_str()?;
     let country = facts["country"].as_str().map(|code| format!(" ({code})"));
     let what = facts["description"].as_str().unwrap_or("network operator");
+    let what = what.trim_end_matches('.');
     let networks = found["lists"]["asns"]["total"].clone();
     let amounts = [(&networks, "AS numbers"), (&facts["addresses"], "IPv4 addresses")];
     Some(format!("{name}{}: {what}.{}", country.unwrap_or_default(), has(&amounts)))
@@ -186,11 +184,11 @@ mod tests {
             });
             location(&json!({ "place": place, "abuse": { "flags": flags } })).unwrap()
         };
-        let expected = "Probable location: Lenti, Hungary (70% within 50 km)";
+        let expected = "Probable location: Lenti, Hungary (confidence 70 of 100)";
         assert_eq!(located(70, 20, &[]), expected);
         let possible = "Probable location: Hungary, possibly Lenti";
-        assert_eq!(located(70, 500, &[]), format!("{possible} (70% within 50 km)"));
-        assert_eq!(located(35, 20, &[]), format!("{possible} (35% within 50 km)"));
+        assert_eq!(located(70, 500, &[]), format!("{possible} (confidence 70 of 100)"));
+        assert_eq!(located(35, 20, &[]), format!("{possible} (confidence 35 of 100)"));
         let anycast = "Served from many locations, registered in Hungary";
         assert_eq!(located(70, 20, &["anycast"]), anycast);
 

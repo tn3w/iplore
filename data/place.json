@@ -14,11 +14,13 @@
     "wider": 57,
     "agreed_km": 25,
     "without_city": 35,
+    "unplaced": 10,
     "country_agrees": 70,
     "country_disagrees": 40,
     "single_source_country": 55
   },
   "unstated_radius_km": 500,
+  "widest_city_radius_km": 1000,
   "widest_borrowed_block": 15,
   "postal_radius_km": 10,
   "postal_codes": {
@@ -41,6 +43,12 @@
   "city_radius_km": 25,
   "holdout_every": 10,
   "country_fixes": {
+    "BW": {"neighbours": "NA,ZA,ZM,ZW"},
+    "CN": {"neighbours": "AF,BT,HK,IN,KG,KP,KZ,LA,MM,MN,MO,NP,PK,RU,TJ,VN"},
+    "HK": {"neighbours": "CN"},
+    "MO": {"neighbours": "CN"},
+    "WF": {"square_kilometers": "142"},
+    "ZM": {"neighbours": "AO,BW,CD,MW,MZ,NA,TZ,ZW"},
     "AQ": {"calling_code": "672"},
     "BG": {"currency": "EUR"},
     "BI": {"languages": "fr-BI,rn,en"},

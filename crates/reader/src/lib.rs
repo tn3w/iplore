@@ -781,6 +781,7 @@ fn bare(text: &str) -> Option<IpAddr> {
 }
 
 pub fn parse_address(text: &str) -> Option<IpAddr> {
+    let text = text.trim();
     let address = match text.strip_prefix('[') {
         Some(rest) => bracketed(rest)?,
         None => bare(text)?,

@@ -122,6 +122,7 @@ pub fn write(
     let announced = announced.flat_map(|(spans, family)| {
         spans.iter().map(move |span| (family, span.first, span.last))
     });
+    let routed = merged_families(announced.clone().collect());
     let mut known = selected(&networks.registry, |_| true);
     known.extend(announced);
     let known = merged_families(known);
@@ -137,14 +138,19 @@ pub fn write(
     let blocks = public_blocks(crawlers, &reserved);
     write_netset("dist/crawlers.netset", "crawlers", description, &blocks)?;
 
+    // nothing can arrive from space that nobody announces
+    let hidden = [0, 1].map(|slot| {
+        let everything = Span { first: 0, last: Address::MAX, value: () };
+        minus(&[everything], &minus(&routed[slot], &reserved[slot]))
+    });
     let answers = answers(abuse);
     let output = create("dist/anonymizers.csv.gz")?;
     let mut anonymizers = GzEncoder::new(output, Compression::best());
-    write_anonymizers(&answers, &abuse.records, &reserved, &mut anonymizers)?;
+    write_anonymizers(&answers, &abuse.records, &hidden, &mut anonymizers)?;
     anonymizers.finish()?;
     for List { name, description, holds } in &LISTS {
         let ranges = selected(&answers, |&id| holds(&abuse.records[id as usize]));
-        let blocks = public_blocks(ranges, &reserved);
+        let blocks = public_blocks(ranges, &hidden);
         write_netset(&format!("dist/{name}.netset"), name, description, &blocks)?;
     }
     Ok(())

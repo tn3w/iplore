@@ -8,29 +8,37 @@ use crate::output::Link;
 pub const LONGEST: usize = 16;
 const SHORTEST: usize = 2;
 const RESULTS: usize = 12;
+// the rest is for companies, networks and places, which popular websites would hide
+const DOMAINS: usize = 8;
 
 #[derive(Default)]
 pub struct Search {
-    links: Vec<(f64, Link)>,
+    links: Vec<(f64, Link, Vec<String>)>,
 }
 
 impl Search {
     pub fn add(&mut self, link: Link, weight: f64) {
-        self.links.push((weight, link));
+        self.add_named(link, weight, Vec::new());
+    }
+
+    pub fn add_named(&mut self, link: Link, weight: f64, other_names: Vec<String>) {
+        self.links.push((weight, link, other_names));
     }
 
     pub fn records(mut self) -> BTreeMap<String, Vec<u8>> {
         self.links.sort_by(|left, right| right.0.total_cmp(&left.0));
-        let mut best: BTreeMap<String, Vec<u32>> = BTreeMap::new();
-        for (number, (_, link)) in self.links.iter().enumerate() {
-            for start in starts(link) {
-                let found = best.entry(start).or_default();
-                if found.len() < RESULTS && found.last() != Some(&(number as u32)) {
+        let mut best: BTreeMap<String, (usize, Vec<u32>)> = BTreeMap::new();
+        for (number, (_, link, other_names)) in self.links.iter().enumerate() {
+            let is_domain = link.kind == "domain";
+            for start in starts(link, other_names) {
+                let (domains, found) = best.entry(start).or_default();
+                if found.len() < RESULTS && !(is_domain && *domains >= DOMAINS) {
+                    *domains += usize::from(is_domain);
                     found.push(number as u32);
                 }
             }
         }
-        let records = best.into_iter().map(|(start, numbers)| {
+        let records = best.into_iter().map(|(start, (_, numbers))| {
             let links: Vec<&Link> =
                 numbers.iter().map(|&number| &self.links[number as usize].1).collect();
             (start, serde_json::to_vec(&links).expect("links are plain"))
@@ -39,8 +47,9 @@ impl Search {
     }
 }
 
-fn starts(link: &Link) -> Vec<String> {
+fn starts(link: &Link, other_names: &[String]) -> Vec<String> {
     let mut texts = vec![normalize(&link.name)];
+    texts.extend(other_names.iter().map(|name| normalize(name)));
     match link.kind {
         "asn" => texts.extend([
             normalize(&link.note),
@@ -89,5 +98,20 @@ mod tests {
             assert!(found(start).contains("3320"), "{start}");
         }
         assert!(!records.contains_key("t"));
+    }
+
+    #[test]
+    fn cities_have_names_in_many_languages_and_websites_leave_room() {
+        let mut search = Search::default();
+        for number in 0..20 {
+            search.add(Link::new("domain", format!("mun{number}.com"), "", ""), 9.0);
+        }
+        let munich = Link::new("city", 1, "Munich", "DE");
+        search.add_named(munich, 1.0, vec!["München".into()]);
+        let records = search.records();
+        let found = |start: &str| String::from_utf8(records[start].clone()).unwrap();
+        assert!(found("mün").contains("Munich"));
+        assert!(found("mun").contains("Munich"));
+        assert_eq!(found("mun").matches("domain").count(), 8);
     }
 }

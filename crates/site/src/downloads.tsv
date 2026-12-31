@@ -21,7 +21,7 @@ crawlers.csv	Search engines and AI crawlers with their names
 services.csv	Mail senders, webhooks, monitoring, page fetchers and other online services with their names
 company-addresses.csv	Registered address of companies with an AS number
 countries.tar.gz	One list of blocks for every country
-blocklist.netset	Attacking networks and exits of VPNs, proxies and Tor, for firewalls, without shared services
+blocklist.netset	Announced addresses with a risk of 0.40 or more, for firewalls, without shared services. All VPNs and proxies are in their own lists
 tor.netset	Exit nodes of the Tor network
 vpn.netset	Exits of VPN providers
 proxies.netset	Public and residential proxies

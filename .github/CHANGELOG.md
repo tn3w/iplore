@@ -5,6 +5,20 @@ day and named by date.
 
 ## Next version
 
+- Packages: a lookup accepts spaces around an address like the API, and the types know `message`,
+  `exists` and `anycast`. Python takes objects of `ipaddress` and has `iplore.__version__`
+- Command line: `--version` and `--help`, and `iplore FILE --about | head` no longer panics
+- Databases: mobile networks of Telekom, Vodafone and O2 are `cellular`, banks are no longer
+  `content`, 960 more VPN servers of five brands, SlickVPN is no longer Ghost Path, and a company
+  name alone makes no VPN of space that nobody announces
+- Databases: places with a radius of 1,000 km name no city, anycast addresses such as 1.1.1.1 have a
+  `confidence` of 10
+- `relations.csv.gz`: peers also from exchanges in London, Singapore and São Paulo
+- Lists: `anonymizers.csv.gz` and all netsets of services hold only announced space. The
+  blocklist says that it holds VPNs and proxies only from a risk of 0.40 on
+- API: companies have the facts of Wikidata again, without sold subsidiaries and ended tickers,
+  the search finds companies by name and cities by their local names, networks have
+  `announced_addresses`, and mail providers have their real names
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and

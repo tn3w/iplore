@@ -283,14 +283,19 @@ impl Sources {
         let rows = self.lines("countries.txt")?.filter(|line| !line.starts_with('#'));
         let facts = rows.filter_map(|row| {
             let fields: Vec<&str> = row.split('\t').map(str::trim).collect();
-            let fix = fixes.get(fields[0]).and_then(|fixes| fixes.get("capital"));
+            let fixes = fixes.get(fields[0]);
+            let field = |name: &str, column: usize| {
+                let fix = fixes.and_then(|fixes| fixes.get(name)).map(String::as_str);
+                fix.or(fields.get(column).copied())
+            };
             let facts = CountryFacts {
-                capital: fix.map_or(*fields.get(5)?, String::as_str).to_string(),
-                square_kilometers: fields.get(6)?.parse().unwrap_or_default(),
+                capital: field("capital", 5)?.to_string(),
+                square_kilometers: field("square_kilometers", 6)?
+                    .parse()
+                    .unwrap_or_default(),
                 population: fields.get(7)?.parse().unwrap_or_default(),
                 top_level_domain: fields.get(9)?.trim_start_matches('.').to_string(),
-                neighbours: fields
-                    .get(17)
+                neighbours: field("neighbours", 17)
                     .into_iter()
                     .flat_map(|codes| codes.split(','))
                     .filter(|code| !code.is_empty())
@@ -347,6 +352,10 @@ impl Transfers {
             .map(|side| text(&transfer[side]["name"]).trim());
         let [from_registry, to_registry] = ["source_rir", "recipient_rir"]
             .map(|side| registry_id(text(&transfer[side])));
+        // a new entry of the same holder in the same registry
+        if from == to && from_registry == to_registry {
+            return;
+        }
         let value = json!({
             "date": text(&transfer["transfer_date"]).get(..10),
             "from": from,
