@@ -72,6 +72,8 @@ struct FeedSource {
     listing: Option<String>,
     hosts: Option<String>,
     reject: Option<String>,
+    #[serde(default)]
+    geofeed: bool,
 }
 
 const DEFAULT_MAX_BYTES: u64 = 4 << 30;
@@ -106,7 +108,8 @@ pub fn run(environment: &Environment) -> io::Result<()> {
         urls: feed.urls,
         listing: feed.listing,
         hosts: feed.hosts,
-        reject: feed.reject,
+        // a bot check answers with a page and status 200
+        reject: feed.reject.or(feed.geofeed.then(|| r"^\s*<".to_string())),
         max_age_hours: Some(settings.feed_max_age_hours),
         ..Source::default()
     }));

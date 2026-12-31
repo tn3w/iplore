@@ -5,7 +5,9 @@ day and named by date.
 
 ## Next version
 
-- `company-addresses.csv`: the British register is read again
+- `company-addresses.csv`: the British, Swedish and Lithuanian registers are read again
+- Databases: the hagezi threat list is read from its new home, and a bot check no longer
+  empties a geofeed
 - Databases: VPN Gate, WebPageTest, Sentione, FreakHosting and Cryptostorm are read again
 - Disposable email: free subdomain zones such as `mooo.com` are no longer listed, Spamgourmet
   names all count as forwarding, and a provider with a throwaway mail server is disposable
