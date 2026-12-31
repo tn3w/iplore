@@ -5,6 +5,8 @@ day and named by date.
 
 ## Next version
 
+- `iplore-server` and Caddy module 0.2.3: use the Go client 0.7.0 and read the new name
+  `abuse.anonymizer` in the files. **Older versions no longer block Tor and VPNs with new files**
 - API: a search for `SAP` or `BP` finds the company before cities with that airport code, an ISIN
   is no ticker, and ended listings in Hong Kong are gone together with their exchange
 - Databases: Windscribe is in Canada and no longer in Antarctica, as it told its registry, and it

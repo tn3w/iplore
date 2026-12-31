@@ -156,7 +156,7 @@ func (g *Guard) Inspect(address string) (Info, error) {
 		ASN:      uint64(asn),
 		Category: text(values["network.operator.category"]),
 		Risk:     risk,
-		Service:  text(values["abuse.service"]),
+		Service:  text(values[anonymizer]),
 		Provider: text(values["abuse.provider"]),
 	}, nil
 }

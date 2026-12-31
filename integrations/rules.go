@@ -40,7 +40,7 @@ type list struct {
 
 func (r *Rules) lists() map[string]list {
 	return map[string]list{
-		"block_service":  {&r.BlockService, "abuse.service"},
+		"block_service":  {&r.BlockService, anonymizer},
 		"block_country":  {&r.BlockCountry, "place.country.code"},
 		"allow_country":  {&r.AllowCountry, "place.country.code"},
 		"block_category": {&r.BlockCategory, "network.operator.category"},

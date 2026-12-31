@@ -86,12 +86,14 @@ type Reader struct {
 	cache     [][]atomic.Pointer[block]
 }
 
+const anonymizer = "abuse.anonymizer"
+
 var wanted = []string{
 	"place.country.code",
 	"network.asn",
 	"network.operator.category",
 	"abuse.risk",
-	"abuse.service",
+	anonymizer,
 	"abuse.provider",
 }
 
@@ -234,7 +236,11 @@ func (h *header) plan(family int) plan {
 	result := plan{spine: keys("spine"), hosts: keys("hosts"), leaves: map[string]node{}}
 	nodes := map[string]int{}
 	for _, spec := range h.Fields {
-		if !contains(wanted, spec.Name) || len(spec.Path) == 0 {
+		name := spec.Name
+		if name == "abuse.service" {
+			name = anonymizer // files of 2026 have the old name
+		}
+		if !contains(wanted, name) || len(spec.Path) == 0 {
 			continue
 		}
 		links, last := spec.Path[:len(spec.Path)-1], spec.Path[len(spec.Path)-1]
@@ -255,7 +261,7 @@ func (h *header) plan(family int) plan {
 			parent = index
 		}
 		if step, found := h.node(last, suffix, parent); usable && found {
-			result.leaves[spec.Name] = step
+			result.leaves[name] = step
 		}
 	}
 	return result
