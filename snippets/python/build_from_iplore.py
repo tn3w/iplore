@@ -42,7 +42,7 @@ def kind(answer):
 
 
 def service(answer):
-    return SERVICES.get((answer.get("abuse") or {}).get("service"))
+    return SERVICES.get((answer.get("abuse") or {}).get("anonymizer"))
 
 
 def country(answer):

@@ -315,7 +315,7 @@ func (h *header) plan(family int) plan {
 		step, found := h.node(last, suffix, parent)
 		name := spec.Name
 		if name == "abuse.service" {
-			name = "abuse.anonymizer" // older packages need the old name in the files
+			name = "abuse.anonymizer" // files of 2026 have the old name
 		}
 		field := fieldOf(reflect.TypeFor[Answer](), name)
 		if usable && found && field != nil {

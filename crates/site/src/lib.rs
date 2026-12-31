@@ -777,16 +777,7 @@ fn find_everything(
     ptr: Option<Vec<String>>,
 ) -> Result<Value, Failure> {
     let answer = find(&data.database, address)?;
-    let mut found = json!(Lookup { ip: address, answer, ptr });
-    add_old_name(&mut found["abuse"]);
-    Ok(found)
-}
-
-/// The packages up to 0.6.1 only read the old name of the anonymizer.
-fn add_old_name(facts: &mut Value) {
-    if let Some(anonymizer) = facts.get("anonymizer").cloned() {
-        facts["service"] = anonymizer;
-    }
+    Ok(json!(Lookup { ip: address, answer, ptr }))
 }
 
 fn is_unreachable(address: IpAddr) -> bool {
@@ -911,16 +902,6 @@ mod tests {
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
             assert_eq!(body, expected);
         }
-    }
-
-    #[test]
-    fn older_packages_still_see_anonymizers() {
-        let mut facts = json!({ "anonymizer": "tor_exit_node" });
-        add_old_name(&mut facts);
-        assert_eq!(facts["service"], "tor_exit_node");
-        let mut nothing = Value::Null;
-        add_old_name(&mut nothing);
-        assert_eq!(nothing, Value::Null);
     }
 
     #[test]

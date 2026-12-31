@@ -476,7 +476,7 @@ impl Header {
                 plan.links.push(node);
             }
             if let Some(node) = self.node(last, family, parent) {
-                // installed packages need the old name in the files
+                // files of 2026 have the old name
                 let name = match &field.name[..] {
                     "abuse.service" => "abuse.anonymizer",
                     name => name,

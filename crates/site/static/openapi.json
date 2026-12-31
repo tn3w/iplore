@@ -4071,22 +4071,6 @@
             ],
             "description": "Anonymising service on the address, such as a VPN, proxy or Tor."
           },
-          "service": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "tor_exit_node",
-              "private_relay",
-              "anonymous_vpn",
-              "residential_proxy",
-              "public_proxy",
-              null
-            ],
-            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
-            "deprecated": true
-          },
           "evidence": {
             "type": [
               "string",
@@ -4171,8 +4155,7 @@
           "provider",
           "cloud_region",
           "user_type",
-          "flags",
-          "service"
+          "flags"
         ],
         "additionalProperties": false
       },
@@ -6871,22 +6854,6 @@
                     null
                   ],
                   "description": "Anonymising service on the address, such as a VPN, proxy or Tor."
-                },
-                "service": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "enum": [
-                    "tor_exit_node",
-                    "private_relay",
-                    "anonymous_vpn",
-                    "residential_proxy",
-                    "public_proxy",
-                    null
-                  ],
-                  "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
-                  "deprecated": true
                 }
               }
             },
@@ -7859,22 +7826,6 @@
               null
             ]
           },
-          "service": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
-            "enum": [
-              "tor_exit_node",
-              "private_relay",
-              "anonymous_vpn",
-              "residential_proxy",
-              "public_proxy",
-              null
-            ],
-            "deprecated": true
-          },
           "threat": {
             "type": [
               "string",
@@ -7902,8 +7853,7 @@
           "company",
           "country",
           "anonymizer",
-          "threat",
-          "service"
+          "threat"
         ],
         "additionalProperties": false
       },
@@ -8414,22 +8364,6 @@
               null
             ]
           },
-          "service": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
-            "enum": [
-              "tor_exit_node",
-              "private_relay",
-              "anonymous_vpn",
-              "residential_proxy",
-              "public_proxy",
-              null
-            ],
-            "deprecated": true
-          },
           "threat": {
             "type": [
               "string",
@@ -8458,8 +8392,7 @@
           "company",
           "country",
           "anonymizer",
-          "threat",
-          "service"
+          "threat"
         ],
         "additionalProperties": false
       },
