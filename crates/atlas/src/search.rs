@@ -14,6 +14,7 @@ const DOMAINS: usize = 6;
 const CITIES: usize = 4;
 // weights are logarithms: Roche comes before Rochester, Microsoft before a small Micro Ltd
 const WHOLE_WORD: f64 = 12.0;
+const CODE: f64 = 6.0;
 const START: f64 = 0.0;
 const START_OF_OTHER_NAME: f64 = -4.0;
 
@@ -35,7 +36,7 @@ impl Search {
         let weights = self.links.iter().map(|link| link.0).enumerate();
         let mut matches: Vec<(f64, usize, f64)> = weights
             .flat_map(|(number, weight)| {
-                [WHOLE_WORD, START, START_OF_OTHER_NAME]
+                [WHOLE_WORD, CODE, START, START_OF_OTHER_NAME]
                     .map(|bonus| (weight + bonus, number, bonus))
             })
             .collect();
@@ -99,8 +100,12 @@ fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, f64> {
     for name in other_names.iter().map(|name| normalize(name)) {
         for start in beginnings(&name) {
             // SAP is the company first, not the airport of San Pedro Sula
-            let is_whole = start == name && name.len() > LONGEST_CODE;
-            add(start, if is_whole { WHOLE_WORD } else { START_OF_OTHER_NAME });
+            let bonus = match start == name {
+                true if name.len() > LONGEST_CODE => WHOLE_WORD,
+                true => CODE,
+                false => START_OF_OTHER_NAME,
+            };
+            add(start, bonus);
         }
     }
     starts
@@ -167,12 +172,17 @@ mod tests {
         search.add_named(koeln, 16.0, others(&["Cologne"]));
         search.add(Link::new("city", "cologne-us", "Cologne", "US"), 7.0);
         search.add(Link::new("company", "orange", "Orange S.A.", "FR"), 9.0);
-        search.add(Link::new("company", "nyc", "NYC Ltd", "GB"), 5.0);
+        search.add(Link::new("company", "nyc", "NYC Ltd", "GB"), 14.0);
+        for number in 0..20 {
+            search.add(Link::new("asn", number, "Nycomed", "DE"), 15.0);
+        }
         let records = search.records();
         let found = |start: &str| String::from_utf8(records[start].clone()).unwrap();
         assert!(!found("orange").contains("new-york"));
         assert!(found("nyc").find("NYC Ltd") < found("nyc").find("new-york"));
-        assert!(found("nyc").contains("new-york"));
+        let nyc: Vec<serde_json::Value> =
+            serde_json::from_slice(&records["nyc"]).unwrap();
+        assert_eq!(nyc[1]["id"], "new-york");
         assert!(found("cologne").find("koeln") < found("cologne").find("cologne-us"));
     }
 
