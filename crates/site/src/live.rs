@@ -236,15 +236,7 @@ impl Live {
             ask_blocklists(agent, subject.strip_prefix(LISTED)?)
         });
         let blocklists = found.await?.ok_or(NO_ANSWER)?;
-        let listed =
-            items(&blocklists).filter(|blocklist| blocklist["is_listed"] == true);
-        Ok(json!({
-            "kind": "ip",
-            "id": address,
-            "listed": listed.count(),
-            "checked": items(&blocklists).count(),
-            "blocklists": blocklists,
-        }))
+        Ok(listings_of(address, blocklists))
     }
 
     async fn ask(
@@ -633,6 +625,17 @@ fn values(answer: &Value, kind: u16) -> Vec<String> {
     let values = values.filter_map(|value| value.split(' ').next_back());
     let values = values.map(|value| value.trim_end_matches('.').to_lowercase());
     values.filter(|value| !value.is_empty()).collect()
+}
+
+pub fn listings_of(address: IpAddr, blocklists: Value) -> Value {
+    let listed = items(&blocklists).filter(|blocklist| blocklist["is_listed"] == true);
+    json!({
+        "kind": "ip",
+        "id": address,
+        "listed": listed.count(),
+        "checked": items(&blocklists).count(),
+        "blocklists": blocklists,
+    })
 }
 
 #[cfg(test)]

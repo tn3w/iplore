@@ -43,6 +43,9 @@ day and named by date.
   `deutsche-bank.es`
 - API: a service such as Anthropic has its company, website, a description and what Wikidata knows of
   the company, and links to the companies behind it that hold networks
+- API: addresses and networks have `kind` and `id` like everything else, the blocklists of a
+  private address are an empty list instead of 404, and the header `X-Unknown-Parameters` names
+  parameters that do not exist
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and

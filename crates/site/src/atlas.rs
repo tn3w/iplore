@@ -377,8 +377,11 @@ pub fn network(store: &Store, address: IpAddr, length: u8) -> (IpAddr, Value) {
     let start = address_of(first);
     let around = |table: &str| ranges_around(store, table, first, last);
 
+    let prefix = format!("{start}/{length}");
     let mut description = json!({
-        "prefix": format!("{start}/{length}"),
+        "kind": "network",
+        "id": prefix,
+        "prefix": prefix,
         "last": address_of(last),
         "addresses": address.is_ipv4().then(|| (last - first) as u64 + 1),
         "routes": covering_routes(store, first, length),
