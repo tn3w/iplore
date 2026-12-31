@@ -16,9 +16,6 @@ day and named by date.
 - Databases: 107,000 more VPN addresses have a brand, the one all their neighbours share. 1,200 more
   networks have a category, networks of hobbyists count as hosting and no longer as homes, and two
   lists no longer make home connections of providers such as Init7 hosting
-- API: at 900 requests in 10 seconds the API itself answers 429 as JSON that scripts on websites can
-  read, with `Retry-After`. Answers that are not cached count down in `RateLimit`. Before, only the
-  block of Cloudflare at 1,000 existed
 - `relations.csv.gz`: peers also from exchanges in London, Singapore and São Paulo
 - Lists: `anonymizers.csv.gz` and all netsets of services hold only announced space. The
   blocklist holds all of Spamhaus DROP, 13 million addresses more, and says that it holds VPNs and

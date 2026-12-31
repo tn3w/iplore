@@ -10,7 +10,6 @@ mod draw;
 mod emails;
 mod explore;
 mod filter;
-mod limit;
 mod live;
 mod markdown;
 mod mcp;
@@ -31,12 +30,12 @@ use axum::{
     body::Bytes,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, RawQuery, Request, State},
     http::{Extensions, HeaderName, StatusCode, header::CONTENT_TYPE},
-    middleware::from_fn,
+    middleware::{Next, from_fn},
+    response::Response,
     routing::{get, post},
 };
 use explore::Thing;
-use limit::count_visitor;
-use live::Live;
+use live::{Live, VISITOR};
 use reader::{Answer, Reader, Special, parse_address};
 use serde::{Deserialize, Serialize, de::IgnoredAny};
 use serde_json::{Value, json};
@@ -266,8 +265,13 @@ fn routes(data: Data) -> Router {
         .route("/api/{kind}/{id}/{list}/{*rest}", get(no_such_path))
         .layer(from_fn(finish))
         .route_service("/mcp", mcp::service(data.clone()))
-        .layer(from_fn(count_visitor))
+        .layer(from_fn(remember_visitor))
         .with_state(data)
+}
+
+async fn remember_visitor(request: Request, next: Next) -> Response {
+    let visitor = visitor_of(request.extensions());
+    VISITOR.scope(visitor, next.run(request)).await
 }
 
 fn visitor_of(extensions: &Extensions) -> Option<IpAddr> {
@@ -860,7 +864,7 @@ mod tests {
         (status, String::from_utf8(body.into()).unwrap())
     }
 
-    async fn answer(request: Request<Body>) -> axum::response::Response {
+    async fn answer(request: Request<Body>) -> Response {
         let reader = std::env::var("IPLORE_DATABASE").ok();
         let reader = reader.map(|path| Arc::new(Reader::open(path).unwrap()));
         let database = Arc::new(RwLock::new(reader));
