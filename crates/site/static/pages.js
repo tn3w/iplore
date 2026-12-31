@@ -402,8 +402,8 @@ function asLink({ network, address: ip, ...item }) {
 }
 
 function listOf(kind, key, value, origin) {
-  if (!value) return null;
-  const entries = Array.isArray(value) ? value : value.items;
+  const entries = value?.items ?? value;
+  if (!Array.isArray(entries)) return null;
   const isRaw = !entries[0]?.kind || Array.isArray(entries[0]);
   const convert = isRaw && CONVERSIONS[key] ? CONVERSIONS[key] : asLink;
   const total = value.total ?? entries.length;
