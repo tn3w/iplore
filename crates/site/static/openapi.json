@@ -4106,7 +4106,7 @@
               "string",
               "null"
             ],
-            "description": "Service or provider behind the address",
+            "description": "Service or provider behind the address. For a VPN or proxy its brand, or the network that hosts it where no brand is known",
             "examples": [
               "Cloudflare DNS"
             ]

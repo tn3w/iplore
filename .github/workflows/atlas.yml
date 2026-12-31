@@ -174,5 +174,7 @@ jobs:
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Atlas" \
             --notes "Data of ip.tn3w.dev, encrypted for its server. fetch.sh and the atlas
           tool build the same file."
-          gh release upload atlas release/atlas.db.zst.age.* --clobber
+          # GitHub sometimes answers a replaced file with 500
+          upload() { gh release upload atlas release/atlas.db.zst.age.* --clobber; }
+          upload || { sleep 60; upload; }
           gh release upload atlas release/SHA256SUMS --clobber

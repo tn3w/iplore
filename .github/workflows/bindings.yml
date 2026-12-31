@@ -148,7 +148,9 @@ jobs:
 
       - name: Upload assets
         run: |
-          gh release upload bindings release/* --clobber
+          # GitHub sometimes answers a replaced file with 500
+          upload() { gh release upload bindings release/* --clobber; }
+          upload || { sleep 60; upload; }
           gh release edit bindings \
             --notes "Python wheels and npm package, built from $GITHUB_SHA."
 
