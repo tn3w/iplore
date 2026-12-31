@@ -31,7 +31,7 @@ jobs:
       actions: read
       contents: read
     outputs:
-      failed: ${{ steps.fetch.outputs.failed }}
+      failed: ${{ steps.missing.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +74,6 @@ jobs:
           crates/target/release/builder crawlers
           crates/target/release/builder relations
           crates/target/release/builder wikimedia || echo "no blocks of Wikimedia today"
-          echo "failed=$(paste -sd' ' inputs/failed.txt)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always()
@@ -100,6 +99,10 @@ jobs:
           timeout 75m crates/target/release/builder registers \
             || echo "company addresses stay as they are"
           rm -rf inputs/registers
+
+      - name: Note missing sources
+        id: missing
+        run: echo "failed=$(paste -sd' ' inputs/failed.txt)" >> "$GITHUB_OUTPUT"
 
       - name: Test locations
         run: crates/target/release/builder bench-place
