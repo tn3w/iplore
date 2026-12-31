@@ -6,14 +6,14 @@
       "type": "skill-md",
       "description": "Find out who is behind an IP address, network, AS number, company or domain and how they are connected - hosting, DNS, mail, registrations, routing, peering, websites on the same server, all addresses named after a domain. Use for security investigations, infrastructure research and questions about who runs something on the internet.",
       "url": "/.well-known/agent-skills/internet-research/SKILL.md",
-      "digest": "sha256:c4eee58082d4aae6649e037e75bc827971f72855e4ca9ec13743911407a245ee"
+      "digest": "sha256:0bc9671a62267140d04456cea602fb0122da6e9746d6edfd1aedf2069eb3dcbf"
     },
     {
       "name": "ip-lookup",
       "type": "skill-md",
       "description": "Look up the location, network, operator, abuse contact, VPN, proxy, Tor and risk of a public IP address, or its reverse DNS names. Use when a task involves an IP address from a log, a login, an email header or a firewall.",
       "url": "/.well-known/agent-skills/ip-lookup/SKILL.md",
-      "digest": "sha256:842e068ba94278fc7eb68d85231a73dedf0bcf6cf1fc890d12d8121afdfc541a"
+      "digest": "sha256:f9c000b17b7daa07b939c7653059241bef57c551a3aee45e91158b3f43bfc26d"
     }
   ]
 }

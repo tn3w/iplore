@@ -48,6 +48,7 @@
   },
   "inference": {
     "evidence": "inferred",
+    "neighbors": {"service": "anonymous_vpn", "minimum": 3},
     "services": {
       "anonymous_vpn": {
         "NordVPN": ["nordvpn", "packethub"],

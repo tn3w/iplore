@@ -80,7 +80,7 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |
 | `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 147 MB |
-| `blocklist.netset` | 450,000 announced blocks with a risk of 0.40 or more, Tor exits among them. VPNs and proxies only if they reach it, the lists below hold all. Without shared services such as mail senders and monitoring | 8 MB | |
+| `blocklist.netset` | 460,000 blocks with a risk of 0.40 or more, Tor exits among them. VPNs and proxies only if they reach it, the lists below hold all. Without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
 | `company-addresses.csv` | registered address of companies with an AS number, from public registers | about 3 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |
@@ -295,7 +295,7 @@ More in [CONTRIBUTING](.github/CONTRIBUTING.md#integrations).
 
 ## API
 
-The [API](https://ip.tn3w.dev/docs) needs no key and allows 1,000 requests in 10 seconds.
+The [API](https://ip.tn3w.dev/docs) needs no key and allows 900 requests in 10 seconds.
 [`openapi.json`](https://ip.tn3w.dev/openapi.json) describes every request and field in the
 OpenAPI 3.1 format, to generate a client or give to an AI assistant.
 

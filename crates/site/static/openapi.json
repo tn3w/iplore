@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds on every path. No header counts what is left, and as the 429 has no CORS header, a script on a website sees a network error: wait 10 seconds then. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 900 requests in 10 seconds per address, above that 429 `too_many_requests` with `Retry-After`. Answers that are not cached, such as `/ip`, tell in the header `RateLimit` how many are left. Who goes on to 1,000 is blocked by Cloudflare on every path for 10 seconds, in plain text and without a CORS header. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of a block above 1,000 requests is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.6.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -3154,7 +3154,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds: this answer is plain text, not JSON. Or too many questions that DNS or a registry must answer, then the code is `too_many_live_questions`, wait `Retry-After` seconds",
+        "description": "`too_many_requests`: more than 900 requests in 10 seconds. `too_many_live_questions`: too many questions that DNS or a registry must answer. Wait `Retry-After` seconds. Above 1,000 requests in 10 seconds Cloudflare blocks and answers in plain text",
         "headers": {
           "Retry-After": {
             "schema": {
@@ -6616,6 +6616,7 @@
                 "unknown",
                 "unknown_path",
                 "too_many_live_questions",
+                "too_many_requests",
                 "no_answer",
                 "not_loaded",
                 "internal_error"
@@ -8799,6 +8800,7 @@
               "unknown",
               "unknown_path",
               "too_many_live_questions",
+              "too_many_requests",
               "no_answer",
               "not_loaded",
               "internal_error"
@@ -9524,6 +9526,7 @@
                 "unknown",
                 "unknown_path",
                 "too_many_live_questions",
+                "too_many_requests",
                 "no_answer",
                 "not_loaded",
                 "internal_error"
@@ -9543,7 +9546,14 @@
         "schema": {
           "type": "string"
         },
-        "example": "\"requests\";q=1000;w=10"
+        "example": "\"requests\";q=900;w=10"
+      },
+      "RateLimit": {
+        "description": "Requests left (r) and seconds until the count starts again (t). Only in answers that are not cached",
+        "schema": {
+          "type": "string"
+        },
+        "example": "\"requests\";r=872;t=6"
       },
       "ETag": {
         "description": "Send it back as `If-None-Match` to get 304 if nothing changed",

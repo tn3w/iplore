@@ -462,16 +462,22 @@ by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `vo
 weakness, evidence, service order; an address is named after a published service on it (iCloud
 Private Relay) before the network it leaves from (Akamai). Addresses that fetch pages because a user asked for it (`user_triggered_fetcher`: the proxies
 of Google, ChatGPT-User, …) are no crawlers and not trusted: anyone can make them send requests, so reports about
-them count. They stay out of the blocklist like every shared service. `yields_to` in `feeds.json` drops a
+them count. They stay out of the blocklist like every shared service. `not_in` drops a feed inside
+networks of a category: of the probes that `riskdb_net_hosting` and `ipcat_datacenters` call servers in residential
+networks, 47 of 50 are at home. `yields_to` in `feeds.json` drops a
 feed where the named provider has its own claim: Akamai's list contains all of Linode, IP2Proxy 75% of the Tor relays that are no exits; `user_type` comes from the strongest range claim (not
 weak, then named provider, then narrowest). ASN baselines (tags, inferred VPN/proxy
 brands, satellite operators) reach every address but carry no address risk. The threat is the one
 with the highest risk, but a scanner known by name (Shodan, Censys) stays `scanner`. Blocklist: own
 risk ≥ 0.40 outside trusted ranges (service floors make published VPN lists of normal
-quality, proxies and Tor exits qualify; private relays at 0.15 do not). It leaves out space nobody
-announces (Spamhaus DROP lists three unused /12) and the ranges of online services
+quality, proxies and Tor exits qualify; private relays at 0.15 do not). Space nobody announces is in
+it too: thieves announce the unused ranges of Spamhaus DROP between two builds. It leaves out the ranges of online services
 (`services.csv`: SendGrid, Zscaler, UptimeRobot). Those keep their risk, but are no proxies because a
 free proxy list says so: only published and measured claims count there, as in trusted ranges.
+
+A VPN address without a brand gets the one of its neighbours if at least `neighbors.minimum` (3) servers in its
+/24 are named and all alike. With every named server left out once, that is right for 99.6% of 46,000 and names 107,000
+more (2026-12-31).
 
 A feed with `shared` names addresses of many owners at once, like a published online service:
 only published and measured claims of a proxy or VPN count there, and they stay out of the
@@ -780,7 +786,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,133 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to` |
+| `feeds.json` | 1,133 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
