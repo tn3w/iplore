@@ -522,6 +522,7 @@ func parseBracketed(text string) netip.Addr {
 }
 
 func parseAddress(text string) netip.Addr {
+	text = strings.TrimSpace(text)
 	if strings.HasPrefix(text, "[") {
 		return parseBracketed(text)
 	}

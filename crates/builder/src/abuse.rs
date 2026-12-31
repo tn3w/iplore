@@ -459,6 +459,9 @@ pub fn build(
                 });
             }
             let base = network.and_then(|row| baseline.get(&row)).into_iter().flatten();
+            // nobody reaches a VPN through addresses without a route
+            let base = base
+                .filter(|&&id| is_announced || meanings[id as usize].service.is_none());
             let base: Vec<Active> = base
                 .map(|&id| Active {
                     meaning: &meanings[id as usize],

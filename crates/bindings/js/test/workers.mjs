@@ -73,7 +73,7 @@ try {
     }
   }
   assert.equal((await ask("country", "nope")).status, 400);
-  assert.equal((await ask("country", " 1.1.1.1")).status, 400);
+  assert.equal((await ask("country", " 1.1.1.1")).status, 200);
   const corrupt = await ask("corrupt", "1.1.1.1");
   assert.equal(corrupt.status, 500);
   assert.equal(await corrupt.text(), "DatabaseError");

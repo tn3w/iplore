@@ -126,8 +126,18 @@ const COMPANY_MAIL: [&str; 9] = [
     "ppe-hosted.com",
     "pphosted.com",
 ];
-// the list of mail services counts it to its competitor daum.net
-const NAVER: &str = "naver.com";
+// the list of mail services has short names of its own and counts Naver to its competitor
+const NAMES: [(&str, &str); 9] = [
+    ("naver.com", "Naver"),
+    ("web.de", "WEB.DE"),
+    ("webgmx", "GMX and WEB.DE"),
+    ("me.com", "iCloud Mail"),
+    ("apple", "iCloud Mail"),
+    ("yahoo/aol", "Yahoo and AOL"),
+    ("netease", "NetEase"),
+    ("kpnmail", "KPN"),
+    ("simplelogin", "SimpleLogin"),
+];
 const INSTITUTIONS: [&str; 5] = ["gov", "gob", "edu", "ac", "mil"];
 
 #[derive(Deserialize)]
@@ -562,10 +572,11 @@ fn providers(sources: &Sources) -> io::Result<(Providers, HashSet<String>)> {
         let own = hosts.iter().chain(&mx_hosts).filter_map(|host| registrable(host));
         operators.extend(own.map(String::from));
         for domain in hosts {
+            let named = NAMES.iter().find(|(key, _)| *key == domain || *key == name);
             let provider = Provider {
                 domain: domain.clone(),
                 kind: kind.clone(),
-                name: if domain == NAVER { NAVER } else { &name }.into(),
+                name: named.map_or(&*name, |(_, clear)| clear).into(),
                 cost: cost.clone(),
             };
             providers.insert(domain, (provider, true));

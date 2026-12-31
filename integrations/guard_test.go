@@ -174,7 +174,7 @@ func openGuard(t *testing.T, name string) *Guard {
 
 func TestInspectFailsOnBadAddress(t *testing.T) {
 	guard := openGuard(t, "iplore-country.ipl")
-	for _, address := range []string{"", " ", "nope", "1.1.1.1,2.2.2.2", "1.1.1.1 "} {
+	for _, address := range []string{"", " ", "nope", "1.1.1.1,2.2.2.2", "1.1. 1.1"} {
 		if _, err := guard.Inspect(address); err != ErrAddress {
 			t.Errorf("%q: got %v, want %v", address, err, ErrAddress)
 		}

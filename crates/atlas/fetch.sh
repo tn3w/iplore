@@ -57,11 +57,20 @@ fetch_azure() {
     return 1
 }
 
+# asks about 1,500 companies at a time, more take the service too long
 ask_wikidata() {
     [ -s "$1" ] && return
-    curl -fsS --retry 5 --retry-all-errors --retry-delay 30 --max-time 300 \
-        -A "$agent" -H 'Accept: text/csv' -o "$1.part" --data-urlencode "query=$2" \
-        https://query.wikidata.org/sparql
+    local items
+    rm -f "$1.part"
+    while read -r items; do
+        curl -fsS --retry 5 --retry-all-errors --retry-delay 30 --max-time 300 \
+            -A "$agent" -H 'Accept: text/csv' https://query.wikidata.org/sparql \
+            --data-urlencode "query=${2//ITEMS/VALUES ?item { $items \}}" > answer.part
+        if [ -s "$1.part" ]; then sed -i 1d answer.part; fi
+        cat answer.part >> "$1.part"
+    done < <(zstdcat operators.jsonl.zst | jq -r '.company.wikidata.id // empty' |
+        sort -u | sed 's/^/wd:/' | xargs -n 1500)
+    rm answer.part
     mv "$1.part" "$1"
 }
 
@@ -69,24 +78,30 @@ fetch_wikidata() {
     ask_wikidata wikidata.csv '
         SELECT ?item (SAMPLE(?site) AS ?website) (MIN(YEAR(?start)) AS ?founded)
             (SAMPLE(?parentLabel) AS ?parent)
-            (SAMPLE(?seatLabel) AS ?headquarters) (SAMPLE(?text) AS ?description)
+            (SAMPLE(COALESCE(?townLabel, ?seatLabel)) AS ?headquarters)
+            (SAMPLE(?text) AS ?description)
         WHERE {
-            ?item wdt:P3797 [].
+            ITEMS
             OPTIONAL { ?item wdt:P856 ?site }
             OPTIONAL { ?item wdt:P571 ?start }
             OPTIONAL { ?item p:P749 ?owned. ?owned a wikibase:BestRank;
                     ps:P749/rdfs:label ?parentLabel.
                 FILTER NOT EXISTS { ?owned pq:P582 ?sold }
                 FILTER(LANG(?parentLabel) = "en") }
-            OPTIONAL { ?item p:P159 ?seated. ?seated a wikibase:BestRank;
-                    ps:P159/rdfs:label ?seatLabel.
+            OPTIONAL { ?item p:P159 ?seated. ?seated a wikibase:BestRank; ps:P159 ?seat.
+                ?seat rdfs:label ?seatLabel.
                 FILTER NOT EXISTS { ?seated pq:P582 ?moved }
                 FILTER(LANG(?seatLabel) = "en") }
+            # a building such as the Googleplex has no inhabitants, its town is told
+            OPTIONAL { ?item p:P159 ?seated. ?seated ps:P159 ?seat. ?seat wdt:P131 ?town.
+                ?town rdfs:label ?townLabel.
+                FILTER NOT EXISTS { ?seat wdt:P1082 [] }
+                FILTER(LANG(?townLabel) = "en") }
             OPTIONAL { ?item schema:description ?text. FILTER(LANG(?text) = "en") }
         } GROUP BY ?item'
     ask_wikidata wikidata-facts.csv '
         SELECT DISTINCT ?item ?relation ?valueLabel WHERE {
-            ?item wdt:P3797 [].
+            ITEMS
             VALUES (?claim ?property ?relation) {
                 (p:P452 ps:P452 "industry") (p:P355 ps:P355 "subsidiary")
                 (p:P127 ps:P127 "owner") (p:P414 ps:P414 "exchange")
@@ -96,6 +111,11 @@ fetch_wikidata() {
             ?statement ?property ?value; a wikibase:BestRank.
             FILTER(!wikibase:isSomeValue(?value))
             FILTER NOT EXISTS { ?statement pq:P582 ?end }
+            FILTER NOT EXISTS { ?value wdt:P576 ?dissolved }
+            # sold since, but only its own page says so
+            FILTER(?relation != "subsidiary"
+                || NOT EXISTS { ?value wdt:P749|wdt:P127 ?owner }
+                || EXISTS { ?value wdt:P749|wdt:P127 ?item })
             FILTER NOT EXISTS {
                 ?statement ps:P355 ?value; pq:P1107 ?share. FILTER(?share < 0.25)
             }
@@ -103,18 +123,22 @@ fetch_wikidata() {
         }'
     ask_wikidata wikidata-ids.csv '
         SELECT DISTINCT ?item ?relation ?value WHERE {
-            ?item wdt:P3797 [].
+            ITEMS
             VALUES (?property ?relation) { (wdt:P1278 "lei") (wdt:P946 "isin") }
             ?item ?property ?value
         }'
     ask_wikidata wikidata-employees.csv '
         SELECT ?item (YEAR(?day) AS ?year) ?employees WHERE {
-            ?item wdt:P3797 []; p:P1128 ?stated.
+            ITEMS ?item p:P1128 ?stated.
             ?stated ps:P1128 ?employees; pq:P585 ?day; wikibase:rank ?rank.
             FILTER(?rank != wikibase:DeprecatedRank && YEAR(?day) >= YEAR(NOW()) - 3)
         } ORDER BY ?year'
     ask_wikidata wikidata-tickers.csv '
-        SELECT DISTINCT ?item ?ticker WHERE { ?item wdt:P3797 []; p:P414/pq:P249 ?ticker }'
+        SELECT DISTINCT ?item ?ticker WHERE {
+            ITEMS ?item p:P414 ?listed.
+            ?listed pq:P249 ?ticker; a wikibase:BestRank.
+            FILTER NOT EXISTS { ?listed pq:P582 ?end }
+        }'
 }
 
 fetch_ending_dates() {
@@ -220,6 +244,6 @@ LIST
 fetch_ending_dates &
 ending_dates=$!
 fetch_azure
+tar -xf atlas-sources.tar.zst
 fetch_wikidata
 wait $ending_dates
-tar -xf atlas-sources.tar.zst

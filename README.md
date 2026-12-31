@@ -39,12 +39,12 @@ iplore iplore-full.ipl 185.220.101.34
 ```jsonc
 { // shortened
   "place": {"city": {"name": "Brandenburg an der Havel"}, "country": {"code": "DE"},
-    "confidence": 65},
+    "confidence": 55},
   "network": {"asn": 60729, "handle": "TORSERVERS-NET", "prefix": 24, "rpki": "valid",
     "operator": {"company": "Stiftung Erneuerbare Freiheit", "category": "hosting",
       "abuse_email": "abuse@renewablefreedom.org"}},
-  "abuse": {"anonymizer": "tor_exit_node", "risk": 0.93,
-    "threat": "bruteforce", "last_seen_days": 3}
+  "abuse": {"anonymizer": "tor_exit_node", "risk": 0.98,
+    "threat": "spam", "last_seen_days": 1}
 }
 ```
 
@@ -61,7 +61,7 @@ In return:
   same license. Running it behind your own service is not publishing it.
 - **Stay up to date.** MaxMind wants outdated data deleted within 30 days.
 
-Of 1,218 sources, 330 allow commercial use in their license. The other 887 state no license, mostly
+Of 1,228 sources, 339 allow commercial use in their license. The other 889 state no license, mostly
 operators that publish their own addresses for others to use. We know of none that forbids it: those
 that did were replaced or left out. The list marks every source, ask those without a license if you
 need it in writing. The code is [MIT](LICENSE).
@@ -73,14 +73,14 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 
 | file | for | `.ipl` | `.mmdb` |
 | --- | --- | ---: | ---: |
-| `iplore-full` | everything below | 22 MB | 292 MB |
-| `iplore-place` | geolocation, analytics | 9.9 MB | 90 MB |
-| `iplore-country` | country rules, localization | 0.5 MB | 5.6 MB |
-| `iplore-network` | ASN, company, abuse contact | 5.7 MB | 40 MB |
+| `iplore-full` | everything below | 22 MB | 309 MB |
+| `iplore-place` | geolocation, analytics | 9.7 MB | 87 MB |
+| `iplore-country` | country rules, localization | 0.5 MB | 5.5 MB |
+| `iplore-network` | ASN, company, abuse contact | 5.8 MB | 42 MB |
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |
-| `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 146 MB |
-| `blocklist.netset` | 450,000 attacking networks and exits of VPNs, proxies and Tor, without shared services such as mail senders and monitoring | 8 MB | |
+| `iplore-abuse` | risk, threats, services, providers | 4.7 MB | 147 MB |
+| `blocklist.netset` | 450,000 announced blocks with a risk of 0.40 or more, Tor exits among them. VPNs and proxies only if they reach it, the lists below hold all. Without shared services such as mail senders and monitoring | 8 MB | |
 | `networks.csv` | every AS number: company, category, country, abuse contact, risk | about 11 MB | |
 | `company-addresses.csv` | registered address of companies with an AS number, from public registers | about 3 MB | |
 | `relations.csv.gz` | customers and peers of every network | 0.7 MB | |
@@ -88,12 +88,12 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | `clouds.csv` | ranges of clouds and CDNs with provider and region, or the city if the provider publishes only that. Empty for CDNs and those that publish neither, such as OVHcloud | about 3 MB | |
 | `anonymizers.csv.gz` | ranges of VPNs, proxies, Tor and private relays with the provider: the brand, or the hosting network where no brand is known. Empty if the source lists only addresses | about 11 MB | |
 | `crawlers.csv`, `services.csv` | ranges with the name of the crawler, or of the online service such as mail senders, webhooks and ChatGPT fetching a page for a user | about 0.2 and 0.6 MB | |
-| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.3, 52 and 1.1 MB | |
-| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 7.8, 0.1 and 1 MB | |
-| [`disposable-domains.csv.gz`](https://ip.tn3w.dev/downloads/disposable-domains.csv.gz) | 310,000 disposable email domains with evidence, status and service, new every day. Also as [`.txt`](https://ip.tn3w.dev/downloads/disposable-domains.txt), and [`-strict.txt`](https://ip.tn3w.dev/downloads/disposable-domains-strict.txt) with the 70,000 to block at a signup | about 3 MB | |
+| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | one list each: Tor exits, VPNs, proxies, private relays | about 0.03, 2.2, 52 and 1.2 MB | |
+| `hosting.netset`, `crawlers.netset`, `scanners.netset` | one list each: servers, verified crawlers, scanners. CDNs, crawlers and mail services in clouds are no servers here | about 7.7, 0.1 and 3.6 MB | |
+| [`disposable-domains.csv.gz`](https://ip.tn3w.dev/downloads/disposable-domains.csv.gz) | 312,000 disposable email domains with evidence, status and service, new every day. Also as [`.txt`](https://ip.tn3w.dev/downloads/disposable-domains.txt), and [`-strict.txt`](https://ip.tn3w.dev/downloads/disposable-domains-strict.txt) with the 65,000 to block at a signup | about 3 MB | |
 | [`disposable-mail-servers.csv`](https://ip.tn3w.dev/downloads/disposable-mail-servers.csv), [`mail-providers.csv`](https://ip.tn3w.dev/downloads/mail-providers.csv) | mail servers of throwaway services, and domains of mailboxes, forwarding services and internet providers | about 0.1 and 0.2 MB | |
-| `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 5 MB | |
-| `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 253 MB | |
+| `countries.tar.gz` | one list of blocks for every country, such as `de.netset` | about 4 MB | |
+| `rdns-v4.rdns` | reverse DNS of all IPv4 addresses, new on Sundays | 236 MB | |
 | [`rdns-v4.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) | the same as text, one `address<TAB>name` per line, sorted: 1.2 billion names, about 60 GB unpacked | about 1.6 GB | |
 | [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) | reverse DNS of IPv6 as found so far, the same format. Also as [`.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst), only on ip.tn3w.dev | about 8 MB | |
 
@@ -338,13 +338,14 @@ The `.mmdb` files and packages up to 0.6.1 call `anonymizer` still `service`.
 
   Tested on December 29, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 1,128 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 1,133 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same
   addresses across a whole country. Never rely on a place for anything precise.
-- **Speed** with the full file on one core, lookups per second: Rust 360,000, Go 230,000,
-  Python 110,000 to 160,000, JavaScript 110,000. Keeping every answer in memory is slower.
+- **Speed** with the full file on one core (Intel i9-11900K), random IPv4 addresses per second:
+  Rust 310,000, Python 110,000, Go 70,000, JavaScript 60,000. Slower machines manage about half. The
+  first ten thousands take several times as long, as they unpack the file.
 
 [ip.tn3w.dev/sources](https://ip.tn3w.dev/sources) shows the age of every source and today's test.
 

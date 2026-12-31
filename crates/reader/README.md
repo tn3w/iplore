@@ -78,8 +78,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Offline answers have the fields of the online ones except `ptr`, the reverse names. For private,
-loopback and all other reserved addresses `special` says what they are for.
+Offline answers have the fields of the online ones except `ip` and `ptr`, the reverse names. For
+private, loopback and all other reserved addresses `special` says what they are for.
 
 `Client::downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
 database once and keep it. Without the online part there is no HTTP client to compile:

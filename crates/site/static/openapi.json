@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds on every path. No header counts what is left, and as the 429 has no CORS header, a script on a website sees a network error: wait 10 seconds then. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
     "version": "2.6.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -3477,7 +3477,7 @@
               "integer",
               "null"
             ],
-            "description": "How sure the point is, in percent, or without a point how sure the country is. How often each value was right in the last test is in `/api/sources`, in `within_50_km_percent_by_confidence`: it can differ between IPv4 and IPv6",
+            "description": "How sure the point is, in percent, or without a point how sure the country is. The values were measured on hosts whose place is known. The daily test in `/api/sources` (`within_50_km_percent_by_confidence`) uses published ranges instead, so its shares differ, also between IPv4 and IPv6",
             "minimum": 0,
             "examples": [
               60
@@ -3843,14 +3843,14 @@
               "string",
               "null"
             ],
-            "description": "Mobile country and network code"
+            "description": "Mobile country and network code of the phone network its company runs. It is the same for all its addresses, also for fixed lines: `user_type` tells whether an address is a mobile one"
           },
           "risk": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Share of abuse measured in this network, 1 is worst. Same as `network_risk` of the answer",
+            "description": "Share of abuse measured in this network, 1 is worst. Null if it is below 0.01 or the network announces nothing, so a very large network can have risky addresses and no value. Same as `network_risk` of the answer",
             "minimum": 0,
             "maximum": 1
           },
@@ -4281,7 +4281,7 @@
               },
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses."
+                "description": "IPv4 addresses whose most specific route belongs to this network. Blocks that a customer announces itself count for the customer, see `announced_addresses` for all of them."
               },
               "anycast_addresses": {
                 "type": "integer",
@@ -4330,6 +4330,10 @@
                 "type": "string",
                 "description": "Postal address of the company from the registry."
               },
+              "announced_addresses": {
+                "type": "integer",
+                "description": "IPv4 addresses in the blocks the network announces, each counted once, also those a customer announces itself. This is how RIPE counts."
+              },
               "prefixes_v4": {
                 "type": "integer",
                 "description": "IPv4 blocks the network announces."
@@ -4356,7 +4360,7 @@
               },
               "risk": {
                 "type": "number",
-                "description": "From 0 (nothing known) to 1 (certainly harmful), from public abuse lists and the neighbourhood."
+                "description": "Share of abuse measured in this network, from 0 to 1. Missing if it is below 0.01, even if some of its addresses are risky."
               },
               "risky_addresses": {
                 "type": "integer",

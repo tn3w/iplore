@@ -97,14 +97,15 @@ const DNS_ATTEMPTS: usize = 2;
 const DNS_HEADER: usize = 12;
 const NO_SUCH_NAME: u8 = 3;
 const DNS_PORT: u16 = 53;
-const UNFILTERED: (Ipv4Addr, u16) = (Ipv4Addr::new(1, 1, 1, 1), DNS_PORT);
+const UNFILTERED: IpAddr = IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1));
 const CONTROL_D: &str = "https://freedns.controld.com/p1";
-const FILTERS: [(&str, (Ipv4Addr, u16)); 4] = [
-    ("Cloudflare", (Ipv4Addr::new(1, 1, 1, 2), DNS_PORT)),
-    // questions to its port 53 never arrive from our host
-    ("Quad9", (Ipv4Addr::new(9, 9, 9, 9), 9953)),
-    ("OpenDNS", (Ipv4Addr::new(208, 67, 222, 222), DNS_PORT)),
-    ("DNS4EU", (Ipv4Addr::new(86, 54, 11, 1), DNS_PORT)),
+const QUAD9: IpAddr = IpAddr::V6(Ipv6Addr::new(0x2620, 0xfe, 0, 0, 0, 0, 0, 0xfe));
+const FILTERS: [(&str, IpAddr); 4] = [
+    ("Cloudflare", IpAddr::V4(Ipv4Addr::new(1, 1, 1, 2))),
+    // over IPv4 it does not answer our host
+    ("Quad9", QUAD9),
+    ("OpenDNS", IpAddr::V4(Ipv4Addr::new(208, 67, 222, 222))),
+    ("DNS4EU", IpAddr::V4(Ipv4Addr::new(86, 54, 11, 1))),
 ];
 const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
@@ -589,9 +590,13 @@ fn question(host: &str) -> Vec<u8> {
     question
 }
 
-fn ask_server(server: (Ipv4Addr, u16), question: &[u8]) -> Option<Vec<u8>> {
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-    socket.connect(server).ok()?;
+fn ask_server(server: IpAddr, question: &[u8]) -> Option<Vec<u8>> {
+    let any = match server {
+        IpAddr::V4(_) => IpAddr::V4(Ipv4Addr::UNSPECIFIED),
+        IpAddr::V6(_) => IpAddr::V6(Ipv6Addr::UNSPECIFIED),
+    };
+    let socket = UdpSocket::bind((any, 0)).ok()?;
+    socket.connect((server, DNS_PORT)).ok()?;
     let mut answer = [0; 2048];
     DNS_TIMEOUTS.into_iter().find_map(|timeout| {
         socket.set_read_timeout(Some(timeout)).ok()?;

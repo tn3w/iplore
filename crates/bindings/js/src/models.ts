@@ -58,6 +58,8 @@ export interface BatchEntry {
   kind?: string;
   id?: string;
   error?: string;
+  /** What `error` means, in words. */
+  message?: string;
   facts?: Record<string, unknown>;
 }
 
@@ -120,6 +122,7 @@ export interface Summary {
   mentions: number;
   left_out: number;
   special: number;
+  anycast: number;
   risky: number;
   countries: Group[];
   networks: Group[];
@@ -250,6 +253,8 @@ export interface EmailCheck extends EmailDomain {
   id: string;
   is_disposable: boolean;
   can_receive_mail: boolean | null;
+  /** Null if DNS did not answer. */
+  exists: boolean | null;
   mail_servers: MailServer[];
   spf: MailPolicy | null;
   dmarc: MailPolicy | null;

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 use std::ffi::OsString;
+use std::fmt::Display;
 use std::hint::black_box;
+use std::io::{ErrorKind, Write};
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::Path;
 use std::time::Instant;
@@ -10,6 +12,20 @@ use std::time::Instant;
 use iplore::rdns::Database;
 use iplore::{Client, Error, Reader, api, parse_address};
 use serde_json::json;
+
+const USAGE: &str = "\
+usage: iplore <address>, asks ip.tn3w.dev
+       iplore download iplore-full.ipl, fetches it if it is new
+       iplore <file> <address> | --about | --bench
+       iplore --help | --version";
+
+/// Unlike println, a reader that stops early, such as head, is no reason to panic.
+fn print(text: impl Display) -> std::io::Result<()> {
+    match writeln!(std::io::stdout(), "{text}") {
+        Err(error) if error.kind() == ErrorKind::BrokenPipe => Ok(()),
+        result => result,
+    }
+}
 
 fn peak_memory_kb() -> u64 {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
@@ -62,29 +78,26 @@ fn benchmark(path: &Path) -> std::io::Result<()> {
 
 fn print_about(path: &Path) -> std::io::Result<()> {
     let about = Reader::open(path)?.about().clone();
-    println!("{}", serde_json::to_string_pretty(&about)?);
-    Ok(())
+    print(serde_json::to_string_pretty(&about)?)
 }
 
 fn print_answer(path: &Path, address: &str) -> std::io::Result<()> {
     match Reader::open(path)?.lookup(address) {
-        Ok(answer) => println!("{}", serde_json::to_string_pretty(&answer)?),
+        Ok(answer) => print(serde_json::to_string_pretty(&answer)?),
         Err(Error::InvalidAddress) => {
             eprintln!("invalid address: {address}");
             std::process::exit(2);
         }
-        Err(error) => return Err(std::io::Error::other(error)),
+        Err(error) => Err(std::io::Error::other(error)),
     }
-    Ok(())
 }
 
 fn ask(address: &str) -> std::io::Result<()> {
     match Client::new().lookup(address) {
-        Ok(answer) => println!("{}", serde_json::to_string_pretty(&answer)?),
-        Err(api::Error::Network(error)) => return Err(error),
-        Err(error) => return Err(std::io::Error::other(error)),
+        Ok(answer) => print(serde_json::to_string_pretty(&answer)?),
+        Err(api::Error::Network(error)) => Err(error),
+        Err(error) => Err(std::io::Error::other(error)),
     }
-    Ok(())
 }
 
 fn download(name: &str) -> std::io::Result<()> {
@@ -108,8 +121,7 @@ fn print_names(path: &Path, address: &str) -> std::io::Result<()> {
         std::process::exit(2);
     };
     let names = Database::open(path)?.lookup(address).map_err(std::io::Error::other)?;
-    println!("{}", json!({ "ip": address, "ptr": names }));
-    Ok(())
+    print(json!({ "ip": address, "ptr": names }))
 }
 
 fn main() {
@@ -118,14 +130,18 @@ fn main() {
         [action, name] if action == "download" => {
             return finish(download(&name.to_string_lossy()));
         }
+        [option] if option == "--help" || option == "-h" => {
+            return finish(print(USAGE));
+        }
+        [option] if option == "--version" || option == "-V" => {
+            return finish(print(concat!("iplore ", env!("CARGO_PKG_VERSION"))));
+        }
         [path, query] => (path, query),
         [address] if parse_address(&address.to_string_lossy()).is_some() => {
             return finish(ask(&address.to_string_lossy()));
         }
         _ => {
-            eprintln!("usage: iplore <address>, asks ip.tn3w.dev");
-            eprintln!("       iplore download iplore-full.ipl, fetches it if it is new");
-            eprintln!("       iplore <file> <address> | --about | --bench");
+            eprintln!("{USAGE}");
             std::process::exit(2);
         }
     };

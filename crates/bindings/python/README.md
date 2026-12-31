@@ -73,8 +73,8 @@ database = iplore.open("iplore-full.ipl")
 database.lookup("1.1.1.1")["network"]["asn"]  # 13335
 ```
 
-Offline answers have the fields of the online ones except `ptr`, the reverse names. For private,
-loopback and all other reserved addresses `special` says what they are for.
+Offline answers have the fields of the online ones except `ip` and `ptr`, the reverse names. For
+private, loopback and all other reserved addresses `special` says what they are for.
 
 `iplore.downloads()` lists all files, also the lists of VPNs, clouds, crawlers and networks.
 

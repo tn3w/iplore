@@ -1,7 +1,7 @@
 # Copyright the iplore contributors
 # SPDX-License-Identifier: MIT
 
-from iplore._iplore import Database, DatabaseError, open
+from iplore._iplore import Database, DatabaseError, __version__, open
 from iplore.client import (
     ApiError,
     Client,
@@ -22,6 +22,7 @@ __all__ = [
     "NotFoundError",
     "RateLimitError",
     "UnavailableError",
+    "__version__",
     "address",
     "batch",
     "check",

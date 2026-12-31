@@ -38,8 +38,10 @@ impl Database {
     fn lookup<'py>(
         &self,
         python: Python<'py>,
-        address: &str,
+        address: &Bound<PyAny>,
     ) -> PyResult<Bound<'py, PyAny>> {
+        // also the objects of the module ipaddress
+        let address = &address.str()?.to_string();
         let answer = self.reader.lookup(address).map_err(|error| match error {
             Error::InvalidAddress => invalid_address(address),
             error => database_error(error),
@@ -64,6 +66,10 @@ fn open(source: &Bound<PyAny>) -> PyResult<Database> {
 
 #[pymodule]
 mod _iplore {
+    #[pymodule_export]
+    #[allow(non_upper_case_globals)]
+    const __version__: &str = env!("CARGO_PKG_VERSION");
+
     #[pymodule_export]
     use super::{Database, DatabaseError, open};
 }

@@ -893,9 +893,10 @@ fn now() -> String {
 }
 
 pub fn write_blocklist(dataset: &Dataset, path: &str) -> io::Result<()> {
-    let description = "Addresses reported at risk >= 0.40 by their own claims and\n\
-                       anonymising services named by current published or \
-                       measured lists.";
+    let description = "Announced addresses with a risk of 0.40 or more by reports about\n\
+                       themselves, without shared services such as mail senders.\n\
+                       VPNs and proxies are here only if they reach that risk:\n\
+                       vpn.netset, proxies.netset and tor.netset hold all of them.";
     write_netset(path, "blocklist", description, &dataset.blocklist)
 }
 

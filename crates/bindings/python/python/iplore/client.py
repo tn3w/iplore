@@ -12,6 +12,7 @@ from email.utils import formatdate, parsedate_to_datetime
 from functools import partial
 from http.client import HTTPException, HTTPResponse
 from importlib.metadata import version
+from ipaddress import IPv4Address, IPv6Address
 from itertools import chain, islice
 from pathlib import Path
 from shutil import copyfileobj
@@ -168,8 +169,10 @@ class Client:
         self.timeout = timeout
         self.retries = retries
 
-    def _request(self, *path: str, text: str | None = None, **query: Any) -> Request:
-        url = "/".join([self.base_url, *(quote(part or " ", safe="") for part in path)])
+    def _request(self, *path: object, text: str | None = None, **query: Any) -> Request:
+        url = "/".join(
+            [self.base_url, *(quote(str(part) or " ", safe="") for part in path)]
+        )
         if query:
             url += f"?{urlencode(query)}"
         body = None if text is None else text.encode()
@@ -198,7 +201,7 @@ class Client:
         except ValueError as error:
             raise ApiError(200, "invalid_response", str(error)) from error
 
-    def lookup(self, address: str) -> Lookup:
+    def lookup(self, address: str | IPv4Address | IPv6Address) -> Lookup:
         return self._json("lookup", address)
 
     def my_lookup(self) -> Lookup:
