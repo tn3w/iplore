@@ -25,7 +25,12 @@ day and named by date.
 - Databases: 107,000 more VPN addresses have a brand, the one all their neighbours share. 1,200 more
   networks have a category, networks of hobbyists count as hosting and no longer as homes, and two
   lists no longer make home connections of providers such as Init7 hosting
-- `relations.csv.gz`: peers also from exchanges in London, Singapore and São Paulo
+- `relations.csv.gz`: far more peers, also from exchanges in London, Singapore,
+  São Paulo, Johannesburg, Sydney and Ashburn
+- Databases: builds remember for a week the addresses that names of VPN servers stood for, so
+  Surfshark, hide.me and CyberGhost are recognized more often. 21,000 VPN addresses have their
+  brand instead of their hosting provider, and scanners such as Shodan, IPinfo and Shadowserver
+  and inner Tor relays are no longer reported as VPNs or proxies
 - Lists: `anonymizers.csv.gz` and all netsets of services hold only announced space. The
   blocklist holds all of Spamhaus DROP, 13 million addresses more, and says that it holds VPNs and
   proxies only from a risk of 0.40 on
