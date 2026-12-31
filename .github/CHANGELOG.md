@@ -5,6 +5,8 @@ day and named by date.
 
 ## Next version
 
+- Databases: Windscribe is in Canada and no longer in Antarctica, as it told its registry, and it
+  and networks of Proton and NordVPN count as hosting instead of homes
 - Databases: the office networks of 15 companies such as Intel, IBM, Ford and Lloyds are `business`
   and no longer homes
 

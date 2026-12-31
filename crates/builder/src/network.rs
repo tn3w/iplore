@@ -119,6 +119,7 @@ pub struct NetworkRules {
     routes: Limits,
     holder_company_share: f64,
     regions: Vec<String>,
+    countries: HashMap<u32, String>,
     websites: Websites,
     mailboxes: Mailboxes,
     // contacts of a national registry, which does not run the network
@@ -256,7 +257,13 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
         let Some(rir) = rirs.iter().position(|known| known == rir_name) else {
             continue;
         };
-        let code = columns[1].as_bytes();
+        let holder = columns.get(7).filter(|id| !id.is_empty()).map(|id| id.to_string());
+        // Windscribe told its registry that Toronto is in Antarctica
+        let own = columns[3].parse().ok().filter(|_| columns[2] == "asn");
+        let asns = holder.as_ref().and_then(|holder| registry.holder_asns.get(holder));
+        let mut asns = own.into_iter().chain(asns.into_iter().flatten().copied());
+        let fixed = asns.find_map(|asn: u32| rules.countries.get(&asn));
+        let code = fixed.map_or(columns[1], String::as_str).as_bytes();
         let country = match *code {
             [first, second] if code.is_ascii() && first > 0 => [first, second],
             _ => *b"ZZ",
@@ -269,7 +276,6 @@ fn registry(rirs: &[String], rules: &NetworkRules, minimum_year: i64) -> Registr
         let Ok(value) = columns[4].parse::<u128>() else {
             continue;
         };
-        let holder = columns.get(7).filter(|id| !id.is_empty()).map(|id| id.to_string());
         match columns[2] {
             "asn" => {
                 let Ok(start) = columns[3].parse::<u32>() else {
