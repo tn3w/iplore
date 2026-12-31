@@ -237,7 +237,7 @@ target/release/atlas build ../../sources ../../atlas.db
 | `crates/atlas/src/world.rs` | Counts everything in memory |
 | `crates/atlas/src/categories.rs` | Rules for the categories of networks and websites |
 | `crates/atlas/src/industries.tsv` | Category, industries of Wikidata, parts of company names that belong to it and parts that rule it out |
-| `crates/atlas/src/services.tsv` | Verification record, name and purpose of the services websites use |
+| `crates/atlas/src/services.tsv` | Services websites use: name, purpose, verification records, website, company, its Wikidata entry and a description |
 | `crates/atlas/src/sectors.tsv` | Official websites of governments, universities and armed forces whose ending does not tell it. Candidates from Wikidata (CC0) and the [university domains list](https://github.com/Hipo/university-domains-list) (MIT), without closed and resold domains |
 | `crates/atlas/src/operators.tsv` | Server domains of one DNS or mail operator, its own domain and its name |
 | `crates/atlas/src/shared-hosts.txt` | Websites of many owners: they belong to a network only if its name contains theirs |

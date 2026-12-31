@@ -412,7 +412,8 @@ impl World {
             extend(&mut facts, json!({ "abuse_email": contact }));
             let lei = networks.iter().find_map(|asn| self.networks[asn].lei.as_ref());
             extend(&mut facts, json!({ "lei": lei.map(|lei| [lei]) }));
-            extend(&mut facts, self.encyclopedia(name, networks));
+            let item = self.item_of(name, networks);
+            extend(&mut facts, item.map_or(json!({}), |item| self.encyclopedia(item)));
             let kinds =
                 networks.iter().map(|asn| &self.networks[asn].operator["category"]);
             let labels = facts["industry"].as_array().into_iter().flatten();
@@ -457,7 +458,7 @@ impl World {
         ranks
     }
 
-    fn encyclopedia(&self, name: &str, networks: &[u32]) -> Value {
+    fn item_of(&self, name: &str, networks: &[u32]) -> Option<&String> {
         let mut stated: BTreeMap<&String, usize> = BTreeMap::new();
         for item in networks.iter().filter_map(|asn| self.networks[asn].item.as_ref()) {
             // Amazon Web Services runs the networks of Amazon.com, but is not that company
@@ -466,8 +467,10 @@ impl World {
                 *stated.entry(item).or_default() += 1;
             }
         }
-        let id = stated.into_iter().max_by_key(|(_, networks)| *networks);
-        let Some((id, _)) = id else { return json!({}) };
+        stated.into_iter().max_by_key(|(_, networks)| *networks).map(|(item, _)| item)
+    }
+
+    fn encyclopedia(&self, id: &str) -> Value {
         let Some(company) = self.wikidata.get(id) else { return json!({}) };
         let mut facts = json!({
             "description": company.description,
@@ -754,6 +757,18 @@ impl World {
     ) -> Vec<(&'static Service, Vec<u32>)> {
         let links: HashMap<&str, Link> =
             services.iter().map(|(it, _)| (&it.id[..], it.link())).collect();
+        let mut companies: HashMap<&String, Vec<Link>> = HashMap::new();
+        for (id, networks) in self.companies() {
+            let (name, country) = &self.organisations.names[id];
+            let Some(item) = self.item_of(name, networks) else { continue };
+            let addresses = networks.iter().map(|it| &self.networks[it].summary);
+            let addresses = addresses.map(|it| it.addresses).sum();
+            let company = Link::new("company", id, name, country).count(addresses);
+            companies.entry(item).or_default().push(company);
+        }
+        for known in companies.values_mut() {
+            known.sort_by_key(|company| (Reverse(company.count), company.id.clone()));
+        }
         for (service, ranks) in &services {
             let mut together: HashMap<&str, u64> = HashMap::new();
             let mut endings: BTreeMap<&str, u64> = BTreeMap::new();
@@ -773,17 +788,26 @@ impl World {
             });
             let same_purpose =
                 same_purpose.map(|(other, ranks)| other.link().count(ranks.len() as u64));
-            let facts = json!({
-                "name": service.name,
-                "purpose": service.purpose,
-                "websites": ranks.len(),
-            });
+            let mut facts = self.encyclopedia(service.item);
+            extend(
+                &mut facts,
+                json!({
+                    "name": service.name,
+                    "purpose": service.purpose,
+                    "description": service.description,
+                    "website": service.website,
+                    "company": service.company,
+                    "websites": ranks.len(),
+                }),
+            );
+            let companies = companies.get(&service.item.to_string()).cloned();
             let together =
                 ranked(&together, |other, count| Some(links[other].clone().count(count)));
             let lists = vec![
                 ("used_together", together),
                 ("same_purpose", same_purpose.collect()),
                 ("website_endings", endings),
+                ("companies", companies.unwrap_or_default().into_iter().collect()),
             ];
             entities.add("service", &service.id, facts, lists);
             search.add(service.link(), weight(ranks.len() as u64 + 1));

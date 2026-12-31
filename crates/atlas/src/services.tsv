@@ -1,304 +1,275 @@
-google-site-verification	Google Search Console	search and analytics
-google-gws-recovery-domain-verification	Google Workspace	email and office
-ms	Microsoft 365	email and office
-ms-domain-verification	Microsoft 365	email and office
-d365mktkey	Microsoft Dynamics 365	marketing and sales
-directfedauthurl	Microsoft Entra ID	identity and access
-intersight	Cisco Intersight	cloud and operations
-zoho-verification	Zoho	email and office
-protonmail-verification	Proton Mail	email and office
-mailru-verification	Mail.ru	email and office
-mailru-domain	Mail.ru	email and office
-qqmail-site-verification	QQ Mail	email and office
-mailru	Mail.ru	email and office
-work-accounts-domain-verification	Work Accounts	identity and access
-atlassian-domain-verification	Atlassian	teamwork
-atlassian-sending-domain-verification	Atlassian	teamwork
-status-page-domain-verification	Statuspage	cloud and operations
-apple-domain-verification	Apple Business	identity and access
-facebook-domain-verification	Meta	advertising and social
-workplace-domain-verification	Workplace by Meta	teamwork
-pinterest-site-verification	Pinterest	advertising and social
-linkedin-site-verification	LinkedIn	advertising and social
-tiktok-developers-site-verification	TikTok	advertising and social
-liveramp-site-verification	LiveRamp	advertising and social
-brave-ledger-verification	Brave Rewards	advertising and social
-tollbit-domain-verification	TollBit	advertising and social
-tiktok-domain-verification	TikTok	advertising and social
-dailymotion-domain-verification	Dailymotion	advertising and social
-samsung-domain-verification	Samsung	advertising and social
-ezoic-domain-verification	Ezoic	advertising and social
-impact-site-verification	impact.com	advertising and social
-webgains-site-verification	Webgains	advertising and social
-admitad-verification	Admitad	advertising and social
-prowly-verification	Prowly	advertising and social
-adobe-idp-site-verification	Adobe	design and documents
-adobe-sign-verification	Adobe Acrobat Sign	design and documents
-docusign	Docusign	design and documents
-canva-site-verification	Canva	design and documents
-figma-domain-verification	Figma	design and documents
-autodesk-domain-verification	Autodesk	design and documents
-bluebeam-verification	Bluebeam	design and documents
-extensis-domain-verification	Extensis	design and documents
-foxit-domain-verification	Foxit	design and documents
-freepik-domain-verification	Freepik	design and documents
-magnific-domain-verification	Magnific	design and documents
-adobe-aem-verification	Adobe	design and documents
-adobe-signverification	Adobe Acrobat Sign	design and documents
-invisionapp-verification	InVision	design and documents
-masv	MASV	design and documents
-pandadoc-domain-verification	PandaDoc	design and documents
-beautifulai-site-verification	Beautiful.ai	design and documents
-formstack-domain-verification	Formstack	design and documents
-creatopy-domain-verification	Creatopy	design and documents
-clicksign-domain-verification	Clicksign	design and documents
-druide-validation-domaine	Druide	design and documents
-openai-domain-verification	OpenAI	artificial intelligence
-anthropic-directory-verification	Anthropic	artificial intelligence
-anthropic-domain-verification	Anthropic	artificial intelligence
-elevenlabs	ElevenLabs	artificial intelligence
-lovable_verification	Lovable	artificial intelligence
-windsurf-verification	Windsurf	artificial intelligence
-kiro-site-verification	Kiro	artificial intelligence
-heygen-verification	HeyGen	artificial intelligence
-mistral-domain-verification	Mistral AI	artificial intelligence
-deepl-domain-verification	DeepL	artificial intelligence
-meshy-verification	Meshy	artificial intelligence
-krea-verification	Krea	artificial intelligence
-langdock-verify	Langdock	artificial intelligence
-smithery-verification	Smithery	artificial intelligence
-_globalsign-domain-verification	GlobalSign	certificates
-globalsign-domain-verification	GlobalSign	certificates
-identrust_validate	IdenTrust	certificates
-quovadis	QuoVadis	certificates
-d-trust	D-Trust	certificates
-actalis-dcv	Actalis	certificates
-swisssign-check	SwissSign	certificates
-_telesec-domain-validation	Telekom Security	certificates
-digicert-verification	DigiCert	certificates
-digicert-domain-verification	DigiCert	certificates
-digicert-domain-verification-api	DigiCert	certificates
-identrust_validation	IdenTrust	certificates
-jamf-site-verification	Jamf	identity and access
-1password-site-verification	1Password	identity and access
-bw	Bitwarden	identity and access
-duo_sso_verification	Duo	identity and access
-teamviewer-sso-verification	TeamViewer	identity and access
-logmein-verification-code	GoTo	identity and access
-ibmid	IBMid	identity and access
-unity-sso-verification	Unity	identity and access
-keybase-site-verification	Keybase	identity and access
-nordpass-domain-verification	NordPass	identity and access
-lastpass-verification-code	LastPass	identity and access
-descope-domain-verification	Descope	identity and access
-jumio-up-idp-domain-verification	Jumio	identity and access
-parsec-domain-verification	Parsec	identity and access
-logmein-domain-confirmation	GoTo	identity and access
-idmelon-domain-verification	IDmelon	identity and access
-miro-verification	Miro	teamwork
-slack-domain-verification	Slack	teamwork
-smartsheet-site-validation	Smartsheet	teamwork
-asv	Asana	teamwork
-notion-domain-verification	Notion	teamwork
-airtable-verification	Airtable	teamwork
-wrike-verification	Wrike	teamwork
-linear-domain-verification	Linear	teamwork
-zoom-domain-verification	Zoom	teamwork
-monday-com-verification	monday.com	teamwork
-loom-site-verification	Loom	teamwork
-calendly-site-verification	Calendly	teamwork
-box-domain-verification	Box	teamwork
-dropbox-domain-verification	Dropbox	teamwork
-lucidlink-verification	LucidLink	teamwork
-lucid-verification	Lucid	teamwork
-verification-code-site-app_feishu	Feishu	teamwork
-verification-code-site-app_lark	Lark	teamwork
-kahoot-domain-verification	Kahoot!	teamwork
-whimsical	Whimsical	teamwork
-webexdomainverification	Webex	teamwork
-pexip-ms-tenant-domain-verification	Pexip	teamwork
-pexip-portal-domain-verification	Pexip	teamwork
-loom-verification	Loom	teamwork
-favro-verification	Favro	teamwork
-remarkable-domain-verification	reMarkable	teamwork
-appspace-domain-verification	Appspace	teamwork
-krisp-domain-verification	Krisp	teamwork
-fireflies-verification	Fireflies.ai	teamwork
-lucidchart-verification	Lucid	teamwork
-happeo-site-verification	Happeo	teamwork
-slido-domain-verification	Slido	teamwork
-mindmanager-verification	MindManager	teamwork
-coda-verification	Coda	teamwork
-coda-domain-verification	Coda	teamwork
-clickup-verification	ClickUp	teamwork
-nulab-verification-code	Nulab	teamwork
-smartsheet-gov-site-validation	Smartsheet	teamwork
-airtable-manual-domain-verification	Airtable	teamwork
-goodnotes-verification	Goodnotes	teamwork
-holst-verification	Holst	teamwork
-prodpad-domain-verification	ProdPad	teamwork
-coursera-domain-verification	Coursera	teamwork
-safetyculture-domain-verification	SafetyCulture	teamwork
-parkable-domain-verification	Parkable	teamwork
-wework-site-verification	WeWork	teamwork
-skedda-domain-verification	Skedda	teamwork
-read-ai-verification	Read AI	teamwork
-docker-verification	Docker	software development
-mongodb-site-verification	MongoDB	software development
-postman-domain-verification	Postman	software development
-jetbrains-domain-verification	JetBrains	software development
-browserstack-domain-verification	BrowserStack	software development
-hcp-domain-verification	HashiCorp	software development
-firebase	Firebase	software development
-zapier-domain-verification-challenge	Zapier	software development
-loaderio	loader.io	software development
-snowflake-verification	Snowflake	software development
-bitrise-verification	Bitrise	software development
-gradle-verification	Gradle	software development
-gitkraken-domain-verification	GitKraken	software development
-launchdarkly-domain-verification	LaunchDarkly	software development
-heroku-domain-verification	Heroku	software development
-spacelift-domain-verification	Spacelift	software development
-clickhouse-verification	ClickHouse	software development
-confluent-verification	Confluent	software development
-warpstream-verification	WarpStream	software development
-configcat-domain-verification	ConfigCat	software development
-cloudbees-domain-verification	CloudBees	software development
-insomnia-validation	Insomnia	software development
-applause-verification	Applause	software development
-sonatype-verification	Sonatype	software development
-sonatype-domain-verification	Sonatype	software development
-gitlab-pages-verification-code	GitLab	software development
-snapcraft_io_verification	Snapcraft	software development
-netlify-domain-verification	Netlify	software development
-gitbook-verification	GitBook	software development
-gitpod-verification	Gitpod	software development
-sitecore-domain-verification	Sitecore	software development
-stripe-verification	Stripe	payments and shops
-shopify-verification-code	Shopify	payments and shops
-cko	Checkout.com	payments and shops
-amazon-business-verification	Amazon Business	payments and shops
-rzp-site-verification	Razorpay	payments and shops
-intacct-esk	Sage Intacct	payments and shops
-avalara-saml-domain	Avalara	payments and shops
-tipalti-domain-verification	Tipalti	payments and shops
-expensify-domain-verification	Expensify	payments and shops
-doordash-verification	DoorDash	payments and shops
-bill-one-domain-verification	Bill One	payments and shops
-invoiced-saml-verification	Invoiced	payments and shops
-onetrust-domain-verification	OneTrust	security and privacy
-cisco-ci-domain-verification	Webex	teamwork
-ciscocidomainverification	Webex	teamwork
-h1-domain-verification	HackerOne	security and privacy
-bugcrowd-verification	Bugcrowd	security and privacy
-wiz-domain-verification	Wiz	security and privacy
-knowbe4-site-verification	KnowBe4	security and privacy
-paloaltonetworks-site-verification	Palo Alto Networks	security and privacy
-have-i-been-pwned-verification	Have I Been Pwned	security and privacy
-detectify-verification	Detectify	security and privacy
-infoblox-domain-mastery	Infoblox	security and privacy
-sophos-domain-verification	Sophos	security and privacy
-datadome-domain-verify	DataDome	security and privacy
-spycloud-domain-verification	SpyCloud	security and privacy
-censys-domain-verification	Censys	security and privacy
-abuseipdb-verification	AbuseIPDB	security and privacy
-hibp-verify	Have I Been Pwned	security and privacy
-chariot	Praetorian	security and privacy
-projectdiscovery-verification	ProjectDiscovery	security and privacy
-safebreach-domain-verification	SafeBreach	security and privacy
-ethiack-verification	Ethiack	security and privacy
-gridinsoft-verify	Gridinsoft	security and privacy
-tinfoil-site-verification	Tinfoil Security	security and privacy
-report-uri-verification	Report URI	security and privacy
-arkose-domain-verify	Arkose Labs	security and privacy
-cisco-site-verification	Cisco	security and privacy
-taegis-domain-verification	Taegis	security and privacy
-aws-securityagent-domain-verification	AWS Security Agent	security and privacy
-cookieyes-site-verification	CookieYes	security and privacy
-securiti-verification-id	Securiti	security and privacy
-phish-insight-verification	Phish Insight	security and privacy
-cloudflare_dashboard_sso	Cloudflare	cloud and operations
-dynatrace-site-verification	Dynatrace	cloud and operations
-hpe-greenlake-domain-verification	HPE GreenLake	cloud and operations
-dell-technologies-domain-verification	Dell Technologies	cloud and operations
-citrix-verification-code	Citrix	cloud and operations
-parallels-domain-verification	Parallels	cloud and operations
-cloudhealth	CloudHealth	cloud and operations
-aliyun-site-verification	Alibaba Cloud	cloud and operations
-new-relic-domain-verification	New Relic	cloud and operations
-site24x7-domain-verification	Site24x7	cloud and operations
-site24x7-signals-domain-verification	Site24x7	cloud and operations
-ecostruxure-it-verification	EcoStruxure IT	cloud and operations
-oci-domain-verification	Oracle Cloud	cloud and operations
-elastic-cloud-verification	Elastic Cloud	cloud and operations
-ngenix-verification	NGENIX	cloud and operations
-reftab-domain-verification	Reftab	cloud and operations
-jumpdesktop	Jump Desktop	cloud and operations
-amazonses	Amazon SES	email delivery
-brevo-code	Brevo	email delivery
-sendinblue-code	Brevo	email delivery
-klaviyo-site-verification	Klaviyo	email delivery
-mailerlite-domain-verification	MailerLite	email delivery
-e2ma-verification	Emma	email delivery
-mgverify	Mailgun	email delivery
-twilio-domain-verification	Twilio	email delivery
-sinch-domain-verification	Sinch	email delivery
-yahoo-verification-key	Yahoo	email delivery
-sendinblue-site-verification	Brevo	email delivery
-forward-email-site-verification	Forward Email	email delivery
-easydmarc-verification	EasyDMARC	email delivery
-esputnik-verification	eSputnik	email delivery
-autospf-verification	AutoSPF	email delivery
-mailigen-site-verification	Mailigen	email delivery
-resend-domain-verification	Resend	email delivery
-unisender-go-validate-hash	Unisender Go	email delivery
-yandex-verification	Yandex Webmaster	search and analytics
-mixpanel-domain-verify	Mixpanel	search and analytics
-pendo-domain-verification	Pendo	search and analytics
-segment-site-verification	Segment	search and analytics
-botify-site-verification	Botify	search and analytics
-plausible-sso-verification	Plausible	search and analytics
-dragon-metrics-site-verification	Dragon Metrics	search and analytics
-semrush-saml-verification	Semrush	search and analytics
-sprig-site-verification	Sprig	search and analytics
-meltwater-domain-verification	Meltwater	search and analytics
-anodot-domain-verification	Anodot	search and analytics
-brightdata-site-verification	Bright Data	search and analytics
-hubspot-developer-verification	HubSpot	marketing and sales
-hubspot-domain-verification	HubSpot	marketing and sales
-drift-domain-verification	Drift	marketing and sales
-reachdesk-verification	Reachdesk	marketing and sales
-attio-domain-verification	Attio	marketing and sales
-activeprospect-domain-verification	ActiveProspect	marketing and sales
-lemlist-verif	lemlist	marketing and sales
-zendeskverification	Zendesk	marketing and sales
-intercom-domain-validation	Intercom	marketing and sales
-salesforce-domain-verification	Salesforce	marketing and sales
-airship-domain-verification	Airship	marketing and sales
-salesfire-site-verification	Salesfire	marketing and sales
-zalo-platform-site-verification	Zalo	marketing and sales
-rippling-domain-verification	Rippling	people and travel
-successfactors-site-verification	SAP SuccessFactors	people and travel
-uber-domain-verification	Uber for Business	people and travel
-traction-guest	Traction Guest	people and travel
-airalo-domain-verification	Airalo	people and travel
-teamtailor	Teamtailor	people and travel
-teamtailor-domain-verification	Teamtailor	people and travel
-factorial-domain-verification	Factorial	people and travel
-bettercomp-verify	BetterComp	people and travel
-uber-site-verification	Uber for Business	people and travel
-sterlingcheck-domain-verification	Sterling	people and travel
-northpass-domain-verification	Northpass	people and travel
-kayak-domain-verification	KAYAK	people and travel
-cursor-domain-verification	Cursor	software development
-perplexity-ai-domain-verification	Perplexity	artificial intelligence
-profound-domain-verification	Profound	search and analytics
-vercel-domain-verification	Vercel	cloud and operations
-flexera-domain-verification	Flexera	cloud and operations
-zscaler-verification	Zscaler	security and privacy
-neat-pulse-domain-verification	Neat Pulse	teamwork
-poll-everywhere-2-0-domain-verification	Poll Everywhere	teamwork
-decagon-domain-verification	Decagon	artificial intelligence
-anyscale-domain-verification	Anyscale	artificial intelligence
-mintlify-domain-verification	Mintlify	software development
-work-os-domain-verification	WorkOS	identity and access
+Google Search Console	search and analytics	google-site-verification	search.google.com	Google	Q95	Shows how Google Search sees a website
+Google Workspace	email and office	google-gws-recovery-domain-verification	workspace.google.com	Google	Q95	Gmail, Drive and Docs for companies
+Microsoft 365	email and office	ms,ms-domain-verification	microsoft365.com	Microsoft	Q2283	Outlook, Teams, Word and OneDrive for companies
+Microsoft Dynamics 365	marketing and sales	d365mktkey	dynamics.microsoft.com	Microsoft	Q2283	Customers, sales and finance of companies
+Microsoft Entra ID	identity and access	directfedauthurl	entra.microsoft.com	Microsoft	Q2283	Accounts and sign-in of companies
+Cisco Intersight	cloud and operations	intersight	intersight.com	Cisco	Q173395	Manages servers and data centers from the cloud
+Zoho	email and office	zoho-verification	zoho.com	Zoho	Q8063247	Mail, office and business apps
+Proton Mail	email and office	protonmail-verification	proton.me	Proton	Q30537036	Encrypted mail from Switzerland
+Mail.ru	email and office	mailru-verification,mailru-domain,mailru	mail.ru	VK	Q1885456	Russian mail and web portal
+QQ Mail	email and office	qqmail-site-verification	mail.qq.com	Tencent	Q860580	Mail service of the Chinese QQ
+Work Accounts	identity and access	work-accounts-domain-verification	work.meta.com	Meta Platforms	Q380	Accounts for the business tools of Meta
+Atlassian	teamwork	atlassian-domain-verification,atlassian-sending-domain-verification	atlassian.com	Atlassian	Q757307	Maker of Jira, Confluence and Trello
+Statuspage	cloud and operations	status-page-domain-verification	atlassian.com	Atlassian	Q757307	Tells customers about outages
+Apple Business	identity and access	apple-domain-verification	business.apple.com	Apple	Q312	Manages Apple devices and accounts of companies
+Meta	advertising and social	facebook-domain-verification	meta.com	Meta Platforms	Q380	Owner of Facebook, Instagram and WhatsApp
+Workplace by Meta	teamwork	workplace-domain-verification	workplace.com	Meta Platforms	Q380	Facebook for companies, closed in 2026
+Pinterest	advertising and social	pinterest-site-verification	pinterest.com	Pinterest	Q255381	Collects pictures and ideas
+LinkedIn	advertising and social	linkedin-site-verification	linkedin.com	LinkedIn	Q213660	Network for work and careers
+TikTok	advertising and social	tiktok-developers-site-verification,tiktok-domain-verification	tiktok.com	ByteDance	Q55606242	Short videos
+LiveRamp	advertising and social	liveramp-site-verification	liveramp.com	LiveRamp	Q125352505	Connects customer data for advertising
+Brave Rewards	advertising and social	brave-ledger-verification	creators.brave.com	Brave Software	Q50391972	Pays websites with tokens of the Brave browser
+TollBit	advertising and social	tollbit-domain-verification	tollbit.com	TollBit		Lets websites charge AI bots for reading
+Dailymotion	advertising and social	dailymotion-domain-verification	dailymotion.com	Dailymotion	Q769222	Video platform from France
+Samsung	advertising and social	samsung-domain-verification	samsung.com	Samsung Electronics	Q20718	Phones, televisions and chips
+Ezoic	advertising and social	ezoic-domain-verification	ezoic.com	Ezoic		Places ads on websites
+impact.com	advertising and social	impact-site-verification	impact.com	impact.com		Affiliates and partnerships of brands
+Webgains	advertising and social	webgains-site-verification	webgains.com	Webgains		Affiliate advertising network
+Admitad	advertising and social	admitad-verification	admitad.com	Admitad		Affiliate advertising network
+Prowly	advertising and social	prowly-verification	prowly.com	Semrush	Q48818116	Press work and media contacts
+Adobe	design and documents	adobe-idp-site-verification,adobe-aem-verification	adobe.com	Adobe	Q11463	Software for design, documents and marketing
+Adobe Acrobat Sign	design and documents	adobe-sign-verification,adobe-signverification	acrobat.adobe.com	Adobe	Q11463	Electronic signatures for documents
+Docusign	design and documents	docusign	docusign.com	Docusign	Q5287613	Electronic signatures and contracts
+Canva	design and documents	canva-site-verification	canva.com	Canva	Q136783069	Design tool with templates for everyone
+Figma	design and documents	figma-domain-verification	figma.com	Figma	Q138548226	Design tool for interfaces
+Autodesk	design and documents	autodesk-domain-verification	autodesk.com	Autodesk	Q628051	CAD software such as AutoCAD, Revit and Fusion
+Bluebeam	design and documents	bluebeam-verification	bluebeam.com	Bluebeam	Q4930191	PDF plans and markups for construction
+Extensis	design and documents	extensis-domain-verification	extensis.com	Monotype	Q1583606	Manages fonts and pictures
+Foxit	design and documents	foxit-domain-verification	foxit.com	Foxit	Q5477193	PDF reader and editor
+Freepik	design and documents	freepik-domain-verification	magnific.com	Magnific	Q97573128	Pictures, icons and AI design tools, now called Magnific
+Magnific	design and documents	magnific-domain-verification	magnific.com	Magnific	Q97573128	Enlarges and improves pictures with AI
+InVision	design and documents	invisionapp-verification	invisionapp.com	InVision	Q110787969	Prototypes of designs, closed at the end of 2024
+MASV	design and documents	masv	masv.io	MASV		Sends very large files such as videos
+PandaDoc	design and documents	pandadoc-domain-verification	pandadoc.com	PandaDoc	Q25324145	Offers, contracts and signatures
+Beautiful.ai	design and documents	beautifulai-site-verification	beautiful.ai	Beautiful.ai		Presentations that lay themselves out
+Formstack	design and documents	formstack-domain-verification	formstack.com	Intellistack	Q16838881	Forms, documents and signatures
+Creatopy	design and documents	creatopy-domain-verification	thebrief.ai	The Brief		Makes display ads in many sizes, now called The Brief
+Clicksign	design and documents	clicksign-domain-verification	clicksign.com	Clicksign		Brazilian electronic signatures
+Druide	design and documents	druide-validation-domaine	druide.com	Druide informatique	Q3040100	Maker of the writing assistant Antidote
+OpenAI	artificial intelligence	openai-domain-verification	openai.com	OpenAI	Q21708200	Maker of ChatGPT
+Anthropic	artificial intelligence	anthropic-directory-verification,anthropic-domain-verification	anthropic.com	Anthropic	Q116758847	Maker of the AI assistant Claude
+ElevenLabs	artificial intelligence	elevenlabs	elevenlabs.io	ElevenLabs	Q116798355	AI voices, dubbing and speech
+Lovable	artificial intelligence	lovable_verification	lovable.dev	Lovable	Q135998012	Builds apps from a chat with AI
+Windsurf	artificial intelligence	windsurf-verification	windsurf.com	Cognition	Q126095776	Code editor with AI, now called Devin Desktop
+Kiro	artificial intelligence	kiro-site-verification	kiro.dev	Amazon Web Services	Q456157	Code editor with AI agents
+HeyGen	artificial intelligence	heygen-verification	heygen.com	HeyGen	Q123258741	AI videos with speaking avatars
+Mistral AI	artificial intelligence	mistral-domain-verification	mistral.ai	Mistral AI	Q119718658	AI models and assistant from France
+DeepL	artificial intelligence	deepl-domain-verification	deepl.com	DeepL	Q131894787	Translator and writing assistant
+Meshy	artificial intelligence	meshy-verification	meshy.ai	Meshy		Makes 3D models with AI
+Krea	artificial intelligence	krea-verification	krea.ai	Krea	Q135906383	Makes pictures and videos with AI
+Langdock	artificial intelligence	langdock-verify	langdock.com	Langdock		AI models for companies in one place
+Smithery	artificial intelligence	smithery-verification	smithery.ai	Arcade		Directory of tools for AI agents
+GlobalSign	certificates	_globalsign-domain-verification,globalsign-domain-verification	globalsign.com	GlobalSign	Q1283844	Issuer of TLS and signing certificates
+IdenTrust	certificates	identrust_validate,identrust_validation	identrust.com	IdenTrust	Q16996537	Issuer of certificates for banks and governments
+QuoVadis	certificates	quovadis	quovadisglobal.com	DigiCert	Q3027764	Issuer of certificates and signatures
+D-Trust	certificates	d-trust	d-trust.net	D-Trust		German trust center for certificates and signatures
+Actalis	certificates	actalis-dcv	actalis.com	Actalis		Italian issuer of TLS and mail certificates
+SwissSign	certificates	swisssign-check	swisssign.com	SwissSign	Q7658838	Swiss issuer of certificates and signatures
+Telekom Security	certificates	_telesec-domain-validation	telesec.de	Deutsche Telekom Security		Certificates of the trust center TeleSec
+DigiCert	certificates	digicert-verification,digicert-domain-verification,digicert-domain-verification-api	digicert.com	DigiCert	Q3027764	Issuer of TLS certificates
+Jamf	identity and access	jamf-site-verification	jamf.com	Jamf	Q85770729	Manages Apple devices of companies
+1Password	identity and access	1password-site-verification	1password.com	1Password	Q55858235	Password manager for families and companies
+Bitwarden	identity and access	bw	bitwarden.com	Bitwarden		Open source password manager
+Duo	identity and access	duo_sso_verification	duo.com	Duo Security		Second factor for sign-ins
+TeamViewer	identity and access	teamviewer-sso-verification	teamviewer.com	TeamViewer	Q61740994	Remote control of computers
+GoTo	identity and access	logmein-verification-code,logmein-domain-confirmation	goto.com	GoTo	Q823303	Remote support, meetings and phone systems
+IBMid	identity and access	ibmid	ibm.com	IBM	Q37156	Account for all services of IBM
+Unity	identity and access	unity-sso-verification	unity.com	Unity Technologies	Q7893816	Engine for games and 3D
+Keybase	identity and access	keybase-site-verification	keybase.io	Zoom	Q17460900	Encrypted chat with proven identities
+NordPass	identity and access	nordpass-domain-verification	nordpass.com	Nord Security	Q111031099	Password manager of the makers of NordVPN
+LastPass	identity and access	lastpass-verification-code	lastpass.com	LastPass		Password manager
+Descope	identity and access	descope-domain-verification	descope.com	Descope		Sign-in and user accounts for apps
+Jumio	identity and access	jumio-up-idp-domain-verification	jumio.com	Jumio	Q16988433	Checks identity documents and faces
+Parsec	identity and access	parsec-domain-verification	parsec.app	Unity Technologies	Q7893816	Remote desktop for games and creative work
+IDmelon	identity and access	idmelon-domain-verification	idmelon.com	IDmelon		Sign-in with phones and cards instead of passwords
+Miro	teamwork	miro-verification	miro.com	Miro		Online whiteboard for teams
+Slack	teamwork	slack-domain-verification	slack.com	Slack	Q7808625	Chat for teams
+Smartsheet	teamwork	smartsheet-site-validation,smartsheet-gov-site-validation	smartsheet.com	Smartsheet		Projects in spreadsheets
+Asana	teamwork	asv	asana.com	Asana	Q111411592	Tasks and projects of teams
+Notion	teamwork	notion-domain-verification	notion.com	Notion Labs	Q89269703	Notes, documents and databases
+Airtable	teamwork	airtable-verification,airtable-manual-domain-verification	airtable.com	Airtable	Q23016614	Spreadsheets that work like a database
+Wrike	teamwork	wrike-verification	wrike.com	Wrike	Q7337792	Projects and tasks of teams
+Linear	teamwork	linear-domain-verification	linear.app	Linear	Q141539205	Issues and plans of software teams
+Zoom	teamwork	zoom-domain-verification	zoom.com	Zoom	Q17460900	Video meetings
+monday.com	teamwork	monday-com-verification	monday.com	monday.com		Boards for projects and sales
+Loom	teamwork	loom-site-verification,loom-verification	loom.com	Atlassian	Q757307	Records the screen for short videos
+Calendly	teamwork	calendly-site-verification	calendly.com	Calendly		Booking page for meetings
+Box	teamwork	box-domain-verification	box.com	Box	Q4951483	Files of companies in the cloud
+Dropbox	teamwork	dropbox-domain-verification	dropbox.com	Dropbox	Q15589464	Keeps and shares files in the cloud
+LucidLink	teamwork	lucidlink-verification	lucidlink.com	LucidLink		Large files from the cloud as if they were local
+Lucid	teamwork	lucid-verification,lucidchart-verification	lucid.co	Lucid Software		Diagrams and whiteboards, maker of Lucidchart
+Feishu	teamwork	verification-code-site-app_feishu	feishu.cn	ByteDance	Q55606242	Chat, documents and meetings, the Chinese Lark
+Lark	teamwork	verification-code-site-app_lark	larksuite.com	ByteDance	Q55606242	Chat, documents and meetings in one app
+Kahoot!	teamwork	kahoot-domain-verification	kahoot.com	Kahoot!	Q21683250	Quiz games for classes and companies
+Whimsical	teamwork	whimsical	whimsical.com	Whimsical	Q142406501	Flowcharts, wireframes and documents
+Webex	teamwork	webexdomainverification,cisco-ci-domain-verification,ciscocidomainverification	webex.com	Cisco	Q173395	Video meetings and calls
+Pexip	teamwork	pexip-ms-tenant-domain-verification,pexip-portal-domain-verification	pexip.com	Pexip	Q89814980	Video meetings on own servers
+Favro	teamwork	favro-verification	favro.com	Favro		Planning boards for teams
+reMarkable	teamwork	remarkable-domain-verification	remarkable.com	reMarkable	Q120967825	Paper-like tablet for notes
+Appspace	teamwork	appspace-domain-verification	appspace.com	Appspace		Intranet, digital signs and room booking
+Krisp	teamwork	krisp-domain-verification	krisp.ai	Krisp		Removes noise from calls and writes notes
+Fireflies.ai	teamwork	fireflies-verification	fireflies.ai	Fireflies.ai		Writes down meetings with AI
+Happeo	teamwork	happeo-site-verification	happeo.com	Happeo		Intranet for Google Workspace
+Slido	teamwork	slido-domain-verification	slido.com	Cisco	Q173395	Questions and polls at events
+MindManager	teamwork	mindmanager-verification	mindmanager.com	Corel	Q835702	Mind maps
+Coda	teamwork	coda-verification,coda-domain-verification	coda.io	Superhuman		Documents with tables and automations
+ClickUp	teamwork	clickup-verification	clickup.com	ClickUp	Q123524232	Tasks, documents and chat of teams
+Nulab	teamwork	nulab-verification-code	nulab.com	Nulab	Q138565735	Maker of Backlog and Cacoo for teams
+Goodnotes	teamwork	goodnotes-verification	goodnotes.com	Goodnotes		Handwritten notes on tablets
+Holst	teamwork	holst-verification	holst.so	Holst		Online whiteboard from Russia
+ProdPad	teamwork	prodpad-domain-verification	prodpad.com	ProdPad		Plans and ideas of product managers
+Coursera	teamwork	coursera-domain-verification	coursera.org	Coursera	Q499962	Online courses of universities and companies
+SafetyCulture	teamwork	safetyculture-domain-verification	mitti.com	SafetyCulture	Q139043756	Checklists and inspections at work, now called Mitti
+Parkable	teamwork	parkable-domain-verification	parkable.com	Parkable		Shares parking spaces of companies
+WeWork	teamwork	wework-site-verification	wework.com	WeWork	Q19995004	Shared offices
+Skedda	teamwork	skedda-domain-verification	skedda.com	Skedda		Books desks and rooms
+Read AI	teamwork	read-ai-verification	read.ai	Read AI		Notes and summaries of meetings
+Docker	software development	docker-verification	docker.com	Docker	Q21892650	Containers for apps and Docker Hub
+MongoDB	software development	mongodb-site-verification	mongodb.com	MongoDB	Q4546965	Document database and its cloud Atlas
+Postman	software development	postman-domain-verification	postman.com	Postman		Builds and tests APIs
+JetBrains	software development	jetbrains-domain-verification	jetbrains.com	JetBrains	Q1688472	Maker of IntelliJ IDEA, PyCharm and Kotlin
+BrowserStack	software development	browserstack-domain-verification	browserstack.com	BrowserStack	Q22906936	Tests websites on real browsers and phones
+HashiCorp	software development	hcp-domain-verification	hashicorp.com	HashiCorp	Q21463167	Maker of Terraform and Vault
+Firebase	software development	firebase	firebase.google.com	Google	Q95	Databases, sign-in and hosting for apps
+Zapier	software development	zapier-domain-verification-challenge	zapier.com	Zapier	Q27150165	Connects apps without code
+loader.io	software development	loaderio	loader.io	Twilio	Q7858039	Load tests of websites
+Snowflake	software development	snowflake-verification	snowflake.com	Snowflake	Q22078063	Data warehouse in the cloud
+Bitrise	software development	bitrise-verification	bitrise.io	Bitrise		Builds and tests mobile apps
+Gradle	software development	gradle-verification	gradle.com	Gradle	Q116393451	Build tool for Java, Kotlin and Android
+GitKraken	software development	gitkraken-domain-verification	gitkraken.com	GitKraken		Graphical tools for Git
+LaunchDarkly	software development	launchdarkly-domain-verification	launchdarkly.com	LaunchDarkly	Q140599516	Turns features of apps on and off
+Heroku	software development	heroku-domain-verification	heroku.com	Salesforce	Q941127	Runs apps without own servers
+Spacelift	software development	spacelift-domain-verification	spacelift.io	Spacelift		Automates Terraform and other infrastructure code
+ClickHouse	software development	clickhouse-verification	clickhouse.com	ClickHouse		Fast database for analytics
+Confluent	software development	confluent-verification	confluent.io	Confluent	Q94758727	Data streams built on Apache Kafka
+WarpStream	software development	warpstream-verification	warpstream.com	Confluent	Q94758727	Data streams that keep everything in cloud storage
+ConfigCat	software development	configcat-domain-verification	configcat.com	ConfigCat		Turns features of apps on and off
+CloudBees	software development	cloudbees-domain-verification	cloudbees.com	CloudBees	Q16827155	Software delivery built on Jenkins
+Insomnia	software development	insomnia-validation	insomnia.rest	Kong	Q6783083	Tests APIs
+Applause	software development	applause-verification	applause.com	Applause	Q16970902	Software tests by a crowd of testers
+Sonatype	software development	sonatype-verification,sonatype-domain-verification	sonatype.com	Sonatype	Q21200464	Runs Maven Central and checks open source parts
+GitLab	software development	gitlab-pages-verification-code	gitlab.com	GitLab	Q55589254	Hosts code, builds and deploys it
+Snapcraft	software development	snapcraft_io_verification	snapcraft.io	Canonical	Q39064	Shop for Linux apps
+Netlify	software development	netlify-domain-verification	netlify.com	Netlify	Q56102498	Builds and hosts websites
+GitBook	software development	gitbook-verification	gitbook.com	GitBook		Documentation of products and code
+Gitpod	software development	gitpod-verification	ona.com	Ona		Development environments in the cloud, now called Ona
+Sitecore	software development	sitecore-domain-verification	sitecore.com	Sitecore	Q2663195	Content of large websites
+Stripe	payments and shops	stripe-verification	stripe.com	Stripe	Q7624104	Online payments
+Shopify	payments and shops	shopify-verification-code	shopify.com	Shopify	Q7501150	Runs online shops
+Checkout.com	payments and shops	cko	checkout.com	Checkout.com	Q110815500	Card payments of online shops
+Amazon Business	payments and shops	amazon-business-verification	business.amazon.com	Amazon	Q3884	Amazon shop for companies
+Razorpay	payments and shops	rzp-site-verification	razorpay.com	Razorpay	Q109985545	Online payments in India
+Sage Intacct	payments and shops	intacct-esk	sage.com	Sage	Q1469903	Accounting in the cloud
+Avalara	payments and shops	avalara-saml-domain	avalara.com	Avalara	Q117189001	Works out and files sales taxes
+Tipalti	payments and shops	tipalti-domain-verification	tipalti.com	Tipalti	Q109996844	Pays suppliers in many countries
+Expensify	payments and shops	expensify-domain-verification	expensify.com	Expensify	Q21178592	Receipts, expenses and company cards
+DoorDash	payments and shops	doordash-verification	doordash.com	DoorDash	Q20714323	Delivers food and shopping
+Bill One	payments and shops	bill-one-domain-verification	bill-one.com	Sansan	Q61056801	Receives and files invoices
+Invoiced	payments and shops	invoiced-saml-verification	invoiced.com	Flywire	Q97498233	Sends invoices and collects payments
+OneTrust	security and privacy	onetrust-domain-verification	onetrust.com	OneTrust	Q96756948	Privacy rules and consent
+HackerOne	security and privacy	h1-domain-verification	hackerone.com	HackerOne	Q22022648	Bug bounties and reports of security holes
+Bugcrowd	security and privacy	bugcrowd-verification	bugcrowd.com	Bugcrowd	Q92546048	Bug bounties and security tests by a crowd
+Wiz	security and privacy	wiz-domain-verification	wiz.io	Wiz	Q108871753	Finds security holes in clouds
+KnowBe4	security and privacy	knowbe4-site-verification	knowbe4.com	KnowBe4	Q133289460	Trains employees against phishing
+Palo Alto Networks	security and privacy	paloaltonetworks-site-verification	paloaltonetworks.com	Palo Alto Networks	Q7128508	Firewalls and security software
+Have I Been Pwned	security and privacy	have-i-been-pwned-verification,hibp-verify	haveibeenpwned.com	Have I Been Pwned	Q23214788	Tells which data leaks hold an address
+Detectify	security and privacy	detectify-verification	detectify.com	Detectify	Q30295628	Scans websites for security holes
+Infoblox	security and privacy	infoblox-domain-mastery	infoblox.com	Infoblox	Q15831130	DNS, DHCP and security of networks
+Sophos	security and privacy	sophos-domain-verification	sophos.com	Sophos	Q1934568	Protects computers and networks
+DataDome	security and privacy	datadome-domain-verify	datadome.co	DataDome	Q139974106	Protects websites and apps from bots
+SpyCloud	security and privacy	spycloud-domain-verification	spycloud.com	SpyCloud	Q140032609	Finds stolen passwords of companies
+Censys	security and privacy	censys-domain-verification	censys.com	Censys		Scans the internet for servers and certificates
+AbuseIPDB	security and privacy	abuseipdb-verification	abuseipdb.com	Marathon Studios		Database of reported IP addresses
+Praetorian	security and privacy	chariot	praetorian.com	Praetorian		Security tests by hackers, maker of Chariot
+ProjectDiscovery	security and privacy	projectdiscovery-verification	projectdiscovery.io	ProjectDiscovery		Security scanners such as Nuclei
+SafeBreach	security and privacy	safebreach-domain-verification	safebreach.com	SafeBreach	Q29641531	Simulates attacks to test defenses
+Ethiack	security and privacy	ethiack-verification	ethiack.com	Ethiack		Automated hacking tests by AI
+Gridinsoft	security and privacy	gridinsoft-verify	gridinsoft.com	Gridinsoft		Removes malware and checks websites
+Tinfoil Security	security and privacy	tinfoil-site-verification	blackduck.com	Black Duck Software	Q136123906	Scans websites for security holes
+Report URI	security and privacy	report-uri-verification	report-uri.com	Report URI	Q107856699	Collects security reports of browsers
+Arkose Labs	security and privacy	arkose-domain-verify	arkoselabs.com	Arkose Labs		Stops bots with puzzles and risk checks
+Cisco	security and privacy	cisco-site-verification	cisco.com	Cisco	Q173395	Network devices and security software
+Taegis	security and privacy	taegis-domain-verification	sophos.com	Sophos	Q1934568	Finds and stops attacks, made by Secureworks
+AWS Security Agent	security and privacy	aws-securityagent-domain-verification	aws.amazon.com	Amazon Web Services	Q456157	AI agent that tests apps for security holes
+CookieYes	security and privacy	cookieyes-site-verification	cookieyes.com	CookieYes		Cookie banners and consent
+Securiti	security and privacy	securiti-verification-id	securiti.ai	Securiti		Data privacy and security
+Phish Insight	security and privacy	phish-insight-verification	phishinsight.trendmicro.com	Trend Micro	Q700974	Tests employees with fake phishing mails
+Cloudflare	cloud and operations	cloudflare_dashboard_sso	cloudflare.com	Cloudflare	Q4778915	Delivers and protects websites
+Dynatrace	cloud and operations	dynatrace-site-verification	dynatrace.com	Dynatrace	Q25048844	Watches apps and servers
+HPE GreenLake	cloud and operations	hpe-greenlake-domain-verification	hpe.com	Hewlett Packard Enterprise	Q19923099	Servers and storage paid by use
+Dell Technologies	cloud and operations	dell-technologies-domain-verification	dell.com	Dell Technologies	Q27500963	Computers, servers and storage
+Citrix	cloud and operations	citrix-verification-code	citrix.com	Citrix Systems	Q916196	Remote desktops and apps
+Parallels	cloud and operations	parallels-domain-verification	parallels.com	Parallels	Q195997	Windows on a Mac and remote apps
+CloudHealth	cloud and operations	cloudhealth	broadcom.com	Broadcom	Q790060	Keeps track of cloud costs
+Alibaba Cloud	cloud and operations	aliyun-site-verification	alibabacloud.com	Alibaba Cloud	Q17062154	Cloud servers, storage and databases
+New Relic	cloud and operations	new-relic-domain-verification	newrelic.com	New Relic	Q7011152	Watches apps and servers
+Site24x7	cloud and operations	site24x7-domain-verification,site24x7-signals-domain-verification	site24x7.com	Zoho	Q8063247	Watches websites and servers
+EcoStruxure IT	cloud and operations	ecostruxure-it-verification	se.com	Schneider Electric	Q49053	Watches power and cooling of data centers
+Oracle Cloud	cloud and operations	oci-domain-verification	oracle.com	Oracle	Q19900	Cloud servers and databases
+Elastic Cloud	cloud and operations	elastic-cloud-verification	elastic.co	Elastic	Q22074922	Elasticsearch and Kibana as a service
+NGENIX	cloud and operations	ngenix-verification	ngenix.net	NGENIX	Q4044940	Russian network that delivers and protects websites
+Reftab	cloud and operations	reftab-domain-verification	reftab.com	Reftab		Keeps track of devices and equipment
+Jump Desktop	cloud and operations	jumpdesktop	jumpdesktop.com	Phase Five Systems		Remote desktop for all devices
+Amazon SES	email delivery	amazonses	aws.amazon.com	Amazon Web Services	Q456157	Sends mail for apps and newsletters
+Brevo	email delivery	brevo-code,sendinblue-code,sendinblue-site-verification	brevo.com	Brevo	Q28484549	Newsletters, transactional mail and SMS
+Klaviyo	email delivery	klaviyo-site-verification	klaviyo.com	Klaviyo	Q106631196	Mail and SMS marketing of online shops
+MailerLite	email delivery	mailerlite-domain-verification	mailerlite.com	MailerLite	Q54860002	Newsletters and landing pages
+Emma	email delivery	e2ma-verification	myemma.com	Marigold		Newsletters
+Mailgun	email delivery	mgverify	mailgun.com	Sinch	Q22077794	Sends and receives mail for apps
+Twilio	email delivery	twilio-domain-verification	twilio.com	Twilio	Q7858039	SMS, calls and mail for apps, owner of SendGrid
+Sinch	email delivery	sinch-domain-verification	sinch.com	Sinch	Q22077794	SMS, voice and mail for apps
+Yahoo	email delivery	yahoo-verification-key	yahoo.com	Yahoo	Q29231846	Mail, news and search
+Forward Email	email delivery	forward-email-site-verification	forwardemail.net	Forward Email		Open source mail forwarding for own domains
+EasyDMARC	email delivery	easydmarc-verification	easydmarc.com	EasyDMARC		Sets up and watches DMARC, SPF and DKIM
+eSputnik	email delivery	esputnik-verification	esputnik.com	Yespo		Marketing messages for online shops
+AutoSPF	email delivery	autospf-verification	autospf.com	DuoCircle	Q138883901	Keeps SPF records below the limit of lookups
+Mailigen	email delivery	mailigen-site-verification	mailigen.com	Mailigen		Newsletters and automated mails
+Resend	email delivery	resend-domain-verification	resend.com	Resend	Q123921042	Sends mail for developers
+Unisender Go	email delivery	unisender-go-validate-hash	go.unisender.ru	Unisender		Sends mail for apps in Russia
+Yandex Webmaster	search and analytics	yandex-verification	webmaster.yandex.com	Yandex	Q5281	Shows how Yandex sees a website
+Mixpanel	search and analytics	mixpanel-domain-verify	mixpanel.com	Mixpanel	Q25048114	Shows how people use an app
+Pendo	search and analytics	pendo-domain-verification	pendo.io	Pendo		Shows how people use software and guides them
+Segment	search and analytics	segment-site-verification	segment.com	Twilio	Q7858039	Collects customer data and passes it on
+Botify	search and analytics	botify-site-verification	botify.com	Botify	Q142832731	Search engine optimization of large websites
+Plausible	search and analytics	plausible-sso-verification	plausible.io	Plausible Analytics		Website statistics without cookies
+Dragon Metrics	search and analytics	dragon-metrics-site-verification	dragonmetrics.com	Dragon Metrics		Search rankings, also in Asia
+Semrush	search and analytics	semrush-saml-verification	semrush.com	Semrush	Q48818116	Search engine optimization and marketing
+Sprig	search and analytics	sprig-site-verification	sprig.com	Sprig		Short surveys inside apps
+Meltwater	search and analytics	meltwater-domain-verification	meltwater.com	Meltwater	Q1142400	Watches news and social media
+Anodot	search and analytics	anodot-domain-verification	anodot.com	Glassbox		Finds unusual changes in business figures
+Bright Data	search and analytics	brightdata-site-verification	brightdata.com	Bright Data	Q121213514	Proxies and tools to collect data from websites
+HubSpot	marketing and sales	hubspot-developer-verification,hubspot-domain-verification	hubspot.com	HubSpot	Q5926631	Customer database, marketing and websites
+Drift	marketing and sales	drift-domain-verification	salesloft.com	Salesloft	Q7404299	Chat with visitors for sales teams
+Reachdesk	marketing and sales	reachdesk-verification	reachdesk.com	Reachdesk		Sends gifts to customers
+Attio	marketing and sales	attio-domain-verification	attio.com	Attio		Customer database for sales teams
+ActiveProspect	marketing and sales	activeprospect-domain-verification	activeprospect.com	ActiveProspect		Proof of consent for bought sales leads
+lemlist	marketing and sales	lemlist-verif	lemlist.com	lempire		Cold mails and outreach of sales teams
+Zendesk	marketing and sales	zendeskverification	zendesk.com	Zendesk	Q15401349	Customer support by mail and chat
+Intercom	marketing and sales	intercom-domain-validation	intercom.com	Intercom	Q48965215	Customer support by chat and AI
+Salesforce	marketing and sales	salesforce-domain-verification	salesforce.com	Salesforce	Q941127	Customer database for sales and support
+Airship	marketing and sales	airship-domain-verification	airship.com	Airship	Q7899844	Push messages and other messages of apps
+Salesfire	marketing and sales	salesfire-site-verification	salesfire.co.uk	Salesfire		Turns visitors of shops into buyers
+Zalo	marketing and sales	zalo-platform-site-verification	zalo.me	VNG	Q843490	Vietnamese messenger
+Rippling	people and travel	rippling-domain-verification	rippling.com	Rippling	Q134882419	Staff, payroll and devices in one system
+SAP SuccessFactors	people and travel	successfactors-site-verification	sap.com	SAP	Q552581	Staff, pay and training of large companies
+Uber for Business	people and travel	uber-domain-verification,uber-site-verification	uber.com	Uber	Q780442	Rides and meals of employees
+Traction Guest	people and travel	traction-guest	signinsolutions.com	Sign In Solutions		Signs in visitors of offices
+Airalo	people and travel	airalo-domain-verification	airalo.com	Airalo	Q125470407	Travel eSIMs for more than 200 countries
+Teamtailor	people and travel	teamtailor,teamtailor-domain-verification	teamtailor.com	Teamtailor		Career pages and applications
+Factorial	people and travel	factorial-domain-verification	factorial.com	Factorial		Staff, time off and payroll of small companies
+BetterComp	people and travel	bettercomp-verify	bettercomp.com	BetterComp		Market data and planning of salaries
+Sterling	people and travel	sterlingcheck-domain-verification	fadv.com	First Advantage		Background checks of employees
+Northpass	people and travel	northpass-domain-verification	gainsight.com	Gainsight		Online courses for customers and partners
+KAYAK	people and travel	kayak-domain-verification	kayak.com	Kayak	Q6380402	Compares flights, hotels and cars
+Cursor	software development	cursor-domain-verification	cursor.com	Anysphere	Q135683783	Code editor with AI
+Perplexity	artificial intelligence	perplexity-ai-domain-verification	perplexity.ai	Perplexity AI		Answers questions with AI and web sources
+Profound	search and analytics	profound-domain-verification	tryprofound.com	Profound		Shows how AI answers mention a brand
+Vercel	cloud and operations	vercel-domain-verification	vercel.com	Vercel	Q56069184	Hosts websites, maker of Next.js
+Flexera	cloud and operations	flexera-domain-verification	flexera.com	Flexera	Q4038816	Manages software licenses and cloud costs
+Zscaler	security and privacy	zscaler-verification	zscaler.com	Zscaler	Q8074786	Secure access to the internet and apps
+Neat Pulse	teamwork	neat-pulse-domain-verification	neat.no	Neat		Manages video devices of meeting rooms
+Poll Everywhere	teamwork	poll-everywhere-2-0-domain-verification	polleverywhere.com	Poll Everywhere	Q17149854	Live polls in talks and classes
+Decagon	artificial intelligence	decagon-domain-verification	decagon.ai	Decagon	Q139856072	AI agents for customer support
+Anyscale	artificial intelligence	anyscale-domain-verification	anyscale.com	Anyscale	Q116413452	Platform for AI workloads built on Ray
+Mintlify	software development	mintlify-domain-verification	mintlify.com	Mintlify		Documentation of software and APIs
+WorkOS	identity and access	work-os-domain-verification	workos.com	WorkOS		Adds company sign-in to apps

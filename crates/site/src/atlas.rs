@@ -72,7 +72,10 @@ const LISTS: [(&str, &[&str]); 12] = [
     ("city", &["nearby", "networks"]),
     ("provider", &["cities", "countries", "networks", "ranges"]),
     ("tld", &["networks", "website_dns", "website_mail", "websites"]),
-    ("service", &["same_purpose", "used_together", "website_endings", "websites"]),
+    (
+        "service",
+        &["companies", "same_purpose", "used_together", "website_endings", "websites"],
+    ),
     ("category", &["companies", "countries", "networks", "websites"]),
     (
         "overview",
