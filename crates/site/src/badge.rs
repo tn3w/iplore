@@ -12,8 +12,8 @@ use serde_json::Value;
 use store::Store;
 
 use crate::{
-    Data, Failure, Keep, Kept, NO_SUCH_PATH, UNKNOWN, UNKNOWN_KIND, Visitor, address_in,
-    atlas, current, describe_address, describe_network,
+    Data, Failure, Keep, Kept, NO_SUCH_PATH, UNKNOWN, Visitor, address_in, atlas,
+    current, describe_address, describe_network,
     draw::{Entity, Field, Look, Size, Style, Theme, picture},
     explore, items, names, network_in,
 };
@@ -21,6 +21,10 @@ use crate::{
 const NOT_AN_OPTION: Failure = Failure::invalid(
     "invalid_option",
     "an option has a value that is not offered, see https://ip.tn3w.dev/badges",
+);
+const NO_BADGE: Failure = Failure::invalid(
+    "unknown_kind",
+    "badges exist for ip, network, asn, company, domain, country, provider and service",
 );
 const FIELDS: [(&str, &[&str]); 8] = [
     ("ip", &["company", "asn", "name", "provider", "websites", "block", "country"]),
@@ -127,8 +131,7 @@ impl Options {
 
     fn shown(&self, kind: &str) -> Result<Option<Vec<&str>>, Failure> {
         let Some(show) = &self.show else { return Ok(None) };
-        let (_, known) =
-            FIELDS.iter().find(|(name, _)| *name == kind).ok_or(UNKNOWN_KIND)?;
+        let (_, known) = FIELDS.iter().find(|(name, _)| *name == kind).ok_or(NO_BADGE)?;
         let show: Vec<&str> = show.split(',').collect();
         let is_known = show.iter().all(|field| known.contains(field));
         let is_unique = show.iter().collect::<HashSet<_>>().len() == show.len();
@@ -172,7 +175,7 @@ pub async fn badge(
 ) -> Picture {
     let path = path.strip_suffix(".svg").ok_or(NO_SUCH_PATH)?;
     let (kind, id) = path.split_once('/').ok_or(NO_SUCH_PATH)?;
-    let (kind, _) = FIELDS.iter().find(|(name, _)| *name == kind).ok_or(UNKNOWN_KIND)?;
+    let (kind, _) = FIELDS.iter().find(|(name, _)| *name == kind).ok_or(NO_BADGE)?;
     if !["ip", "network"].contains(kind) {
         explore::check(kind, id)?;
     }

@@ -10,7 +10,7 @@ use std::{
 use reader::{Special, parse_address};
 use serde_json::{Value, json};
 
-use crate::{Data, FAILED, Failure, NOTHING_ASKED, explore::RISKY, find};
+use crate::{Data, FAILED, Failure, add_old_name, explore::RISKY, find, items};
 
 const MOST_ADDRESSES: usize = 5000;
 const LISTED: usize = 20;
@@ -18,6 +18,9 @@ const LARGEST_NETWORK: u8 = 20;
 const GLOBAL_V6: u16 = 0x2000;
 const GROUPS: [&str; 6] =
     ["countries", "networks", "user_types", "services", "threats", "providers"];
+
+const NO_TEXT: Failure =
+    Failure::invalid("missing_query", "send a text with IP addresses as the body");
 
 struct Seen {
     address: IpAddr,
@@ -45,7 +48,9 @@ pub fn of_network(data: &Data, start: IpAddr, length: u8) -> Result<Value, Failu
         .map(|offset| (IpAddr::from(Ipv4Addr::from_bits(first + offset)), 1));
     let mut found = sum_up(data, &addresses.collect::<Vec<_>>())?;
     let found = found.as_object_mut().ok_or(FAILED)?;
-    for field in ["mentions", "left_out", "countries", "networks", "most_mentioned"] {
+    for field in
+        ["mentions", "left_out", "anycast", "countries", "networks", "most_mentioned"]
+    {
         found.remove(field);
     }
     for list in found.values_mut().filter_map(Value::as_array_mut) {
@@ -57,11 +62,10 @@ pub fn of_network(data: &Data, start: IpAddr, length: u8) -> Result<Value, Failu
 }
 
 pub fn find_all(data: &Data, text: &str) -> Result<Value, Failure> {
-    let found = addresses(text);
-    if found.is_empty() {
-        return Err(NOTHING_ASKED);
+    if text.trim().is_empty() {
+        return Err(NO_TEXT);
     }
-    sum_up(data, &found)
+    sum_up(data, &addresses(text))
 }
 
 fn sum_up(data: &Data, found: &[(IpAddr, usize)]) -> Result<Value, Failure> {
@@ -69,14 +73,19 @@ fn sum_up(data: &Data, found: &[(IpAddr, usize)]) -> Result<Value, Failure> {
     let mentions: usize = found.iter().map(|(_, mentions)| mentions).sum();
     let mut groups: [HashMap<String, Group>; GROUPS.len()] = Default::default();
     let mut seen = Vec::new();
-    let mut special = 0;
+    let (mut special, mut anycast) = (0, 0);
 
     for &(address, mentions) in found.iter().take(MOST_ADDRESSES) {
         if Special::of(address).is_some() {
             special += 1;
             continue;
         }
-        let answer = json!(find(&data.database, address)?);
+        let mut answer = json!(find(&data.database, address)?);
+        if items(&answer["abuse"]["flags"]).any(|flag| flag == "anycast") {
+            anycast += 1;
+            // served from many countries, the registered one says nothing
+            answer["place"]["country"].take();
+        }
         for (group, link) in groups.iter_mut().zip(links(&answer)) {
             let Some(id) = link["id"].as_str() else {
                 continue;
@@ -94,6 +103,7 @@ fn sum_up(data: &Data, found: &[(IpAddr, usize)]) -> Result<Value, Failure> {
         "mentions": mentions,
         "left_out": left_out,
         "special": special,
+        "anycast": anycast,
         "risky": seen.iter().filter(|it| it.risk >= RISKY).count(),
     });
     for (name, group) in GROUPS.into_iter().zip(groups) {
@@ -155,7 +165,7 @@ fn links(answer: &Value) -> [Value; GROUPS.len()] {
 
 fn described(address: IpAddr, mentions: usize, answer: &Value) -> Seen {
     let (network, abuse) = (&answer["network"], &answer["abuse"]);
-    let facts = json!({
+    let mut facts = json!({
         "kind": "ip",
         "id": address,
         "mentions": mentions,
@@ -166,6 +176,7 @@ fn described(address: IpAddr, mentions: usize, answer: &Value) -> Seen {
         "anonymizer": abuse["anonymizer"],
         "threat": abuse["threat"],
     });
+    add_old_name(&mut facts);
     Seen { address, mentions, risk: abuse["risk"].as_f64().unwrap_or(0.0), facts }
 }
 

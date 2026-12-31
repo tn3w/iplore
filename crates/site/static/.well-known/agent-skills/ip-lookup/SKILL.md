@@ -42,7 +42,7 @@ Please send a `User-Agent` with a contact link of whoever runs you, such as
 1,000 requests in 10 seconds, then status 429 for 10 seconds. For lists of thousands of addresses
 download a database from https://ip.tn3w.dev/downloads/ and use it offline.
 All reverse DNS names of IPv4 are one file, https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz
-(about 830 MB), those of IPv6 found so far https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz. Do not fetch `/downloads/rdns/v4/` file by file.
+(about 1.6 GB), those of IPv6 found so far https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz. Do not fetch `/downloads/rdns/v4/` file by file.
 
 If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
 

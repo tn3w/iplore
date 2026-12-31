@@ -15,6 +15,8 @@ use crate::{
 const LISTED: usize = 100;
 const SHORTEST_NAME: usize = 4;
 const MOST_NEIGHBOURS: u64 = 100;
+// who runs DNS or mail for more domains than this sells it to anybody
+const MOST_OWN_DOMAINS: u64 = 10_000;
 const KEYBOARD: [&str; 4] = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const LOOKALIKES: [(&str, &str); 22] = [
     ("o", "0"),
@@ -79,7 +81,9 @@ pub fn find(store: &Store, name: &str) -> Result<Value, Failure> {
             "rank": rank(known),
             "network": address.and_then(|address| atlas::origin(store, address)),
             "has_mail": !field(known, "mail_servers").is_empty(),
-            "is_same_operator": is_same_operator(store, &name, &facts, known),
+            "is_same_operator": is_same_operator(
+                store, (&name, &facts), (candidate, known),
+            ),
         })
     });
     Ok(json!({
@@ -172,19 +176,38 @@ fn other_endings(store: &Store, label: &str) -> Vec<String> {
     names.map(|name| String::from_utf8_lossy(name).into_owned()).collect()
 }
 
+type Domain<'a> = (&'a str, &'a Map<String, Value>);
+
 fn is_same_operator(
     store: &Store,
-    name: &str,
-    facts: &Map<String, Value>,
-    other: &Map<String, Value>,
+    (name, facts): Domain,
+    (other_name, other): Domain,
 ) -> bool {
+    let is_own_operator = |host: &String| {
+        operator(host) == Some(name) && users_of(store, name) <= MOST_OWN_DOMAINS
+    };
     let servers = ["name_servers", "mail_servers"].map(|role| field(other, role));
+    let own_servers = field(facts, "name_servers");
+    let label = |name: &str| name.split('.').next().map(String::from);
+    let is_private = |host: &String| {
+        operator(host).is_some_and(|operator| {
+            label(operator) == label(name) || users_of(store, operator) <= MOST_NEIGHBOURS
+        })
+    };
+    let is_shared_server = |host: &String| own_servers.contains(host) && is_private(host);
     let own_addresses = field(facts, "addresses");
     let is_shared = |address: &String| {
         own_addresses.contains(address) && websites_at(store, address) <= MOST_NEIGHBOURS
     };
-    servers.concat().iter().any(|host| operator(host) == Some(name))
+    operator(name) == operator(other_name)
+        || servers.concat().iter().any(is_own_operator)
+        || servers[0].iter().any(is_shared_server)
         || field(other, "addresses").iter().any(is_shared)
+}
+
+fn users_of(store: &Store, operator: &str) -> u64 {
+    let count = |table: &&str| read_varint(&mut store.table(table).get(operator)?);
+    ["dns_users", "mail_users"].iter().filter_map(count).max().unwrap_or(0)
 }
 
 fn websites_at(store: &Store, address: &str) -> u64 {
@@ -201,6 +224,51 @@ fn field(facts: &Map<String, Value>, name: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use store::{Writer, push_varint};
+
+    #[test]
+    fn one_operator_is_seen_by_its_own_servers() {
+        let path = std::env::temp_dir().join("iplore-similar-test.db");
+        let count = |number| {
+            let mut output = Vec::new();
+            push_varint(&mut output, number);
+            output
+        };
+        let users =
+            [("google.com", 70_000), ("telekom.de", 1_892), ("wikimedia.org", 72)];
+        let mut writer = Writer::create(&path).unwrap();
+        writer.table("dns_users", users.map(|(name, it)| (name, count(it)))).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+
+        for (name, other, own_server, server, is_same) in [
+            ("telekom.com", "telekom.de", "dns1.telekom.de", "dns1.telekom.de", true),
+            ("telekom.com", "telekon.com", "dns1.telekom.de", "ns1.x.com", false),
+            ("a.com", "b.com", "dns1.telekom.de", "dns1.telekom.de", false),
+            (
+                "wikipedia.org",
+                "wikipedia.com",
+                "ns0.wikimedia.org",
+                "ns0.wikimedia.org",
+                true,
+            ),
+            ("google.com", "gogle.com", "ns1.google.com", "ns1.google.com", true),
+            (
+                "google.com",
+                "g00gle.com",
+                "ns1.google.com",
+                "ns-cloud-a1.googledomains.com",
+                false,
+            ),
+            ("github.com", "github.io", "a.x.net", "b.x.net", true),
+        ] {
+            let [own, others] = [own_server, server]
+                .map(|server| Map::from_iter([("name_servers".into(), json!([server]))]));
+            let found = is_same_operator(&store, (name, &own), (other, &others));
+            assert_eq!(found, is_same, "{name} {other}");
+        }
+    }
 
     #[test]
     fn names_are_changed_like_scammers_and_typists_do() {

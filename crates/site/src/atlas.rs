@@ -31,6 +31,70 @@ const DOMAIN_USERS: [&str; 5] =
     ["dns_users", "mail_users", "sender_users", "report_users", "issuer_users"];
 
 const ADDRESS_LISTS: [&str; 2] = ["websites", "nearby_websites"];
+const DOMAIN_LISTS: [&str; 8] = [
+    "addresses",
+    "ranges",
+    "dns_users",
+    "mail_users",
+    "sender_users",
+    "report_users",
+    "issuer_users",
+    "same_name",
+];
+const LISTS: [(&str, &[&str]); 12] = [
+    ("ip", &ADDRESS_LISTS),
+    ("network", &NETWORK_LISTS),
+    ("domain", &DOMAIN_LISTS),
+    (
+        "asn",
+        &[
+            "authorised_upstreams",
+            "cities",
+            "contested_prefixes",
+            "countries",
+            "customers",
+            "invalid_prefixes",
+            "peers",
+            "prefixes",
+            "relays",
+            "reverse_domains",
+            "siblings",
+            "upstreams",
+            "user_countries",
+            "website_dns",
+            "website_endings",
+            "website_mail",
+            "websites",
+        ],
+    ),
+    ("company", &["asns", "countries", "registered", "transfers", "websites"]),
+    ("country", &["cities", "neighbours", "networks", "networks_by_users", "websites"]),
+    ("city", &["nearby", "networks"]),
+    ("provider", &["cities", "countries", "networks", "ranges"]),
+    ("tld", &["networks", "website_dns", "website_mail", "websites"]),
+    ("service", &["same_purpose", "used_together", "website_endings", "websites"]),
+    ("category", &["companies", "countries", "networks", "websites"]),
+    (
+        "overview",
+        &[
+            "categories",
+            "cities",
+            "countries",
+            "dns_operators",
+            "latest_transfers",
+            "mail_operators",
+            "networks_by_addresses",
+            "networks_by_customers",
+            "networks_by_risk",
+            "networks_by_users",
+            "networks_by_websites",
+            "newest_networks",
+            "providers",
+            "services",
+            "website_endings",
+        ],
+    ),
+];
 
 #[derive(Deserialize, Clone, Copy, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -148,6 +212,11 @@ fn siblings(
     (total > 0).then(|| listed(total, page.of(siblings.into_iter())))
 }
 
+pub fn has_list(kind: &str, list: &str) -> bool {
+    LISTS.iter().any(|(name, lists)| *name == kind && lists.contains(&list))
+}
+
+/// A list that a thing could have but does not is empty, so are pages after the last.
 pub fn list(
     store: &Store,
     kind: &str,
@@ -155,6 +224,19 @@ pub fn list(
     list: &str,
     page: Page,
 ) -> Option<Value> {
+    let found = filled(store, kind, id, list, page);
+    found.or_else(|| {
+        let is_any = ["ip", "network", "domain"].contains(&kind);
+        let lists = match is_any {
+            true => Value::Null,
+            false => stored(store, kind, &known_id(kind, id))?["lists"].take(),
+        };
+        let total = lists[list]["total"].as_u64().unwrap_or(0);
+        Some(listed(total as usize, std::iter::empty()))
+    })
+}
+
+fn filled(store: &Store, kind: &str, id: &str, list: &str, page: Page) -> Option<Value> {
     let id = &known_id(kind, id);
     let ranks = match (kind, list) {
         ("ip", list) if ADDRESS_LISTS.contains(&list) => {

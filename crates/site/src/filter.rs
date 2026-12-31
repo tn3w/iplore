@@ -42,7 +42,9 @@ pub struct Websites {
     network: String,
     #[schemars(description = "Categories none of them has, like ipv6")]
     not: String,
-    #[schemars(description = "Ending of their names, like de")]
+    #[schemars(
+        description = "Endings of their names, one of which they have, like de,com"
+    )]
     ending: String,
     #[schemars(description = "Page of 50 websites, the first is 0")]
     page: usize,
@@ -91,15 +93,17 @@ pub fn websites(store: &Store, filters: &Websites) -> Result<Value, Failure> {
         ("sender_users", values(&filters.sender, domain)),
         ("issuer_users", values(&filters.issuer, domain)),
         ("asn_users", values(&filters.network, |id| known_id("asn", id))),
-        ("tld_users", values(&filters.ending, |id| known_id("tld", id))),
     ];
+    let endings = values(&filters.ending, |id| known_id("tld", id));
     let unwanted = values(&filters.not, category);
-    let count: usize = wanted.iter().map(|(_, values)| values.len()).sum();
+    let count = wanted.iter().map(|(_, values)| values.len()).sum::<usize>();
+    let count = count + endings.len();
     check(count, count + unwanted.len())?;
 
     let unknown = wanted
         .iter()
         .flat_map(|(table, ids)| ids.iter().map(move |id| (*table, id)))
+        .chain(endings.iter().map(|id| ("tld_users", id)))
         .chain(unwanted.iter().map(|id| ("category_users", id)))
         .filter(|(table, id)| store.table(table).get(id).is_none())
         .map(|(_, id)| id)
@@ -111,9 +115,23 @@ pub fn websites(store: &Store, filters: &Websites) -> Result<Value, Failure> {
         .flat_map(|(table, ids)| ids.iter().map(|id| users(table, id)))
         .collect();
     lists.sort_by_key(|list| count_of(list));
-    let mut ranks: Vec<u32> = ranks_of(lists[0]).collect();
-    lists[1..].iter().for_each(|list| keep(&mut ranks, list, true));
-    unwanted.iter().for_each(|id| keep(&mut ranks, users("category_users", id), false));
+    let with_ending = endings.iter().flat_map(|id| ranks_of(users("tld_users", id)));
+    let mut with_ending: Vec<u32> = with_ending.collect();
+    with_ending.sort_unstable();
+    with_ending.dedup();
+
+    let mut lists = lists.into_iter();
+    let mut ranks = match lists.next() {
+        Some(list) => ranks_of(list).collect(),
+        None => with_ending.clone(),
+    };
+    lists.for_each(|list| keep(&mut ranks, ranks_of(list), true));
+    if !endings.is_empty() {
+        keep(&mut ranks, with_ending.into_iter(), true);
+    }
+    for id in &unwanted {
+        keep(&mut ranks, ranks_of(users("category_users", id)), false);
+    }
 
     let total = ranks.len();
     let found = atlas::websites(store, total, filters.page().of(ranks.into_iter()));
@@ -209,8 +227,8 @@ fn ranks_of(mut list: &[u8]) -> impl Iterator<Item = u32> {
     unpack_ranks(list)
 }
 
-fn keep(ranks: &mut Vec<u32>, list: &[u8], is_wanted: bool) {
-    let mut listed = ranks_of(list).peekable();
+fn keep(ranks: &mut Vec<u32>, listed: impl Iterator<Item = u32>, is_wanted: bool) {
+    let mut listed = listed.peekable();
     ranks.retain(|rank| {
         while listed.next_if(|other| other < rank).is_some() {}
         (listed.peek() == Some(rank)) == is_wanted
@@ -240,7 +258,8 @@ mod tests {
         let names = names.iter().zip(0u32..).map(|(name, it)| (it.to_be_bytes(), name));
         writer.table("asn_users", [("7", packed(&[1, 3]))]).unwrap();
         writer.table("ranks", names).unwrap();
-        writer.table("tld_users", [("de", packed(&[0, 2, 3]))]).unwrap();
+        let endings = [("com", packed(&[1])), ("de", packed(&[0, 2, 3]))];
+        writer.table("tld_users", endings).unwrap();
         let categories = [("ipv6", packed(&[0, 1, 2])), ("no_mail", packed(&[2]))];
         writer.table("category_users", categories).unwrap();
         writer.table("dns_users", [("x.com", packed(&[0, 2, 3]))]).unwrap();
@@ -285,6 +304,12 @@ mod tests {
             );
             assert_eq!(found(r#"{"category":"ipv6,missing"}"#), json!([]));
             assert_eq!(found(r#"{"ending":"de"}"#), json!(["a.de", "c.de", "d.de"]));
+            let either = found(r#"{"ending":"de,com"}"#);
+            assert_eq!(either, json!(["a.de", "b.com", "c.de", "d.de"]));
+            assert_eq!(
+                found(r#"{"category":"ipv6","ending":"com,xx,de,de","not":"no_mail"}"#),
+                json!(["a.de", "b.com"])
+            );
             assert_eq!(found(r#"{"network":"AS7","ending":"de"}"#), json!(["d.de"]));
 
             let misspelled =

@@ -5,6 +5,12 @@ day and named by date.
 
 ## Next version
 
+- API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
+  lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
+  code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and
+  `.uk` registrations are read again. An email check tells whether the domain `exists`
+- API: `abuse.service` is sent next to its new name `abuse.anonymizer`, so versions up to 0.6.1
+  keep recognizing Tor and VPNs. The old name stays for at least 90 days after the next version
 - `company-addresses.csv`: the British, Swedish and Lithuanian registers are read again
 - Databases: the hagezi threat list is read from its new home, and a bot check no longer
   empties a geofeed

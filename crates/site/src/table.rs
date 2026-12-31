@@ -4,6 +4,8 @@
 use axum::body::Bytes;
 use serde_json::Value;
 
+const FIRST_COLUMNS: [&str; 7] =
+    ["query", "kind", "id", "name", "country", "count", "note"];
 const FORMULA_STARTS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
 
 pub fn lines(body: &[u8]) -> Option<Bytes> {
@@ -26,9 +28,23 @@ fn rows(value: &Value) -> Option<&Vec<Value>> {
     value.as_array().or_else(|| value["items"].as_array())
 }
 
-pub fn from_json(body: &[u8]) -> Option<Bytes> {
+/// Links have the same columns in every table, even if no row fills them.
+pub fn from_json(body: &[u8], fields: Option<&str>) -> Option<Bytes> {
     let value: Value = serde_json::from_slice(body).ok()?;
     let rows = rows(&value)?;
+    let is_link = |row: &Value| {
+        let mut names = row.as_object().into_iter().flat_map(|row| row.keys());
+        row["id"].is_string() && names.all(|name| FIRST_COLUMNS[1..].contains(&&name[..]))
+    };
+    let kept: Vec<&str> = match fields {
+        Some(fields) => {
+            let fields = fields.split(',').map(str::trim);
+            let fields = fields.map(|field| field.trim_start_matches("items."));
+            fields.filter(|it| !it.is_empty() && value.get(*it).is_none()).collect()
+        }
+        None if rows.iter().all(is_link) => FIRST_COLUMNS[1..].to_vec(),
+        None => Vec::new(),
+    };
     let rows: Vec<Vec<(String, String)>> = rows
         .iter()
         .map(|row| {
@@ -38,16 +54,25 @@ pub fn from_json(body: &[u8]) -> Option<Bytes> {
         })
         .collect();
 
-    let mut columns: Vec<&String> = Vec::new();
-    for (name, _) in rows.iter().flatten() {
+    let found = || rows.iter().flatten().map(|(name, _)| &name[..]);
+    let is_there = |name: &&str| kept.contains(name) || found().any(|it| it == *name);
+    let first = FIRST_COLUMNS.into_iter().filter(is_there);
+    let mut columns: Vec<&str> = Vec::new();
+    for name in first.chain(kept.iter().copied()).chain(found()) {
         if !columns.contains(&name) {
             columns.push(name);
         }
     }
-    let header = line(columns.iter().map(|name| name.as_str()));
+    let names = columns.clone();
+    let is_split = |name: &str| {
+        let mut others = names.iter().filter_map(|other| other.strip_prefix(name));
+        others.any(|rest| rest.starts_with('.'))
+    };
+    columns.retain(|name| !is_split(name));
+    let header = line(columns.iter().copied());
     let lines = rows.iter().map(|row| {
         line(columns.iter().map(|column| {
-            let cell = row.iter().find(|(name, _)| name == *column);
+            let cell = row.iter().find(|(name, _)| name == column);
             cell.map_or("", |(_, value)| value.as_str())
         }))
     });
@@ -95,11 +120,26 @@ mod tests {
             { "id": "a", "network": { "id": "1", "name": "One, \"Inc\"" } },
             { "id": "=1+1", "tags": ["x", { "kind": "asn", "id": "2" }], "count": 3 },
         ] });
-        let expected = "id,network.id,network.name,tags,count\r\n\
-            a,1,\"One, \"\"Inc\"\"\",,\r\n\
-            '=1+1,,,x; 2,3\r\n";
-        assert_eq!(from_json(list.to_string().as_bytes()).unwrap(), expected);
-        assert!(from_json(b"{}").is_none());
+        let expected = "id,count,network.id,network.name,tags\r\n\
+            a,,1,\"One, \"\"Inc\"\"\",\r\n\
+            '=1+1,3,,,x; 2\r\n";
+        assert_eq!(from_json(list.to_string().as_bytes(), None).unwrap(), expected);
+        assert!(from_json(b"{}", None).is_none());
+    }
+
+    #[test]
+    fn links_always_have_the_same_columns() {
+        let table = |list: &str, fields| from_json(list.as_bytes(), fields).unwrap();
+        let all = "kind,id,name,country,count,note\r\n";
+        assert_eq!(table(r#"{"items":[]}"#, None), all);
+        assert_eq!(
+            table(r##"[{"note":"#1","id":"a.de","kind":"domain"}]"##, None),
+            format!("{all}domain,a.de,,,,#1\r\n")
+        );
+        assert_eq!(table(r#"[{"id":"a"}]"#, Some("name, items.id")), "id,name\r\na,\r\n");
+        let list = r#"[{"id":"a","network":null},{"id":"b","network":{"id":"1"}}]"#;
+        let expected = "id,network.id\r\na,\r\nb,1\r\n";
+        assert_eq!(table(list, Some("id,network")), expected);
     }
 
     #[test]
