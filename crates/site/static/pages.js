@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { full, nameOf, source, words } from "./dom.js";
+import { emailText } from "./emails.js";
 import { explain } from "./hints.js";
 import {
   bits, blocklistNames, day, dayOf, filterNames, registryName,
