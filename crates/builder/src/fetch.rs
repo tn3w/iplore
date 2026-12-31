@@ -342,8 +342,11 @@ fn resolve_listing(client: &Client, url: &str, pattern: &str) -> io::Result<Stri
     let page = String::from_utf8_lossy(&page);
     let newest = pattern.find_iter(&page).map(|found| found.as_str()).max();
     let newest = newest.ok_or_else(|| io::Error::other("listing has no match"))?;
-    let is_complete = newest.starts_with("https://");
-    Ok(if is_complete { newest.to_string() } else { format!("{url}{newest}") })
+    if newest.starts_with("https://") {
+        return Ok(newest.to_string());
+    }
+    let (folder, _) = url.rsplit_once('/').unwrap_or((url, ""));
+    Ok(format!("{folder}/{newest}"))
 }
 
 pub fn expand(
