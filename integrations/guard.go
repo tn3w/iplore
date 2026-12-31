@@ -255,7 +255,7 @@ func ClientAddress(request *http.Request, proxies []netip.Prefix) string {
 	}
 	hops := strings.Split(strings.Join(lines, ","), ",")
 	for _, text := range slices.Backward(hops) {
-		hop := parseAddress(strings.TrimSpace(text))
+		hop := parseAddress(text)
 		if !hop.IsValid() {
 			return ""
 		}
