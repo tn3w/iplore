@@ -449,6 +449,8 @@ answers! {
     }
 
     AddressPage {
+        kind: String,
+        id: String,
         ip: String,
         summary: Option<String>,
         place: Option<Place>,
@@ -471,6 +473,8 @@ answers! {
     }
 
     NetworkPage {
+        kind: String,
+        id: String,
         summary: Option<String>,
         prefix: String,
         last: String,

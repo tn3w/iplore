@@ -529,6 +529,8 @@ class Server(TypedDict):
 
 
 class AddressPage(TypedDict):
+    kind: str
+    id: str
     ip: str
     summary: str | None
     place: Place | None
@@ -551,6 +553,8 @@ class AddressPage(TypedDict):
 
 
 class NetworkPage(TypedDict):
+    kind: str
+    id: str
     summary: str | None
     prefix: str
     last: str

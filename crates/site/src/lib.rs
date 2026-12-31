@@ -649,7 +649,7 @@ async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
 async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
     let address = address_in(address)?.to_canonical();
     if address.is_ipv4() && is_unreachable(address) {
-        return Err(UNKNOWN);
+        return Ok(live::listings_of(address, json!([])));
     }
     data.live.listings(address).await
 }
@@ -741,6 +741,7 @@ fn describe_address(
     facts.extend(more);
     let categories = explore::address_categories(address, facts);
     facts.insert("categories".into(), json!(categories));
+    facts.extend([("kind".into(), "ip".into()), ("id".into(), json!(address))]);
     Ok(summarized("ip", description))
 }
 
@@ -959,7 +960,6 @@ mod tests {
             ("/api/domain/not_a_domain", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/registration", 400, "invalid_domain"),
             ("/api/ip/x/detection", 400, "invalid_address"),
-            ("/api/ip/10.0.0.1/detection", 404, "unknown"),
             ("/api/ip/2606:4700::1111/detection", 400, "only_ipv4"),
             ("/api/asn/abc", 400, "invalid_asn"),
             ("/api/foo/bar", 400, "unknown_kind"),
@@ -1117,7 +1117,7 @@ mod tests {
             ("check_domain", json!({ "domain": "x" }), no_domain),
             ("check_email", json!({ "domain": "x" }), no_domain),
             ("dns_records", json!({ "host": "x" }), no_domain),
-            ("blocklists", json!({ "address": "10.0.0.1" }), UNKNOWN.message),
+            ("blocklists", json!({ "address": "10.0.0.1" }), "blocklists"),
             ("explain", json!({ "term": "anycast" }), "many places"),
         ];
 

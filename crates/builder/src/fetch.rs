@@ -1,7 +1,7 @@
 // Copyright the iplore contributors
 // SPDX-License-Identifier: MIT
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::net::ToSocketAddrs;
@@ -604,17 +604,29 @@ fn resolve_hosts(target: &Path, pattern: &str) -> io::Result<()> {
     let hosts: BTreeSet<&str> =
         pattern.find_iter(&text).map(|found| found.as_str()).collect();
     let hosts = Vec::from_iter(hosts);
-    let addresses = Mutex::new(BTreeSet::new());
+    let now = Timestamp::now();
+    let older = older_copy(target).with_extension("resolved");
+    let older = fs::read_to_string(older).unwrap_or_default();
+    let addresses = Mutex::new(remembered(&older, &day(now - OLDEST_USED)));
     parallel(&hosts, 64, |host| {
         let Ok(resolved) = (*host, 0).to_socket_addrs() else {
             return;
         };
         let mut addresses = addresses.lock().expect("lock");
-        addresses.extend(resolved.map(|address| address.ip().to_string()));
+        addresses.extend(resolved.map(|address| (address.ip().to_string(), day(now))));
     });
-    let lines: Vec<String> = addresses.into_inner().expect("lock").into_iter().collect();
+    let addresses = addresses.into_inner().expect("lock").into_iter();
+    let lines: Vec<String> =
+        addresses.map(|(address, day)| format!("{address} # {day}")).collect();
     eprintln!("{:<40} resolved {} hosts", target.display(), hosts.len());
     fs::write(target.with_extension("resolved"), lines.join("\n"))
+}
+
+/// Names of VPN servers stand for a few of many addresses, others at every question.
+fn remembered(older: &str, oldest: &str) -> BTreeMap<String, String> {
+    let seen = older.lines().filter_map(|line| line.split_once(" # "));
+    let recent = seen.filter(|(_, day)| *day >= oldest);
+    recent.map(|(address, day)| (address.into(), day.into())).collect()
 }
 
 fn geofeed_urls(whois_text: &str, pattern: &Regex) -> Vec<String> {
@@ -689,6 +701,13 @@ mod tests {
         assert_eq!(fs::read_to_string(&target).unwrap(), "192.0.2.1");
         assert_eq!(older_copy(&input_path("feeds/a")), Path::new(OLDER).join("feeds/a"));
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn addresses_of_a_name_are_remembered_for_a_while() {
+        let older = "192.0.2.1 # 2026-01-09\n192.0.2.2 # 2026-01-01\n192.0.2.3";
+        let kept = BTreeMap::from([("192.0.2.1".into(), "2026-01-09".into())]);
+        assert_eq!(remembered(older, "2026-01-02"), kept);
     }
 
     #[test]

@@ -82,6 +82,7 @@ impl Scoring {
 
 const NEIGHBORHOOD: &str = "neighborhood";
 const SCANNER: &str = "scanner";
+const TOR: &str = "Tor";
 
 #[derive(Clone, PartialEq, Eq, Hash, Default, Debug)]
 pub struct Record {
@@ -174,7 +175,12 @@ impl Rater<'_> {
         });
         let claims = &claims;
         let trusted = claims.iter().any(|claim| claim.meaning.trusted);
-        let shared = is_shared(claims);
+        // lists take scanners and inner Tor relays for the VPNs and proxies they are not
+        let is_known = |claim: &Active| {
+            let provider = claim.meaning.provider.as_deref();
+            is_known_scanner(claim.meaning) || provider == Some(TOR)
+        };
+        let shared = is_shared(claims) || claims.iter().any(is_known);
         let usable = || claims.iter().filter(move |claim| self.accepted(claim, shared));
         let service = usable()
             .filter(|claim| claim.meaning.service.is_some())
@@ -510,7 +516,8 @@ pub fn build(
 
 const BLOCK_BITS: u32 = 8;
 
-/// A nameless service has the brand of its neighbours in the /24 if they all share one.
+/// A service without a brand, or only with its hosting provider, has the brand of its
+/// neighbours in the /24 if they all share one.
 fn name_by_neighbors(
     records: &mut Interner<Record>,
     spans: &mut Vec<Span<u32>>,
@@ -537,7 +544,8 @@ fn name_by_neighbors(
 
     let mut named = |id: u32, block: Address| {
         let record = &records.list[id as usize];
-        if record.provider.is_some() || !rules.fits(record) {
+        let is_named = |name| brands.contains(name) || record.cloud_region.is_some();
+        if record.provider.as_ref().is_some_and(is_named) || !rules.fits(record) {
             return id;
         }
         let Some((brand, ..)) = blocks.get(&block) else { return id };
@@ -712,13 +720,15 @@ mod tests {
             ..Record::default()
         };
         let mut records = Interner::default();
-        let [nameless, one, two] =
-            [vpn(None), vpn(Some("One")), vpn(Some("Two"))].map(|it| records.id(&it));
+        let [nameless, one, two, hosted] =
+            [None, Some("One"), Some("Two"), Some("Host")].map(|it| records.id(&vpn(it)));
         let span = |first, last, value| Span { first, last, value };
         // the block 1 has only One, 2 both, 3 too few
         let mut spans = vec![
             span(0x100, 0x102, one),
-            span(0x103, 0x3f0, nameless),
+            span(0x103, 0x1f0, nameless),
+            span(0x1f1, 0x1ff, hosted),
+            span(0x200, 0x3f0, nameless),
             span(0x3fe, 0x3ff, one),
         ];
         let mut hosts = [(0x204, one), (0x205, one), (0x206, one), (0x207, two)];
@@ -764,6 +774,9 @@ mod tests {
         };
         assert_eq!(rated(&[mailer.clone(), proxy.clone()]).service, None);
         assert!(rated(std::slice::from_ref(&proxy)).service.is_some());
+        let scanner = Meaning { threat: Some("scanner".into()), ..named("Scanner") };
+        assert_eq!(rated(&[scanner, proxy.clone()]).service, None);
+        assert_eq!(rated(&[named(TOR), proxy.clone()]).service, None);
 
         let active = |meaning| Active { meaning, size: 0, baseline: false };
         assert!(is_shared(&[active(&mailer), active(&proxy)]));

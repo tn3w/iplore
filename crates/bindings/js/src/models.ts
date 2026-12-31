@@ -441,6 +441,8 @@ export interface Server {
 }
 
 export interface AddressPage {
+  kind: "ip";
+  id: string;
   ip: string;
   summary: string | null;
   place: Place | null;
@@ -464,6 +466,8 @@ export interface AddressPage {
 }
 
 export interface NetworkPage {
+  kind: "network";
+  id: string;
   summary: string | null;
   prefix: string;
   last: string;

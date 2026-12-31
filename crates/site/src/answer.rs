@@ -37,6 +37,7 @@ const JSON: HeaderValue = HeaderValue::from_static("application/json");
 const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
 const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
+const UNKNOWN_PARAMETERS: HeaderName = HeaderName::from_static("x-unknown-parameters");
 
 pub const OF_VISITOR: &str = "other_address_type";
 
@@ -144,6 +145,25 @@ static FIELD_NAMES: LazyLock<HashSet<String>> = LazyLock::new(|| {
     documents.iter().flat_map(names).collect()
 });
 
+static PARAMETERS: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let document = serde_json::from_str(include_str!("../static/openapi.json"));
+    let document: Value = document.expect("valid JSON");
+    let paths = document["paths"].as_object().into_iter().flat_map(Map::values);
+    let calls = paths.filter_map(Value::as_object).flat_map(Map::values);
+    let own = calls.filter_map(|call| call["parameters"].as_array()).flatten();
+    let shared = document["components"]["parameters"].as_object();
+    let all = own.chain(shared.into_iter().flat_map(Map::values));
+    let asked = all.filter(|parameter| parameter["in"] == "query");
+    asked.filter_map(|parameter| parameter["name"].as_str().map(String::from)).collect()
+});
+
+fn unknown_parameters(query: &str) -> Option<HeaderValue> {
+    let names = query.split('&').filter_map(|part| part.split('=').next());
+    let unknown = names.filter(|name| !name.is_empty() && !PARAMETERS.contains(*name));
+    let unknown = unknown.collect::<Vec<_>>().join(", ");
+    HeaderValue::from_str(&unknown).ok().filter(|names| !names.is_empty())
+}
+
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
         Query::try_from_uri(request.uri());
@@ -154,10 +174,12 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let is_table = format != Format::Json;
     let is_whole = format == Format::Txt && page.is_none();
     let known = request.headers().get(IF_NONE_MATCH).cloned();
+    let unknown = request.uri().query().and_then(unknown_parameters);
     let more = is_whole.then(|| (next.clone(), request.extensions().clone()));
 
     let mut response = next.run(request).await;
     response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
+    response.headers_mut().extend(unknown.map(|names| (UNKNOWN_PARAMETERS, names)));
     let is_kept =
         response.headers().get(CACHE_CONTROL).is_some_and(|it| it != "no-store");
     if response.status().is_client_error() && !is_json(response.headers()) {
@@ -430,6 +452,13 @@ mod tests {
             let reason = format!("{start}{reason}");
             assert_eq!(message_for("invalid_request", &reason), message);
         }
+    }
+
+    #[test]
+    fn parameters_that_do_nothing_are_named() {
+        let unknown = |query| unknown_parameters(query);
+        assert_eq!(unknown("fields=id&page=1&&not=vpn&q=a%20b"), None);
+        assert_eq!(unknown("type=NOPE&fields=id&foo").unwrap(), "type, foo");
     }
 
     #[tokio::test]

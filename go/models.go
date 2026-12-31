@@ -589,6 +589,8 @@ type Server struct {
 
 // AddressPage is the answer of [Client.Address].
 type AddressPage struct {
+	Kind           string             `json:"kind"`
+	ID             string             `json:"id"`
 	IP             string             `json:"ip"`
 	Summary        string             `json:"summary"`
 	Place          Place              `json:"place"`
@@ -612,6 +614,8 @@ type AddressPage struct {
 
 // NetworkPage is the answer of [Client.Network].
 type NetworkPage struct {
+	Kind             string             `json:"kind"`
+	ID               string             `json:"id"`
 	Summary          string             `json:"summary"`
 	Prefix           string             `json:"prefix"`
 	Last             string             `json:"last"`
