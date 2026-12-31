@@ -5,6 +5,8 @@ day and named by date.
 
 ## Next version
 
+- API: a search for `SAP` or `BP` finds the company before cities with that airport code, an ISIN
+  is no ticker, and ended listings in Hong Kong are gone together with their exchange
 - Databases: Windscribe is in Canada and no longer in Antarctica, as it told its registry, and it
   and networks of Proton and NordVPN count as hosting instead of homes
 - Databases: the office networks of 15 companies such as Intel, IBM, Ford and Lloyds are `business`
