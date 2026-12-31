@@ -3,6 +3,11 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
+## Next version
+
+- Databases: the office networks of 15 companies such as Intel, IBM, Ford and Lloyds are `business`
+  and no longer homes
+
 ## 0.7.0 (2026-12-31)
 
 - Packages: a lookup of an address without a reverse name no longer fails in Rust, Python and the
