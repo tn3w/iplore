@@ -34,4 +34,11 @@ jobs:
       - run: go vet ./...
         working-directory: integrations
 
+      - name: Test on 32-bit
+        working-directory: integrations
+        run: |
+          go work init . ../go
+          GOARCH=386 go test ./...
+          rm go.work*
+
       - run: ./integrations/test.sh

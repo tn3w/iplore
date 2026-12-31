@@ -140,6 +140,8 @@ fetch_wikidata() {
             ITEMS ?item p:P414 ?listed.
             ?listed pq:P249 ?ticker; a wikibase:BestRank.
             FILTER NOT EXISTS { ?listed pq:P582 ?end }
+            # numbers of American shares in a trial that Hong Kong has ended
+            FILTER NOT EXISTS { ?listed ps:P414 wd:Q496672. FILTER(REGEX(?ticker, "^43[3-9][0-9]$")) }
         }'
 }
 

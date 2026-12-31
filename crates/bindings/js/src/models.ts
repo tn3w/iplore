@@ -5,7 +5,8 @@ import type { Abuse, Answer, Network, Place } from "./index.js";
 
 export interface Lookup extends Answer {
   ip: string;
-  ptr: string[];
+  /** Null if the names are not known yet, ask again a few minutes later. */
+  ptr: string[] | null;
 }
 
 export interface Special {
@@ -445,7 +446,8 @@ export interface AddressPage {
   place: Place | null;
   network: Network | null;
   abuse: Abuse | null;
-  ptr: string[];
+  /** Null if the names are not known yet, ask again a few minutes later. */
+  ptr: string[] | null;
   special: Special | null;
   address_risk: number | null;
   network_risk: number | null;

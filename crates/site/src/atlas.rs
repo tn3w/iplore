@@ -137,9 +137,7 @@ pub fn search(store: &Store, query: &str) -> Vec<Value> {
     let has_words = |link: &&Value| {
         words.len() <= start.len() || names(link).iter().any(|name| name.contains(&words))
     };
-    let mut found: Vec<Value> = items(&found).filter(has_words).cloned().collect();
-    found.sort_by_key(|link| !names(link).contains(&words));
-    found
+    items(&found).filter(has_words).cloned().collect()
 }
 
 fn plain_words(text: &str) -> String {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 	"net/netip"
 	"os"
@@ -58,9 +59,54 @@ type header struct {
 type key struct{ high, low uint64 }
 
 type block struct {
-	ints    []uint32
-	keys    []key
+	ints    integers
+	keys    keys
 	strings []string
+}
+
+// integers and keys take only the bytes they need: most columns hold small numbers
+type integers struct {
+	width int
+	bytes []byte
+}
+
+func pack(values []uint32) integers {
+	width := 1
+	for value := max(1, slices.Max(append(values, 0))); value >= 1<<8; value >>= 8 {
+		width++
+	}
+	packed := integers{width, make([]byte, 0, len(values)*width)}
+	for _, value := range values {
+		for range width {
+			packed.bytes = append(packed.bytes, byte(value))
+			value >>= 8
+		}
+	}
+	return packed
+}
+
+func (i integers) length() int { return len(i.bytes) / i.width }
+
+func (i integers) at(index int) uint64 {
+	var value uint64
+	for shift, part := range i.bytes[index*i.width : (index+1)*i.width] {
+		value |= uint64(part) << (8 * shift)
+	}
+	return value
+}
+
+type keys struct {
+	short []uint32
+	long  []key
+}
+
+func (k keys) length() int { return len(k.short) + len(k.long) }
+
+func (k keys) at(index int) key {
+	if k.long != nil {
+		return k.long[index]
+	}
+	return key{0, uint64(k.short[index])}
 }
 
 type node struct {
@@ -90,7 +136,11 @@ type Reader struct {
 	firsts    [][]key
 	plans     [2]plan
 	cache     [][]atomic.Pointer[block]
+	about     map[string]any
 }
+
+// ErrFormat is returned for a file that is no .ipl file or needs a newer version.
+var ErrFormat = errors.New("not an iplore v1 file")
 
 // Open reads an .ipl file. Open it once and keep it.
 func Open(path string) (*Reader, error) {
@@ -104,7 +154,7 @@ func Open(path string) (*Reader, error) {
 // NewReader reads the content of an .ipl file, which must not change afterwards.
 func NewReader(bytes []byte) (*Reader, error) {
 	if len(bytes) < 12 || string(bytes[:8]) != "IPLORE\x00\x01" {
-		return nil, errors.New("not an iplore v1 file")
+		return nil, ErrFormat
 	}
 	length := uint64(binary.LittleEndian.Uint32(bytes[8:12]))
 	if length > uint64(len(bytes)-12) {
@@ -118,11 +168,20 @@ func NewReader(bytes []byte) (*Reader, error) {
 	if err := json.Unmarshal(raw, &reader.header); err != nil {
 		return nil, err
 	}
+	if err := json.Unmarshal(raw, &reader.about); err != nil {
+		return nil, err
+	}
+	for _, internal := range []string{"dictionary", "fields", "sections", "tables"} {
+		delete(reader.about, internal)
+	}
 	if err := reader.prepare(); err != nil {
 		return nil, err
 	}
 	return reader, nil
 }
+
+// About returns when the file was built, its sources and all names it uses.
+func (r *Reader) About() map[string]any { return maps.Clone(r.about) }
 
 func (r *Reader) prepare() error {
 	dataSize := len(r.bytes) - r.dataStart
@@ -368,13 +427,13 @@ func unzigzag(value uint64) int64 {
 	return int64(value>>1) ^ -int64(value&1)
 }
 
-func decodeInts(raw []byte) ([]uint32, error) {
+func decodeInts(raw []byte) (integers, error) {
 	if len(raw) == 0 {
-		return nil, errTruncated
+		return integers{}, errTruncated
 	}
 	width, delta := int(raw[0]&0x7f), raw[0]&0x80 != 0
 	if width < 1 || width > 8 || (len(raw)-1)%width != 0 {
-		return nil, errors.New("invalid integer width")
+		return integers{}, errors.New("invalid integer width")
 	}
 	var previous uint64
 	values := make([]uint32, 0, (len(raw)-1)/width)
@@ -389,32 +448,33 @@ func decodeInts(raw []byte) ([]uint32, error) {
 		}
 		values = append(values, uint32(previous))
 	}
-	return values, nil
+	return pack(values), nil
 }
 
-func decodeKeys(raw []byte, first key, family int) ([]key, error) {
-	var keys []key
+func decodeKeys(raw []byte, first key, family int) (keys, error) {
+	var found keys
 	position, previous := 0, first
 	for position < len(raw) {
 		gap, err := varint(raw, &position)
 		if err != nil {
-			return nil, err
+			return keys{}, err
 		}
 		if family != 6 {
 			previous.low += gap
-		} else {
-			low, err := varint(raw, &position)
-			if err != nil {
-				return nil, err
-			}
-			if gap == 0 {
-				low += previous.low
-			}
-			previous = key{previous.high + gap, low}
+			found.short = append(found.short, uint32(previous.low))
+			continue
 		}
-		keys = append(keys, previous)
+		low, err := varint(raw, &position)
+		if err != nil {
+			return keys{}, err
+		}
+		if gap == 0 {
+			low += previous.low
+		}
+		previous = key{previous.high + gap, low}
+		found.long = append(found.long, previous)
 	}
-	return keys, nil
+	return keys{slices.Clip(found.short), slices.Clip(found.long)}, nil
 }
 
 func decodeStrings(raw []byte) ([]string, error) {
@@ -455,9 +515,10 @@ func (r *Reader) find(sectionIndex int, address key, exact bool) (int, error) {
 	if err != nil {
 		return -1, err
 	}
-	keys := decoded.keys
-	index := sort.Search(len(keys), func(i int) bool { return address.less(keys[i]) })
-	if index == 0 || exact && keys[index-1] != address {
+	index := sort.Search(decoded.keys.length(), func(i int) bool {
+		return address.less(decoded.keys.at(i))
+	})
+	if index == 0 || exact && decoded.keys.at(index-1) != address {
 		return -1, nil
 	}
 	return blockIndex*r.header.Sections[sectionIndex].Block + index - 1, nil
@@ -472,10 +533,10 @@ func (r *Reader) integer(sectionIndex, row int) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if row%size >= len(decoded.ints) {
+	if row%size >= decoded.ints.length() {
 		return 0, errors.New("row outside the block")
 	}
-	return uint64(decoded.ints[row%size]), nil
+	return decoded.ints.at(row % size), nil
 }
 
 func (r *Reader) text(index uint64) (string, error) {
@@ -494,22 +555,12 @@ func (r *Reader) text(index uint64) (string, error) {
 	return decoded.strings[int(index)%size], nil
 }
 
-func (r *Reader) decode(step node, value uint64) (any, error) {
+// store writes a value into its field of an answer. A column of another type than the
+// field, such as in a file of a later version, is left out.
+func (r *Reader) store(target any, step node, value uint64) (err error) {
 	spec := step.column
-	switch {
-	case spec.Link != "":
-		return nil, nil
-	case spec.Vocab != "":
-		if value < uint64(len(step.vocabulary)) {
-			return step.vocabulary[value], nil
-		}
-		return nil, nil
-	case spec.Flags != "":
-		return flags(step.vocabulary, value), nil
-	case spec.Kind == "string":
-		return r.text(value)
-	case spec.Kind == "bool":
-		return value == 1, nil
+	if spec.Link != "" {
+		return nil
 	}
 	number := float64(value)
 	if spec.Kind == "signed" {
@@ -518,7 +569,27 @@ func (r *Reader) decode(step node, value uint64) (any, error) {
 	if spec.Scale > 0 {
 		number /= spec.Scale
 	}
-	return number, nil
+	switch target := target.(type) {
+	case *string:
+		if spec.Vocab == "" && spec.Kind == "string" {
+			*target, err = r.text(value)
+		} else if value < uint64(len(step.vocabulary)) {
+			*target = step.vocabulary[value]
+		}
+	case *[]string:
+		*target = flags(step.vocabulary, value)
+	case **bool:
+		isSet := value == 1
+		*target = &isSet
+	case *int64:
+		*target = int64(number)
+	case **int64:
+		whole := int64(number)
+		*target = &whole
+	case **float64:
+		*target = &number
+	}
+	return err
 }
 
 func flags(names []string, value uint64) []string {
@@ -585,11 +656,16 @@ func parseAddress(text string) netip.Addr {
 // Lookup returns all that is known about an address except its reverse names. What is
 // not known is nil, zero or empty.
 func (r *Reader) Lookup(text string) (Answer, error) {
+	return r.LookupAddr(parseAddress(text))
+}
+
+// LookupAddr does the same as [Reader.Lookup] for an address that is parsed already.
+func (r *Reader) LookupAddr(address netip.Addr) (Answer, error) {
 	var answer Answer
-	address := parseAddress(text)
 	if !address.IsValid() {
 		return answer, ErrAddress
 	}
+	address = address.WithZone("").Unmap()
 	spec := r.plans[0]
 	if address.Is6() {
 		spec = r.plans[1]
@@ -635,11 +711,8 @@ func (r *Reader) Lookup(text string) (Answer, error) {
 		if !found {
 			continue
 		}
-		decoded, err := r.decode(step.node, value)
-		if err != nil {
-			return answer, err
-		}
-		if err := assign(fields.FieldByIndex(step.field), decoded); err != nil {
+		target := fields.FieldByIndex(step.field).Addr().Interface()
+		if err := r.store(target, step.node, value); err != nil {
 			return answer, err
 		}
 	}
@@ -647,20 +720,4 @@ func (r *Reader) Lookup(text string) (Answer, error) {
 	answer.AddressRisk = answer.Abuse.Risk
 	answer.NetworkRisk = answer.Network.Risk
 	return answer, nil
-}
-
-func assign(field reflect.Value, decoded any) error {
-	if decoded == nil {
-		return nil
-	}
-	if field.Kind() == reflect.Pointer {
-		field.Set(reflect.New(field.Type().Elem()))
-		field = field.Elem()
-	}
-	value := reflect.ValueOf(decoded)
-	if !value.CanConvert(field.Type()) {
-		return errors.New("field of another type")
-	}
-	field.Set(value.Convert(field.Type()))
-	return nil
 }

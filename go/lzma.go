@@ -72,7 +72,7 @@ func (d *decoder) bit(probability *uint16) int {
 
 func (d *decoder) direct(count int) uint32 {
 	var value uint32
-	for ; count > 0; count-- {
+	for range count {
 		d.normalize()
 		d.rng >>= 1
 		value <<= 1
@@ -86,7 +86,7 @@ func (d *decoder) direct(count int) uint32 {
 
 func (d *decoder) tree(probabilities []uint16, count int) int {
 	node := 1
-	for index := 0; index < count; index++ {
+	for range count {
 		node = node<<1 | d.bit(&probabilities[node])
 	}
 	return node - 1<<count
@@ -94,7 +94,7 @@ func (d *decoder) tree(probabilities []uint16, count int) int {
 
 func (d *decoder) reverse(probabilities []uint16, count int) uint32 {
 	node, value := 1, uint32(0)
-	for index := 0; index < count; index++ {
+	for index := range count {
 		bit := d.bit(&probabilities[node])
 		node = node<<1 | bit
 		value |= uint32(bit) << index
@@ -178,10 +178,11 @@ func decompress(input []byte, lc, lp, pb uint) (output []byte, err error) {
 			rep3, rep2, rep1 = rep2, rep1, rep0
 			size = d.length(matchLength, posState)
 			state = pick(state < 7, 7, 10)
-			rep0 = int(d.distance(slots[pick(size < 3, size, 3)], special, align))
-			if rep0 == 0xFFFFFFFF {
+			distance := d.distance(slots[pick(size < 3, size, 3)], special, align)
+			if distance == 0xFFFFFFFF {
 				return output, nil
 			}
+			rep0 = int(distance)
 		} else {
 			if d.bit(&isRepG0[state]) == 0 {
 				if d.bit(&isRep0Long[state<<4+posState]) == 0 {
@@ -203,7 +204,7 @@ func decompress(input []byte, lc, lp, pb uint) (output []byte, err error) {
 			size = d.length(repLength, posState)
 			state = pick(state < 7, 8, 11)
 		}
-		for index := 0; index < size+2; index++ {
+		for range size + 2 {
 			output = append(output, output[len(output)-rep0-1])
 		}
 	}

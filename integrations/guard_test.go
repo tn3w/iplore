@@ -281,14 +281,19 @@ func TestUpdateDownloadsAndRefreshes(t *testing.T) {
 	conditional := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
+			if strings.HasSuffix(request.URL.Path, "SHA256SUMS") {
+				http.NotFound(writer, request)
+				return
+			}
 			if since := request.Header.Get("If-Modified-Since"); since != "" {
 				conditional <- request.URL.Path
 			}
 			http.ServeContent(writer, request, "", time.Unix(1e9, 0), bytes.NewReader(content))
 		}))
 	defer server.Close()
-	defer func(address string) { client.BaseURL = address }(client.BaseURL)
-	client.BaseURL = server.URL
+	before := *client
+	defer func() { *client = before }()
+	client.BaseURL, client.MirrorURL = server.URL, ""
 
 	path := filepath.Join(t.TempDir(), "iplore-country.ipl")
 	ctx, cancel := context.WithCancel(t.Context())

@@ -174,7 +174,9 @@ fn temporary_failures_are_retried() {
     let answer = client.lookup("1.1.1.1").unwrap();
 
     assert_eq!(answer.network.unwrap().asn, Some(13335));
-    assert_eq!(answer.ptr, ["one.one.one.one"]);
+    assert_eq!(answer.ptr.unwrap(), ["one.one.one.one"]);
+    let unknown: iplore::api::Lookup = serde_json::from_str(r#"{"ptr": null}"#).unwrap();
+    assert_eq!(unknown.ptr, None);
     assert_eq!(requests.lock().unwrap().len(), 2);
 }
 

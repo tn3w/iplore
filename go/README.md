@@ -55,8 +55,15 @@ if errors.As(err, &failure) && failure.Code == "unknown" {
 ```
 
 The status is 0 when the server could not be reached. Rate limits, outages and network failures are
-retried twice, unless the context ends first. Change `Retries`, `HTTP` and `BaseURL` on the client
-before its first use.
+retried twice, unless the context ends first. Change `Retries`, `HTTP`, `BaseURL` and `UserAgent`, the
+name and contact of your program, on the client before its first use.
+
+`Search` takes the kinds to find, `Lookup`, `Address` and `Page` the fields to answer:
+
+```go
+companies, err := client.Search(ctx, "orange", "company")
+answer, err := client.Lookup(ctx, "1.1.1.1", "network.asn", "abuse.risk")
+```
 
 Lists answer 50 entries at a time. `Items` goes through all pages:
 
@@ -81,7 +88,7 @@ hosts, err := client.EntryIDs(ctx, "domain", "github.com", "addresses")
 ## Offline
 
 `Download` fetches the newest file, built several times a day, and does nothing if you
-already have it: call it as often as you like. If the server fails, the file comes from
+already have it: call it as often as you like. It checks the SHA-256 and replaces a damaged file. If the server fails, the file comes from
 the [releases on GitHub](https://github.com/tn3w/iplore/releases). No lookup leaves your
 machine.
 
@@ -101,7 +108,10 @@ Offline answers have the fields of the online ones except `IP` and `PTR`, the re
 private, loopback and all other reserved addresses `Special` says what they are for.
 
 `client.Downloads` lists all files, also the lists of VPNs, clouds, crawlers and networks. Open the
-database once and keep it. An invalid address answers `iplore.ErrAddress`.
+database once and keep it: every part is unpacked at its first use, so the first lookups are slower and
+the full database grows from 21 to at most about 160 MB of memory. `LookupAddr` takes a `netip.Addr`, `About`
+tells the date and sources of the file. An invalid address answers `iplore.ErrAddress`, a file of
+another format `iplore.ErrFormat`.
 
 Locations are estimates. What is not known is nil where zero is a real value, such as `Risk`, `Lat` and
 `Users`, otherwise zero or empty:

@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
 	"net/http"
@@ -27,21 +28,24 @@ const (
 	userAgent      = "iplore-go/0.6.1"
 )
 
-// Client asks the free API of ip.tn3w.dev, which needs no key. Use [New] to create
-// one. It is safe for concurrent use.
+// Client asks the free API of ip.tn3w.dev, which needs no key. [New] creates one with
+// good defaults. It is safe for concurrent use.
 type Client struct {
-	BaseURL   string
-	MirrorURL string // where Download finds the files if the server fails
-	HTTP      *http.Client
-	Retries   int // extra attempts after rate limits, outages and network failures
+	BaseURL   string       // https://ip.tn3w.dev if empty
+	MirrorURL string       // where Download finds the files if the server fails
+	HTTP      *http.Client // one with a timeout of 10 seconds if nil
+	Retries   int          // extra attempts after rate limits, outages and network failures
+	UserAgent string       // name and contact of your program, the package if empty
 }
+
+var defaultHTTP = &http.Client{Timeout: 10 * time.Second}
 
 // New returns a client with a timeout of 10 seconds and 2 retries.
 func New() *Client {
 	return &Client{
 		BaseURL:   defaultBaseURL,
 		MirrorURL: mirrorURL,
-		HTTP:      &http.Client{Timeout: 10 * time.Second},
+		HTTP:      defaultHTTP,
 		Retries:   2,
 	}
 }
@@ -72,9 +76,12 @@ type Networks struct {
 // Companies says what the companies of [Client.Companies] must have.
 type Companies = Networks
 
-// Lookup returns place, network, abuse and reverse DNS names of an address.
-func (c *Client) Lookup(ctx context.Context, address string) (Lookup, error) {
-	return get[Lookup](ctx, c, nil, "lookup", address)
+// Lookup returns place, network, abuse and reverse DNS names of an address. With fields
+// like "network.asn" it returns only these, which is faster without "ptr".
+func (c *Client) Lookup(
+	ctx context.Context, address string, fields ...string,
+) (Lookup, error) {
+	return get[Lookup](ctx, c, only(fields), "lookup", address)
 }
 
 // MyLookup returns what [Client.Lookup] tells about the address this client connects
@@ -99,20 +106,37 @@ func (c *Client) MyAddress(ctx context.Context) (string, error) {
 }
 
 // Search finds networks, companies, places, services and websites by their name. An
-// address, AS number, domain, URL or email address is recognized and comes first.
-func (c *Client) Search(ctx context.Context, name string) ([]Link, error) {
-	return get[[]Link](ctx, c, url.Values{"q": {name}}, "api", "search")
+// address, AS number, domain, URL or email address is recognized and comes first. With
+// kinds like "company" it returns only these.
+func (c *Client) Search(
+	ctx context.Context, name string, kinds ...string,
+) ([]Link, error) {
+	query := given(map[string]string{"q": name, "kind": strings.Join(kinds, ",")})
+	return get[[]Link](ctx, c, query, "api", "search")
 }
 
-// Batch returns the main facts of any number of things of any kind. It sends 1,000 at a
-// time and stops at the first error.
+// Batch returns the main facts of any number of things of any kind, in the same order.
+// It sends 1,000 at a time and stops at the first error. A thing must not be empty or
+// hold a comma or line break, which separate things.
 func (c *Client) Batch(ctx context.Context, things []string) ([]BatchEntry, error) {
+	isList := func(thing string) bool {
+		return strings.TrimSpace(thing) == "" || strings.ContainsAny(thing, ",\r\n")
+	}
+	if at := slices.IndexFunc(things, isList); at >= 0 {
+		message := fmt.Sprintf("%q is not one thing", things[at])
+		return nil, &Error{Status: 400, Code: "invalid_entry", Message: message}
+	}
+
 	var answers []BatchEntry
 	for part := range slices.Chunk(things, mostAtOnce) {
 		text := strings.Join(part, "\n")
 		answer, err := post[[]BatchEntry](ctx, c, text, "api", "batch")
 		if err != nil {
 			return answers, err
+		}
+		if len(answer) != len(part) {
+			message := fmt.Sprintf("%d answers for %d things", len(answer), len(part))
+			return answers, &Error{Status: 200, Code: "invalid_response", Message: message}
 		}
 		answers = append(answers, answer...)
 	}
@@ -195,9 +219,12 @@ func (c *Client) Downloads(ctx context.Context) ([]Download, error) {
 	return get[[]Download](ctx, c, nil, "api", "downloads")
 }
 
-// Address returns an address with its routes, registrations, clouds and websites.
-func (c *Client) Address(ctx context.Context, address string) (AddressPage, error) {
-	return get[AddressPage](ctx, c, nil, "api", "ip", address)
+// Address returns an address with its routes, registrations, clouds and websites, or
+// only the given fields.
+func (c *Client) Address(
+	ctx context.Context, address string, fields ...string,
+) (AddressPage, error) {
+	return get[AddressPage](ctx, c, only(fields), "api", "ip", address)
 }
 
 // Listings returns which public blocklists list an IPv4 address right now.
@@ -277,9 +304,31 @@ func (c *Client) DNS(ctx context.Context, host string) (DNSRecords, error) {
 	return get[DNSRecords](ctx, c, nil, "api", "dns", host)
 }
 
-// Page returns anything a [Link] leads to, by its Kind and ID.
-func (c *Client) Page(ctx context.Context, kind, id string) (Page, error) {
-	return get[Page](ctx, c, nil, "api", kind, id)
+// Page returns anything a [Link] leads to, by its Kind and ID, or only the given fields.
+func (c *Client) Page(
+	ctx context.Context, kind, id string, fields ...string,
+) (Page, error) {
+	path := pathOf(kind, id)
+	answer, err := c.retry(ctx, http.MethodGet, c.address(only(fields), path), "")
+	page, err := decode[Page](answer.body, err)
+	if err != nil || kind != "ip" && kind != "network" {
+		return page, err
+	}
+	page.Kind, page.ID = kind, id
+	page.Facts, err = decode[map[string]any](answer.body, nil)
+	return page, err
+}
+
+// a block of addresses such as 1.1.1.0/24 is two parts of the path
+func pathOf(kind, id string) []string {
+	if address, length, found := strings.Cut(id, "/"); found && kind == "network" {
+		return []string{"api", kind, address, length}
+	}
+	return []string{"api", kind, id}
+}
+
+func only(fields []string) url.Values {
+	return given(map[string]string{"fields": strings.Join(fields, ",")})
 }
 
 // Entries returns 50 entries of a list of a [Page]. The first page is 0.
@@ -287,26 +336,23 @@ func (c *Client) Entries(
 	ctx context.Context, kind, id, list string, page int,
 ) (ListPage, error) {
 	query := url.Values{"page": {strconv.Itoa(page)}}
-	return get[ListPage](ctx, c, query, "api", kind, id, list)
+	return get[ListPage](ctx, c, query, append(pathOf(kind, id), list)...)
 }
 
 // EntryIDs returns the ids of all entries of a list, such as all "prefixes" of the kind
 // "asn", all "addresses" of a "domain" or all "websites" of a "network" like
 // "1.1.1.0/24".
 func (c *Client) EntryIDs(ctx context.Context, kind, id, list string) ([]string, error) {
-	path := []string{"api", kind, id, list}
-	if address, length, found := strings.Cut(id, "/"); found && kind == "network" {
-		path = []string{"api", kind, address, length, list}
-	}
-
 	var ids []string
-	next := c.address(url.Values{"format": {"txt"}}, path)
+	next := c.address(url.Values{"format": {"txt"}}, append(pathOf(kind, id), list))
 	for next != "" {
 		page, err := c.retry(ctx, http.MethodGet, next, "")
 		if err != nil {
 			return ids, err
 		}
-		ids = append(ids, strings.Fields(string(page.body))...)
+		for line := range strings.Lines(string(page.body)) {
+			ids = append(ids, strings.TrimSpace(line))
+		}
 		next = page.next
 	}
 	return ids, nil
@@ -325,7 +371,7 @@ func (c *Client) Items(ctx context.Context, page ListPage) iter.Seq2[Link, error
 			if page.Next == "" {
 				return
 			}
-			answer, err := c.retry(ctx, http.MethodGet, c.BaseURL+page.Next, "")
+			answer, err := c.retry(ctx, http.MethodGet, c.base()+page.Next, "")
 			if page, err = decode[ListPage](answer.body, err); err != nil {
 				yield(Link{}, err)
 				return
@@ -379,15 +425,20 @@ func (c *Client) lines(ctx context.Context, path ...string) ([]string, error) {
 	return strings.Fields(text), err
 }
 
+func (c *Client) base() string {
+	return strings.TrimRight(cmp.Or(c.BaseURL, defaultBaseURL), "/")
+}
+
 func (c *Client) address(query url.Values, path []string) string {
-	address := c.BaseURL
+	var address strings.Builder
+	address.WriteString(c.base())
 	for _, part := range path {
-		address += "/" + url.PathEscape(cmp.Or(part, " "))
+		address.WriteString("/" + url.PathEscape(cmp.Or(part, " ")))
 	}
 	if len(query) > 0 {
-		address += "?" + query.Encode()
+		address.WriteString("?" + query.Encode())
 	}
-	return address
+	return address.String()
 }
 
 type answer struct {
@@ -426,12 +477,12 @@ func (c *Client) send(ctx context.Context, method, address, text string) (answer
 	if err != nil {
 		return answer{}, err
 	}
-	request.Header.Set("User-Agent", userAgent)
+	request.Header.Set("User-Agent", cmp.Or(c.UserAgent, userAgent))
 	if method == http.MethodPost {
 		request.Header.Set("Content-Type", "text/plain")
 	}
 
-	response, err := c.HTTP.Do(request)
+	response, err := cmp.Or(c.HTTP, defaultHTTP).Do(request)
 	if err != nil {
 		return answer{}, networkError(ctx, err)
 	}
@@ -452,7 +503,7 @@ func (c *Client) nextPage(link string) string {
 	if !isNext {
 		return ""
 	}
-	return c.BaseURL + strings.TrimPrefix(path, "<")
+	return c.base() + strings.TrimPrefix(path, "<")
 }
 
 func networkError(ctx context.Context, err error) error {

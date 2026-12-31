@@ -95,7 +95,7 @@ class Answer(TypedDict):
 
 class Lookup(Answer):
     ip: str
-    ptr: list[str]
+    ptr: list[str] | None
 
 
 class Special(TypedDict):
@@ -534,7 +534,7 @@ class AddressPage(TypedDict):
     place: Place | None
     network: Network | None
     abuse: Abuse | None
-    ptr: list[str]
+    ptr: list[str] | None
     special: Special | None
     address_risk: float | None
     network_risk: float | None

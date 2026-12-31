@@ -12,7 +12,9 @@ const RESULTS: usize = 12;
 const DOMAINS: usize = 6;
 const CITIES: usize = 4;
 // weights are logarithms: Roche comes before Rochester, Microsoft before a small Micro Ltd
-const WHOLE_WORD: f64 = 10.0;
+const WHOLE_WORD: f64 = 12.0;
+const START: f64 = 0.0;
+const START_OF_OTHER_NAME: f64 = -4.0;
 
 #[derive(Default)]
 pub struct Search {
@@ -30,20 +32,21 @@ impl Search {
 
     pub fn records(self) -> BTreeMap<String, Vec<u8>> {
         let weights = self.links.iter().map(|link| link.0).enumerate();
-        let mut matches: Vec<(f64, usize, bool)> = weights
+        let mut matches: Vec<(f64, usize, f64)> = weights
             .flat_map(|(number, weight)| {
-                [(weight + WHOLE_WORD, number, true), (weight, number, false)]
+                [WHOLE_WORD, START, START_OF_OTHER_NAME]
+                    .map(|bonus| (weight + bonus, number, bonus))
             })
             .collect();
         matches.sort_by(|left, right| right.0.total_cmp(&left.0));
 
         let mut best: BTreeMap<String, (usize, usize, Vec<u32>)> = BTreeMap::new();
-        for (_, number, whole) in matches {
+        for (_, number, bonus) in matches {
             let (_, link, other_names) = &self.links[number];
             let is_domain = link.kind == "domain";
-            let is_city = link.kind == "city" && !whole;
+            let is_city = link.kind == "city" && bonus != WHOLE_WORD;
             let starts = starts(link, other_names).into_iter();
-            for (start, _) in starts.filter(|(_, is_whole)| *is_whole == whole) {
+            for (start, _) in starts.filter(|(_, own)| *own == bonus) {
                 let (domains, cities, found) = best.entry(start).or_default();
                 let is_full = found.len() >= RESULTS
                     || (is_domain && *domains >= DOMAINS)
@@ -64,9 +67,8 @@ impl Search {
     }
 }
 
-fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, bool> {
+fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, f64> {
     let mut texts = vec![normalize(&link.name)];
-    texts.extend(other_names.iter().map(|name| normalize(name)));
     match link.kind {
         "asn" => texts.extend([
             normalize(&link.note),
@@ -78,20 +80,33 @@ fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, bool> {
     }
 
     let mut starts = BTreeMap::new();
-    for text in texts {
+    let mut add = |start: &str, bonus: f64| {
+        let known = starts.entry(start.to_string()).or_insert(bonus);
+        *known = known.max(bonus);
+    };
+    for text in &texts {
         let words = text.match_indices(' ').map(|(space, _)| &text[space + 1..]);
         for words in std::iter::once(text.as_str()).chain(words) {
-            let ends = words.char_indices().map(|(at, letter)| at + letter.len_utf8());
-            let ends = ends.take(LONGEST).skip(SHORTEST - 1);
-            for end in ends {
-                let start = words[..end].trim_end();
+            for start in beginnings(words) {
                 let rest = &words[start.len()..];
-                *starts.entry(start.to_string()).or_default() |=
-                    rest.is_empty() || rest.starts_with(' ');
+                let is_whole = rest.is_empty() || rest.starts_with(' ');
+                add(start, if is_whole { WHOLE_WORD } else { START });
             }
         }
     }
+    // New York was once New Orange, but nobody who asks for Orange means it
+    for name in other_names.iter().map(|name| normalize(name)) {
+        for start in beginnings(&name) {
+            let is_whole = start == name;
+            add(start, if is_whole { WHOLE_WORD } else { START_OF_OTHER_NAME });
+        }
+    }
     starts
+}
+
+fn beginnings(words: &str) -> impl Iterator<Item = &str> {
+    let ends = words.char_indices().map(|(at, letter)| at + letter.len_utf8());
+    ends.take(LONGEST).skip(SHORTEST - 1).map(|end| words[..end].trim_end())
 }
 
 fn normalize(text: &str) -> String {
@@ -138,6 +153,23 @@ mod tests {
         assert_eq!(found("roche")[..2], ["roche.com", "rochester.edu"]);
         assert!(found("roche").contains(&"roche".to_string()));
         assert_eq!(found("rochester").len(), 12);
+    }
+
+    #[test]
+    fn a_name_in_another_language_counts_only_as_a_whole() {
+        let mut search = Search::default();
+        let others = |names: &[&str]| names.iter().map(|name| name.to_string()).collect();
+        let new_york = Link::new("city", "new-york", "New York City", "US");
+        search.add_named(new_york, 19.0, others(&["New Orange", "NYC"]));
+        let koeln = Link::new("city", "koeln", "Köln", "DE");
+        search.add_named(koeln, 16.0, others(&["Cologne"]));
+        search.add(Link::new("city", "cologne-us", "Cologne", "US"), 7.0);
+        search.add(Link::new("company", "orange", "Orange S.A.", "FR"), 9.0);
+        let records = search.records();
+        let found = |start: &str| String::from_utf8(records[start].clone()).unwrap();
+        assert!(!found("orange").contains("new-york"));
+        assert!(found("nyc").contains("new-york"));
+        assert!(found("cologne").find("koeln") < found("cologne").find("cologne-us"));
     }
 
     #[test]

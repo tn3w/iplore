@@ -4,41 +4,77 @@
 package iplore
 
 import (
+	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
-// Download fetches a file of [Client.Downloads] if it is missing at the path or older,
-// and tells whether it did. If the server fails, the file comes from the releases on
-// GitHub. The Timeout of HTTP does not apply, only the context.
+const (
+	checksums     = "SHA256SUMS"
+	longestAnswer = 1 << 20
+)
+
+// Download fetches a file of [Client.Downloads] if it is missing at the path, older or
+// damaged, and tells whether it did. The file is only replaced by one with the right
+// checksum. If the server fails, the file comes from the releases on GitHub. The Timeout
+// of HTTP does not apply, only the context.
 func (c *Client) Download(ctx context.Context, name, path string) (bool, error) {
-	file := "/" + url.PathEscape(name)
-	isNew, err := c.fetch(ctx, c.BaseURL+"/downloads"+file, path)
+	mirror := strings.TrimRight(c.MirrorURL, "/")
+	isNew, err := c.fetch(ctx, []string{c.base() + "/downloads", mirror}, name, path)
 
 	var failure *Error
-	if c.MirrorURL == "" || !errors.As(err, &failure) {
+	if mirror == "" || !errors.As(err, &failure) {
 		return isNew, err
 	}
-	if isNew, mirrorErr := c.fetch(ctx, c.MirrorURL+file, path); mirrorErr == nil {
+	if isNew, mirrorErr := c.fetch(ctx, []string{mirror}, name, path); mirrorErr == nil {
 		return isNew, nil
 	}
 	return false, err
 }
 
-func (c *Client) fetch(ctx context.Context, address, path string) (bool, error) {
+func (c *Client) fetch(
+	ctx context.Context, sources []string, name, path string,
+) (isNew bool, err error) {
+	err = c.retried(ctx, func() (err error) {
+		isNew, err = c.replace(ctx, sources, name, path)
+		return err
+	})
+	return isNew, err
+}
+
+func (c *Client) replace(
+	ctx context.Context, sources []string, name, path string,
+) (bool, error) {
+	checksum, err := c.checksum(ctx, sources, name)
+	if err != nil {
+		return false, err
+	}
 	var since string
-	if present, err := os.Stat(path); err == nil {
+	if checksum != "" {
+		if present, err := checksumOf(path); err == nil && present == checksum {
+			return false, nil
+		}
+	} else if present, err := os.Stat(path); err == nil {
 		since = present.ModTime().UTC().Format(http.TimeFormat)
 	}
 
-	part := path + ".part"
-	defer os.Remove(part)
-	err := c.retried(ctx, func() error { return c.save(ctx, address, since, part) })
+	part, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.part")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(part.Name())
+	defer part.Close()
+	address := sources[0] + "/" + url.PathEscape(name)
+	modified, err := c.save(ctx, address, since, checksum, part)
 
 	var failure *Error
 	if errors.As(err, &failure) && failure.Status == http.StatusNotModified {
@@ -47,48 +83,89 @@ func (c *Client) fetch(ctx context.Context, address, path string) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	return true, os.Rename(part, path)
+	if err := errors.Join(part.Chmod(0o644), part.Close()); err != nil {
+		return false, err
+	}
+	if !modified.IsZero() {
+		if err := os.Chtimes(part.Name(), time.Now(), modified); err != nil {
+			return false, err
+		}
+	}
+	return true, os.Rename(part.Name(), path)
 }
 
-func (c *Client) save(ctx context.Context, address, since, path string) error {
+// checksum finds what a file should have, or "" for one that is in no list, such as
+// those that change every few minutes. The largest files are only in that of the mirror.
+func (c *Client) checksum(
+	ctx context.Context, sources []string, name string,
+) (string, error) {
+	for _, source := range sources {
+		if source == "" {
+			continue
+		}
+		answer, err := c.send(ctx, http.MethodGet, source+"/"+checksums, "")
+		var failure *Error
+		if errors.As(err, &failure) && failure.Status == http.StatusNotFound {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		for line := range strings.Lines(string(answer.body)) {
+			if checksum, file, _ := strings.Cut(line, "  "); strings.TrimSpace(file) == name {
+				return checksum, nil
+			}
+		}
+	}
+	return "", nil
+}
+
+func checksumOf(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	_, err = io.Copy(hash, file)
+	return hex.EncodeToString(hash.Sum(nil)), err
+}
+
+func (c *Client) save(
+	ctx context.Context, address, since, checksum string, file io.Writer,
+) (modified time.Time, err error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
-		return err
+		return modified, err
 	}
-	request.Header.Set("User-Agent", userAgent)
+	request.Header.Set("User-Agent", cmp.Or(c.UserAgent, userAgent))
 	if since != "" {
 		request.Header.Set("If-Modified-Since", since)
 	}
 
-	patient := *c.HTTP
+	patient := *cmp.Or(c.HTTP, defaultHTTP)
 	patient.Timeout = 0
 	response, err := patient.Do(request)
 	if err != nil {
-		return networkError(ctx, err)
+		return modified, networkError(ctx, err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return apiError(response, nil)
+		body, _ := io.ReadAll(io.LimitReader(response.Body, longestAnswer))
+		return modified, apiError(response, body)
 	}
-	return write(ctx, response, path)
-}
-
-func write(ctx context.Context, response *http.Response, path string) error {
-	file, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(file, response.Body); err != nil {
-		file.Close()
-		return networkError(ctx, err)
-	}
-	if err := file.Close(); err != nil {
-		return err
+	// a login page of a hotel or an error page is no file
+	if strings.HasPrefix(response.Header.Get("Content-Type"), "text/html") {
+		return modified, &Error{Code: "not_a_file", Message: "got a web page instead"}
 	}
 
-	modified, err := http.ParseTime(response.Header.Get("Last-Modified"))
-	if err != nil {
-		return nil
+	hash := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(file, hash), response.Body); err != nil {
+		return modified, networkError(ctx, err)
 	}
-	return os.Chtimes(path, time.Now(), modified)
+	if checksum != "" && hex.EncodeToString(hash.Sum(nil)) != checksum {
+		return modified, &Error{Code: "wrong_checksum", Message: "the file is damaged"}
+	}
+	modified, _ = http.ParseTime(response.Header.Get("Last-Modified"))
+	return modified, nil
 }
