@@ -109,7 +109,8 @@ pub fn run(environment: &Environment) -> io::Result<()> {
         listing: feed.listing,
         hosts: feed.hosts,
         // a bot check answers with a page and status 200
-        reject: feed.reject.or(feed.geofeed.then(|| r"^\s*<".to_string())),
+        reject:
+            feed.reject.or(feed.geofeed.then(|| r"(?i)^\s*<(!doctype|html)".to_string())),
         max_age_hours: Some(settings.feed_max_age_hours),
         ..Source::default()
     }));
