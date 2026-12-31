@@ -116,6 +116,8 @@ fetch_wikidata() {
             FILTER(?relation != "subsidiary"
                 || NOT EXISTS { ?value wdt:P749|wdt:P127 ?owner }
                 || EXISTS { ?value wdt:P749|wdt:P127 ?item })
+            FILTER NOT EXISTS { ?value p:P749|p:P127 ?owned.
+                ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
             FILTER NOT EXISTS {
                 ?statement ps:P355 ?value; pq:P1107 ?share. FILTER(?share < 0.25)
             }

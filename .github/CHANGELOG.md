@@ -21,8 +21,8 @@ day and named by date.
   blocklist holds all of Spamhaus DROP, 13 million addresses more, and says that it holds VPNs and
   proxies only from a risk of 0.40 on
 - API: companies have the facts of Wikidata again, without sold subsidiaries and ended tickers,
-  the search finds companies by name and cities by their local names, networks have
-  `announced_addresses`, and mail providers have their real names,
+  the search finds companies by name, cities by their local names and whole words first,
+  networks have `announced_addresses`, and mail providers have their real names,
   also by who runs their mail server
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
