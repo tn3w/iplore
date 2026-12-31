@@ -183,8 +183,9 @@ pub fn industries(company: &str, labels: &[String]) -> Vec<String> {
     let has = |parts: &[String]| parts.iter().any(|part| name.contains(part));
 
     let found = INDUSTRIES.iter().filter(|industry| {
-        has(&industry.name_parts) && !has(&industry.exceptions)
-            || labels.iter().any(|label| industry.labels.contains(&&label[..]))
+        let is_labelled =
+            labels.iter().any(|label| industry.labels.contains(&&label[..]));
+        (has(&industry.name_parts) || is_labelled) && !has(&industry.exceptions)
     });
     found.map(|industry| industry.id.to_string()).collect()
 }

@@ -4,10 +4,12 @@
 package iplore
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +19,10 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func database(t *testing.T, name string) []byte {
@@ -166,7 +171,7 @@ func serve(t *testing.T, replies ...reply) (*Client, *[]string) {
 	t.Cleanup(server.Close)
 
 	client := New()
-	client.BaseURL = server.URL
+	client.BaseURL, client.MirrorURL = server.URL, ""
 	return client, &requests
 }
 
@@ -200,13 +205,89 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	}
 }
 
-func TestLargeBatchesAreSplit(t *testing.T) {
-	client, requests := serve(t, reply{status: 200, body: `[{"kind": "ip"}]`})
+func TestBatchesAreSplitAndKeepTheOrder(t *testing.T) {
+	full := "[" + strings.Repeat("{},", 999) + "{}]"
+	client, requests := serve(t,
+		reply{status: 200, body: full}, reply{status: 200, body: `[{"id": "last"}]`},
+		reply{status: 200, body: "[{}, {}, {}]"},
+	)
 
-	answers, err := client.Batch(t.Context(), slices.Repeat([]string{"1.1.1.1"}, 2500))
+	things := slices.Repeat([]string{"1.1.1.1"}, 1001)
+	answers, err := client.Batch(t.Context(), things)
+	if err != nil || len(answers) != 1001 || answers[1000].ID != "last" {
+		t.Errorf("got %d answers, %v", len(answers), err)
+	}
 
-	if err != nil || len(answers) != 3 || len(*requests) != 3 {
-		t.Errorf("got %d answers, %v after %d requests", len(answers), err, len(*requests))
+	_, err = client.Batch(t.Context(), []string{"1.1.1.1 8.8.8.8", "AS3320"})
+	expectCode(t, err, "invalid_response")
+	for _, thing := range []string{"1.1.1.1,8.8.8.8", "a.com\nb.com", " "} {
+		_, err := client.Batch(t.Context(), []string{thing})
+		expectCode(t, err, "invalid_entry")
+	}
+	if len(*requests) != 3 {
+		t.Errorf("asked %d times", len(*requests))
+	}
+}
+
+func expectCode(t *testing.T, err error, code string) {
+	t.Helper()
+	var failure *Error
+	if !errors.As(err, &failure) || failure.Code != code {
+		t.Errorf("got %v, want %s", err, code)
+	}
+}
+
+func TestPagesOfAddressesAndNetworks(t *testing.T) {
+	client, requests := serve(t, reply{status: 200, body: `{"summary": "one", "ptr": null}`})
+	ctx := t.Context()
+
+	page, err := client.Page(ctx, "network", "1.1.1.0/24", "summary")
+	_, _ = client.Page(ctx, "ip", "1.1.1.1")
+	_, _ = client.Entries(ctx, "network", "1.1.1.0/24", "websites", 1)
+
+	_, isKnown := page.Facts["ptr"]
+	if err != nil || page.Kind != "network" || page.ID != "1.1.1.0/24" || !isKnown {
+		t.Errorf("got %+v, %v", page, err)
+	}
+	expected := []string{
+		"/api/network/1.1.1.0/24?fields=summary",
+		"/api/ip/1.1.1.1",
+		"/api/network/1.1.1.0/24/websites?page=1",
+	}
+	if !slices.Equal(*requests, expected) {
+		t.Errorf("got %q, want %q", *requests, expected)
+	}
+}
+
+func TestAClientNeedsNoSettings(t *testing.T) {
+	var asked, agent string
+	handler := func(writer http.ResponseWriter, request *http.Request) {
+		asked, agent = request.URL.RequestURI(), request.UserAgent()
+		_, _ = writer.Write([]byte("[]"))
+	}
+	server := httptest.NewServer(http.HandlerFunc(handler))
+	defer server.Close()
+
+	client := Client{BaseURL: server.URL + "/", UserAgent: "shop/1.0 (mail@example.org)"}
+	_, err := client.Search(t.Context(), "orange", "company", "asn")
+
+	if err != nil || asked != "/api/search?kind=company%2Casn&q=orange" {
+		t.Errorf("got %v from %q", err, asked)
+	}
+	if agent != client.UserAgent {
+		t.Errorf("asked as %q", agent)
+	}
+	if address := (&Client{}).address(nil, []string{"ip"}); address != defaultBaseURL+"/ip" {
+		t.Errorf("asks %q", address)
+	}
+}
+
+func TestUnknownIsNotZero(t *testing.T) {
+	body := `{"age_days": null, "is_new": false, "expires_in_days": 0}`
+	client, _ := serve(t, reply{status: 200, body: body})
+	found, err := client.Registration(t.Context(), "heise.de")
+	if err != nil || found.AgeDays != nil || found.IsNew == nil || *found.ExpiresInDays != 0 {
+		t.Errorf("got %+v, %v", found, err)
 	}
 }
 
@@ -247,43 +328,135 @@ func TestEntryIDsFollowThePages(t *testing.T) {
 	}
 }
 
-func TestFilesAreDownloadedOnlyWhenTheyAreNew(t *testing.T) {
-	client, requests := serve(t, reply{status: 200, body: "1.2.3.4"}, reply{status: 304})
-	path := filepath.Join(t.TempDir(), "tor.netset")
+type files struct{ content map[string]string }
 
-	for _, expected := range []bool{true, false} {
-		isNew, err := client.Download(t.Context(), "tor.netset", path)
+func (f *files) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	content, found := f.content[request.URL.Path]
+	if !found {
+		http.Error(writer, `{"error": "unknown", "message": "no such file"}`, 404)
+		return
+	}
+	modified := time.Unix(1700000000, 0)
+	http.ServeContent(writer, request, request.URL.Path, modified, strings.NewReader(content))
+}
+
+func serveFiles(t *testing.T, content map[string]string) (string, *files) {
+	t.Helper()
+	served := &files{content: content}
+	server := httptest.NewServer(served)
+	t.Cleanup(server.Close)
+	return server.URL, served
+}
+
+func sums(name, content string) string {
+	return fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(content)), name)
+}
+
+func TestDownloadsAreCheckedAndRepaired(t *testing.T) {
+	address, served := serveFiles(t, map[string]string{
+		"/downloads/SHA256SUMS": sums("tor.netset", "1.2.3.4"),
+		"/downloads/tor.netset": "1.2.3.4",
+		"/downloads/abuse.json": "{}",
+	})
+	client := &Client{BaseURL: address}
+	folder := t.TempDir()
+	path := filepath.Join(folder, "tor.netset")
+
+	expect := func(name string, expected bool) {
+		t.Helper()
+		isNew, err := client.Download(t.Context(), name, filepath.Join(folder, name))
 		if err != nil || isNew != expected {
-			t.Errorf("got %v, %v, want %v", isNew, err, expected)
+			t.Errorf("%s: got %v, %v, want %v", name, isNew, err, expected)
 		}
 	}
+	expect("tor.netset", true)
+	expect("tor.netset", false)
+	expect("abuse.json", true)
+	expect("abuse.json", false)
+	if err := os.WriteFile(path, []byte("damaged"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	expect("tor.netset", true)
 
-	content, err := os.ReadFile(path)
-	if err != nil || string(content) != "1.2.3.4" {
-		t.Errorf("got %q, %v", content, err)
+	served.content["/downloads/SHA256SUMS"] = sums("tor.netset", "5.6.7.8")
+	_, err := client.Download(t.Context(), "tor.netset", path)
+	expectCode(t, err, "wrong_checksum")
+	served.content["/downloads/page"] = "<!DOCTYPE html><html>log in"
+	_, err = client.Download(t.Context(), "page", filepath.Join(folder, "page"))
+	expectCode(t, err, "not_a_file")
+	_, err = client.Download(t.Context(), "none", filepath.Join(folder, "none"))
+	if err == nil || !strings.Contains(err.Error(), "no such file") {
+		t.Errorf("got %v", err)
 	}
-	if present, err := os.Stat(path); err != nil || present.ModTime().Unix() != 1700000000 {
-		t.Errorf("got %v, %v", present, err)
+
+	content, _ := os.ReadFile(path)
+	present, err := os.Stat(path)
+	if err != nil || string(content) != "1.2.3.4" || present.ModTime().Unix() != 1700000000 {
+		t.Errorf("got %q, %v, %v", content, present, err)
 	}
-	if (*requests)[0] != "/downloads/tor.netset" {
-		t.Errorf("asked for %q", *requests)
+	if left, _ := filepath.Glob(filepath.Join(folder, "*.part")); left != nil {
+		t.Errorf("left %q", left)
+	}
+}
+
+func TestParallelDownloadsDoNotMix(t *testing.T) {
+	content := strings.Repeat("1.2.3.4\n", 100_000)
+	address, _ := serveFiles(t, map[string]string{
+		"/downloads/SHA256SUMS": sums("vpn.netset", content),
+		"/downloads/vpn.netset": content,
+	})
+	client := &Client{BaseURL: address}
+	path := filepath.Join(t.TempDir(), "vpn.netset")
+
+	var all sync.WaitGroup
+	for range 8 {
+		all.Go(func() {
+			if _, err := client.Download(t.Context(), "vpn.netset", path); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if stored, err := os.ReadFile(path); err != nil || string(stored) != content {
+		t.Errorf("got %d bytes, %v", len(stored), err)
 	}
 }
 
 func TestFilesComeFromTheMirrorIfTheServerFails(t *testing.T) {
 	client, _ := serve(t, reply{status: 521})
-	mirror, requests := serve(t, reply{status: 200, body: "1.2.3.4"}, reply{status: 404})
-	client.MirrorURL, client.Retries = mirror.BaseURL, 0
+	mirror, _ := serveFiles(t, map[string]string{
+		"/SHA256SUMS": sums("tor.netset", "1.2.3.4"), "/tor.netset": "1.2.3.4",
+	})
+	client.MirrorURL, client.Retries = mirror, 0
 	folder := t.TempDir()
 
 	isNew, err := client.Download(t.Context(), "tor.netset", filepath.Join(folder, "one"))
-	if err != nil || !isNew || (*requests)[0] != "/tor.netset" {
-		t.Errorf("got %v, %v from %q", isNew, err, *requests)
+	if err != nil || !isNew {
+		t.Errorf("got %v, %v", isNew, err)
 	}
 
-	_, err = client.Download(t.Context(), "tor.netset", filepath.Join(folder, "two"))
+	_, err = client.Download(t.Context(), "none", filepath.Join(folder, "two"))
 	var failure *Error
 	if !errors.As(err, &failure) || failure.Status != 521 {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestTheReaderTellsAboutItsFile(t *testing.T) {
+	reader, err := NewReader(database(t, "country"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	about := reader.About()
+	if about["built"] == nil || about["sources"] == nil || about["sections"] != nil {
+		t.Errorf("got %v", slices.Collect(maps.Keys(about)))
+	}
+	first, _ := reader.Lookup("::ffff:8.8.8.8")
+	second, err := reader.LookupAddr(netip.MustParseAddr("8.8.8.8"))
+	if err != nil || first.Place.Country.Code != "US" || !reflect.DeepEqual(first, second) {
+		t.Errorf("got %+v, %+v, %v", first, second, err)
+	}
+	if _, err := NewReader([]byte("<html></html>")); !errors.Is(err, ErrFormat) {
 		t.Errorf("got %v", err)
 	}
 }
@@ -387,6 +560,10 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	}
 	records, err := client.DNS(ctx, "github.com")
 	check("dns", records, err)
+	block, err := client.Page(ctx, "network", "1.1.1.0/24")
+	check("page of a network", block.Facts, err)
+	huge, err := client.Network(ctx, "2606:4700::", 16)
+	check("huge network", huge, err)
 	entries, err := client.Entries(ctx, "asn", "3320", "prefixes", 1)
 	check("entries", entries, err)
 }

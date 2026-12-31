@@ -157,14 +157,17 @@ impl Names<'_> {
 pub fn load(subjects: &[Subject], text: &Text) -> HashMap<u32, Company> {
     let names = Names::load(text);
     let rules = &names.rules;
-    let items = items(subjects, &names).unwrap_or_else(|error| {
+    let mut items = items(subjects, &names).unwrap_or_else(|error| {
         log(&format!("wikidata companies: {error}"));
         HashMap::new()
     });
-    let legal = legal_entities(subjects, &items, &names).unwrap_or_else(|error| {
+    let entities = item_entities().unwrap_or_default();
+    let legal = legal_entities(subjects, &items, &entities, &names);
+    let legal = legal.unwrap_or_else(|error| {
         log(&format!("legal entities: {error}"));
         HashMap::new()
     });
+    part_subsidiaries(subjects, &mut items, &entities, &legal, &names);
     let categories = categories(&items).unwrap_or_default();
     let addresses = addresses(&items).unwrap_or_default();
     let mut registered = registers::addresses();
@@ -263,6 +266,25 @@ impl Names<'_> {
         let matches =
             |left, right| self.abbreviates(left, right) || self.starts_with(left, right);
         self.agree(left, right) || matches(left, right) || matches(right, left)
+    }
+
+    fn is_itself(&self, subject: &Subject, known: &str) -> bool {
+        let own_words = |name: &str| {
+            let is_own = |word: &String| {
+                !self.rules.legal_forms.contains(word)
+                    && !SMALL_WORDS.contains(&word.as_str())
+            };
+            self.words(name).into_iter().filter(is_own).collect::<Vec<_>>()
+        };
+        let known_words = own_words(known);
+        subject.names.iter().any(|name| {
+            let name = without_note(name).unwrap_or_else(|| name.clone());
+            let words = own_words(&name);
+            let is_covered = words.iter().all(|word| known_words.contains(word));
+            !words.is_empty() && is_covered
+                || self.abbreviates(known, &name)
+                || self.short(&name) == self.short(known)
+        })
     }
 
     fn holds(&self, subject: &Subject, network: &Network) -> bool {
@@ -543,12 +565,62 @@ impl Found {
     }
 }
 
+/// Allianz Technology is on the website of Allianz, but has neither its employees nor
+/// its shares: a company whose name says more than that of the item is only of its group
+/// if another company is the item or a register knows it by itself.
+fn part_subsidiaries(
+    subjects: &[Subject],
+    items: &mut HashMap<u32, Item>,
+    entities: &HashMap<String, String>,
+    legal: &HashMap<u32, LegalEntity>,
+    names: &Names,
+) {
+    let certain = items.values().filter(|item| item.matched_by != Match::Group);
+    let by_entity: HashMap<String, Item> = certain
+        .filter_map(|item| Some((entities.get(&item.id)?.clone(), item.clone())))
+        .collect();
+    let is_named = |subject: &Subject, item: &Item| {
+        let short = names.short(&item.name);
+        subject.names.iter().any(|name| names.short(name) == short)
+    };
+    let found = subjects.iter().filter_map(|it| Some((it, items.get(&it.asn)?)));
+    let named = found.filter(|(subject, item)| is_named(subject, item));
+    let named: HashSet<String> = named.map(|(_, item)| item.id.clone()).collect();
+
+    for subject in subjects {
+        let Some(item) = items.get_mut(&subject.asn) else { continue };
+        let entity = legal.get(&subject.asn).map(|legal| &legal.lei);
+        let stated = entities.get(&item.id);
+        if stated.is_none()
+            && let Some(own) = entity.and_then(|entity| by_entity.get(entity))
+        {
+            *item = own.clone();
+        } else if !names.is_itself(subject, &item.name)
+            && (named.contains(&item.id) || stated.is_some() && stated != entity)
+        {
+            item.matched_by = Match::Group;
+        }
+    }
+}
+
+fn item_entities() -> io::Result<HashMap<String, String>> {
+    let mut entities = HashMap::new();
+    for row in rows::<(String, String)>("wikidata_entities")? {
+        let (item, lei) = row?;
+        entities.insert(id(&item).to_string(), lei);
+    }
+    Ok(entities)
+}
+
 fn legal_entities(
     subjects: &[Subject],
     items: &HashMap<u32, Item>,
+    entities: &HashMap<String, String>,
     names: &Names,
 ) -> io::Result<HashMap<u32, LegalEntity>> {
-    let wanted = wanted(subjects, items, names)?;
+    let wanted = wanted(subjects, items, entities, names);
+    let holders: HashMap<u32, &Subject> =
+        subjects.iter().map(|subject| (subject.asn, subject)).collect();
     let relations = relations()?;
     let mut parents: HashMap<String, String> = relations
         .iter()
@@ -581,7 +653,14 @@ fn legal_entities(
                 continue;
             }
             let country = &row[legal_address[4]];
+            let is_itself = |asn: &&u32| {
+                let known = [&items[*asn].name, &row[name]];
+                known.into_iter().any(|name| names.is_itself(holders[*asn], name))
+            };
             let same_entity = wanted.entities.get(&row[lei]);
+            let same_entity: Option<Vec<u32>> = same_entity
+                .map(|asns| asns.iter().filter(is_itself).copied().collect())
+                .filter(|asns: &Vec<u32>| !asns.is_empty());
             let same_name = wanted.names.get(&(country.into(), names.full(&row[name])));
             let same_alias = aliases.iter().map(|&alias| &row[alias]).find_map(|alias| {
                 let is_known = !alias.is_empty();
@@ -590,7 +669,7 @@ fn legal_entities(
             });
             let short_name = (country.into(), names.short(&row[name]));
             let same_short_name = wanted.short_names.get(&short_name);
-            let matches = [same_entity, same_name, same_alias, same_short_name];
+            let matches = [same_entity.as_ref(), same_name, same_alias, same_short_name];
             if matches.iter().all(Option::is_none) {
                 continue;
             }
@@ -631,14 +710,10 @@ fn legal_entities(
 fn wanted(
     subjects: &[Subject],
     items: &HashMap<u32, Item>,
+    entities: &HashMap<String, String>,
     names: &Names,
-) -> io::Result<Wanted> {
+) -> Wanted {
     let mut wanted = Wanted::default();
-    let mut entities: HashMap<String, String> = HashMap::new();
-    for row in rows::<(String, String)>("wikidata_entities")? {
-        let (item, lei) = row?;
-        entities.insert(id(&item).to_string(), lei);
-    }
     for subject in subjects {
         let item = items.get(&subject.asn).filter(|item| item.matched_by != Match::Group);
         if let Some(lei) = item.and_then(|item| entities.get(&item.id)) {
@@ -657,7 +732,7 @@ fn wanted(
             wanted.short_names.entry(key).or_default().push(subject.asn);
         }
     }
-    Ok(wanted)
+    wanted
 }
 
 fn relations() -> io::Result<[HashMap<String, String>; 2]> {
@@ -758,6 +833,42 @@ mod tests {
         assert_eq!(names.full("Example Limited"), names.full("EXAMPLE LTD."));
         assert_ne!(names.full("Example Limited"), names.full("Example LLP"));
         assert_eq!(without_note("Department (DoD)").as_deref(), Some("Department"));
+    }
+
+    #[test]
+    fn a_subsidiary_only_belongs_to_the_group() {
+        let text = text();
+        let names = Names { rules: rules(), text: &text };
+        let subject = |asn, name: &str| Subject {
+            asn,
+            names: vec![name.into()],
+            country: "DE".into(),
+            website: None,
+        };
+        let subjects = [
+            subject(1, "Allianz SE"),
+            subject(2, "Allianz Technology SE"),
+            subject(3, "Volkswagen AG"),
+            subject(4, "Volkswagen AG"),
+            subject(5, "Dialog Axiata PLC"),
+        ];
+        let mut items: HashMap<u32, Item> = [
+            (1, item("Q1", "Allianz SE", "DE")),
+            (2, item("Q1", "Allianz SE", "DE")),
+            (3, item("Q2", "Volkswagen Group", "DE")),
+            (4, item("Q3", "Volkswagen", "DE")),
+            (5, item("Q4", "Dialog", "LK")),
+        ]
+        .into();
+        let entity =
+            |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
+        let legal = [(1, entity("A")), (3, entity("V")), (4, entity("V"))].into();
+        let entities = [("Q1".into(), "A".into()), ("Q2".into(), "V".into())].into();
+        part_subsidiaries(&subjects, &mut items, &entities, &legal, &names);
+        assert_eq!(items[&1].matched_by, Match::Website);
+        assert_eq!(items[&2].matched_by, Match::Group);
+        assert_eq!((&*items[&3].id, &*items[&4].id), ("Q2", "Q2"));
+        assert_eq!(items[&5].matched_by, Match::Website);
     }
 
     #[test]

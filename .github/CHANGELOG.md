@@ -5,6 +5,15 @@ day and named by date.
 
 ## Next version
 
+- Packages: a lookup of an address without a reverse name no longer fails in Rust, Python and the
+  command line, `ptr` can be null
+- Go: a file is checked against its SHA-256 and repaired when damaged, web pages and broken
+  downloads never replace it, the database takes half the memory, fits 32-bit systems and has
+  `About`, `LookupAddr` and `ErrFormat`. Lookups take `fields`, a search takes kinds, and the
+  client `UserAgent`. **`AgeDays`, `ExpiresInDays`, `IsNew`, `IsSigned` and three numbers of Tor
+  relays are now pointers, nil where nothing is known, and counts are `int64`.**
+- Databases: a subsidiary no longer has the facts of its parent, such as Allianz Technology those
+  of Allianz. Its `matched_by` is `group`
 - Packages: a lookup accepts spaces around an address like the API, and the types know `message`,
   `exists` and `anycast`. Python takes objects of `ipaddress` and has `iplore.__version__`
 - Command line: `--version` and `--help`, and `iplore FILE --about | head` no longer panics
@@ -22,6 +31,7 @@ day and named by date.
   proxies only from a risk of 0.40 on
 - API: companies have the facts of Wikidata again, without sold subsidiaries and ended tickers,
   the search finds companies by name, cities by their local names and whole words first,
+  names in other languages only by their beginning. Insurers and shops are no banks,
   networks have `announced_addresses`, and mail providers have their real names,
   also by who runs their mail server
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live

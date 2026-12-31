@@ -12,7 +12,7 @@ import (
 // Error is returned for every failed request of a [Client], unless the context ended
 // it or the BaseURL is invalid.
 type Error struct {
-	Status  int    // HTTP status, 0 when the server could not be reached
+	Status  int    // HTTP status, 0 when no usable answer arrived
 	Code    string // like "unknown" or "invalid_address"
 	Message string
 
