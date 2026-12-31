@@ -11,7 +11,7 @@ use std::{
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tokio::{sync::Semaphore, task::spawn_blocking};
-use ureq::{Agent, Body, Error, http::Response};
+use ureq::{Agent, Body, Error, config::IpFamily, http::Response};
 
 use crate::{UNKNOWN, answer::Failure, ending, items, texts};
 
@@ -96,13 +96,15 @@ const DNS_TIMEOUTS: [Duration; 3] =
 const DNS_ATTEMPTS: usize = 2;
 const DNS_HEADER: usize = 12;
 const NO_SUCH_NAME: u8 = 3;
-const UNFILTERED: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
+const DNS_PORT: u16 = 53;
+const UNFILTERED: (Ipv4Addr, u16) = (Ipv4Addr::new(1, 1, 1, 1), DNS_PORT);
 const CONTROL_D: &str = "https://freedns.controld.com/p1";
-const FILTERS: [(&str, Ipv4Addr); 4] = [
-    ("Cloudflare", Ipv4Addr::new(1, 1, 1, 2)),
-    ("Quad9", Ipv4Addr::new(9, 9, 9, 9)),
-    ("OpenDNS", Ipv4Addr::new(208, 67, 222, 222)),
-    ("DNS4EU", Ipv4Addr::new(86, 54, 11, 1)),
+const FILTERS: [(&str, (Ipv4Addr, u16)); 4] = [
+    ("Cloudflare", (Ipv4Addr::new(1, 1, 1, 2), DNS_PORT)),
+    // questions to its port 53 never arrive from our host
+    ("Quad9", (Ipv4Addr::new(9, 9, 9, 9), 9953)),
+    ("OpenDNS", (Ipv4Addr::new(208, 67, 222, 222), DNS_PORT)),
+    ("DNS4EU", (Ipv4Addr::new(86, 54, 11, 1), DNS_PORT)),
 ];
 const BLOCK_PAGES: [[u8; 3]; 3] = [[0, 0, 0], [146, 112, 61], [51, 15, 69]];
 
@@ -111,11 +113,15 @@ pub const BUSY: Failure = Failure::new(
     "too_many_live_questions",
     "too many live questions, try again in a minute, at most 1,000 per visitor and hour",
 );
+// Cloudflare replaces the body of a 502, a 503 arrives as it is
 const NO_ANSWER: Failure =
-    Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "DNS did not answer");
+    Failure::new(StatusCode::SERVICE_UNAVAILABLE, "no_answer", "DNS did not answer");
 
-const REGISTRY_REFUSED: Failure =
-    Failure::new(StatusCode::BAD_GATEWAY, "no_answer", "the registry did not answer");
+const REGISTRY_REFUSED: Failure = Failure::new(
+    StatusCode::SERVICE_UNAVAILABLE,
+    "no_answer",
+    "the registry did not answer",
+);
 
 const ONLY_IPV4: Failure =
     Failure::invalid("only_ipv4", "the blocklists are only asked about IPv4 addresses");
@@ -139,6 +145,8 @@ impl Default for Live {
     fn default() -> Self {
         let config = Agent::config_builder()
             .timeout_global(Some(TIMEOUT))
+            // the registry of .uk refuses the IPv6 network of our host
+            .ip_family(IpFamily::Ipv4Only)
             .max_idle_age(IDLE)
             .max_idle_connections_per_host(CONCURRENT)
             .https_only(true)
@@ -388,7 +396,9 @@ fn registration(object: &Value) -> Value {
     let age = days("registration");
     let about = |registrar: &Value| {
         let links = items(&registrar["links"]).find(|link| link["rel"] == "about");
-        links.and_then(|link| link["href"].as_str().map(String::from))
+        let address = links.and_then(|link| link["href"].as_str());
+        // some registries write the word None
+        address.filter(|address| address.starts_with("http")).map(String::from)
     };
     let holder = entity(object, "registrant")
         .filter(|holder| contact(holder, "kind").is_none_or(|kind| kind != "individual"));
@@ -494,8 +504,10 @@ fn ask_records(agent: &Agent, host: &str, types: &[(&str, u16)]) -> Option<Value
         })
     });
     let is_signed = answers.iter().all(|answer| answer["AD"] == true);
+    let exists = !answers.iter().any(|answer| answer["Status"] == NO_SUCH_NAME);
     Some(json!({
         "host": host,
+        "exists": exists,
         "is_signed": is_signed,
         "records": records.collect::<Vec<_>>(),
     }))
@@ -577,9 +589,9 @@ fn question(host: &str) -> Vec<u8> {
     question
 }
 
-fn ask_server(server: Ipv4Addr, question: &[u8]) -> Option<Vec<u8>> {
+fn ask_server(server: (Ipv4Addr, u16), question: &[u8]) -> Option<Vec<u8>> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-    socket.connect((server, 53)).ok()?;
+    socket.connect(server).ok()?;
     let mut answer = [0; 2048];
     DNS_TIMEOUTS.into_iter().find_map(|timeout| {
         socket.set_read_timeout(Some(timeout)).ok()?;
@@ -748,6 +760,18 @@ mod tests {
         };
         assert_eq!(holder("org"), "A");
         assert_eq!(holder("individual"), Value::Null);
+    }
+
+    #[test]
+    fn only_a_web_address_of_a_registrar_is_named() {
+        for (address, expected) in
+            [("https://a.example", json!("https://a.example")), ("None", Value::Null)]
+        {
+            let links = json!([{ "rel": "about", "href": address }]);
+            let registrar = json!({ "roles": ["registrar"], "links": links });
+            let found = registration(&json!({ "entities": [registrar] }));
+            assert_eq!(found["registrar_url"], expected, "{address}");
+        }
     }
 
     #[tokio::test]

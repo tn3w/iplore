@@ -1255,7 +1255,7 @@
           "request": {
             "name": "Who registered a domain",
             "description": {
-              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 502 if the registry did not answer: some refuse servers that ask often.",
+              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 503 with `no_answer` if the registry did not answer: some refuse servers that ask often.",
               "type": "text/plain"
             },
             "url": {

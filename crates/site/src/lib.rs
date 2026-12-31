@@ -102,6 +102,11 @@ const OTHER_TYPE: Failure = Failure::new(
 );
 const UNKNOWN: Failure =
     Failure::new(StatusCode::NOT_FOUND, "unknown", "nothing known about this");
+const NO_SUCH_LIST: Failure = Failure::new(
+    StatusCode::NOT_FOUND,
+    "unknown_list",
+    "this kind has no such list, see https://ip.tn3w.dev/docs",
+);
 const NO_SUCH_PATH: Failure =
     Failure::new(StatusCode::NOT_FOUND, "unknown_path", "see https://ip.tn3w.dev/docs");
 const FAILED: Failure =
@@ -248,6 +253,8 @@ fn routes(data: Data) -> Router {
         .route("/lookup/", get(no_address))
         .route("/country/", get(no_address))
         .route("/ptr/", get(no_address))
+        .route("/api", get(no_such_path))
+        .route("/api/", get(no_such_path))
         .route("/api/ip", get(no_address))
         .route("/api/domain", get(no_domain))
         .route("/api/dns", get(no_domain))
@@ -328,7 +335,7 @@ async fn own_lookup(
     State(data): State<Data>,
     Query(selection): Query<Selection>,
     ConnectInfo(visitor): Visitor,
-) -> Result<Kept<Json<Lookup>>, Failure> {
+) -> Result<Kept<Json<Value>>, Failure> {
     let address = visitor.ip().to_canonical();
     let (names, _) = names_to_keep(&data, address, &selection).await;
     Ok((Keep::Never.header(), Json(find_everything(&data, address, names)?)))
@@ -386,7 +393,7 @@ async fn lookup(
     State(data): State<Data>,
     Path(address): Path<String>,
     Query(selection): Query<Selection>,
-) -> Result<Kept<Json<Lookup>>, Failure> {
+) -> Result<Kept<Json<Value>>, Failure> {
     let address = address_in(&address)?;
     let (names, keep) = names_to_keep(&data, address, &selection).await;
     Ok((keep.header(), Json(find_everything(&data, address, names)?)))
@@ -641,7 +648,7 @@ async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
 
 async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
     let address = address_in(address)?.to_canonical();
-    if is_unreachable(address) {
+    if address.is_ipv4() && is_unreachable(address) {
         return Err(UNKNOWN);
     }
     data.live.listings(address).await
@@ -650,7 +657,9 @@ async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
 async fn find_records(data: &Data, host: &str) -> Result<Value, Failure> {
     let host = host_name(host);
     let is_name = host.len() <= LONGEST_HOST && registrable(&host).is_some();
-    let found = data.live.dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?).await?;
+    let mut found = data.live.dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?).await?;
+    // records are only there for names that exist
+    found.as_object_mut().and_then(|found| found.remove("exists"));
     let is_empty = items(&found["records"]).next().is_none();
     if is_empty { Err(UNKNOWN) } else { Ok(found) }
 }
@@ -700,6 +709,9 @@ async fn list_page(
     page: Page,
     query: String,
 ) -> Result<Value, Failure> {
+    if !atlas::has_list(&kind, &list) {
+        return Err(NO_SUCH_LIST);
+    }
     let id = atlas::known_id(&kind, id.trim());
     let is_live = kind == "domain" && list == "addresses";
     let addresses = match is_live {
@@ -723,7 +735,7 @@ fn describe_address(
     address: IpAddr,
     names: Option<Vec<String>>,
 ) -> Result<Value, Failure> {
-    let mut description = json!(find_everything(data, address, names)?);
+    let mut description = find_everything(data, address, names)?;
     let more = atlas::address(&*current(&data.atlas)?, address);
     let facts = description.as_object_mut().unwrap();
     facts.extend(more);
@@ -735,7 +747,7 @@ fn describe_address(
 fn describe_network(data: &Data, start: IpAddr, length: u8) -> Result<Value, Failure> {
     let (start, mut description) = atlas::network(&*current(&data.atlas)?, start, length);
     let facts = find_everything(data, start, names::scanned(&data.names, start))?;
-    description["first_address"] = json!(facts);
+    description["first_address"] = facts;
     description["names"] = json!(names::of_network(&data.names, start, length));
     Ok(description)
 }
@@ -762,8 +774,18 @@ fn find_everything(
     data: &Data,
     address: IpAddr,
     ptr: Option<Vec<String>>,
-) -> Result<Lookup, Failure> {
-    Ok(Lookup { ip: address, answer: find(&data.database, address)?, ptr })
+) -> Result<Value, Failure> {
+    let answer = find(&data.database, address)?;
+    let mut found = json!(Lookup { ip: address, answer, ptr });
+    add_old_name(&mut found["abuse"]);
+    Ok(found)
+}
+
+/// The packages up to 0.6.1 only read the old name of the anonymizer.
+fn add_old_name(facts: &mut Value) {
+    if let Some(anonymizer) = facts.get("anonymizer").cloned() {
+        facts["service"] = anonymizer;
+    }
 }
 
 fn is_unreachable(address: IpAddr) -> bool {
@@ -891,6 +913,16 @@ mod tests {
     }
 
     #[test]
+    fn older_packages_still_see_anonymizers() {
+        let mut facts = json!({ "anonymizer": "tor_exit_node" });
+        add_old_name(&mut facts);
+        assert_eq!(facts["service"], "tor_exit_node");
+        let mut nothing = Value::Null;
+        add_old_name(&mut nothing);
+        assert_eq!(nothing, Value::Null);
+    }
+
+    #[test]
     fn only_who_wants_reverse_names_waits_for_them() {
         let needs = |fields: Option<&str>| {
             Selection { fields: fields.map(String::from) }.needs_names()
@@ -922,7 +954,7 @@ mod tests {
             ("/api/domain", 400, "invalid_domain"),
             ("/api/dns", 400, "invalid_domain"),
             ("/lookup/8.8.8.0/24", 404, "unknown_path"),
-            ("/api/ip/8.8.8.0/24", 503, "not_loaded"),
+            ("/api/ip/8.8.8.0/24", 404, "unknown_list"),
             ("/api/network/8.8.8.0/x", 400, "invalid_network"),
             ("/api/domain/not_a_domain", 400, "invalid_domain"),
             ("/api/domain/not_a_domain/registration", 400, "invalid_domain"),
@@ -932,6 +964,13 @@ mod tests {
             ("/api/asn/abc", 400, "invalid_asn"),
             ("/api/foo/bar", 400, "unknown_kind"),
             ("/api/foo/bar/list", 400, "unknown_kind"),
+            ("/api", 404, "unknown_path"),
+            ("/api/", 404, "unknown_path"),
+            ("/api/asn/3320/upstream", 404, "unknown_list"),
+            ("/api/network/8.8.8.0/24/website", 404, "unknown_list"),
+            ("/api/ip/::1/detection", 400, "only_ipv4"),
+            ("/api/websites?page=-1", 400, "invalid_request"),
+            ("/badge/city/1.svg", 400, "unknown_kind"),
             ("/api/foo", 404, "unknown_path"),
             ("/api/a/b/c/d", 404, "unknown_path"),
             ("/api/websites?page=x", 400, "invalid_request"),

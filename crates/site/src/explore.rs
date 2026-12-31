@@ -15,9 +15,9 @@ use store::{Store, host_name, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, NOTHING_TO_COMPARE, TOO_MANY, TOO_SHORT, UNKNOWN, UNKNOWN_KIND,
-    address_in, atlas, current, describe_address, describe_domain, describe_entity,
-    describe_network, emails, inspect_network, items, link, names, network_in,
-    summarized,
+    add_old_name, address_in, atlas, current, describe_address, describe_domain,
+    describe_entity, describe_network, emails, inspect_network, items, link, names,
+    network_in, summarized,
 };
 
 const KINDS: [&str; 10] = [
@@ -27,8 +27,10 @@ const KINDS: [&str; 10] = [
 const NUMERIC: [&str; 2] = ["ip", "network"];
 const SHORTEST_SEARCH: usize = 2;
 const NOTHING_FOUND: [StatusCode; 2] = [StatusCode::NOT_FOUND, StatusCode::BAD_REQUEST];
-const NOT_RECOGNIZED: &str =
-    "not recognized: name the kind like company:name, /api/search finds names";
+const NOT_RECOGNIZED: Failure = Failure::invalid(
+    "not_recognized",
+    "not recognized: name the kind like company:name, /api/search finds names",
+);
 pub const RISKY: f64 = 0.4;
 const BROAD_KINDS: [&str; 5] = ["country", "city", "tld", "category", "provider"];
 const FEW: u64 = 100;
@@ -60,7 +62,10 @@ impl Thing {
             && let Some(address) = parse_address(address)
             && let Ok(length) = length.parse::<u8>()
         {
-            return Some(Self::new("network", format!("{address}/{length}")));
+            let is_possible = length <= if address.is_ipv4() { 32 } else { 128 };
+            let start =
+                if is_possible { atlas::first_address(address, length) } else { address };
+            return Some(Self::new("network", format!("{start}/{length}")));
         }
 
         let text = text.split(['/', '?', '#']).next()?;
@@ -199,13 +204,18 @@ pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
     let store = current(&data.atlas)?;
     let described = things.iter().map(|text| {
         let Some(thing) = Thing::exact(&store, text) else {
-            return json!({ "query": text, "error": NOT_RECOGNIZED });
+            return NOT_RECOGNIZED.of_entry(text);
         };
-        let mut answer = json!({ "query": text, "kind": thing.kind, "id": thing.id });
-        match thing.describe(data) {
-            Ok(found) => answer["facts"] = short_facts(&thing.kind, found),
-            Err(failure) => answer["error"] = failure.message.into(),
-        }
+        let mut answer = match thing.describe(data) {
+            Ok(found) => {
+                let mut facts = short_facts(&thing.kind, found);
+                add_old_name(&mut facts);
+                json!({ "query": text, "facts": facts })
+            }
+            Err(failure) => failure.of_entry(text),
+        };
+        answer["kind"] = thing.kind.into();
+        answer["id"] = thing.id.into();
         answer
     });
     Ok(described.collect())
@@ -402,6 +412,9 @@ mod tests {
             ("[2606:4700::1]:443", "ip", "2606:4700::1"),
             ("https://8.8.8.8/dns", "ip", "8.8.8.8"),
             ("104.16.0.0/13", "network", "104.16.0.0/13"),
+            ("1.1.1.77/24", "network", "1.1.1.0/24"),
+            ("2606:4700::1/32", "network", "2606:4700::/32"),
+            ("1.1.1.0/99", "network", "1.1.1.0/99"),
             ("as13335", "asn", "13335"),
             ("AS 3320", "asn", "3320"),
             ("3320", "asn", "3320"),

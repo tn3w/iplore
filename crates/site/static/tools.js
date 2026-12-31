@@ -59,13 +59,13 @@ function listForm(address, text, action, open) {
 
 const link = (kind, id, name) => (id ? { kind, id: String(id), name } : null);
 
-function summary({ query, kind, id, error, facts = {} }) {
+function summary({ query, kind, id, error, message, facts = {} }) {
   const origin = facts.origins?.[0]?.network;
   const network = kind === "ip"
     ? link("asn", facts.asn, facts.company) : facts.network ?? origin;
   return {
     Query: query,
-    Result: error ? words(error) : { kind, id, name: facts.name },
+    Result: error ? message : { kind, id, name: facts.name },
     Network: network,
     City: facts.city,
     Country: facts.country,
@@ -105,7 +105,7 @@ function csvCell(value) {
 
 function asCsv(results) {
   const keys = new Set(results.flatMap(({ facts }) => Object.keys(facts ?? {})));
-  const names = ["query", "kind", "id", "error"];
+  const names = ["query", "kind", "id", "error", "message"];
   const lines = results.map(({ facts = {}, ...result }) => [
     ...names.map((name) => result[name]), ...[...keys].map((key) => facts[key]),
   ]);

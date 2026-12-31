@@ -471,7 +471,7 @@ function operatorFacts(network) {
 }
 
 function abuseFacts(abuse) {
-  const { provider, risk, ...facts } = abuse ?? {};
+  const { provider, risk, service: oldName, ...facts } = abuse ?? {};
   const link = provider && { kind: "provider", id: provider };
   return { ...facts, address_risk: risk, provider: link };
 }

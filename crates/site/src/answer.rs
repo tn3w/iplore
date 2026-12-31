@@ -59,6 +59,11 @@ impl Failure {
     pub const fn invalid(code: &'static str, message: &'static str) -> Self {
         Self::new(StatusCode::BAD_REQUEST, code, message)
     }
+
+    /// One of many asked at once, the others still have their answers.
+    pub fn of_entry(self, query: &str) -> Value {
+        json!({ "query": query, "error": self.code, "message": self.message })
+    }
 }
 
 impl IntoResponse for Failure {
@@ -167,8 +172,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
     let next = next_page(&body).filter(|_| is_json(&parts.headers));
-    if let Some(fields) = fields.filter(|_| is_json(&parts.headers)) {
-        let Some(picked) = only(&fields, &body) else {
+    if let Some(fields) = fields.as_ref().filter(|_| is_json(&parts.headers)) {
+        let Some(picked) = only(fields, &body) else {
             return UNKNOWN_FIELD.into_response();
         };
         body = picked;
@@ -177,7 +182,7 @@ pub async fn finish(request: Request, next: Next) -> Response {
     if is_table && is_json(&parts.headers) {
         let (table, kind) = match format {
             Format::Txt => (table::lines(&body), TEXT),
-            _ => (table::from_json(&body), CSV),
+            _ => (table::from_json(&body, fields.as_deref()), CSV),
         };
         let Some(table) = table else {
             return NOT_A_LIST.into_response();
@@ -218,14 +223,30 @@ async fn explained(response: Response) -> Response {
     };
     let body = to_bytes(body, usize::MAX).await.unwrap_or_default();
     let reason = String::from_utf8_lossy(&body);
-    let message = match reason.trim() {
-        "" => "this does not work here, see https://ip.tn3w.dev/docs",
-        reason => reason,
-    };
+    let message = message_for(code, reason.trim());
     let body = json!({ "error": code, "message": message }).to_string();
     parts.headers.remove(CONTENT_LENGTH);
     parts.headers.insert(CONTENT_TYPE, JSON);
     Response::from_parts(parts, body.into())
+}
+
+/// The parser names types of Rust, which help nobody who asks.
+fn message_for(code: &str, reason: &str) -> String {
+    let quoted = reason.split('`').nth(1).unwrap_or_default();
+    let query = reason.strip_prefix("Failed to deserialize query string: ");
+    let parameter = query.and_then(|query| Some(query.split_once(": ")?.0));
+    match (code, parameter) {
+        ("too_large", _) => "the text is too large, see https://ip.tn3w.dev/docs".into(),
+        (_, Some("page")) => "page is a whole number, the first page is 0".into(),
+        (_, Some("format")) => "format is json, csv or txt".into(),
+        _ if reason.contains("unknown field") => format!("there is no option {quoted}"),
+        _ if reason.contains("duplicate field") => format!("{quoted} is there twice"),
+        (_, Some(parameter)) => format!("{parameter} has a value that is not offered"),
+        _ if reason.is_empty() || query.is_some() => {
+            "this does not work here, see https://ip.tn3w.dev/docs".into()
+        }
+        _ => reason.into(),
+    }
 }
 
 fn with_other_pages(
@@ -274,8 +295,24 @@ fn only(fields: &str, body: &Bytes) -> Option<Bytes> {
         return None;
     }
 
+    let fields: Vec<Vec<&str>> =
+        fields.into_iter().flat_map(|field| with_entries(&value, field)).collect();
     let fields: Vec<&[&str]> = fields.iter().map(Vec::as_slice).collect();
     Some(pick(value, &fields).to_string().into())
+}
+
+/// A field of an answer with a list also means that field of every entry.
+fn with_entries<'a>(value: &Value, field: Vec<&'a str>) -> Vec<Vec<&'a str>> {
+    let entries = value["items"].as_array();
+    let in_entries = entries.is_some_and(|it| it.iter().any(|it| has(it, field[0])));
+    let is_own = entries.is_none() || has(value, field[0]);
+    let entry = [&["items"], &field[..]].concat();
+    let found = [(is_own, field), (entries.is_some() && (in_entries || !is_own), entry)];
+    found.into_iter().filter(|(is_there, _)| *is_there).map(|(_, field)| field).collect()
+}
+
+fn has(value: &Value, name: &str) -> bool {
+    value.get(name).is_some()
 }
 
 fn names(value: &Value) -> HashSet<String> {
@@ -367,6 +404,34 @@ mod tests {
         assert_eq!(left("a.b,a,"), r#"[{"a":{"b":1,"c":2}}]"#);
     }
 
+    #[test]
+    fn fields_of_a_list_are_those_of_its_entries() {
+        let entry = json!({ "id": "a", "network": { "id": "1", "name": "One" } });
+        let list = json!({ "id": "x", "total": 1, "items": [entry] }).to_string();
+        let left = |fields| only(fields, &list.clone().into()).unwrap();
+        assert_eq!(left("network.id"), r#"{"items":[{"network":{"id":"1"}}]}"#);
+        assert_eq!(left("items.id"), r#"{"items":[{"id":"a"}]}"#);
+        assert_eq!(left("id"), r#"{"id":"x","items":[{"id":"a"}]}"#);
+        assert_eq!(left("total"), r#"{"total":1}"#);
+        let empty = only("name", &r#"{"total":0,"items":[]}"#.into()).unwrap();
+        assert_eq!(empty, r#"{"items":[]}"#);
+    }
+
+    #[test]
+    fn mistakes_are_explained_without_the_parser() {
+        let start = "Failed to deserialize query string: ";
+        for (reason, message) in [
+            ("page: invalid digit found", "page is a whole number, the first page is 0"),
+            ("format: unknown variant `xml`", "format is json, csv or txt"),
+            ("style: unknown variant `x`", "style has a value that is not offered"),
+            ("unknown field `x`, expected `q`", "there is no option x"),
+            ("duplicate field `q`", "q is there twice"),
+        ] {
+            let reason = format!("{start}{reason}");
+            assert_eq!(message_for("invalid_request", &reason), message);
+        }
+    }
+
     #[tokio::test]
     async fn misspelled_fields_are_refused() {
         for (fields, status) in [
@@ -394,7 +459,7 @@ mod tests {
             (StatusCode::NOT_FOUND, "unknown", true),
             (StatusCode::BAD_REQUEST, "invalid_address", true),
             (StatusCode::NOT_FOUND, OF_VISITOR, false),
-            (StatusCode::BAD_GATEWAY, "no_answer", false),
+            (StatusCode::SERVICE_UNAVAILABLE, "no_answer", false),
             (StatusCode::TOO_MANY_REQUESTS, "too_many_live_questions", false),
         ] {
             let response = Failure::new(status, code, "").into_response();

@@ -61,7 +61,7 @@ so that we can write to you if something goes wrong. The same goes for scrapers 
 - [Downloads](https://ip.tn3w.dev/downloads/): the IP databases as `.ipl` and `.mmdb`, the reverse
   DNS names of all IPv4 addresses and the IPv6 names found so far (`rdns-v6.tsv.zst`), for offline use
 - [Every IPv4 reverse DNS name in one file](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz): `rdns-v4.tsv.xz`,
-  about 830 MB, one `address<TAB>name` per line, sorted, new on Sundays. Please take it instead of the tens of thousands of
+  about 1.6 GB, one `address<TAB>name` per line, sorted, new on Sundays. Please take it instead of the tens of thousands of
   files in `/downloads/rdns/v4/`. The same for the IPv6 names found so far: [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz).
   `curl` needs `-L` for both
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.

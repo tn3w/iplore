@@ -63,6 +63,12 @@ struct Address {
 }
 
 #[derive(Deserialize, JsonSchema)]
+struct Ipv4Address {
+    #[schemars(description = "IPv4 address, for example 1.1.1.1")]
+    address: String,
+}
+
+#[derive(Deserialize, JsonSchema)]
 struct Subject {
     #[schemars(
         description = "An address, network (1.1.1.0/24), AS number, domain, URL, \
@@ -538,7 +544,7 @@ impl Tools {
     async fn blocklists(
         &self,
         Extension(parts): Extension<Parts>,
-        Parameters(query): Parameters<Address>,
+        Parameters(query): Parameters<Ipv4Address>,
     ) -> CallToolResult {
         answer_visitor(&parts, find_listings(&self.data, &query.address)).await
     }
@@ -595,7 +601,7 @@ impl ServerHandler for Tools {
         let abilities =
             ServerCapabilities::builder().enable_tools().enable_prompts().build();
         ServerConfig::new(abilities)
-            .with_server_info(Implementation::new("ip.tn3w.dev", "2.4.0"))
+            .with_server_info(Implementation::new("ip.tn3w.dev", "2.6.0"))
             .with_instructions(INSTRUCTIONS)
     }
 }

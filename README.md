@@ -317,7 +317,7 @@ not stored. Lists also come as CSV with `?format=csv`.
 
 | group | fields |
 | --- | --- |
-| `place` | `lat` `lon` `accuracy` (km) `confidence` (% chance to be within 50 km) `city` `region` `country` |
+| `place` | `lat` `lon` `accuracy` (km) `confidence` (%) `city` `region` `country` |
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
 | `abuse` | `risk` `threat` `reports` `last_seen_days` `anonymizer` `evidence` `provider` `cloud_region` `user_type` `flags` |
 

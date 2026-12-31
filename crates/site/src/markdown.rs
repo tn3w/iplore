@@ -16,6 +16,8 @@ pub fn is_wanted(headers: &HeaderMap) -> bool {
 pub fn page(title: &str, kind: &str, id: &str, mut found: Value) -> String {
     let path = path(kind, id);
     let summary = found["summary"].take();
+    // only the old name of the anonymizer, which is there as well
+    found["abuse"].as_object_mut().and_then(|abuse| abuse.remove("service"));
     let summary = summary.as_str().map(|summary| format!("{summary}\n\n"));
     let mut text = format!("# {title}\n\n{}", summary.unwrap_or_default());
     for (name, value) in found.as_object().into_iter().flatten() {

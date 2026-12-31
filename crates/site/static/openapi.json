@@ -4,7 +4,7 @@
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
     "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.5.0",
+    "version": "2.6.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -71,14 +71,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotAnAddress"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         },
         "parameters": [
@@ -119,14 +128,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotAnAddress"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         },
         "parameters": [
@@ -164,11 +182,20 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotAnAddress"
           },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         },
         "parameters": [
@@ -202,14 +229,20 @@
               }
             }
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
-          "400": {
-            "$ref": "#/components/responses/NotValid"
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         },
         "parameters": [
@@ -244,8 +277,14 @@
               }
             }
           },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -275,11 +314,17 @@
               }
             }
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -332,7 +377,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name\nasn,3320,Deutsche Telekom AG\n"
+                "example": "kind,id,name,country,count,note\nasn,3320,Deutsche Telekom AG,DE,,DTAG\n"
               },
               "text/plain": {
                 "schema": {
@@ -350,14 +395,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -419,19 +473,28 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       },
       "post": {
-        "operationId": "batch_post",
+        "operationId": "batchPosted",
         "tags": [
           "Connect the dots"
         ],
@@ -492,11 +555,20 @@
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -558,14 +630,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -654,7 +735,7 @@
           {
             "name": "ending",
             "in": "query",
-            "description": "One top-level domain, without the dot",
+            "description": "Endings, one of which the name has, like `de` or `de,com`",
             "schema": {
               "type": "string"
             },
@@ -696,7 +777,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,note\ndomain,a.de,#17\n"
+                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
               },
               "text/plain": {
                 "schema": {
@@ -717,14 +798,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NoFilter"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -803,7 +893,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count\nasn,24940,Hetzner Online GmbH,DE,2650112\n"
+                "example": "kind,id,name,country,count,note\nasn,24940,Hetzner Online GmbH,DE,2650112,\n"
               },
               "text/plain": {
                 "schema": {
@@ -824,14 +914,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NoFilter"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -910,7 +1009,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count\ncompany,finanz-informatik-gmbh-co-kg-de,Finanz Informatik GmbH & Co. KG,DE,66560\n"
+                "example": "kind,id,name,country,count,note\ncompany,finanz-informatik-gmbh-co-kg-de,Finanz Informatik GmbH & Co. KG,DE,66560,\n"
               },
               "text/plain": {
                 "schema": {
@@ -931,14 +1030,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NoFilter"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1028,17 +1136,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1050,7 +1167,7 @@
           "Connect the dots"
         ],
         "summary": "Who is in a log",
-        "description": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`.",
+        "description": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`. A text without addresses is answered with zeros.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Fields"
@@ -1161,14 +1278,20 @@
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "413": {
-            "description": "The text is larger than 1 MB"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1215,14 +1338,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1259,11 +1391,20 @@
               }
             }
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1300,11 +1441,20 @@
               }
             }
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1318,6 +1468,9 @@
         "summary": "Files to download",
         "description": "The databases and lists for offline use, with size, date and checksum. All are free and most are built several times a day. `?format=csv` makes a table.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Format"
+          },
           {
             "$ref": "#/components/parameters/Fields"
           }
@@ -1338,11 +1491,29 @@
                 "schema": {
                   "$ref": "#/components/schemas/DownloadsAnswer"
                 }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "name,description,url,bytes,modified,sha256\ntor.netset,Exit nodes of the Tor network,https://ip.tn3w.dev/downloads/tor.netset,29049,1798719300,\n"
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
           }
         }
       }
@@ -1382,17 +1553,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1439,24 +1619,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
-          "502": {
-            "description": "No blocklist answered",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Failure"
-                }
-              }
-            }
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/NoAnswer"
           }
         }
       }
@@ -1477,7 +1659,7 @@
             "name": "length",
             "in": "path",
             "required": true,
-            "description": "Prefix length",
+            "description": "Prefix length: 8 to 32 for IPv4, 16 to 128 for IPv6",
             "schema": {
               "type": "integer",
               "minimum": 8,
@@ -1508,17 +1690,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1539,7 +1730,7 @@
             "name": "length",
             "in": "path",
             "required": true,
-            "description": "Prefix length",
+            "description": "Prefix length: 8 to 32 for IPv4, 16 to 128 for IPv6",
             "schema": {
               "type": "integer",
               "minimum": 8,
@@ -1589,7 +1780,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,note\ndomain,a.de,#17\n"
+                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
               },
               "text/plain": {
                 "schema": {
@@ -1610,17 +1801,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "$ref": "#/components/responses/Unknown"
+            "$ref": "#/components/responses/UnknownList"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1667,17 +1867,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1689,7 +1898,7 @@
           "Connect the dots"
         ],
         "summary": "Who registered a domain",
-        "description": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 502 if the registry did not answer: some refuse servers that ask often.",
+        "description": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 503 with `no_answer` if the registry did not answer: some refuse servers that ask often.",
         "parameters": [
           {
             "name": "name",
@@ -1724,27 +1933,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
-          },
-          "502": {
-            "description": "The registry did not answer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Failure"
-                }
-              }
-            }
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/NoAnswer"
           }
         }
       }
@@ -1791,17 +1999,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1885,14 +2102,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -1965,16 +2191,25 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
-          "502": {
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
             "$ref": "#/components/responses/NoAnswer"
           }
         }
@@ -2054,13 +2289,22 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
+          },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
-          "502": {
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
             "$ref": "#/components/responses/NoAnswer"
           }
         }
@@ -2134,14 +2378,20 @@
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "413": {
-            "description": "The text is larger than 1 MB"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -2199,16 +2449,25 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
+          },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
-          "502": {
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
             "$ref": "#/components/responses/NoAnswer"
           }
         }
@@ -2276,17 +2535,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
             "$ref": "#/components/responses/Unknown"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -2337,9 +2605,58 @@
             "name": "list",
             "in": "path",
             "required": true,
-            "description": "Name of the list",
+            "description": "Name of the list. `ip`: websites, nearby_websites. `domain`: addresses, ranges, dns_users, mail_users, sender_users, report_users, issuer_users, same_name. `asn`: authorised_upstreams, cities, contested_prefixes, countries, customers, invalid_prefixes, peers, prefixes, relays, reverse_domains, siblings, upstreams, user_countries, website_dns, website_endings, website_mail, websites. `company`: asns, countries, registered, transfers, websites. `country`: cities, neighbours, networks, networks_by_users, websites. `city`: nearby, networks. `provider`: cities, countries, networks, ranges. `tld`: networks, website_dns, website_mail, websites. `service`: same_purpose, used_together, website_endings, websites. `category`: companies, countries, networks, websites. `overview`: categories, cities, countries, dns_operators, latest_transfers, mail_operators, networks_by_addresses, networks_by_customers, networks_by_risk, networks_by_users, networks_by_websites, newest_networks, providers, services, website_endings",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "addresses",
+                "asns",
+                "authorised_upstreams",
+                "categories",
+                "cities",
+                "companies",
+                "contested_prefixes",
+                "countries",
+                "customers",
+                "dns_operators",
+                "dns_users",
+                "invalid_prefixes",
+                "issuer_users",
+                "latest_transfers",
+                "mail_operators",
+                "mail_users",
+                "nearby",
+                "nearby_websites",
+                "neighbours",
+                "networks",
+                "networks_by_addresses",
+                "networks_by_customers",
+                "networks_by_risk",
+                "networks_by_users",
+                "networks_by_websites",
+                "newest_networks",
+                "peers",
+                "prefixes",
+                "providers",
+                "ranges",
+                "registered",
+                "relays",
+                "report_users",
+                "reverse_domains",
+                "same_name",
+                "same_purpose",
+                "sender_users",
+                "services",
+                "siblings",
+                "transfers",
+                "upstreams",
+                "used_together",
+                "user_countries",
+                "website_dns",
+                "website_endings",
+                "website_mail",
+                "websites"
+              ]
             },
             "example": "websites"
           },
@@ -2366,7 +2683,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,note\ndomain,a.de,#17\n"
+                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
               },
               "text/plain": {
                 "schema": {
@@ -2387,17 +2704,26 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
           "404": {
-            "$ref": "#/components/responses/Unknown"
+            "$ref": "#/components/responses/UnknownList"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -2494,14 +2820,23 @@
               }
             }
           },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -2568,11 +2903,17 @@
           "400": {
             "$ref": "#/components/responses/NotValid"
           },
-          "503": {
-            "$ref": "#/components/responses/Loading"
+          "405": {
+            "$ref": "#/components/responses/WrongMethod"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Loading"
           }
         }
       }
@@ -2601,7 +2942,7 @@
         "name": "fields",
         "in": "query",
         "required": false,
-        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry: `id` is the same as `items.id`. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
         "schema": {
           "type": "string"
         },
@@ -2611,7 +2952,7 @@
         "name": "format",
         "in": "query",
         "required": false,
-        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
         "schema": {
           "type": "string",
           "enum": [
@@ -2888,15 +3229,111 @@
         }
       },
       "NoAnswer": {
-        "description": "DNS did not answer",
+        "description": "DNS or a registry did not answer (`no_answer`), or the service has no database at the moment (`not_loaded`). Try again",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": "no_answer",
-              "message": "DNS did not answer"
+            "examples": {
+              "no_answer": {
+                "value": {
+                  "error": "no_answer",
+                  "message": "DNS did not answer"
+                }
+              },
+              "not_loaded": {
+                "value": {
+                  "error": "not_loaded",
+                  "message": "the database is not loaded yet"
+                }
+              }
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "The text in the body is larger than 1 MB",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "too_large": {
+                "value": {
+                  "error": "too_large",
+                  "message": "the body may have 1 MiB at most"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotModified": {
+        "description": "Nothing changed since the answer with the `ETag` that you sent in `If-None-Match`. No body",
+        "headers": {
+          "ETag": {
+            "$ref": "#/components/headers/ETag"
+          }
+        }
+      },
+      "WrongMethod": {
+        "description": "This path is only for the other of GET and POST",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "method_not_allowed": {
+                "value": {
+                  "error": "method_not_allowed",
+                  "message": "this does not work here, see https://ip.tn3w.dev/docs"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Failed": {
+        "description": "A mistake of ours",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "internal_error": {
+                "value": {
+                  "error": "internal_error",
+                  "message": "this went wrong"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnknownList": {
+        "description": "Nothing known about this, or `unknown_list` if this kind never has such a list. A list that is only empty answers 200 with `total` 0",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "unknown": {
+                "value": {
+                  "error": "unknown",
+                  "message": "nothing known about this"
+                }
+              },
+              "unknown_list": {
+                "value": {
+                  "error": "unknown_list",
+                  "message": "this kind has no such list, see https://ip.tn3w.dev/docs"
+                }
+              }
             }
           }
         }
@@ -3040,7 +3477,7 @@
               "integer",
               "null"
             ],
-            "description": "Measured chance in percent that the address is within 50 km of the point, or without a point that the country is right",
+            "description": "How sure the point is, in percent, or without a point how sure the country is. How often each value was right in the last test is in `/api/sources`, in `within_50_km_percent_by_confidence`: it can differ between IPv4 and IPv6",
             "minimum": 0,
             "examples": [
               60
@@ -3634,6 +4071,22 @@
             ],
             "description": "Anonymising service on the address, such as a VPN, proxy or Tor."
           },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ],
+            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
+            "deprecated": true
+          },
           "evidence": {
             "type": [
               "string",
@@ -3718,7 +4171,8 @@
           "provider",
           "cloud_region",
           "user_type",
-          "flags"
+          "flags",
+          "service"
         ],
         "additionalProperties": false
       },
@@ -3827,7 +4281,7 @@
               },
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "anycast_addresses": {
                 "type": "integer",
@@ -3886,7 +4340,8 @@
               },
               "registered": {
                 "type": "string",
-                "description": "For a network: day the number was given out. For addresses: registry entries around them, the smallest first."
+                "description": "Day the number was given out.",
+                "format": "date"
               },
               "registry": {
                 "type": "string",
@@ -3947,7 +4402,8 @@
                   "properties": {
                     "date": {
                       "type": "string",
-                      "description": "Day the registry recorded the transfer."
+                      "description": "Day the registry recorded the transfer.",
+                      "format": "date"
                     },
                     "from": {
                       "type": "string",
@@ -4123,7 +4579,7 @@
             "properties": {
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "anycast_addresses": {
                 "type": "integer",
@@ -4336,7 +4792,7 @@
             "properties": {
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "addresses_per_person": {
                 "type": "number",
@@ -4487,7 +4943,7 @@
             "properties": {
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "anycast_addresses": {
                 "type": "integer",
@@ -4587,7 +5043,7 @@
             "properties": {
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "anycast_addresses": {
                 "type": "integer",
@@ -4821,7 +5277,7 @@
             "properties": {
               "addresses": {
                 "type": "integer",
-                "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                "description": "Number of IPv4 addresses."
               },
               "companies": {
                 "type": "integer",
@@ -4914,7 +5370,7 @@
                       "items": {
                         "$ref": "#/components/schemas/Link"
                       },
-                      "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                      "description": "Addresses of the server, with their networks."
                     },
                     "host": {
                       "type": "string",
@@ -4946,7 +5402,7 @@
                       "items": {
                         "$ref": "#/components/schemas/Link"
                       },
-                      "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                      "description": "Addresses of the server, with their networks."
                     },
                     "host": {
                       "type": "string",
@@ -5019,7 +5475,7 @@
                 "properties": {
                   "addresses": {
                     "type": "integer",
-                    "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                    "description": "Number of IPv4 addresses whose reverse name is in the domain."
                   },
                   "hosts": {
                     "type": "array",
@@ -5313,7 +5769,7 @@
             "items": {
               "$ref": "#/components/schemas/Registration"
             },
-            "description": "For a network: day the number was given out. For addresses: registry entries around them, the smallest first."
+            "description": "Registry entries around it, the smallest first."
           },
           "relays": {
             "type": "array",
@@ -5329,7 +5785,7 @@
               "properties": {
                 "addresses": {
                   "type": "integer",
-                  "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                  "description": "Number of IPv4 addresses."
                 },
                 "cities": {
                   "type": "array",
@@ -5555,7 +6011,7 @@
               "integer",
               "null"
             ],
-            "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+            "description": "Number of IPv4 addresses."
           },
           "clouds": {
             "type": "array",
@@ -5602,7 +6058,7 @@
                   "properties": {
                     "addresses": {
                       "type": "integer",
-                      "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                      "description": "Number of IPv4 addresses."
                     },
                     "cities": {
                       "type": "array",
@@ -5706,8 +6162,24 @@
           },
           "names": {
             "type": "array",
-            "items": {},
-            "description": "Reverse DNS names in this network, from /24 for IPv4 and from /32 for IPv6, at most 1,000."
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Address and its name"
+            },
+            "description": "Reverse DNS names in this network, from /24 for IPv4 and from /32 for IPv6, at most 1,000.",
+            "examples": [
+              [
+                [
+                  "1.1.1.1",
+                  "one.one.one.one"
+                ]
+              ]
+            ]
           },
           "observed": {
             "type": "object",
@@ -5738,7 +6210,7 @@
             "items": {
               "$ref": "#/components/schemas/Registration"
             },
-            "description": "For a network: day the number was given out. For addresses: registry entries around them, the smallest first."
+            "description": "Registry entries around it, the smallest first."
           },
           "registered_inside": {
             "type": "object",
@@ -5787,7 +6259,7 @@
               "properties": {
                 "addresses": {
                   "type": "integer",
-                  "description": "Number of IPv4 addresses. For a website: the addresses it answers on."
+                  "description": "Number of IPv4 addresses."
                 },
                 "cities": {
                   "type": "array",
@@ -6113,7 +6585,37 @@
           "properties": {
             "error": {
               "type": "string",
-              "description": "Why there are no facts: not recognized, or nothing known about it."
+              "description": "Stable code why there is no answer, like in `Failure`",
+              "enum": [
+                "invalid_address",
+                "invalid_network",
+                "invalid_domain",
+                "invalid_asn",
+                "invalid_target",
+                "unknown_kind",
+                "missing_query",
+                "only_ipv4",
+                "missing_filter",
+                "not_two_things",
+                "not_a_list",
+                "unknown_field",
+                "too_many_things",
+                "other_address_type",
+                "invalid_request",
+                "invalid_option",
+                "not_a_list_of_texts",
+                "too_short",
+                "too_large",
+                "method_not_allowed",
+                "unknown_list",
+                "not_recognized",
+                "unknown",
+                "unknown_path",
+                "too_many_live_questions",
+                "no_answer",
+                "not_loaded",
+                "internal_error"
+              ]
             },
             "id": {
               "type": "string"
@@ -6221,8 +6723,43 @@
                     "null"
                   ],
                   "description": "Domains: one or two plain English sentences, who and what this is."
+                },
+                "anonymizer": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "tor_exit_node",
+                    "private_relay",
+                    "anonymous_vpn",
+                    "residential_proxy",
+                    "public_proxy",
+                    null
+                  ],
+                  "description": "Anonymising service on the address, such as a VPN, proxy or Tor."
+                },
+                "service": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "tor_exit_node",
+                    "private_relay",
+                    "anonymous_vpn",
+                    "residential_proxy",
+                    "public_proxy",
+                    null
+                  ],
+                  "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
+                  "deprecated": true
                 }
               }
+            },
+            "message": {
+              "type": "string",
+              "description": "The same for people, may change"
             }
           },
           "additionalProperties": false,
@@ -6485,7 +7022,8 @@
           },
           "created": {
             "type": "string",
-            "description": "Day the registry entry was made."
+            "description": "Day the registry entry was made.",
+            "format": "date"
           },
           "range": {
             "type": "string",
@@ -6522,7 +7060,8 @@
               "properties": {
                 "date": {
                   "type": "string",
-                  "description": "Day the registry recorded the transfer."
+                  "description": "Day the registry recorded the transfer.",
+                  "format": "date"
                 },
                 "from": {
                   "type": "string",
@@ -6627,14 +7166,15 @@
                 },
                 "first_seen": {
                   "type": "string",
-                  "description": "Day it was seen first."
+                  "description": "Day the relay was seen first.",
+                  "format": "date"
                 },
                 "flags": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
-                  "description": "Special properties, such as anycast."
+                  "description": "Flags the Tor directory gave the relay, such as Exit, Guard, Fast and Stable."
                 },
                 "is_exit": {
                   "type": "boolean",
@@ -6683,11 +7223,11 @@
                 },
                 "first_seen": {
                   "type": "integer",
-                  "description": "Day it was seen first."
+                  "description": "Start of the day our sensors saw it first, in seconds since 1970."
                 },
                 "last_seen": {
                   "type": "integer",
-                  "description": "Day of the last request our sensors saw."
+                  "description": "Start of the day of the last request, in seconds since 1970."
                 },
                 "requests": {
                   "type": "integer",
@@ -6702,7 +7242,10 @@
                   "description": "Attacker: tried to break into a decoy. Crawler: verified bot."
                 },
                 "score": {
-                  "type": "integer"
+                  "type": "integer",
+                  "description": "How surely it attacks, from 0 to 100. Only for attackers.",
+                  "minimum": 0,
+                  "maximum": 100
                 },
                 "user_agents": {
                   "type": "array",
@@ -6762,21 +7305,24 @@
               "string",
               "null"
             ],
-            "description": "Day the domain was registered."
+            "description": "Day the domain was registered.",
+            "format": "date"
           },
           "changed": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Last change of the registration."
+            "description": "Last change of the registration.",
+            "format": "date"
           },
           "expires": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Day the registration ends unless renewed."
+            "description": "Day the registration ends unless renewed.",
+            "format": "date"
           },
           "status": {
             "type": [
@@ -6786,7 +7332,7 @@
             "items": {
               "type": "string"
             },
-            "description": "State of the registration. Assigned is for own use, allocated may be passed on."
+            "description": "States of the domain at the registry in the words of RDAP, such as `active` or `client transfer prohibited`."
           },
           "registrar_id": {
             "type": [
@@ -7180,6 +7726,22 @@
               null
             ]
           },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ],
+            "deprecated": true
+          },
           "threat": {
             "type": [
               "string",
@@ -7207,7 +7769,8 @@
           "company",
           "country",
           "anonymizer",
-          "threat"
+          "threat",
+          "service"
         ],
         "additionalProperties": false
       },
@@ -7718,6 +8281,22 @@
               null
             ]
           },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Old name of `anonymizer` for packages up to 0.6.1, it goes away with a later version.",
+            "enum": [
+              "tor_exit_node",
+              "private_relay",
+              "anonymous_vpn",
+              "residential_proxy",
+              "public_proxy",
+              null
+            ],
+            "deprecated": true
+          },
           "threat": {
             "type": [
               "string",
@@ -7746,7 +8325,8 @@
           "company",
           "country",
           "anonymizer",
-          "threat"
+          "threat",
+          "service"
         ],
         "additionalProperties": false
       },
@@ -7902,6 +8482,11 @@
             },
             "maxItems": 20,
             "description": "Addresses that are in the text most often, at most 20."
+          },
+          "anycast": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Addresses that are served from many places. They count for no country."
           }
         },
         "required": [
@@ -7917,7 +8502,8 @@
           "threats",
           "providers",
           "riskiest",
-          "most_mentioned"
+          "most_mentioned",
+          "anycast"
         ],
         "additionalProperties": false
       },
@@ -8198,6 +8784,14 @@
               "unknown_field",
               "too_many_things",
               "other_address_type",
+              "invalid_request",
+              "invalid_option",
+              "not_a_list_of_texts",
+              "too_short",
+              "too_large",
+              "method_not_allowed",
+              "unknown_list",
+              "not_recognized",
               "unknown",
               "unknown_path",
               "too_many_live_questions",
@@ -8330,6 +8924,65 @@
               "null"
             ],
             "description": "9 of 10 ranges with coordinates are closer than this"
+          },
+          "tested_blocks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Blocks of /24 for IPv4 or /48 for IPv6 that the tested ranges are in"
+          },
+          "each_block_once": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The same test with one answer for every block, so that networks with many small ranges count less",
+            "properties": {
+              "right_country_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              },
+              "right_city_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              },
+              "within_50_km_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "tested_by_confidence": {
+            "type": "object",
+            "description": "Tested ranges for every value of `confidence`",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "within_50_km_percent_by_confidence": {
+            "type": "object",
+            "description": "How many of them were within 50 km, in percent",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            }
           }
         },
         "required": [
@@ -8382,6 +9035,32 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "apart_from_other_rows": {
+                "type": "object",
+                "description": "Only the ranges that no other published range contains",
+                "properties": {
+                  "ipv4": {
+                    "$ref": "#/components/schemas/Accuracy"
+                  },
+                  "ipv6": {
+                    "$ref": "#/components/schemas/Accuracy"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "inside_a_wider_row": {
+                "type": "object",
+                "description": "Only the ranges inside a wider published range that stayed in the build",
+                "properties": {
+                  "ipv4": {
+                    "$ref": "#/components/schemas/Accuracy"
+                  },
+                  "ipv6": {
+                    "$ref": "#/components/schemas/Accuracy"
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "required": [
@@ -8610,7 +9289,8 @@
               "mail_servers",
               "spf",
               "dmarc",
-              "summary"
+              "summary",
+              "exists"
             ],
             "properties": {
               "kind": {
@@ -8620,6 +9300,13 @@
               "id": {
                 "type": "string",
                 "description": "The domain"
+              },
+              "exists": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Whether DNS knows the name. Null if DNS did not answer"
               },
               "can_receive_mail": {
                 "type": [
@@ -8806,7 +9493,41 @@
             },
             "error": {
               "type": "string",
-              "description": "Why there is no answer"
+              "description": "Stable code why there is no answer, like in `Failure`",
+              "enum": [
+                "invalid_address",
+                "invalid_network",
+                "invalid_domain",
+                "invalid_asn",
+                "invalid_target",
+                "unknown_kind",
+                "missing_query",
+                "only_ipv4",
+                "missing_filter",
+                "not_two_things",
+                "not_a_list",
+                "unknown_field",
+                "too_many_things",
+                "other_address_type",
+                "invalid_request",
+                "invalid_option",
+                "not_a_list_of_texts",
+                "too_short",
+                "too_large",
+                "method_not_allowed",
+                "unknown_list",
+                "not_recognized",
+                "unknown",
+                "unknown_path",
+                "too_many_live_questions",
+                "no_answer",
+                "not_loaded",
+                "internal_error"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "description": "The same for people, may change"
             }
           }
         }

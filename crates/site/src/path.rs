@@ -51,13 +51,13 @@ fn network_of(data: &Data, store: &Store, text: &str) -> Result<String, Failure>
 }
 
 fn neighbours(store: &Store, asn: &str, list: &str) -> Vec<String> {
-    let pages =
-        (0..).map_while(|page| atlas::list(store, "asn", asn, list, Page::number(page)));
-    let ids = pages.flat_map(|page| {
+    let pages = (0..).map_while(|page| {
+        let page = atlas::list(store, "asn", asn, list, Page::number(page))?;
         let ids = items(&page["items"]).filter_map(|it| it["id"].as_str());
-        ids.map(String::from).collect::<Vec<_>>()
+        let ids: Vec<String> = ids.map(String::from).collect();
+        (!ids.is_empty()).then_some(ids)
     });
-    ids.collect()
+    pages.flatten().collect()
 }
 
 fn climb(store: &Store, start: &str) -> Climb {
@@ -124,6 +124,20 @@ fn described(store: &Store, asn: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn neighbours_end_with_the_last_page() {
+        let path = std::env::temp_dir().join("iplore-path-test.db");
+        let mut writer = store::Writer::create(&path).unwrap();
+        let peers = r#"{"lists":{"peers":{"total":1,"items":[{"id":"2"}]}}}"#;
+        writer.table("entities", [("asn/1", peers)]).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(neighbours(&store, "1", "peers"), ["2"]);
+        assert!(neighbours(&store, "1", "upstreams").is_empty());
+        assert!(neighbours(&store, "9", "peers").is_empty());
+    }
 
     fn climbed(steps: &[(&str, usize, Option<&str>)]) -> Climb {
         let steps = steps.iter().map(|(asn, steps, previous)| {

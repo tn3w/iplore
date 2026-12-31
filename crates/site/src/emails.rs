@@ -80,6 +80,7 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
             "can_receive_mail".into(),
             json!(is_asked.then_some(!hosts.is_empty() || is_implicit)),
         ),
+        ("exists".into(), own["exists"].clone()),
         ("mail_servers".into(), servers.collect()),
         ("spf".into(), json!(is_asked.then(|| judged(judge_spf(&policies))))),
         (
@@ -93,7 +94,7 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
 }
 
 fn unanswered(is_asked: bool, has_policy: bool) -> Value {
-    let own = ["can_receive_mail", "mail_servers", "spf"];
+    let own = ["can_receive_mail", "exists", "mail_servers", "spf"];
     let own = own.into_iter().filter(|_| !is_asked);
     own.chain((!has_policy).then_some("dmarc")).collect()
 }
@@ -113,7 +114,7 @@ pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> 
             found["id"] = domain.into();
             found
         }
-        None => json!({ "query": address, "error": NOT_A_DOMAIN.message }),
+        None => NOT_A_DOMAIN.of_entry(address),
     });
     Ok(found.collect())
 }
@@ -200,8 +201,14 @@ fn sentence(domain: &str, found: &Value) -> String {
         (Some("mailbox"), _) => "belongs to a mailbox provider".into(),
         _ => "is not known as disposable".into(),
     };
-    let receives = match found["can_receive_mail"].as_bool() {
-        Some(false) => " It cannot receive mail.",
+    let has_servers = found["mail_servers"].as_array().is_none_or(|it| !it.is_empty());
+    let receives = match (found["exists"].as_bool(), found["can_receive_mail"].as_bool())
+    {
+        (Some(false), _) => " It does not exist, so it cannot receive mail.",
+        (_, Some(false)) => " It cannot receive mail.",
+        (_, Some(true)) if !has_servers => {
+            " It names no mail server, so mail goes to the address of its website."
+        }
         _ => "",
     };
     format!("{domain} {what}.{receives}")
@@ -274,12 +281,17 @@ mod tests {
         let found = json!({ "type": OTHER, "can_receive_mail": false });
         let expected = "a.com is not known as disposable. It cannot receive mail.";
         assert_eq!(sentence("a.com", &found), expected);
+        let found = json!({ "type": OTHER, "exists": false, "can_receive_mail": false });
+        assert!(sentence("a.com", &found).contains("does not exist"));
+        let found =
+            json!({ "type": OTHER, "can_receive_mail": true, "mail_servers": [] });
+        assert!(sentence("a.com", &found).contains("names no mail server"));
     }
 
     #[test]
     fn what_dns_did_not_answer_is_named_and_not_judged() {
         assert_eq!(unanswered(true, true), json!([]));
-        let all = json!(["can_receive_mail", "mail_servers", "spf", "dmarc"]);
+        let all = json!(["can_receive_mail", "exists", "mail_servers", "spf", "dmarc"]);
         assert_eq!(unanswered(false, false), all);
         let found = json!({ "type": OTHER, "can_receive_mail": null });
         assert_eq!(sentence("a.com", &found), "a.com is not known as disposable.");
