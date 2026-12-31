@@ -342,7 +342,7 @@ fn write_anonymizers(
     output: impl Write,
 ) -> io::Result<()> {
     let mut table = csv::Writer::from_writer(output);
-    table.write_record(["network", "service", "provider", "evidence"])?;
+    table.write_record(["network", "anonymizer", "provider", "evidence"])?;
     for (family_slot, family) in FAMILIES.into_iter().enumerate() {
         let mut spans = answers[family_slot].clone();
         spans.sort_by_key(|span| span.first);
@@ -590,7 +590,7 @@ mod tests {
 
         write_anonymizers(&answers, &records, &Families::default(), &mut output).unwrap();
 
-        let expected = "network,service,provider,evidence\n\
+        let expected = "network,anonymizer,provider,evidence\n\
                         0.0.0.0/30,anonymous_vpn,Example VPN,published\n";
         assert_eq!(String::from_utf8(output).unwrap(), expected);
     }

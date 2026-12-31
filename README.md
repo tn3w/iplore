@@ -107,7 +107,7 @@ The site compresses text files for those who ask, `curl --compressed` loads `pro
 a fifth of the traffic. Netsets hold comments, IPv4 and IPv6: `grep -v '[#:]' tor.netset` keeps
 the IPv4 blocks. `ipset` needs `maxelem` above its default of 65,536 for the larger lists.
 
-Need only a part? `builder abuse.service=tor_exit_node` makes a file with nothing but Tor exits, see
+Need only a part? `builder abuse.anonymizer=tor_exit_node` makes a file with nothing but Tor exits, see
 [selections](.github/CONTRIBUTING.md#selections).
 
 ## Use it
@@ -323,7 +323,6 @@ not stored. Lists also come as CSV with `?format=csv`.
 
 50 fields, `iplore <file> --about` lists them and every source. What is not known is `null`. For
 private, loopback and all other reserved addresses `special` says what they are for.
-The `.mmdb` files and packages up to 0.6.1 call `anonymizer` still `service`.
 
 ## Accuracy
 

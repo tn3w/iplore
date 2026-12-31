@@ -5,6 +5,9 @@ day and named by date.
 
 ## Next version
 
+- API and databases: `abuse.service` is gone, only `abuse.anonymizer` is left, also in the `.ipl` and
+  `.mmdb` files and as column of `anonymizers.csv.gz`. **Packages up to 0.6.1 no longer recognize
+  Tor and VPNs, update to 0.7.0**
 - `iplore-server` and Caddy module 0.2.3: use the Go client 0.7.0 and read the new name
   `abuse.anonymizer` in the files. **Older versions no longer block Tor and VPNs with new files**
 - API: a search for `SAP` or `BP` finds the company before cities with that airport code, an ISIN
@@ -66,8 +69,6 @@ day and named by date.
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and
   `.uk` registrations are read again. An email check tells whether the domain `exists`
-- API: `abuse.service` is sent next to its new name `abuse.anonymizer`, so versions up to 0.6.1
-  keep recognizing Tor and VPNs. The old name stays for at least 90 days
 - `company-addresses.csv`: the British, Swedish and Lithuanian registers are read again
 - Databases: the hagezi threat list is read from its new home, and a bot check no longer
   empties a geofeed
@@ -103,8 +104,7 @@ day and named by date.
   and stays out of the blocklist, a feed that fails keeps its copy for up to 7 days, Google
   Public DNS no longer names IPv6 web servers, and a few large networks changed category
 - `abuse.service` is now called `abuse.anonymizer`, in the API and in all packages, because services of websites
-  are something else. **Code that blocks by it needs the new name, or it no longer finds Tor and VPNs.** The data
-  files keep the old name, so installed packages can still read them
+  are something else. **Code that blocks by it needs the new name, or it no longer finds Tor and VPNs.**
 - Go: numbers that can truly be zero, such as `Risk`, `Lat`, `Lon` and `Users`, are pointers, and nil where
   nothing is known. Before, an unknown risk looked like no risk. Code that reads them needs a check for nil
 - Rust: `Special::networks` lists all reserved networks

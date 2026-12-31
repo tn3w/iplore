@@ -193,8 +193,8 @@ characters.
 | `iplore-place.ipl` | `place` |
 | `iplore-network.ipl` | `network` |
 | `iplore-country.ipl` | `place.country.code` |
-| `iplore-abuse.ipl` | `abuse.service+abuse.provider+abuse.risk` |
-| `iplore-anonymizer.ipl` | `abuse.service` |
+| `iplore-abuse.ipl` | `abuse.anonymizer+abuse.provider+abuse.risk` |
+| `iplore-anonymizer.ipl` | `abuse.anonymizer` |
 | `iplore-traffic.ipl` | `network.asn+network.operator.category+abuse.user_type` |
 | `iplore-*.mmdb` | same selections as MaxMind DB |
 | `blocklist.netset` | `blocklist` |
@@ -202,10 +202,10 @@ characters.
 | `routes.csv.gz` | `bulk`: every announced block with its AS number and RPKI state, one row per origin |
 | `clouds.csv` | `bulk`: ranges of hosting and CDN providers, with the region the cloud names, or the city of its geofeed |
 | `crawlers.csv`, `services.csv` | `bulk`: ranges of trusted crawlers and of online services with their names |
-| `anonymizers.csv.gz` | `bulk`: every range with an `abuse.service`, its provider and evidence |
+| `anonymizers.csv.gz` | `bulk`: every range with an `abuse.anonymizer`, its provider and evidence |
 | `company-addresses.csv` | `builder registers`: registered addresses of companies with an AS number |
 | `relations.csv.gz` | `bulk`: customers and peers of networks from the public routes |
-| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.service` |
+| `tor.netset`, `vpn.netset`, `proxies.netset`, `relays.netset` | `bulk`: addresses by `abuse.anonymizer` |
 | `hosting.netset` | `bulk`: addresses with the `abuse.user_type` hosting |
 | `scanners.netset` | `bulk`: addresses with the `abuse.threat` scanner |
 | `crawlers.netset` | `bulk`: crawlers published by their operator or verified by reverse DNS |
@@ -432,7 +432,7 @@ and `operator.peering` (PeeringDB self-description, IXP count), `city.elevation`
 
 `+`-joined terms; a term matches a field at dotted-segment boundaries (`place`,
 `abuse.risk`, `country`); `full` = all. `field=a,b` narrows a vocabulary field to those
-values: `builder abuse.service=tor_exit_node` builds a 5 KB Tor-exit file. Builds without
+values: `builder abuse.anonymizer=tor_exit_node` builds a 5 KB Tor-exit file. Builds without
 `place.lat/lon/accuracy` snap place to /24 (v4) and /48 (v6) by address majority.
 
 ## Ratings
@@ -805,8 +805,8 @@ former (its `replace` only serves local builds).
 | full | 19,190,020 | 19.2 MB |
 | place | 6,373,655 | 6.3 MB |
 | network | 6,224,263 | 7.4 MB |
-| abuse.service+abuse.provider+abuse.risk | 5,264,624 | – |
-| abuse.service=tor_exit_node | 10,484 | – |
+| abuse.anonymizer+abuse.provider+abuse.risk | 5,264,624 | – |
+| abuse.anonymizer=tor_exit_node | 10,484 | – |
 | place.country.code | 469,727 | 378 KB |
 | blocklist.netset | 7.2 MB, 418,245 CIDRs | 9.4 MB, 619k |
 

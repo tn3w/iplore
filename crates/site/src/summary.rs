@@ -10,7 +10,7 @@ use std::{
 use reader::{Special, parse_address};
 use serde_json::{Value, json};
 
-use crate::{Data, FAILED, Failure, add_old_name, explore::RISKY, find, items};
+use crate::{Data, FAILED, Failure, explore::RISKY, find, items};
 
 const MOST_ADDRESSES: usize = 5000;
 const LISTED: usize = 20;
@@ -165,7 +165,7 @@ fn links(answer: &Value) -> [Value; GROUPS.len()] {
 
 fn described(address: IpAddr, mentions: usize, answer: &Value) -> Seen {
     let (network, abuse) = (&answer["network"], &answer["abuse"]);
-    let mut facts = json!({
+    let facts = json!({
         "kind": "ip",
         "id": address,
         "mentions": mentions,
@@ -176,7 +176,6 @@ fn described(address: IpAddr, mentions: usize, answer: &Value) -> Seen {
         "anonymizer": abuse["anonymizer"],
         "threat": abuse["threat"],
     });
-    add_old_name(&mut facts);
     Seen { address, mentions, risk: abuse["risk"].as_f64().unwrap_or(0.0), facts }
 }
 
