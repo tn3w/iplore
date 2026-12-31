@@ -1128,6 +1128,10 @@ fn maxmind_votes(
         let Some(country) = country_area.iso_code else {
             return;
         };
+        // copied from registries, no company is there
+        if country == "AQ" && place.registered_country.iso_code == Some(country) {
+            return;
+        }
         let (Some(lat), Some(lon)) = (place.location.latitude, place.location.longitude)
         else {
             return;
