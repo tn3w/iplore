@@ -988,7 +988,7 @@ fn read_company_facts(sources: &Sources) -> io::Result<HashMap<String, CompanyFa
             values.push(value);
         }
     };
-    for file in ["wikidata-facts.csv", "wikidata-ids.csv"] {
+    for file in ["wikidata-facts.csv", "wikidata-subsidiaries.csv", "wikidata-ids.csv"] {
         for row in sources.table::<Relation>(file)? {
             add(&row.item, &row.relation, row.value);
         }
