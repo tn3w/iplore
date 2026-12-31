@@ -3,7 +3,7 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
-## Next version
+## 0.7.0 (2026-12-31)
 
 - Packages: a lookup of an address without a reverse name no longer fails in Rust, Python and the
   command line, `ptr` can be null
@@ -25,8 +25,8 @@ day and named by date.
 - Databases: 107,000 more VPN addresses have a brand, the one all their neighbours share. 1,200 more
   networks have a category, networks of hobbyists count as hosting and no longer as homes, and two
   lists no longer make home connections of providers such as Init7 hosting
-- `relations.csv.gz`: far more peers, also from exchanges in London, Singapore,
-  São Paulo, Johannesburg, Sydney and Ashburn
+- `relations.csv.gz`: far more peers, also from exchanges in Amsterdam, London,
+  Singapore, São Paulo, Johannesburg, Sydney and Ashburn
 - Databases: builds remember for a week the addresses that names of VPN servers stood for, so
   Surfshark, hide.me and CyberGhost are recognized more often. 21,000 VPN addresses have their
   brand instead of their hosting provider, and scanners such as Shodan, IPinfo and Shadowserver
@@ -56,14 +56,13 @@ day and named by date.
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and
   `.uk` registrations are read again. An email check tells whether the domain `exists`
 - API: `abuse.service` is sent next to its new name `abuse.anonymizer`, so versions up to 0.6.1
-  keep recognizing Tor and VPNs. The old name stays for at least 90 days after the next version
+  keep recognizing Tor and VPNs. The old name stays for at least 90 days
 - `company-addresses.csv`: the British, Swedish and Lithuanian registers are read again
 - Databases: the hagezi threat list is read from its new home, and a bot check no longer
   empties a geofeed
 - Databases: VPN Gate, WebPageTest, Sentione, FreakHosting and Cryptostorm are read again
 - Disposable email: free subdomain zones such as `mooo.com` are no longer listed, Spamgourmet
   names all count as forwarding, and a provider with a throwaway mail server is disposable
-- Databases and `relations.csv.gz`: far more peers, also read from the collector at AMS-IX
 - API: an email check asks DNS for four record types instead of ten, so it fails less often and
   costs less of the rate limit, which is now documented
 - Disposable email: official endings such as `go.id` are no longer listed, nor are aliases,
