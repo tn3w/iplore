@@ -2,7 +2,7 @@
 
 > Free API that connects the dots of the internet: IP addresses, networks, AS numbers, companies,
 > domains, DNS, mail, places and clouds. No key, open to every
-> website, 900 requests in 10 seconds.
+> website, 1,000 requests in 10 seconds.
 
 `GET https://ip.tn3w.dev/api/search?q=github.com` recognizes anything or finds it by name, the best match
 first, each with `kind` and `id`.
@@ -13,9 +13,9 @@ next one. `?format=txt` answers the whole list, such as all blocks of a network 
 `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
 `/api/domain/github.com/ranges?format=txt`. `?format=csv` stops after 50,000 entries, then the header `Link`
 names the next page. Errors are
-JSON with a stable code in `error`, also the 429 `too_many_requests` above the limit, wait `Retry-After` seconds
-then. Answers that are not cached, such as `/ip`, tell in `RateLimit` how many requests are left (`r`) and for how many
-seconds (`t`). Who goes on to 1,000 is blocked by Cloudflare on every path for 10 seconds, in plain text. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
+JSON with a stable code in `error`, only the 429 of the request limit is plain text. It covers every
+path for 10 seconds, has `Retry-After` but no count of what is left, and as it lacks the CORS header, a script
+on a website sees a network error: wait 10 seconds then. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled. Answers have an `ETag`.
 
 `GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and
 `GET /api/companies?category=banking&country=DE` find what matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of

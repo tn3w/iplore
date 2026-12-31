@@ -295,7 +295,7 @@ More in [CONTRIBUTING](.github/CONTRIBUTING.md#integrations).
 
 ## API
 
-The [API](https://ip.tn3w.dev/docs) needs no key and allows 900 requests in 10 seconds.
+The [API](https://ip.tn3w.dev/docs) needs no key and allows 1,000 requests in 10 seconds.
 [`openapi.json`](https://ip.tn3w.dev/openapi.json) describes every request and field in the
 OpenAPI 3.1 format, to generate a client or give to an AI assistant.
 

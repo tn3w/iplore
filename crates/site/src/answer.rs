@@ -34,7 +34,9 @@ const SHORTEST: u64 = 300;
 const CSV: HeaderValue = HeaderValue::from_static("text/csv; charset=utf-8");
 const TEXT: HeaderValue = HeaderValue::from_static("text/plain; charset=utf-8");
 const JSON: HeaderValue = HeaderValue::from_static("application/json");
+const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
+const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
 
 pub const OF_VISITOR: &str = "other_address_type";
 
@@ -154,7 +156,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let known = request.headers().get(IF_NONE_MATCH).cloned();
     let more = is_whole.then(|| (next.clone(), request.extensions().clone()));
 
-    let response = next.run(request).await;
+    let mut response = next.run(request).await;
+    response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
     let is_kept =
         response.headers().get(CACHE_CONTROL).is_some_and(|it| it != "no-store");
     if response.status().is_client_error() && !is_json(response.headers()) {
