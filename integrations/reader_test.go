@@ -71,9 +71,7 @@ func TestMatchesNativeReader(t *testing.T) {
 			t.Fatalf("%s: %v", address, err)
 		}
 		for _, name := range wanted {
-			// the files keep the old name of this field
-			shown := strings.Replace(name, "abuse.service", "abuse.anonymizer", 1)
-			expected := nativeValue(native, shown)
+			expected := nativeValue(native, name)
 			if !reflect.DeepEqual(values[name], expected) {
 				t.Errorf("%s %s: got %v, want %v", address, name, values[name], expected)
 			}
