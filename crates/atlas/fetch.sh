@@ -113,8 +113,13 @@ fetch_wikidata() {
             ?item ?claim ?statement.
             ?statement ?property ?value; a wikibase:BestRank.
             FILTER(!wikibase:isSomeValue(?value) && ?value != ?item)
+            # a list of industries, and the family Siemens, which looks like the company
+            FILTER(?value NOT IN (wd:Q1666934, wd:Q401691))
             FILTER NOT EXISTS { ?statement pq:P582 ?end }
             FILTER NOT EXISTS { ?value wdt:P576 ?dissolved }
+            # a trial that Hong Kong has ended
+            FILTER NOT EXISTS { ?statement ps:P414 wd:Q496672; pq:P249 ?code.
+                FILTER(REGEX(?code, "^43[3-9][0-9]$")) }
             SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
         }'
     ask_wikidata wikidata-ids.csv '
@@ -136,6 +141,8 @@ fetch_wikidata() {
             FILTER NOT EXISTS { ?listed pq:P582 ?end }
             # numbers of American shares in a trial that Hong Kong has ended
             FILTER NOT EXISTS { ?listed ps:P414 wd:Q496672. FILTER(REGEX(?ticker, "^43[3-9][0-9]$")) }
+            # an ISIN is no ticker
+            FILTER(!REGEX(?ticker, "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"))
         }'
 }
 
@@ -168,11 +175,12 @@ fetch_subsidiaries() {
             MINUS { ?value p:P749|p:P127 ?owned.
                 ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
             # sold, which Wikidata does not say: Asda, eBay Korea, McAfee, AppNexus,
-            # Agfa, Partner, Telkom Kenya, Dresser-Rand, Covestro. Products: Google
-            # Workspace, Voice and Ads, WIMM One
+            # Agfa, Partner, Telkom Kenya, Dresser-Rand, Covestro, Asda Mobile, Walmart
+            # UK. Products: Google Workspace, Voice and Ads, WIMM One
             MINUS { VALUES ?value { wd:Q297410 wd:Q29000329 wd:Q267313 wd:Q4780797
                 wd:Q309245 wd:Q2000500 wd:Q7697349 wd:Q5307081 wd:Q812142
-                wd:Q509284 wd:Q51712 wd:Q7950747 wd:Q271982 } }
+                wd:Q509284 wd:Q51712 wd:Q7950747 wd:Q271982
+                wd:Q4804093 wd:Q30338489 } }
             # Siemens is no subsidiary of Siemens
             OPTIONAL { ?item rdfs:label ?name. FILTER(LANG(?name) = "en") }
             FILTER(!BOUND(?name) || STR(?name) != STR(?valueLabel))

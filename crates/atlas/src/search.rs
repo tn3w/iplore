@@ -8,6 +8,7 @@ use crate::output::Link;
 pub const LONGEST: usize = 16;
 const SHORTEST: usize = 2;
 const RESULTS: usize = 12;
+const LONGEST_CODE: usize = 3;
 // the rest is for companies and networks, which popular websites and cities would hide
 const DOMAINS: usize = 6;
 const CITIES: usize = 4;
@@ -97,7 +98,8 @@ fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, f64> {
     // New York was once New Orange, but nobody who asks for Orange means it
     for name in other_names.iter().map(|name| normalize(name)) {
         for start in beginnings(&name) {
-            let is_whole = start == name;
+            // SAP is the company first, not the airport of San Pedro Sula
+            let is_whole = start == name && name.len() > LONGEST_CODE;
             add(start, if is_whole { WHOLE_WORD } else { START_OF_OTHER_NAME });
         }
     }
@@ -165,9 +167,11 @@ mod tests {
         search.add_named(koeln, 16.0, others(&["Cologne"]));
         search.add(Link::new("city", "cologne-us", "Cologne", "US"), 7.0);
         search.add(Link::new("company", "orange", "Orange S.A.", "FR"), 9.0);
+        search.add(Link::new("company", "nyc", "NYC Ltd", "GB"), 5.0);
         let records = search.records();
         let found = |start: &str| String::from_utf8(records[start].clone()).unwrap();
         assert!(!found("orange").contains("new-york"));
+        assert!(found("nyc").find("NYC Ltd") < found("nyc").find("new-york"));
         assert!(found("nyc").contains("new-york"));
         assert!(found("cologne").find("koeln") < found("cologne").find("cologne-us"));
     }
