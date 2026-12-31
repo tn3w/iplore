@@ -5220,6 +5220,111 @@
           "facts": {
             "type": "object",
             "properties": {
+              "company": {
+                "type": "string",
+                "description": "Company that makes the service.",
+                "examples": [
+                  "Anthropic"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "description": "What the service does, in a few words."
+              },
+              "employees": {
+                "type": "integer",
+                "description": "Number of employees, from Wikidata, at most three years old."
+              },
+              "employees_year": {
+                "type": "integer",
+                "description": "Year of the number of employees."
+              },
+              "exchange": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Stock exchanges where it is listed."
+              },
+              "founded": {
+                "type": "integer",
+                "description": "Year of foundation, from Wikidata."
+              },
+              "founder": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Founders, from Wikidata."
+              },
+              "headquarters": {
+                "type": "string",
+                "description": "Seat of the company, from Wikidata."
+              },
+              "industry": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Industries, from Wikidata."
+              },
+              "isin": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "International number of its share."
+              },
+              "legal_form": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Legal form, from Wikidata."
+              },
+              "lei": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Legal entity identifier, the worldwide number of companies in finance."
+              },
+              "owner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Who owns it, from Wikidata."
+              },
+              "parent": {
+                "type": "string",
+                "description": "Parent company, from Wikidata."
+              },
+              "subsidiary": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Companies it owns now, at least a quarter of each, from Wikidata."
+              },
+              "ticker": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Symbol of its share."
+              },
+              "website": {
+                "type": "string",
+                "description": "Domain of the website of the service.",
+                "examples": [
+                  "anthropic.com"
+                ]
+              },
+              "wikidata": {
+                "type": "string",
+                "description": "Entry of the company in Wikidata. The facts about the company are from there."
+              },
               "name": {
                 "type": "string",
                 "description": "Name of this thing. Registries and databases may spell it differently."
@@ -5244,6 +5349,10 @@
           "lists": {
             "type": "object",
             "properties": {
+              "companies": {
+                "$ref": "#/components/schemas/List",
+                "description": "Companies behind the service that hold networks."
+              },
               "same_purpose": {
                 "$ref": "#/components/schemas/List",
                 "description": "Other services for the same purpose."

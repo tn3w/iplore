@@ -21,7 +21,7 @@ const FIELDS = {
     users: "Internet users" },
   provider: { countries: "Countries", cities: "Cities", addresses: "Addresses",
     networks: "Networks" },
-  service: { websites: "Websites", purpose: "Purpose" },
+  service: { websites: "Websites", purpose: "Purpose", company: "Company" },
 };
 const STYLES = ["node", "grain", "split", "solid", "line"];
 const CAN_GRAIN = ["split", "solid"];

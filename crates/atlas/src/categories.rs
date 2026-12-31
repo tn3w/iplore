@@ -19,21 +19,35 @@ pub struct Service {
     pub id: String,
     pub name: &'static str,
     pub purpose: &'static str,
+    pub website: &'static str,
+    pub company: &'static str,
+    /// of the company in Wikidata, or empty
+    pub item: &'static str,
+    pub description: &'static str,
+    tokens: &'static str,
 }
 
-static SERVICES: LazyLock<HashMap<&str, Service>> = LazyLock::new(|| {
-    let rows = include_str!("services.tsv").lines().filter_map(|row| {
-        let mut fields = row.split('\t');
-        let (token, name, purpose) = (fields.next()?, fields.next()?, fields.next()?);
+static SERVICES: LazyLock<Vec<Service>> = LazyLock::new(|| {
+    let rows = include_str!("services.tsv").lines().map(|row| {
+        let fields: Vec<&str> = row.split('\t').collect();
+        let &[name, purpose, tokens, website, company, item, description] = &fields[..]
+        else {
+            panic!("a service needs seven fields: {row}");
+        };
         let id = name.to_lowercase().replace([' ', '.'], "-");
-        Some((token, Service { id, name, purpose }))
+        Service { id, name, purpose, website, company, item, description, tokens }
     });
     rows.collect()
 });
 
+static TOKENS: LazyLock<HashMap<&str, &Service>> = LazyLock::new(|| {
+    let services = SERVICES.iter();
+    services.flat_map(|it| it.tokens.split(',').map(move |token| (token, it))).collect()
+});
+
 impl Service {
     pub fn known(token: &str) -> Option<&'static Self> {
-        SERVICES.get(token).or_else(|| SERVICES.get(without_random_ending(token)?))
+        TOKENS.get(token).or_else(|| TOKENS.get(without_random_ending(token)?)).copied()
     }
 
     pub fn link(&self) -> Link {
@@ -305,6 +319,7 @@ mod tests {
         let service = Service::known("ms").unwrap();
         assert_eq!((&service.id[..], service.name), ("microsoft-365", "Microsoft 365"));
         assert!(Service::known("include").is_none());
+        assert_eq!((service.company, service.item), ("Microsoft", "Q2283"));
 
         let anthropic = Service::known("anthropic-domain-verification-c1b7dr").unwrap();
         assert_eq!(anthropic.name, "Anthropic");

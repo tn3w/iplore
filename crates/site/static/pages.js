@@ -223,7 +223,7 @@ const MAPS = {
   tld: [["Ending of", "country"], ["Website", "websites", 4],
     ["Hosted by", "networks", 2],
     ["DNS by", "website_dns"], ["Mail by", "website_mail"]],
-  service: [["Used by", "websites", 4], ["Often with", "used_together", 3],
+  service: [["Made by", "companies"], ["Used by", "websites", 4], ["Often with", "used_together", 3],
     ["Like", "same_purpose", 2]],
   category: [["Network", "networks", 3], ["Company", "companies", 2],
     ["Website", "websites", 2], ["Country", "countries", 2]],

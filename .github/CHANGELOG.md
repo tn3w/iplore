@@ -34,6 +34,8 @@ day and named by date.
   names in other languages only by their beginning. Insurers and shops are no banks,
   networks have `announced_addresses`, and mail providers have their real names,
   also by who runs their mail server
+- API: a service such as Anthropic has its company, website, a description and what Wikidata knows of
+  the company, and links to the companies behind it that hold networks
 - API 2.6.0: empty lists are 200 with no entries and unknown ones 404 `unknown_list`, live
   lookups that get no answer are 503 with a JSON body, failed entries of a batch have `error` as
   code and `message` as text, `fields` works on lists, CSV columns stay the same when empty, and

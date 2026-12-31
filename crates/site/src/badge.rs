@@ -50,7 +50,7 @@ const FIELDS: [(&str, &[&str]); 8] = [
     ("domain", &["rank", "network", "dns", "mail", "services", "linked"]),
     ("country", &["networks", "websites", "addresses", "users"]),
     ("provider", &["countries", "cities", "addresses", "networks"]),
-    ("service", &["websites", "purpose"]),
+    ("service", &["websites", "purpose", "company"]),
 ];
 const CORNERS: [u16; 4] = [0, 4, 8, 12];
 const LONGEST_LABEL: usize = 40;
@@ -540,11 +540,13 @@ fn of_service(found: &Value) -> Entity {
     let users = ["website uses it", "websites use it"];
     fields.count("websites", "Websites that use it", &facts["websites"], users);
     fields.text("purpose", "Purpose", purpose.as_str());
+    fields.text("company", "Company", text(&facts["company"]));
+    let description = text(&facts["description"]);
     Entity {
         kind: "service",
         label: text(&facts["name"]).into(),
         word: "Service",
-        about: purpose,
+        about: if description.is_empty() { purpose } else { description.into() },
         fields: fields.0,
         near: near("domain", &found["lists"]["websites"]["items"], MOST_NEAR),
     }
