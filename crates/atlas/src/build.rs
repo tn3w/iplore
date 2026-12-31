@@ -32,7 +32,6 @@ const NEIGHBOURS: usize = 24;
 const SEARCHABLE_DOMAINS: usize = 300_000;
 const OWN_NETWORKS: usize = 50;
 const HOSTS_PER_ADDRESS: usize = 20;
-const VALUES_PER_RELATION: usize = 30;
 
 pub fn run(inputs: &str, output: &str) -> io::Result<()> {
     let started = Instant::now();
@@ -486,8 +485,6 @@ impl World {
             self.company_facts.get(id).into_iter().flat_map(|known| &known.relations)
         {
             if relation != "revenue" {
-                let values: Vec<&String> =
-                    values.iter().take(VALUES_PER_RELATION).collect();
                 facts[relation] = json!(values);
             }
         }

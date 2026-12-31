@@ -216,7 +216,7 @@
     "names_found": "How many of the tried names exist as a website or in reverse DNS.",
     "change": "How the name differs, such as a missing letter, a neighbouring key or letters that look alike.",
     "has_mail": "The name has mail servers, so it can receive mail.",
-    "is_same_operator": "Uses the same own name servers, mail servers or addresses, so it probably belongs to the same owner.",
+    "is_same_operator": "Uses the same own name servers, mail servers, addresses or network, or has the same name and reader of mail reports, so it probably belongs to the same owner. No only says that nothing shows it.",
     "ttl": "How many seconds the record may be kept before it is asked again.",
     "value": "Content of the DNS record.",
     "page": "Number of this page of the list. The first is 0.",

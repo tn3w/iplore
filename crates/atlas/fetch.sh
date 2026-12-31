@@ -106,24 +106,15 @@ fetch_wikidata() {
         SELECT DISTINCT ?item ?relation ?valueLabel WHERE {
             ITEMS
             VALUES (?claim ?property ?relation) {
-                (p:P452 ps:P452 "industry") (p:P355 ps:P355 "subsidiary")
-                (p:P127 ps:P127 "owner") (p:P414 ps:P414 "exchange")
-                (p:P1454 ps:P1454 "legal_form") (p:P112 ps:P112 "founder")
+                (p:P452 ps:P452 "industry") (p:P127 ps:P127 "owner")
+                (p:P414 ps:P414 "exchange") (p:P1454 ps:P1454 "legal_form")
+                (p:P112 ps:P112 "founder")
             }
             ?item ?claim ?statement.
             ?statement ?property ?value; a wikibase:BestRank.
-            FILTER(!wikibase:isSomeValue(?value))
+            FILTER(!wikibase:isSomeValue(?value) && ?value != ?item)
             FILTER NOT EXISTS { ?statement pq:P582 ?end }
             FILTER NOT EXISTS { ?value wdt:P576 ?dissolved }
-            # sold since, but only its own page says so
-            FILTER(?relation != "subsidiary"
-                || NOT EXISTS { ?value wdt:P749|wdt:P127 ?owner }
-                || EXISTS { ?value wdt:P749|wdt:P127 ?item })
-            FILTER NOT EXISTS { ?value p:P749|p:P127 ?owned.
-                ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
-            FILTER NOT EXISTS {
-                ?statement ps:P355 ?value; pq:P1107 ?share. FILTER(?share < 0.25)
-            }
             SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
         }'
     ask_wikidata wikidata-ids.csv '
@@ -146,6 +137,60 @@ fetch_wikidata() {
             # numbers of American shares in a trial that Hong Kong has ended
             FILTER NOT EXISTS { ?listed ps:P414 wd:Q496672. FILTER(REGEX(?ticker, "^43[3-9][0-9]$")) }
         }'
+}
+
+fetch_subsidiaries() {
+    local query
+    query=$(cat << 'QUERY'
+        PREFIX wd: <http://www.wikidata.org/entity/>
+        PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+        PREFIX p: <http://www.wikidata.org/prop/>
+        PREFIX ps: <http://www.wikidata.org/prop/statement/>
+        PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        PREFIX wikibase: <http://wikiba.se/ontology#>
+        SELECT DISTINCT ?item ?relation ?valueLabel WHERE {
+            BIND("subsidiary" AS ?relation)
+            ?item p:P355 ?statement.
+            ?statement ps:P355 ?value; a wikibase:BestRank.
+            ?value rdfs:label ?valueLabel. FILTER(LANG(?valueLabel) = "en")
+            MINUS { ?statement pq:P582 ?end }
+            MINUS { ?statement pq:P1107 ?share. FILTER(?share < 0.25) }
+            MINUS { ?value wdt:P576 ?dissolved }
+            # sold since, but only its own page says so
+            OPTIONAL { ?value wdt:P749|wdt:P127 ?owner }
+            OPTIONAL {
+                { ?value wdt:P749|wdt:P127 ?item } UNION
+                { ?value (wdt:P749|wdt:P127)/(wdt:P749|wdt:P127) ?item }
+                BIND(1 AS ?is_owned)
+            }
+            FILTER(!BOUND(?owner) || BOUND(?is_owned))
+            MINUS { ?value p:P749|p:P127 ?owned.
+                ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
+            # sold, which Wikidata does not say: Asda, eBay Korea, McAfee, AppNexus,
+            # Agfa, Partner, Telkom Kenya, Dresser-Rand, Covestro. Products: Google
+            # Workspace, Voice and Ads, WIMM One
+            MINUS { VALUES ?value { wd:Q297410 wd:Q29000329 wd:Q267313 wd:Q4780797
+                wd:Q309245 wd:Q2000500 wd:Q7697349 wd:Q5307081 wd:Q812142
+                wd:Q509284 wd:Q51712 wd:Q7950747 wd:Q271982 } }
+            # Siemens is no subsidiary of Siemens
+            OPTIONAL { ?item rdfs:label ?name. FILTER(LANG(?name) = "en") }
+            FILTER(!BOUND(?name) || STR(?name) != STR(?valueLabel))
+            # software and services that are no company
+            MINUS {
+                VALUES ?product { wd:Q7397 wd:Q1668024 wd:Q19967801 }
+                ?value wdt:P31/wdt:P279* ?product
+                MINUS { ?value wdt:P31/wdt:P279* wd:Q4830453 }
+            }
+        }
+QUERY
+    )
+    [ -s wikidata-subsidiaries.csv ] && return
+    curl -fsS --retry 5 --retry-all-errors --retry-delay 60 --max-time 60 \
+        -A "$agent" -H 'Accept: text/csv' https://qlever.dev/api/wikidata \
+        --data-urlencode "query=$query" > subsidiaries.part
+    [ "$(wc -l < subsidiaries.part)" -gt 50000 ]
+    mv subsidiaries.part wikidata-subsidiaries.csv
 }
 
 fetch_ending_dates() {
@@ -253,4 +298,5 @@ ending_dates=$!
 fetch_azure
 tar -xf atlas-sources.tar.zst
 fetch_wikidata
+fetch_subsidiaries
 wait $ending_dates

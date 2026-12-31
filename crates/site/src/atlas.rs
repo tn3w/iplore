@@ -191,7 +191,7 @@ pub fn named(store: &Store, kind: &str, id: &str) -> Option<Value> {
     Some(named)
 }
 
-fn stored(store: &Store, kind: &str, id: &str) -> Option<Value> {
+pub fn stored(store: &Store, kind: &str, id: &str) -> Option<Value> {
     store.table("entities").get(format!("{kind}/{id}")).map(raw)
 }
 

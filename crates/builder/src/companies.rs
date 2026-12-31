@@ -595,8 +595,9 @@ fn part_subsidiaries(
             && let Some(own) = entity.and_then(|entity| by_entity.get(entity))
         {
             *item = own.clone();
-        } else if !names.is_itself(subject, &item.name)
-            && (named.contains(&item.id) || stated.is_some() && stated != entity)
+        } else if (stated.is_none() || stated != entity)
+            && !names.is_itself(subject, &item.name)
+            && (stated.is_some() || named.contains(&item.id))
         {
             item.matched_by = Match::Group;
         }
@@ -851,6 +852,8 @@ mod tests {
             subject(3, "Volkswagen AG"),
             subject(4, "Volkswagen AG"),
             subject(5, "Dialog Axiata PLC"),
+            subject(6, "BMW AG"),
+            subject(7, "Bayerische Motoren Werke Aktiengesellschaft"),
         ];
         let mut items: HashMap<u32, Item> = [
             (1, item("Q1", "Allianz SE", "DE")),
@@ -858,17 +861,23 @@ mod tests {
             (3, item("Q2", "Volkswagen Group", "DE")),
             (4, item("Q3", "Volkswagen", "DE")),
             (5, item("Q4", "Dialog", "LK")),
+            (6, item("Q5", "BMW", "DE")),
+            (7, item("Q5", "BMW", "DE")),
         ]
         .into();
         let entity =
             |lei: &str| LegalEntity { lei: lei.into(), ..LegalEntity::default() };
-        let legal = [(1, entity("A")), (3, entity("V")), (4, entity("V"))].into();
-        let entities = [("Q1".into(), "A".into()), ("Q2".into(), "V".into())].into();
+        let legal = [(1, "A"), (3, "V"), (4, "V"), (7, "B")];
+        let legal = legal.map(|(asn, lei)| (asn, entity(lei))).into();
+        let entities = [("Q1", "A"), ("Q2", "V"), ("Q5", "B")];
+        let entities = entities.map(|(id, lei)| (id.into(), lei.into())).into();
         part_subsidiaries(&subjects, &mut items, &entities, &legal, &names);
         assert_eq!(items[&1].matched_by, Match::Website);
         assert_eq!(items[&2].matched_by, Match::Group);
         assert_eq!((&*items[&3].id, &*items[&4].id), ("Q2", "Q2"));
-        assert_eq!(items[&5].matched_by, Match::Website);
+        for asn in 5..=7 {
+            assert_eq!(items[&asn].matched_by, Match::Website);
+        }
     }
 
     #[test]
