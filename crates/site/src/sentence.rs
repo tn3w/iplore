@@ -137,7 +137,7 @@ fn domain(found: &Value) -> Option<String> {
 fn has(amounts: &[(&Value, &str)]) -> String {
     let amounts = amounts.iter().filter_map(|(count, name)| {
         let count = count.as_u64().filter(|count| *count > 0)?;
-        Some(format!("{} {name}", with_separators(count)))
+        Some(format!("{} {name}", grouped(count)))
     });
     let amounts: Vec<String> = amounts.collect();
     if amounts.is_empty() {
@@ -146,7 +146,7 @@ fn has(amounts: &[(&Value, &str)]) -> String {
     format!(" It has {}.", amounts.join(", "))
 }
 
-fn with_separators(count: u64) -> String {
+pub fn grouped(count: u64) -> String {
     let digits = count.to_string();
     let groups = digits.as_bytes().rchunks(3).rev();
     let groups = groups.map(|group| String::from_utf8_lossy(group).into_owned());

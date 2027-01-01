@@ -47,7 +47,11 @@ const CNAME: u16 = 5;
 const PTR: u16 = 12;
 const MX: u16 = 15;
 const AAAA: u16 = 28;
-const RECORD_TYPES: [(&str, u16); 10] = [
+/// Only what a check of mail needs, each type is a question of its own.
+pub const MAIL_RECORDS: &[(&str, u16)] =
+    &[("A", A), ("AAAA", AAAA), ("MX", MX), ("TXT", TXT)];
+pub const TEXT_RECORDS: &[(&str, u16)] = &[("TXT", TXT)];
+pub const ALL_RECORDS: &[(&str, u16)] = &[
     ("A", A),
     ("AAAA", AAAA),
     ("CNAME", CNAME),
@@ -80,16 +84,11 @@ const DNS: Source = Source {
 const REVERSE: Source = Source { name: "reverse", ..DNS };
 const BLOCKLISTS: Source =
     Source { name: "blocklists", lasts: HOUR, most: 300, window: MINUTE };
-const LISTED: &str = "listed ";
-const ALL_RECORDS: &str = "records ";
-const ONLY_TEXT: &str = "text ";
-const FOR_MAIL: &str = "mail ";
 const BLOCKLIST_ZONES: [(&str, &str); 3] = [
     ("s5h.net", "all.s5h.net"),
     ("blocklist.de", "bl.blocklist.de"),
     ("DroneBL", "dnsbl.dronebl.org"),
 ];
-const CHECK: &str = "filters ";
 // a lost packet costs little, a slow server still has time to answer
 const DNS_TIMEOUTS: [Duration; 3] =
     [Duration::from_millis(400), Duration::from_secs(1), Duration::from_secs(2)];
@@ -180,42 +179,30 @@ impl Live {
         if found.is_null() { Err(UNKNOWN) } else { Ok(found) }
     }
 
-    pub async fn dns(&self, host: &str) -> Result<Value, Failure> {
-        let found = self.ask(format!("{ALL_RECORDS}{host}"), &DNS, |agent, subject| {
-            ask_records(agent, subject.strip_prefix(ALL_RECORDS)?, &RECORD_TYPES)
-        });
-        found.await?.ok_or(NO_ANSWER)
-    }
-
-    /// Only what a check of mail needs, each type is a question of its own.
-    pub async fn dns_mail(&self, host: &str) -> Result<Value, Failure> {
-        let found = self.ask(format!("{FOR_MAIL}{host}"), &DNS, |agent, subject| {
-            let types = [("A", A), ("AAAA", AAAA), ("MX", MX), ("TXT", TXT)];
-            ask_records(agent, subject.strip_prefix(FOR_MAIL)?, &types)
-        });
-        found.await?.ok_or(NO_ANSWER)
-    }
-
-    pub async fn dns_text(&self, host: String) -> Result<Value, Failure> {
-        let found = self.ask(format!("{ONLY_TEXT}{host}"), &DNS, |agent, subject| {
-            ask_records(agent, subject.strip_prefix(ONLY_TEXT)?, &[("TXT", TXT)])
-        });
+    pub async fn dns(
+        &self,
+        host: &str,
+        types: &'static [(&str, u16)],
+    ) -> Result<Value, Failure> {
+        let host = host.to_string();
+        let subject = format!("{} records {host}", types.len());
+        let found =
+            self.ask(subject, &DNS, move |agent, _| ask_records(agent, &host, types));
         found.await?.ok_or(NO_ANSWER)
     }
 
     pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
         let found = self.ask(reverse_name(address), &REVERSE, |agent, name| {
-            let question = format!("{RESOLVER}?name={name}&type=PTR");
-            let answer = get(agent, &question, "application/dns-json")?;
+            let answer = resolve(agent, name, "PTR")?;
             is_answered(&answer).then(|| json!(values(&answer, PTR)))
         });
         Ok(texts(&found.await?.ok_or(NO_ANSWER)?))
     }
 
     pub async fn detection(&self, host: &str) -> Result<Value, Failure> {
-        let filters = self.ask(format!("{CHECK}{host}"), &DNS, |agent, subject| {
-            ask_filters(agent, subject.strip_prefix(CHECK)?)
-        });
+        let name = host.to_string();
+        let question = move |agent: &Agent, _: &str| ask_filters(agent, &name);
+        let filters = self.ask(format!("filters {host}"), &DNS, question);
         let filters = filters.await?.ok_or(UNKNOWN)?;
         let blocked = items(&filters).filter(|filter| filter["is_blocked"] == true);
         Ok(json!({
@@ -232,18 +219,17 @@ impl Live {
             return Err(ONLY_IPV4);
         }
         let name = reverse_name(address).replace(".in-addr.arpa", "");
-        let found = self.ask(format!("{LISTED}{name}"), &BLOCKLISTS, |agent, subject| {
-            ask_blocklists(agent, subject.strip_prefix(LISTED)?)
-        });
-        let blocklists = found.await?.ok_or(NO_ANSWER)?;
-        Ok(listings_of(address, blocklists))
+        let subject = format!("listed {name}");
+        let question = move |agent: &Agent, _: &str| ask_blocklists(agent, &name);
+        let found = self.ask(subject, &BLOCKLISTS, question);
+        Ok(listings_of(address, found.await?.ok_or(NO_ANSWER)?))
     }
 
     async fn ask(
         &self,
         subject: String,
         source: &Source<'_>,
-        question: fn(&Agent, &str) -> Option<Value>,
+        question: impl FnOnce(&Agent, &str) -> Option<Value> + Send + 'static,
     ) -> Result<Option<Value>, Failure> {
         if let Some(answer) = self.remembered(&subject) {
             return Ok(answer);
@@ -470,21 +456,21 @@ fn records(agent: &Agent, host: &str) -> Option<Value> {
     }))
 }
 
-fn ask_resolver(agent: &Agent, host: &str, kind: &str) -> Option<Value> {
+fn resolve(agent: &Agent, host: &str, kind: &str) -> Option<Value> {
     let question = format!("{RESOLVER}?name={host}&type={kind}");
-    (0..DNS_ATTEMPTS).find_map(|_| {
-        let answer = get(agent, &question, "application/dns-json")?;
-        is_answered(&answer).then_some(answer)
-    })
+    get(agent, &question, "application/dns-json")
+}
+
+fn ask_resolver(agent: &Agent, host: &str, kind: &str) -> Option<Value> {
+    (0..DNS_ATTEMPTS).find_map(|_| resolve(agent, host, kind).filter(is_answered))
 }
 
 fn ask_records(agent: &Agent, host: &str, types: &[(&str, u16)]) -> Option<Value> {
     let answers: Vec<Option<Value>> = std::thread::scope(|scope| {
-        let ask = |(name, _): &(&str, u16)| {
-            let name = name.to_string();
-            scope.spawn(move || ask_resolver(agent, host, &name))
-        };
-        let asked: Vec<_> = types.iter().map(ask).collect();
+        let asked = types
+            .iter()
+            .map(|(name, _)| scope.spawn(move || ask_resolver(agent, host, name)));
+        let asked: Vec<_> = asked.collect();
         asked.into_iter().map(|answer| answer.join().ok().flatten()).collect()
     });
     let answers: Vec<Value> = answers.into_iter().collect::<Option<_>>()?;
@@ -547,10 +533,8 @@ fn ask_filters(agent: &Agent, host: &str) -> Option<Value> {
 fn ask_blocklists(agent: &Agent, name: &str) -> Option<Value> {
     let verdicts: Vec<Value> = std::thread::scope(|scope| {
         let asked = BLOCKLIST_ZONES.map(|(blocklist, zone)| {
-            let question = format!("{RESOLVER}?name={name}.{zone}&type=A");
-            let answer =
-                scope.spawn(move || get(agent, &question, "application/dns-json"));
-            (blocklist, answer)
+            let host = format!("{name}.{zone}");
+            (blocklist, scope.spawn(move || resolve(agent, &host, "A")))
         });
         let answers = asked.into_iter().filter_map(|(blocklist, answer)| {
             let is_listed = is_listed(&answer.join().ok()??)?;

@@ -3,7 +3,7 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 with the code `too_many_requests` and `Retry-After` for 10 seconds on every path but this documentation. `RateLimit-Policy` names the limit, no header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour: then the code is `too_many_live_questions`, and everything else still works. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, also the 429 of the limit. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Versions:** paths have no version, there is one API. Its version is `info.version` here: the first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know. All changes are in the [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md).\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "description": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n## Links\n\n| For | Link |\n| --- | --- |\n| Files for offline use | [Downloads](https://ip.tn3w.dev/downloads/) as `.ipl` and `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore) |\n| On a website | [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges) |\n| AI agents | MCP server `https://ip.tn3w.dev/mcp`, [llms.txt](https://ip.tn3w.dev/llms.txt), [instructions](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md) |\n| Every request, ready to run | [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) |\n| Meaning of every field, list and category | [Glossary](https://ip.tn3w.dev/glossary.json) |\n| Age and accuracy of the data | [Sources](https://ip.tn3w.dev/sources) |\n| Uptime, response times and traffic | [Status](https://status.tn3w.dev/) |\n| Code | [GitHub](https://github.com/tn3w/iplore), [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md), [report wrong data](https://github.com/tn3w/iplore/issues/new) |\n| Legal | [Terms](https://ip.tn3w.dev/terms), [privacy](https://ip.tn3w.dev/privacy), [licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES) |\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** have 50 entries a page. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know.",
     "version": "3.0.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
@@ -17,30 +17,47 @@
   },
   "servers": [
     {
-      "url": "https://ip.tn3w.dev"
+      "url": "https://ip.tn3w.dev",
+      "description": "Production, behind Cloudflare"
     }
   ],
   "security": [],
   "externalDocs": {
-    "description": "Source code and offline databases",
+    "description": "Source code, clients and offline databases",
     "url": "https://github.com/tn3w/iplore"
   },
   "tags": [
     {
-      "name": "Connect the dots",
-      "description": "Everything known about addresses, networks, companies, domains and places, and how they belong together. Every answer links to the next with kind and id."
-    },
-    {
-      "name": "Any address",
-      "description": "Facts about an address in the path"
+      "name": "Addresses",
+      "description": "Place, network, operator, risk and names of any address, and who is in a log"
     },
     {
       "name": "Your address",
-      "description": "Facts about the address the request comes from, never cached"
+      "description": "The same for the address the request comes from, never cached"
+    },
+    {
+      "name": "Search and compare",
+      "description": "Recognize anything, ask about many things at once and find what they share"
+    },
+    {
+      "name": "Networks, companies, places",
+      "description": "Pages about them and everything else with an id. Every answer links to the next with `kind` and `id`"
+    },
+    {
+      "name": "Domains",
+      "description": "Hosting, DNS, mail, owner and lookalikes of a domain, and where to report it"
+    },
+    {
+      "name": "Email",
+      "description": "Disposable domains, mailboxes and forwarding services"
+    },
+    {
+      "name": "Data",
+      "description": "Files, sources and accuracy"
     },
     {
       "name": "Badges",
-      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges)."
+      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges)"
     }
   ],
   "paths": {
@@ -48,7 +65,7 @@
       "get": {
         "operationId": "lookup",
         "tags": [
-          "Any address"
+          "Addresses"
         ],
         "summary": "Everything about an address",
         "description": "Place, network, operator, abuse and reverse DNS names in one answer. **Use this one** for every visitor, request or line of a log: it is small and fast. `/api/ip/{address}` adds its connections.",
@@ -104,7 +121,7 @@
       "get": {
         "operationId": "country",
         "tags": [
-          "Any address"
+          "Addresses"
         ],
         "summary": "Country of an address",
         "description": "Two-letter country code, empty if the country is unknown or the address is private.",
@@ -158,7 +175,7 @@
       "get": {
         "operationId": "ptr",
         "tags": [
-          "Any address"
+          "Addresses"
         ],
         "summary": "Reverse DNS names of an address",
         "description": "Reverse DNS names (PTR records), one per line, empty if there are none. One address can have dozens of them. Names come from our own scan. IPv6 names it has not found and IPv4 blocks of 256 addresses where it found none are asked right now.",
@@ -339,10 +356,10 @@
       "get": {
         "operationId": "search",
         "tags": [
-          "Connect the dots"
+          "Search and compare"
         ],
         "summary": "Recognize anything and search by name",
-        "description": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. `total` is 0 if nothing was found.",
+        "description": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists: ask `/api/{kind}/{id}` about it. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. `total` is 0 if nothing was found.",
         "parameters": [
           {
             "name": "q",
@@ -357,7 +374,7 @@
           {
             "name": "kind",
             "in": "query",
-            "description": "Only these kinds. Others are refused with 400",
+            "description": "Only these kinds",
             "schema": {
               "type": "array",
               "items": {
@@ -448,10 +465,10 @@
       "get": {
         "operationId": "batch",
         "tags": [
-          "Connect the dots"
+          "Search and compare"
         ],
         "summary": "Many things at once",
-        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
+        "description": "Main facts of up to 50 things, separated by commas, spaces or line breaks. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
         "parameters": [
           {
             "name": "q",
@@ -524,7 +541,7 @@
       "post": {
         "operationId": "batchPosted",
         "tags": [
-          "Connect the dots"
+          "Search and compare"
         ],
         "summary": "Up to 1,000 things at once",
         "description": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
@@ -605,16 +622,16 @@
       "get": {
         "operationId": "shared",
         "tags": [
-          "Connect the dots"
+          "Search and compare"
         ],
         "summary": "What things have in common",
-        "description": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized or not known is in `unknown`.",
+        "description": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are written as in `/api/batch`. Whatever is not recognized or not known is in `unknown`.",
         "parameters": [
           {
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "2 to 10 things. Fewer or more are refused with 400",
+            "description": "2 to 10 things",
             "schema": {
               "type": "string"
             },
@@ -683,7 +700,7 @@
       "get": {
         "operationId": "findWebsites",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "Find websites by what they use",
         "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas: all of them must match, but only one `ending`. At least one filter besides `not` is needed, at most 10 values together. Domains and AS numbers that nothing is known about are named in `unknown`.",
@@ -934,7 +951,7 @@
       "get": {
         "operationId": "findNetworks",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "Find networks by category and country",
         "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
@@ -1079,10 +1096,10 @@
       "get": {
         "operationId": "findCompanies",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "Find companies by category and country",
-        "description": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together.",
+        "description": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. The filters work as in `/api/networks`.",
         "parameters": [
           {
             "name": "category",
@@ -1224,7 +1241,7 @@
       "get": {
         "operationId": "path",
         "tags": [
-          "Connect the dots"
+          "Search and compare"
         ],
         "summary": "How data gets from one network to another",
         "description": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
@@ -1324,7 +1341,7 @@
       "post": {
         "operationId": "summary",
         "tags": [
-          "Connect the dots"
+          "Addresses"
         ],
         "summary": "Who is in a log",
         "description": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`. A text without addresses is answered with zeros.",
@@ -1400,7 +1417,9 @@
                   ],
                   "providers": [
                     {
-                      "id": "Amazon Web Services",
+                      "kind": "provider",
+                      "name": "Amazon Web Services",
+                      "id": "amazon-web-services",
                       "addresses": 12,
                       "mentions": 300
                     }
@@ -1460,7 +1479,7 @@
       "get": {
         "operationId": "whereToReport",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "Where to report a website",
         "description": "Finds the providers responsible for a phishing, scam or malware website (platform, host, registrar, registry, DNS, mail) and where to report it: first their pages, then email addresses. Also lists blocklists such as Google Safe Browsing, and authorities. The website itself is never opened.",
@@ -1523,10 +1542,10 @@
       "get": {
         "operationId": "overview",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "Counts, rankings and categories",
-        "description": "Where to start browsing. More of a list: /api/overview/all/{list}.",
+        "description": "Where to start browsing. More of a list: `/api/overview/all/{list}`.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Lists"
@@ -1579,7 +1598,7 @@
       "get": {
         "operationId": "sources",
         "tags": [
-          "Connect the dots"
+          "Data"
         ],
         "summary": "Sources and accuracy",
         "description": "When the database was built, how accurate its locations are, and the date of every source.",
@@ -1632,10 +1651,10 @@
       "get": {
         "operationId": "downloads",
         "tags": [
-          "Connect the dots"
+          "Data"
         ],
         "summary": "Files to download",
-        "description": "The databases and lists for offline use, with size, date and checksum. All are free and most are built several times a day. `?format=csv` makes a table.",
+        "description": "The databases and lists for offline use, with size, date and checksum.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Format"
@@ -1691,7 +1710,7 @@
       "get": {
         "operationId": "describeAddress",
         "tags": [
-          "Connect the dots"
+          "Addresses"
         ],
         "summary": "An address with all its connections",
         "description": "The answer of `/lookup/{address}` plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites. **Only for a closer look** at one address, `/lookup/{address}` is smaller and faster.",
@@ -1750,7 +1769,7 @@
       "get": {
         "operationId": "addressDetection",
         "tags": [
-          "Connect the dots"
+          "Addresses"
         ],
         "summary": "Which blocklists list an address right now",
         "description": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted, none are asked about addresses nobody can reach, such as private ones. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
@@ -1816,7 +1835,7 @@
       "get": {
         "operationId": "describeNetwork",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "A block of addresses",
         "description": "IPv4 from /8, IPv6 from /16. The address is rounded down to the start of the block.",
@@ -1887,10 +1906,10 @@
       "get": {
         "operationId": "networkList",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "A whole list of a block of addresses",
-        "description": "Lists of `/api/network/{address}/{length}` page by page, whole with `format=txt`, or with `format=csv` up to 50,000 entries at once.",
+        "description": "Like `/api/{kind}/{id}/{list}`, for a block of addresses.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Address"
@@ -1998,7 +2017,7 @@
       "get": {
         "operationId": "describeDomain",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "A domain",
         "description": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the data are looked up in DNS.",
@@ -2067,7 +2086,7 @@
       "get": {
         "operationId": "domainRegistration",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "Who registered a domain",
         "description": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 503 with `no_answer` if the registry did not answer: some refuse servers that ask often.",
@@ -2133,10 +2152,10 @@
       "get": {
         "operationId": "domainDetection",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "How many security filters block a domain",
-        "description": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers are remembered for 6 hours. Those that do not answer are left out. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
+        "description": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name, and remembers the answers for 6 hours. Those that do not answer are left out. They can be wrong, and 0 does not mean safe: new phishing is often not listed yet. The website itself is never opened.",
         "parameters": [
           {
             "name": "name",
@@ -2199,10 +2218,10 @@
       "get": {
         "operationId": "similarDomains",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "Names that can be mistaken for a domain",
-        "description": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof of phishing: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
+        "description": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
         "parameters": [
           {
             "name": "name",
@@ -2299,7 +2318,7 @@
       "get": {
         "operationId": "checkDomain",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "Check the DNS and mail settings of a domain",
         "description": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
@@ -2391,10 +2410,10 @@
       "get": {
         "operationId": "checkEmail",
         "tags": [
-          "Connect the dots"
+          "Email"
         ],
         "summary": "Is an email domain disposable?",
-        "description": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few of the 1,000 live questions an hour that each visitor has, so check long lists with `POST /api/email`.",
+        "description": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few live questions, so check long lists with `POST /api/email`.",
         "parameters": [
           {
             "name": "address",
@@ -2486,7 +2505,7 @@
       "post": {
         "operationId": "checkEmails",
         "tags": [
-          "Connect the dots"
+          "Email"
         ],
         "summary": "Check a list of email domains",
         "description": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. An array gets one answer for every entry in the same order, in text empty lines are left out. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
@@ -2572,7 +2591,7 @@
       "get": {
         "operationId": "dnsRecords",
         "tags": [
-          "Connect the dots"
+          "Domains"
         ],
         "summary": "DNS records of a host name",
         "description": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
@@ -2649,7 +2668,7 @@
       "get": {
         "operationId": "describe",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "A network, company, place or anything else",
         "description": "Facts and the first 50 entries of every list.",
@@ -2738,10 +2757,10 @@
       "get": {
         "operationId": "list",
         "tags": [
-          "Connect the dots"
+          "Networks, companies, places"
         ],
         "summary": "A whole list",
-        "description": "Every list in an answer can be read whole: page by page as JSON, whole with `format=txt`, or as a table with `format=csv`, which **stops after 50,000 entries** and names the next page in the header `Link`. All blocks of a network, ready for a firewall and always complete: `/api/asn/3320/prefixes?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
+        "description": "Page by page as JSON, or as text or a table with `format`. All blocks of a network for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file.",
         "parameters": [
           {
             "name": "kind",
@@ -2911,7 +2930,7 @@
           "Badges"
         ],
         "summary": "Badge, card or banner",
-        "description": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Only `show=provider` names the VPN of an address, and is kept for an hour. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
+        "description": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Only `show=provider` names the VPN of an address, and is kept for an hour. Nothing known gives a grey badge.",
         "parameters": [
           {
             "name": "kind",
@@ -3118,7 +3137,7 @@
         "name": "fields",
         "in": "query",
         "required": false,
-        "description": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+        "description": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
         "schema": {
           "type": "string"
         },
@@ -3128,7 +3147,7 @@
         "name": "format",
         "in": "query",
         "required": false,
-        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+        "description": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
         "schema": {
           "type": "string",
           "enum": [
@@ -3142,7 +3161,7 @@
       "Page": {
         "name": "page",
         "in": "query",
-        "description": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
+        "description": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
         "schema": {
           "type": "integer",
           "minimum": 0,
@@ -3340,7 +3359,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "`too_many_requests`: more than 1,000 requests in 10 seconds, every path but the documentation answers this. `too_many_live_questions`: too many questions in an hour that DNS or a registry must answer, other requests still work. Wait `Retry-After` seconds",
+        "description": "`too_many_requests`: more than 1,000 requests in 10 seconds, every path but the documentation answers this. `too_many_live_questions`: more than 1,000 questions in an hour that DNS or a registry must answer, other requests still work",
         "headers": {
           "Retry-After": {
             "description": "Seconds to wait",
@@ -3375,7 +3394,7 @@
         }
       },
       "NotValid": {
-        "description": "The question is not valid, or has a parameter or field that does not exist here",
+        "description": "The question is not valid, or has a parameter (`unknown_parameter`), field (`unknown_field`) or page (`unknown_page`) that does not exist here",
         "content": {
           "application/json": {
             "schema": {
@@ -3435,7 +3454,7 @@
               "too_many_things": {
                 "value": {
                   "error": "too_many_things",
-                  "message": "at most 10 values together"
+                  "message": "at most 50 things at once, 1,000 with POST, 10 to compare"
                 }
               },
               "unknown_value": {
@@ -3483,7 +3502,7 @@
               "too_large": {
                 "value": {
                   "error": "too_large",
-                  "message": "the body may have 1 MiB at most"
+                  "message": "the text is too large, see https://ip.tn3w.dev/docs"
                 }
               }
             }
@@ -3604,7 +3623,7 @@
           },
           "ptr": {
             "$ref": "#/components/schemas/ReverseNames",
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask"
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.1 seconds is null, ask again a few minutes later. Nothing is asked if `fields` leaves out `ptr`. `batch` and the start of a network never ask"
           },
           "special": {
             "anyOf": [
@@ -4558,7 +4577,7 @@
               },
               "country": {
                 "type": "string",
-                "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
+                "description": "Where the network is registered, not where its addresses are used."
               },
               "country_share_percent": {
                 "type": "number",
@@ -4570,7 +4589,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "postal_address": {
                 "type": "string",
@@ -4624,7 +4643,7 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Addresses by anonymising service."
               },
               "status": {
                 "type": "string",
@@ -4672,7 +4691,7 @@
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites that answer on its addresses, of about 5 million popular domains."
               },
               "world_share_percent": {
                 "type": "number",
@@ -4701,7 +4720,7 @@
               },
               "countries": {
                 "$ref": "#/components/schemas/List",
-                "description": "Countries by number of addresses or members."
+                "description": "Countries by number of addresses."
               },
               "customers": {
                 "$ref": "#/components/schemas/List",
@@ -4803,7 +4822,7 @@
               },
               "country": {
                 "type": "string",
-                "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
+                "description": "Where the company is registered, not where its addresses are used."
               },
               "description": {
                 "type": "string",
@@ -4869,7 +4888,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "owner": {
                 "type": "array",
@@ -4891,7 +4910,7 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Addresses by anonymising service."
               },
               "subsidiary": {
                 "type": "array",
@@ -4930,7 +4949,7 @@
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites that answer on its addresses, of about 5 million popular domains."
               },
               "wikidata": {
                 "type": "string",
@@ -4955,7 +4974,7 @@
             "properties": {
               "asns": {
                 "$ref": "#/components/schemas/List",
-                "description": "Number of networks registered here, or the networks of a company."
+                "description": "Its networks."
               },
               "countries": {
                 "$ref": "#/components/schemas/List",
@@ -5054,7 +5073,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "population": {
                 "type": "integer",
@@ -5076,7 +5095,7 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Addresses by anonymising service."
               },
               "square_kilometers": {
                 "type": "number",
@@ -5102,7 +5121,7 @@
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites that answer on its addresses, of about 5 million popular domains."
               }
             },
             "additionalProperties": false
@@ -5166,7 +5185,7 @@
               },
               "country": {
                 "$ref": "#/components/schemas/Link",
-                "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
+                "description": "Country of the city."
               },
               "latitude": {
                 "type": "number",
@@ -5178,7 +5197,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "population": {
                 "type": "integer",
@@ -5197,7 +5216,7 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Addresses by anonymising service."
               },
               "threats": {
                 "type": "object",
@@ -5282,7 +5301,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "purpose": {
                 "type": "string",
@@ -5301,7 +5320,7 @@
                 "additionalProperties": {
                   "type": "integer"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Addresses by anonymising service."
               },
               "threats": {
                 "type": "object",
@@ -5347,7 +5366,7 @@
               },
               "countries": {
                 "$ref": "#/components/schemas/List",
-                "description": "Countries by number of addresses or members."
+                "description": "Countries by number of addresses."
               },
               "networks": {
                 "$ref": "#/components/schemas/List",
@@ -5378,11 +5397,11 @@
             "properties": {
               "country": {
                 "$ref": "#/components/schemas/Link",
-                "description": "Country. For networks and companies: where they are registered, not where the addresses are used."
+                "description": "Country of the ending."
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "operator": {
                 "type": "string",
@@ -5394,7 +5413,7 @@
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites with this ending, of about 5 million popular domains."
               },
               "operator_country": {
                 "type": "string",
@@ -5439,7 +5458,7 @@
               },
               "websites": {
                 "$ref": "#/components/schemas/List",
-                "description": "Websites hosted here, the most popular first."
+                "description": "Websites with this ending, the most popular first."
               }
             },
             "additionalProperties": false
@@ -5477,7 +5496,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "purpose": {
                 "type": "string",
@@ -5492,7 +5511,7 @@
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites that use it, of about 5 million popular domains."
               }
             },
             "additionalProperties": false
@@ -5525,7 +5544,7 @@
               },
               "websites": {
                 "$ref": "#/components/schemas/List",
-                "description": "Websites hosted here, the most popular first."
+                "description": "Websites that use it, the most popular first."
               }
             },
             "additionalProperties": false
@@ -5552,19 +5571,19 @@
               },
               "companies": {
                 "type": "integer",
-                "description": "Companies, the largest first."
+                "description": "Number of companies."
               },
               "name": {
                 "type": "string",
-                "description": "Name of this thing. Registries and databases may spell it differently."
+                "description": "Name. Registries and databases may spell it differently."
               },
               "networks": {
                 "type": "integer",
-                "description": "Autonomous systems, the largest first."
+                "description": "Number of networks."
               },
               "websites": {
                 "type": "integer",
-                "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+                "description": "Websites in this category, of about 5 million popular domains."
               }
             },
             "additionalProperties": false
@@ -5585,7 +5604,7 @@
               },
               "countries": {
                 "$ref": "#/components/schemas/List",
-                "description": "Countries by number of addresses or members."
+                "description": "Countries by number of members."
               },
               "networks": {
                 "$ref": "#/components/schemas/List",
@@ -5593,7 +5612,7 @@
               },
               "websites": {
                 "$ref": "#/components/schemas/List",
-                "description": "Websites hosted here, the most popular first."
+                "description": "Websites in this category, the most popular first."
               }
             },
             "additionalProperties": false
@@ -5733,7 +5752,7 @@
                 "items": {
                   "$ref": "#/components/schemas/Link"
                 },
-                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+                "description": "Services whose verification record is in its DNS. An account existed, it may no longer be used."
               },
               "is_asked_now": {
                 "type": "boolean",
@@ -5982,7 +6001,7 @@
           },
           "ptr": {
             "$ref": "#/components/schemas/ReverseNames",
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask"
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.1 seconds is null, ask again a few minutes later. Nothing is asked if `fields` leaves out `ptr`. `batch` and the start of a network never ask"
           },
           "registered": {
             "type": "array",
@@ -7528,9 +7547,18 @@
       "ContentGroup": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "const": "provider",
+            "description": "Only of providers."
+          },
           "id": {
             "type": "string",
-            "description": "The value itself."
+            "description": "Id of the provider, or the value itself."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the provider."
           },
           "addresses": {
             "type": "integer",
@@ -7731,7 +7759,7 @@
               "$ref": "#/components/schemas/ContentGroup"
             },
             "maxItems": 20,
-            "description": "Services or providers behind the addresses, by name. At most 20, the most addresses first."
+            "description": "Services or providers behind the addresses. At most 20, the most addresses first."
           },
           "riskiest": {
             "type": "array",
@@ -8031,10 +8059,11 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "Only of countries and networks.",
+            "description": "Only of countries, networks and providers.",
             "enum": [
               "country",
-              "asn"
+              "asn",
+              "provider"
             ]
           },
           "id": {
@@ -8043,7 +8072,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Name of the country or network."
+            "description": "Name of the country, network or provider."
           },
           "addresses": {
             "type": "integer",
@@ -8293,7 +8322,7 @@
               "$ref": "#/components/schemas/SummaryGroup"
             },
             "maxItems": 20,
-            "description": "Services or providers behind the addresses, by name. At most 20, the most mentioned first."
+            "description": "Services or providers behind the addresses. At most 20, the most mentioned first."
           },
           "riskiest": {
             "type": "array",
@@ -9577,7 +9606,7 @@
         "items": {
           "type": "string"
         },
-        "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask",
+        "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.1 seconds is null, ask again a few minutes later. Nothing is asked if `fields` leaves out `ptr`. `batch` and the start of a network never ask",
         "examples": [
           [
             "one.one.one.one"

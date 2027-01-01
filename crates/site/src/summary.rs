@@ -9,6 +9,7 @@ use std::{
 
 use reader::{Special, parse_address};
 use serde_json::{Value, json};
+use store::slug;
 
 use crate::{Data, FAILED, Failure, explore::RISKY, find, items};
 
@@ -152,6 +153,7 @@ fn links(answer: &Value) -> [Value; GROUPS.len()] {
     let country = &answer["place"]["country"];
     let network = &answer["network"];
     let label = |field: &str| json!({ "id": answer["abuse"][field] });
+    let provider = answer["abuse"]["provider"].as_str();
     let asn = network["asn"].as_u64().map(|asn| asn.to_string());
     [
         json!({ "kind": "country", "id": country["code"], "name": country["name"] }),
@@ -159,7 +161,7 @@ fn links(answer: &Value) -> [Value; GROUPS.len()] {
         label("user_type"),
         label("anonymizer"),
         label("threat"),
-        label("provider"),
+        json!({ "kind": "provider", "id": provider.map(slug), "name": provider }),
     ]
 }
 
@@ -218,5 +220,13 @@ mod tests {
         ];
         let expected = expected.map(|(address, count)| (address.to_string(), count));
         assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn providers_have_the_id_of_their_page() {
+        let answer = json!({ "abuse": { "provider": "Cloudflare DNS" } });
+        let [.., provider] = links(&answer);
+        let expected = json!({ "kind": "provider", "id": "cloudflare-dns", "name": "Cloudflare DNS" });
+        assert_eq!(provider, expected);
     }
 }

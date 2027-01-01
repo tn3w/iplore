@@ -16,6 +16,7 @@ use crate::{
     current, describe_address, describe_network,
     draw::{Entity, Field, Look, Size, Style, Theme, picture},
     explore, items, names, network_in,
+    sentence::grouped,
 };
 
 const NOT_AN_OPTION: Failure = Failure::invalid(
@@ -216,13 +217,6 @@ fn nothing_known(id: String) -> Entity {
     let (word, about) = ("Unknown", "Nothing known".into());
     let Fields(fields) = fields;
     Entity { kind: "unknown", label: id, word, about, fields, near: Vec::new() }
-}
-
-fn grouped(number: u64) -> String {
-    let digits = number.to_string();
-    let groups = digits.as_bytes().rchunks(3).rev();
-    let groups = groups.map(|group| String::from_utf8_lossy(group).into_owned());
-    groups.collect::<Vec<_>>().join(",")
 }
 
 fn short(number: u64) -> String {

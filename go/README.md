@@ -76,9 +76,9 @@ for website, err := range client.Items(ctx, websites) {
 }
 ```
 
-A misspelled filter is named in `Unknown` of the answer. `Networks` and
-`Companies` filter by category and country. A whole list of ids comes at once, however long, such as
-all blocks of a network for a firewall or all hosts of a domain:
+Domains and AS numbers that no website uses are named in `Unknown`, other misspelled filters fail.
+`Networks` and `Companies` filter by category and country. A whole list of ids comes at once,
+however long, such as all blocks of a network for a firewall or all hosts of a domain:
 
 ```go
 blocks, err := client.EntryIDs(ctx, "asn", "3320", "prefixes")

@@ -256,8 +256,8 @@ fn users_of(store: &Store, operator: &str) -> u64 {
     count_of(store, "dns_users", operator).max(count_of(store, "mail_users", operator))
 }
 
-fn count_of(store: &Store, table: &str, name: &str) -> u64 {
-    store.table(table).get(name).and_then(|mut it| read_varint(&mut it)).unwrap_or(0)
+fn count_of(store: &Store, table: &str, key: impl AsRef<[u8]>) -> u64 {
+    atlas::count(store, table, key).unwrap_or(0)
 }
 
 fn private_company(store: &Store, facts: &Map<String, Value>) -> Option<Value> {
@@ -270,10 +270,8 @@ fn private_company(store: &Store, facts: &Map<String, Value>) -> Option<Value> {
 }
 
 fn websites_at(store: &Store, address: &str) -> u64 {
-    let address =
-        address.parse().ok().map(|address| store::number(address).to_be_bytes());
-    let hosted = address.and_then(|address| store.table("hosted").get(address));
-    hosted.and_then(|mut packed| read_varint(&mut packed)).unwrap_or(0)
+    let Ok(address) = address.parse() else { return 0 };
+    count_of(store, "hosted", store::number(address).to_be_bytes())
 }
 
 fn field(facts: &Map<String, Value>, name: &str) -> Vec<String> {

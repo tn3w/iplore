@@ -10,7 +10,7 @@ use crate::{
     Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY,
     check::{judge_dmarc, judge_spf, record, starts_with, values},
     current,
-    live::BUSY,
+    live::{BUSY, MAIL_RECORDS, TEXT_RECORDS},
     posted_list, texts,
 };
 
@@ -24,9 +24,10 @@ pub async fn find(data: &Data, address: &str) -> Result<Value, Failure> {
     let domain = domain_of(address).ok_or(NOT_A_DOMAIN)?;
     let store = current(&data.emails)?;
     let organisation = registrable(&domain).ok_or(NOT_A_DOMAIN)?;
+    let policy = format!("_dmarc.{organisation}");
     let (own, dmarc) = tokio::join!(
-        data.live.dns_mail(&domain),
-        data.live.dns_text(format!("_dmarc.{organisation}")),
+        data.live.dns(&domain, MAIL_RECORDS),
+        data.live.dns(&policy, TEXT_RECORDS),
     );
     let answered = |found: Result<Value, Failure>| match found {
         Err(failure) if failure == BUSY => Err(failure),

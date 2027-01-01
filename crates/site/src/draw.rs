@@ -3,7 +3,6 @@
 
 use std::{
     collections::{BTreeSet, HashMap},
-    fmt::Display,
     sync::LazyLock,
 };
 
@@ -297,10 +296,6 @@ fn cloud(x: f64, y: f64, r: f64, most: f64, fill: &str) -> String {
     )
 }
 
-fn clipped(content: impl Display, more: &str) -> String {
-    format!("<g clip-path=\"url(#c)\" {more}>{content}</g>")
-}
-
 fn badge(entity: &Entity, look: &Look, fields: &[&Field]) -> String {
     let h = look.height;
     let (size, gap, most) = (h * 0.6, (h * 0.4).round(), h * 18.0);
@@ -357,9 +352,6 @@ fn badge(entity: &Entity, look: &Look, fields: &[&Field]) -> String {
 
 fn badge_ground(look: &Look, w: f64, h: f64, r: f64, split: f64) -> String {
     let (is_split, is_solid) = (look.is(Style::Split), look.is(Style::Solid));
-    let clip = format!(
-        "<clipPath id=\"c\"><rect width=\"{w}\" height=\"{h}\" rx=\"{r}\"/></clipPath>"
-    );
     let mut ground = match look.style {
         Style::Solid => rect(0.0, 0.0, w, h, "var(--accent)", ""),
         Style::Split => {
@@ -376,7 +368,15 @@ fn badge_ground(look: &Look, w: f64, h: f64, r: f64, split: f64) -> String {
         ground += &cloud(0.0, h * 0.6, reach, most, look.unless_solid("accent"));
         ground += &format!("<g opacity=\"{opacity}\">{}</g>", grainy("n", w, h, &soft));
     }
-    clip + &clipped(ground, "") + &border(look, w, h, r)
+    framed(&ground, look, w, h, r)
+}
+
+fn framed(ground: &str, look: &Look, w: f64, h: f64, r: f64) -> String {
+    let border = border(look, w, h, r);
+    format!(
+        "<clipPath id=\"c\"><rect width=\"{w}\" height=\"{h}\" rx=\"{r}\"/></clipPath>\
+         <g clip-path=\"url(#c)\" >{ground}</g>{border}"
+    )
 }
 
 fn border(look: &Look, w: f64, h: f64, r: f64) -> String {
@@ -425,10 +425,7 @@ fn backdrop(look: &Look, w: f64, h: f64, head: f64) -> String {
     } else if look.is(Style::Node) {
         ground += &raster(w, h);
     }
-    format!(
-        "<clipPath id=\"c\"><rect width=\"{w}\" height=\"{h}\" rx=\"{r}\"/></clipPath>{}",
-        clipped(ground, "")
-    ) + &border(look, w, h, r)
+    framed(&ground, look, w, h, r)
 }
 
 fn named<'a>(entity: &'a Entity, look: &'a Look) -> (&'a str, Font) {

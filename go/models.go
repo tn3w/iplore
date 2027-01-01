@@ -151,7 +151,7 @@ type LinkList struct {
 // ListPage is a page of 50 entries of a list, [Client.Items] goes through all.
 type ListPage struct {
 	Total   int64    `json:"total"`
-	Unknown []string `json:"unknown"` // what the filters misspelled
+	Unknown []string `json:"unknown"` // domains and AS numbers that no website uses
 	Listed  int64    `json:"listed"`
 	Page    int      `json:"page"`
 	Pages   int      `json:"pages"`

@@ -9,18 +9,12 @@ use rmcp::{
 };
 use serde::Deserialize;
 
-use crate::mcp::Tools;
+use crate::mcp::{Name, Tools};
 
 #[derive(Deserialize, JsonSchema)]
 struct Subject {
     #[schemars(description = "Address, network, AS number, company or domain")]
     thing: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
-struct Name {
-    #[schemars(description = "Domain, for example example.org")]
-    domain: String,
 }
 
 #[derive(Deserialize, JsonSchema)]

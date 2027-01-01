@@ -13,11 +13,12 @@ day and named by date.
 - API 3.0.0: links have no `note` any more, its facts have names: `rank`, `cone`, `rpki`, `purpose`, `handle`, `region`,
   `distance_km`, `date`, `from`, `to`, `country_share_percent`, `is_exit` and `bytes_per_second`, also in CSV and the packages
 - API 3.0.0: ids of providers are written like those of companies, `cloudflare-dns`. Names such as
-  `Cloudflare DNS` and any case still work
+  `Cloudflare DNS` and any case still work. `providers` of a summary have `kind`, `id` and `name`
 - API 3.0.0: a page after the last is refused with `unknown_page`, `unknown_list` names the lists there are
 - API 3.0.0: `addresses` of an IPv6 block is null instead of 0, and `summary.unit` says what its numbers count
 - API: `lists=false` leaves out the lists of a page, which makes that of AS13335 1 KB instead of 50
 - API: the 429 of the request limit is JSON with `too_many_requests`, and scripts on websites can read it
+- API: [the documentation](https://ip.tn3w.dev/docs) starts with links and clients, and groups its requests by topic
 - API: `openapi.json` has all values of the filters and says which of two paths to use and what a
   new version means
 - Databases: `confidence` of a place is measured anew, each block of an operator counts once. Higher values are

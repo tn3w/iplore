@@ -30,7 +30,7 @@ use axum::{
     Json, Router,
     body::Bytes,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, RawQuery, Request, State},
-    http::{Extensions, HeaderName, StatusCode, header::CONTENT_TYPE},
+    http::{Extensions, HeaderName, StatusCode},
     middleware::{Next, from_fn},
     response::Response,
     routing::{get, post},
@@ -132,9 +132,7 @@ impl Data {
         &self,
         work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
     ) -> Result<T, Failure> {
-        let _place = self.places.acquire().await.map_err(|_| FAILED)?;
-        let data = self.clone();
-        spawn_blocking(move || work(&data)).await.unwrap_or(Err(FAILED))
+        self.with_place(&self.places, work).await
     }
 
     /// Lists and batches take long and wait for places of their own, so that
@@ -143,7 +141,15 @@ impl Data {
         &self,
         work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
     ) -> Result<T, Failure> {
-        let _place = self.list_places.acquire().await.map_err(|_| FAILED)?;
+        self.with_place(&self.list_places, work).await
+    }
+
+    async fn with_place<T: Send + 'static>(
+        &self,
+        places: &Semaphore,
+        work: impl FnOnce(&Self) -> Result<T, Failure> + Send + 'static,
+    ) -> Result<T, Failure> {
+        let _place = places.acquire().await.map_err(|_| FAILED)?;
         let data = self.clone();
         spawn_blocking(move || work(&data)).await.unwrap_or(Err(FAILED))
     }
@@ -220,8 +226,11 @@ fn routes(data: Data) -> Router {
         .route("/api/shared", get(shared))
         .route("/api/overview", get(overview))
         .route("/api/websites", get(find_websites))
-        .route("/api/networks", get(find_networks))
-        .route("/api/companies", get(find_companies))
+        .route("/api/networks", get(|data, asked| find_members("networks", data, asked)))
+        .route(
+            "/api/companies",
+            get(|data, asked| find_members("companies", data, asked)),
+        )
         .route("/api/path", get(find_path))
         .route("/api/summary", post(summarize).layer(DefaultBodyLimit::max(LONGEST_TEXT)))
         .route("/api/dns/{host}", get(dns_records))
@@ -237,7 +246,7 @@ fn routes(data: Data) -> Router {
         .route("/api/domain/{name}/detection", get(domain_detection))
         .route("/api/domain/{name}/similar", get(similar_domains))
         .route("/api/domain/{name}/check", get(domain_check))
-        .route("/api/email", get(no_domain).post(check_emails))
+        .route("/api/email", get(NOT_A_DOMAIN).post(check_emails))
         .route("/api/email/{address}", get(check_email))
         .route("/api/{kind}/{id}", get(explore))
         .route("/api/{kind}/{id}/{list}", get(explore_list))
@@ -246,19 +255,19 @@ fn routes(data: Data) -> Router {
         .route("/sitemap/{file}", get(pages::sitemap))
         .route("/network/{address}/{length}", get(pages::network_page))
         .route("/{kind}/{id}", get(pages::page))
-        .route("/lookup/", get(no_address))
-        .route("/country/", get(no_address))
-        .route("/ptr/", get(no_address))
-        .route("/api", get(no_such_path))
-        .route("/api/", get(no_such_path))
-        .route("/api/ip", get(no_address))
-        .route("/api/domain", get(no_domain))
-        .route("/api/dns", get(no_domain))
-        .route("/lookup/{address}/{*rest}", get(no_such_path))
-        .route("/country/{address}/{*rest}", get(no_such_path))
-        .route("/ptr/{address}/{*rest}", get(no_such_path))
-        .route("/api/{path}", get(no_such_path))
-        .route("/api/{kind}/{id}/{list}/{*rest}", get(no_such_path))
+        .route("/lookup/", get(NOT_AN_ADDRESS))
+        .route("/country/", get(NOT_AN_ADDRESS))
+        .route("/ptr/", get(NOT_AN_ADDRESS))
+        .route("/api", get(NO_SUCH_PATH))
+        .route("/api/", get(NO_SUCH_PATH))
+        .route("/api/ip", get(NOT_AN_ADDRESS))
+        .route("/api/domain", get(NOT_A_DOMAIN))
+        .route("/api/dns", get(NOT_A_DOMAIN))
+        .route("/lookup/{address}/{*rest}", get(NO_SUCH_PATH))
+        .route("/country/{address}/{*rest}", get(NO_SUCH_PATH))
+        .route("/ptr/{address}/{*rest}", get(NO_SUCH_PATH))
+        .route("/api/{path}", get(NO_SUCH_PATH))
+        .route("/api/{kind}/{id}/{list}/{*rest}", get(NO_SUCH_PATH))
         .layer(from_fn(finish))
         .route_service("/mcp", mcp::service(data.clone()))
         .layer(from_fn(remember_visitor))
@@ -331,10 +340,10 @@ async fn own_lookup(
     State(data): State<Data>,
     Query(selection): Query<Selection>,
     ConnectInfo(visitor): Visitor,
-) -> Result<Kept<Json<Value>>, Failure> {
+) -> Found {
     let address = visitor.ip().to_canonical();
     let (names, _) = names_to_keep(&data, address, &selection).await;
-    Ok((Keep::Never.header(), Json(find_everything(&data, address, names)?)))
+    as_json(find_everything(&data, address, names)?, Keep::Never)
 }
 
 async fn country(
@@ -343,18 +352,6 @@ async fn country(
 ) -> Result<Kept<String>, Failure> {
     let country = find_country(&data.database, address_in(&address)?)?;
     Ok((Keep::UntilNewData.header(), country))
-}
-
-async fn no_address() -> Failure {
-    NOT_AN_ADDRESS
-}
-
-async fn no_domain() -> Failure {
-    NOT_A_DOMAIN
-}
-
-async fn no_such_path() -> Failure {
-    NO_SUCH_PATH
 }
 
 #[derive(Deserialize, Default)]
@@ -389,10 +386,10 @@ async fn lookup(
     State(data): State<Data>,
     Path(address): Path<String>,
     Query(selection): Query<Selection>,
-) -> Result<Kept<Json<Value>>, Failure> {
+) -> Found {
     let address = address_in(&address)?;
     let (names, keep) = names_to_keep(&data, address, &selection).await;
-    Ok((keep.header(), Json(find_everything(&data, address, names)?)))
+    as_json(find_everything(&data, address, names)?, keep)
 }
 
 async fn ptr(
@@ -418,18 +415,16 @@ impl Search {
     }
 }
 
-const JSON: [(HeaderName, &str); 1] = [(CONTENT_TYPE, "application/json")];
-type Text = Result<(Kept<[(HeaderName, &'static str); 1]>, String), Failure>;
+type Found = Result<Kept<Json<Value>>, Failure>;
 
-fn as_json(body: String, keep: Keep) -> Text {
-    Ok(((keep.header(), JSON), body))
+fn as_json(found: Value, keep: Keep) -> Found {
+    Ok((keep.header(), Json(found)))
 }
 
-async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Found {
     let store = current(&data.atlas)?;
     let found = explore::search(&store, search.asked()?, &search.kind)?;
-    let found = json!({ "total": found.len(), "items": found });
-    as_json(found.to_string(), Keep::UntilNewData)
+    as_json(atlas::listed(found.len(), found.into_iter()), Keep::UntilNewData)
 }
 
 /// The texts of a JSON list, or nothing for plain text.
@@ -441,66 +436,66 @@ fn posted_list(body: &str) -> Result<Option<Vec<String>>, Failure> {
     if is_json { read() } else { Ok(None) }
 }
 
-async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Found {
     describe_batch(data, &search.q, MOST_THINGS, Keep::UntilNewData).await
 }
 
-async fn batch_posted(State(data): State<Data>, body: String) -> Text {
+async fn batch_posted(State(data): State<Data>, body: String) -> Found {
     let things = posted_list(&body)?.map_or(body, |things| things.join("\n"));
     describe_batch(data, &things, MOST_POSTED, Keep::Never).await
 }
 
-async fn describe_batch(data: Data, things: &str, most: usize, keep: Keep) -> Text {
+async fn describe_batch(data: Data, things: &str, most: usize, keep: Keep) -> Found {
     let things = explore::things(things, most)?;
     let found = data.in_turn(move |data| explore::batch(data, &things));
-    as_json(found.await?.to_string(), keep)
+    as_json(found.await?, keep)
 }
 
-async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+async fn shared(State(data): State<Data>, Query(search): Query<Search>) -> Found {
     let things = explore::things(&search.q, MOST_COMPARED)?;
-    as_json(explore::shared(&data, &things).await?.to_string(), Keep::Hour)
+    as_json(explore::shared(&data, &things).await?, Keep::Hour)
 }
 
-async fn sources(State(data): State<Data>) -> Text {
-    as_json(current(&data.sources)?.to_string(), Keep::UntilNewData)
+async fn sources(State(data): State<Data>) -> Found {
+    as_json(Value::clone(&*current(&data.sources)?), Keep::UntilNewData)
 }
 
-async fn list_downloads(State(data): State<Data>) -> Text {
+async fn list_downloads(State(data): State<Data>) -> Found {
     let files = data.in_background(|data| Ok(downloads::list(&data.downloads)));
-    as_json(json!(files.await?).to_string(), Keep::Hour)
+    as_json(json!(files.await?), Keep::Hour)
 }
 
-async fn overview(State(data): State<Data>) -> Text {
-    as_json(describe_entity(&data, "overview", "all")?.to_string(), Keep::UntilNewData)
+async fn overview(State(data): State<Data>) -> Found {
+    as_json(describe_entity(&data, "overview", "all")?, Keep::UntilNewData)
 }
 
 async fn explore_address(
     State(data): State<Data>,
     Path(address): Path<String>,
     Query(selection): Query<Selection>,
-) -> Text {
+) -> Found {
     let address = address_in(&address)?;
     let (names, keep) = names_to_keep(&data, address, &selection).await;
     let found = data.in_background(move |data| describe_address(data, address, names));
-    as_json(found.await?.to_string(), keep)
+    as_json(found.await?, keep)
 }
 
 async fn explore_network(
     State(data): State<Data>,
     Path((address, length)): Path<(String, String)>,
-) -> Text {
+) -> Found {
     let (address, length) = network_in(&address, &length)?;
     let found = data.in_background(move |data| inspect_network(data, address, length));
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    as_json(found.await?, Keep::UntilNewData)
 }
 
 async fn explore(
     State(data): State<Data>,
     Path((kind, id)): Path<(String, String)>,
-) -> Text {
+) -> Found {
     explore::check(&kind, &id)?;
     let found = data.in_background(move |data| describe_entity(data, &kind, &id));
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    as_json(found.await?, Keep::UntilNewData)
 }
 
 async fn explore_list(
@@ -508,11 +503,11 @@ async fn explore_list(
     Path((kind, id, list)): Path<(String, String, String)>,
     Query(page): Query<Page>,
     RawQuery(query): RawQuery,
-) -> Text {
+) -> Found {
     explore::check(&kind, &id)?;
     let query = query.unwrap_or_default();
     let found = list_page(&data, Thing { kind, id }, list, page, query).await?;
-    as_json(found.to_string(), Keep::UntilNewData)
+    as_json(found, Keep::UntilNewData)
 }
 
 async fn explore_network_list(
@@ -520,116 +515,105 @@ async fn explore_network_list(
     Path((address, length, list)): Path<(String, String, String)>,
     Query(page): Query<Page>,
     RawQuery(query): RawQuery,
-) -> Text {
+) -> Found {
     let (address, length) = network_in(&address, &length)?;
     let thing = Thing { kind: "network".into(), id: format!("{address}/{length}") };
     let found = list_page(&data, thing, list, page, query.unwrap_or_default()).await?;
-    as_json(found.to_string(), Keep::UntilNewData)
+    as_json(found, Keep::UntilNewData)
 }
 
-async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> Text {
+async fn explore_domain(State(data): State<Data>, Path(name): Path<String>) -> Found {
     explore::check("domain", &name)?;
-    as_json(describe_domain(&data, &name).await?.to_string(), Keep::Hour)
+    as_json(describe_domain(&data, &name).await?, Keep::Hour)
 }
 
-async fn domain_registration(State(data): State<Data>, Path(name): Path<String>) -> Text {
-    as_json(find_registration(&data, &name).await?.to_string(), Keep::Hour)
+async fn domain_registration(
+    State(data): State<Data>,
+    Path(name): Path<String>,
+) -> Found {
+    as_json(find_registration(&data, &name).await?, Keep::Hour)
 }
 
-async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Text {
+async fn domain_detection(State(data): State<Data>, Path(name): Path<String>) -> Found {
     let name = host_name(&name);
     registrable(&name).ok_or(NOT_A_DOMAIN)?;
-    as_json(data.live.detection(&name).await?.to_string(), Keep::Hour)
+    as_json(data.live.detection(&name).await?, Keep::Hour)
 }
 
 async fn address_detection(
     State(data): State<Data>,
     Path(address): Path<String>,
-) -> Text {
-    as_json(find_listings(&data, &address).await?.to_string(), Keep::Hour)
+) -> Found {
+    as_json(find_listings(&data, &address).await?, Keep::Hour)
 }
 
 async fn find_websites(
     State(data): State<Data>,
     Query(filters): Query<filter::Websites>,
     RawQuery(query): RawQuery,
-) -> Text {
+) -> Found {
     let found = data.in_turn(move |data| {
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
         atlas::paged(found, filters.page(), "/api/websites", &query)
     });
-    as_json(found.await?.to_string(), Keep::UntilNewData)
-}
-
-async fn find_networks(
-    state: State<Data>,
-    filters: Query<filter::Members>,
-    query: RawQuery,
-) -> Text {
-    find_members("networks", state, filters, query).await
-}
-
-async fn find_companies(
-    state: State<Data>,
-    filters: Query<filter::Members>,
-    query: RawQuery,
-) -> Text {
-    find_members("companies", state, filters, query).await
+    as_json(found.await?, Keep::UntilNewData)
 }
 
 async fn find_members(
     kind: &'static str,
     State(data): State<Data>,
-    Query(filters): Query<filter::Members>,
-    RawQuery(query): RawQuery,
-) -> Text {
+    (Query(filters), RawQuery(query)): (Query<filter::Members>, RawQuery),
+) -> Found {
     let found = data.in_turn(move |data| {
         let found = filter::members(&*current(&data.atlas)?, kind, &filters)?;
         let query = query.unwrap_or_default();
         atlas::paged(found, filters.page(), &format!("/api/{kind}"), &query)
     });
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    as_json(found.await?, Keep::UntilNewData)
 }
 
-async fn similar_domains(State(data): State<Data>, Path(name): Path<String>) -> Text {
+async fn similar_domains(State(data): State<Data>, Path(name): Path<String>) -> Found {
     explore::check("domain", &name)?;
     let found = data
         .in_background(move |data| similar::find(&*current(&data.atlas)?, name.trim()));
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    as_json(found.await?, Keep::UntilNewData)
 }
 
-async fn domain_check(State(data): State<Data>, Path(name): Path<String>) -> Text {
-    as_json(check::find(&data, &name).await?.to_string(), Keep::Minutes)
+async fn domain_check(State(data): State<Data>, Path(name): Path<String>) -> Found {
+    as_json(check::find(&data, &name).await?, Keep::Minutes)
 }
 
-async fn check_email(State(data): State<Data>, Path(address): Path<String>) -> Text {
-    as_json(emails::find(&data, &address).await?.to_string(), Keep::Minutes)
+async fn check_email(State(data): State<Data>, Path(address): Path<String>) -> Found {
+    as_json(emails::find(&data, &address).await?, Keep::Minutes)
 }
 
-async fn check_emails(State(data): State<Data>, body: String) -> Text {
+async fn check_emails(State(data): State<Data>, body: String) -> Found {
     let found = data.in_turn(move |data| emails::find_all(data, &body, MOST_POSTED));
-    as_json(found.await?.to_string(), Keep::Never)
+    as_json(found.await?, Keep::Never)
 }
 
-async fn dns_records(State(data): State<Data>, Path(host): Path<String>) -> Text {
-    as_json(find_records(&data, &host).await?.to_string(), Keep::Minutes)
+async fn dns_records(State(data): State<Data>, Path(host): Path<String>) -> Found {
+    as_json(find_records(&data, &host).await?, Keep::Minutes)
 }
 
-async fn find_path(State(data): State<Data>, Query(search): Query<Search>) -> Text {
+async fn find_path(State(data): State<Data>, Query(search): Query<Search>) -> Found {
     let things = explore::things(&search.q, MOST_COMPARED)?;
     let found = data.in_background(move |data| path::find(data, &things));
-    as_json(found.await?.to_string(), Keep::UntilNewData)
+    as_json(found.await?, Keep::UntilNewData)
 }
 
-async fn summarize(State(data): State<Data>, body: Bytes) -> Text {
+async fn summarize(State(data): State<Data>, body: Bytes) -> Found {
     let found = data
         .in_turn(move |data| summary::find_all(data, &String::from_utf8_lossy(&body)));
-    as_json(found.await?.to_string(), Keep::Never)
+    as_json(found.await?, Keep::Never)
 }
 
-async fn where_to_report(State(data): State<Data>, Query(search): Query<Search>) -> Text {
-    as_json(report::find(&data, search.asked()?).await?.to_string(), Keep::Minutes)
+async fn where_to_report(
+    State(data): State<Data>,
+    Query(search): Query<Search>,
+) -> Found {
+    as_json(report::find(&data, search.asked()?).await?, Keep::Minutes)
 }
 
 async fn find_registration(data: &Data, name: &str) -> Result<Value, Failure> {
@@ -652,7 +636,10 @@ async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
 async fn find_records(data: &Data, host: &str) -> Result<Value, Failure> {
     let host = host_name(host);
     let is_name = host.len() <= LONGEST_HOST && registrable(&host).is_some();
-    let mut found = data.live.dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?).await?;
+    let mut found = data
+        .live
+        .dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?, live::ALL_RECORDS)
+        .await?;
     // records are only there for names that exist
     found.as_object_mut().and_then(|found| found.remove("exists"));
     let is_empty = items(&found["records"]).next().is_none();
