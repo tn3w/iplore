@@ -1417,7 +1417,9 @@
                   ],
                   "providers": [
                     {
-                      "id": "Amazon Web Services",
+                      "kind": "provider",
+                      "name": "Amazon Web Services",
+                      "id": "amazon-web-services",
                       "addresses": 12,
                       "mentions": 300
                     }
@@ -7545,9 +7547,18 @@
       "ContentGroup": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "const": "provider",
+            "description": "Only of providers."
+          },
           "id": {
             "type": "string",
-            "description": "The value itself."
+            "description": "Id of the provider, or the value itself."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the provider."
           },
           "addresses": {
             "type": "integer",
@@ -7748,7 +7759,7 @@
               "$ref": "#/components/schemas/ContentGroup"
             },
             "maxItems": 20,
-            "description": "Services or providers behind the addresses, by name. At most 20, the most addresses first."
+            "description": "Services or providers behind the addresses. At most 20, the most addresses first."
           },
           "riskiest": {
             "type": "array",
@@ -8048,10 +8059,11 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "Only of countries and networks.",
+            "description": "Only of countries, networks and providers.",
             "enum": [
               "country",
-              "asn"
+              "asn",
+              "provider"
             ]
           },
           "id": {
@@ -8060,7 +8072,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Name of the country or network."
+            "description": "Name of the country, network or provider."
           },
           "addresses": {
             "type": "integer",
@@ -8310,7 +8322,7 @@
               "$ref": "#/components/schemas/SummaryGroup"
             },
             "maxItems": 20,
-            "description": "Services or providers behind the addresses, by name. At most 20, the most mentioned first."
+            "description": "Services or providers behind the addresses. At most 20, the most mentioned first."
           },
           "riskiest": {
             "type": "array",

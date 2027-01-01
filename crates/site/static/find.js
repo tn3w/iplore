@@ -130,13 +130,12 @@ function mentioned({ addresses, mentions, ...group }) {
 }
 
 function summarySection(found) {
-  const providers = found.providers.map((group) => ({ ...group, kind: "provider" }));
   const lists = {
     riskiest: found.riskiest.map(seenAddress),
     most_mentioned: found.most_mentioned.map(seenAddress),
     networks: found.networks.map(mentioned),
     countries: found.countries.map(mentioned),
-    providers: providers.map(mentioned),
+    providers: found.providers.map(mentioned),
   };
   return section({
     id: "summary",

@@ -574,8 +574,8 @@ function networkPage(id, data) {
     },
     lists: {
       riskiest: contents?.riskiest.map(seenAddress),
-      providers_inside: contents?.providers.map(({ id, addresses: count }) => (
-        { kind: "provider", id, count })),
+      providers_inside: contents?.providers.map(({ addresses: count, ...provider }) => (
+        { ...provider, count })),
       ...lists, routes, cities: route?.cities, reverse_domains: route?.reverse_domains,
       ...wideningLists({
         websites: lists.websites, block_websites: isAnnounced ? null : websitesIn(route),
