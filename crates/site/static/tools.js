@@ -488,7 +488,8 @@ function downloadsSection(files) {
   ]);
   return element("section", {}, element("h2", { textContent: "Downloads" }),
     element("p", { textContent: "All files are free and need no account. Read the .ipl " +
-      "files with the packages below, the .mmdb files with any MaxMind reader." }),
+      "files with the packages below, the .mmdb files with generic MMDB readers such as " +
+      "maxminddb. MaxMind's geoip2 packages refuse them." }),
     plainTable("Downloads", ["File", "Content", "Size", "Date"], rows));
 }
 

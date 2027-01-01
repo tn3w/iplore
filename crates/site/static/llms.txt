@@ -85,7 +85,8 @@ so that we can write to you if something goes wrong. The same goes for scrapers 
   for the [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) names found so far: one `address<TAB>name` per line,
   sorted, new on Sundays. Please take them instead of the tens of thousands of files in `/downloads/rdns/`.
   `curl` needs `-L`
-- [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
+- [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with generic MMDB readers such as
+  `maxminddb`, not with `city()` and `country()` of MaxMind's `geoip2` packages.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`
 - [List of all files](https://ip.tn3w.dev/api/downloads): description, size, date and checksum as JSON

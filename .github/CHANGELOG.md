@@ -9,6 +9,8 @@ day and named by date.
 - API 4.1.0: `nulls=false` leaves out unknown values, `limit` up to 50 shortens the lists of a page
 - API: `nearby_websites` counts only the websites it lists, not those of the address itself
 - API: paths that do not exist are answered with JSON, browsers still get a page
+- `.mmdb` files are for generic readers such as `maxminddb`: the `geoip2` packages of MaxMind refuse them,
+  the documentation said otherwise
 
 ## 0.9.0 (2027-01-01)
 
