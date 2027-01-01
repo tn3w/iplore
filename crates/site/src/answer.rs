@@ -93,6 +93,17 @@ impl IntoResponse for Failure {
     }
 }
 
+/// Stays data until `finish` has shaped it, so nothing is written and read twice.
+pub struct Answered(pub Value);
+
+impl IntoResponse for Answered {
+    fn into_response(self) -> Response {
+        let mut response = [(CONTENT_TYPE, JSON)].into_response();
+        response.extensions_mut().insert(self.0);
+        response
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum Keep {
     UntilNewData,
@@ -173,7 +184,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
     if response.status().is_client_error() && !is_json(response.headers()) {
         return explained(response).await;
     }
-    if response.status() != StatusCode::OK || !is_kept && !is_json(response.headers()) {
+    let found = response.extensions_mut().remove::<Value>();
+    if response.status() != StatusCode::OK || !is_kept && found.is_none() {
         return response;
     }
 
@@ -181,9 +193,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    let found = is_json(&parts.headers).then(|| serde_json::from_slice(&body).ok());
     let mut next_page = None;
-    if let Some(mut found) = found.flatten() {
+    if let Some(mut found) = found {
         parts.headers.remove(CONTENT_LENGTH);
         next_page = path_of_next(&found);
         if let Some(call) = call.filter(|_| !is_table) {
@@ -320,8 +331,8 @@ fn with_other_pages(
             let Some(path) = path else { return Ok(None) };
             let mut request = Request::get(path).body(Body::empty())?;
             *request.extensions_mut() = extensions;
-            let body = to_bytes(next.run(request).await.into_body(), usize::MAX).await?;
-            let found: Value = serde_json::from_slice(&body)?;
+            let found = next.run(request).await.extensions_mut().remove::<Value>();
+            let found = found.ok_or("a page is missing")?;
             let lines = table::lines(&found).ok_or("a page is missing")?;
             Ok::<_, BoxError>(Some((lines, path_of_next(&found))))
         }
@@ -409,7 +420,7 @@ mod tests {
             _ => None,
         };
         let body = json!({ "items": [{ "id": page }], "next": next });
-        (Keep::UntilNewData.header(), Json(body)).into_response()
+        (Keep::UntilNewData.header(), Answered(body)).into_response()
     }
 
     #[test]

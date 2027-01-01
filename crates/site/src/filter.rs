@@ -8,7 +8,7 @@ use store::{Store, operator, read_varint};
 
 use crate::{
     Failure, LOADING, TOO_MANY, atlas,
-    atlas::{Format, Page, has_entity, known_id, unpack_ranks},
+    atlas::{Format, Page, has_entity, known_id, ranks_of},
 };
 
 const MOST_VALUES: usize = 10;
@@ -153,8 +153,8 @@ pub fn members(store: &Store, table: &str, filters: &Members) -> Result<Value, F
         return Err(LOADING);
     }
     refuse("category", wanted.iter().chain(&unwanted), |id| {
-        let category = atlas::entity(store, "category", id);
-        category.is_some_and(|category| category["facts"][table].is_number())
+        let category = atlas::facts(store, "category", id);
+        category.is_some_and(|category| category[table].is_number())
     })?;
     refuse("country", countries.iter(), |id| has_entity(store, "country", id))?;
 
@@ -208,11 +208,6 @@ fn check(wanted: usize, all: usize) -> Result<(), Failure> {
 
 fn count_of(mut list: &[u8]) -> u64 {
     read_varint(&mut list).unwrap_or(0)
-}
-
-fn ranks_of(mut list: &[u8]) -> impl Iterator<Item = u32> {
-    read_varint(&mut list);
-    unpack_ranks(list)
 }
 
 fn keep(ranks: &mut Vec<u32>, listed: impl Iterator<Item = u32>, is_wanted: bool) {
