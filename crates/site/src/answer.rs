@@ -152,6 +152,11 @@ struct Wanted {
 const NOT_A_LIST: Failure =
     Failure::invalid("not_a_list", "only answers with a list can be CSV or text");
 
+const NO_FIELDS: Failure = Failure::invalid(
+    "invalid_request",
+    "fields names at least one field, such as network.asn",
+);
+
 const NO_SUCH_LIMIT: Failure =
     Failure::invalid("invalid_request", "limit is a whole number from 1 to 50 here");
 
@@ -357,6 +362,9 @@ fn tag(body: &[u8]) -> String {
 fn only(fields: &str, value: Value, call: Option<Call>) -> Result<Value, Failure> {
     let fields = fields.split(',').map(str::trim).filter(|field| !field.is_empty());
     let fields: Vec<Vec<&str>> = fields.map(|field| field.split('.').collect()).collect();
+    if fields.is_empty() {
+        return Err(NO_FIELDS);
+    }
     if let Some(call) = call {
         call.check_fields(&fields, &value)?;
     }
@@ -481,6 +489,7 @@ mod tests {
         let left = |fields| only(fields, value.clone(), None).unwrap().to_string();
         assert_eq!(left("a.b, d.e,network.asn"), r#"[{"a":{"b":1},"d":[{"e":3}]}]"#);
         assert_eq!(left("a.b,a,"), r#"[{"a":{"b":1,"c":2}}]"#);
+        assert_eq!(only(" ,", value.clone(), None), Err(NO_FIELDS));
     }
 
     #[test]

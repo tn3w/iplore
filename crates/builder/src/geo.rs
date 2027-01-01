@@ -310,6 +310,10 @@ impl Geography {
 
     fn load_cities(&mut self, text: &Text) {
         tab_columns("geonames_cities", 19, |columns| {
+            // editors mark double entries in the name until somebody deletes them
+            if columns[1].contains("DUPLICATE OF") {
+                return;
+            }
             let country = columns[8].to_string();
             let area = format!("{country}.{}", columns[10]);
             let district_key = format!("{area}.{}", columns[11]);

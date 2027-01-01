@@ -16,6 +16,13 @@ day and named by date.
 - API: `/api/downloads` has checksums of `abuse.json` and `crawlers.json`, and always their current size
 - API: `/api/domain/{name}/similar` takes a quarter of the time, pages and long lists about a third less
 - API: things in a batch have every field of their kind, unknown values are null as on their own page
+- API 4.2.0: every record of `/api/dns/{host}` has the `name` it belongs to, as an alias also brings those of its target
+- API 4.2.0: `openapi.json` describes the facts of every kind of thing in a batch
+- API: broken JSON is refused with 400 and no longer read as text, also an empty `fields`
+- API: a JSON list for `/api/batch` gets one answer for every entry in the same order, also for empty ones
+- API: after something recognized `/api/search` lists only what starts the same: no Rio de Janeiro for `DE`
+- Databases: without cities that GeoNames marks as duplicates
+- A daily check compares the answers of the API with `openapi.json`
 - MCP: `batch` answers `{"total": …, "items": […]}` like the API, its list was inside of a second `items`
 
 ## 0.9.0 (2027-01-01)

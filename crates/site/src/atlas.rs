@@ -143,8 +143,34 @@ impl Page {
     }
 }
 
+/// What starts like the thing that was recognized. For DE that is Denmark, and not
+/// every company with "de" somewhere in its name.
+pub fn search_exact(store: &Store, query: &str, exact: &Value) -> Vec<Value> {
+    let id = exact["id"].as_str().unwrap_or_default();
+    let words = plain_words(if exact["kind"] == "asn" { query } else { id });
+    let starts_alike = |link: &Value| {
+        let number = format!("as{}", link["id"].as_str().unwrap_or_default());
+        let names = ["name", "id", "handle"].map(|field| link[field].as_str());
+        let mut names = names.into_iter().flatten().map(plain_words);
+        names.any(|name| name.starts_with(&words))
+            || link["kind"] == "asn" && number.starts_with(&words)
+    };
+    let mut found = with_words(store, &words);
+    found.retain(starts_alike);
+    found
+}
+
 pub fn search(store: &Store, query: &str) -> Vec<Value> {
     let words = plain_words(query);
+    let found = with_words(store, &words);
+    // nothing is called "Allianz SE", but Allianz is known
+    match words.rsplit_once(' ') {
+        Some((fewer, _)) if found.is_empty() => search(store, fewer),
+        _ => found,
+    }
+}
+
+fn with_words(store: &Store, words: &str) -> Vec<Value> {
     let start: String = words.chars().take(LONGEST_SEARCH).collect();
     let found = store.table("search").get(start.trim_end()).map(raw).unwrap_or_default();
     let names = |link: &Value| {
@@ -152,14 +178,9 @@ pub fn search(store: &Store, query: &str) -> Vec<Value> {
         names.into_iter().flatten().map(plain_words).collect::<Vec<_>>()
     };
     let has_words = |link: &&Value| {
-        words.len() <= start.len() || names(link).iter().any(|name| name.contains(&words))
+        words.len() <= start.len() || names(link).iter().any(|name| name.contains(words))
     };
-    let found: Vec<Value> = items(&found).filter(has_words).cloned().collect();
-    // nothing is called "Allianz SE", but Allianz is known
-    match words.rsplit_once(' ') {
-        Some((fewer, _)) if found.is_empty() => search(store, fewer),
-        _ => found,
-    }
+    items(&found).filter(has_words).cloned().collect()
 }
 
 fn plain_words(text: &str) -> String {

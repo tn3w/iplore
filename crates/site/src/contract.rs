@@ -23,18 +23,6 @@ impl Call {
         Some(Self(call))
     }
 
-    /// The call that describes one thing of this kind.
-    pub fn describing(kind: &str) -> Self {
-        let path = match kind {
-            "ip" => "/api/ip/{address}",
-            "network" => "/api/network/{address}/{length}",
-            "domain" => "/api/domain/{name}",
-            "overview" => "/api/overview",
-            _ => "/api/{kind}/{id}",
-        };
-        Self(&DOCUMENT["paths"][path]["get"])
-    }
-
     pub fn check_parameters(self, query: &str) -> Result<(), Failure> {
         let known = self.parameters();
         let names = query.split('&').filter_map(|part| part.split('=').next());
@@ -263,21 +251,19 @@ mod tests {
     }
 
     #[test]
-    fn every_kind_has_its_fields_filled() {
-        for (kind, outer, field) in [
-            ("asn", "facts", "risk"),
-            ("company", "facts", "website"),
-            ("domain", "facts", "rank"),
-            ("overview", "facts", "built"),
-            ("ip", "network", "asn"),
-        ] {
-            let mut page = json!({ "kind": kind, outer: {} });
-            Call::describing(kind).complete(&mut page);
-            assert_eq!(page[outer].get(field), Some(&Value::Null), "{kind}");
+    fn things_in_a_batch_have_the_fields_of_their_kind() {
+        let kinds = ["asn", "company", "country", "city", "provider", "tld", "service"];
+        let kinds = [&kinds[..], &["category", "domain", "overview", "ip", "network"]];
+        for kind in kinds.concat() {
+            let thing = json!({ "kind": kind, "facts": {} });
+            let unknown = json!({ "kind": null, "facts": null });
+            let mut found = json!({ "items": [thing, unknown] });
+            call("/api/batch").complete(&mut found);
+            let facts = found["items"][0]["facts"].as_object().unwrap();
+            assert!(facts.len() > 3, "{kind}");
+            assert_eq!(facts.contains_key("registry"), kind == "asn", "{kind}");
+            assert!(found["items"][1]["facts"].is_null());
         }
-        let mut network = json!({ "kind": "network" });
-        Call::describing("network").complete(&mut network);
-        assert_eq!(network.get("routes"), Some(&Value::Null));
     }
 
     #[test]

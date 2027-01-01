@@ -479,7 +479,11 @@ fn ask_records(agent: &Agent, host: &str, types: &[(&str, u16)]) -> Option<Value
         let records = items(&answer["Answer"]).filter(move |it| it["type"] == *number);
         records.filter_map(move |record| {
             let value = record_value(name, record["data"].as_str()?);
-            Some(json!({ "type": name, "value": value, "ttl": record["TTL"] }))
+            // a CNAME also brings the records of the name it points to
+            let owner = record["name"].as_str()?.trim_end_matches('.').to_lowercase();
+            Some(json!({
+                "name": owner, "type": name, "value": value, "ttl": record["TTL"],
+            }))
         })
     });
     let is_signed = answers.iter().all(|answer| answer["AD"] == true);

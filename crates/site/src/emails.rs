@@ -7,11 +7,11 @@ use serde_json::{Map, Value, json};
 use store::{Store, host_name, operator, operator_name, registrable};
 
 use crate::{
-    Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY, atlas,
+    Data, Failure, NOT_A_DOMAIN, atlas,
     check::{judge_dmarc, judge_spf, record, starts_with, values},
     current,
     live::{BUSY, MAIL_RECORDS, TEXT_RECORDS},
-    posted_list, texts,
+    texts,
 };
 
 const DISPOSABLE: &str = "disposable";
@@ -100,15 +100,8 @@ fn unanswered(is_asked: bool, has_policy: bool) -> Value {
     own.chain((!has_policy).then_some("dmarc")).collect()
 }
 
-pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> {
+pub fn find_all(data: &Data, asked: &[String]) -> Result<Value, Failure> {
     let store = current(&data.emails)?;
-    let asked = asked(body)?;
-    if asked.is_empty() {
-        return Err(NOTHING_ASKED);
-    }
-    if asked.len() > most {
-        return Err(TOO_MANY);
-    }
     let found = asked.iter().map(|address| match domain_of(address) {
         Some(domain) => {
             let mut found = known(&store, &domain);
@@ -120,11 +113,9 @@ pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> 
     Ok(atlas::listed(asked.len(), found))
 }
 
-fn asked(body: &str) -> Result<Vec<String>, Failure> {
-    Ok(posted_list(body)?.unwrap_or_else(|| {
-        let lines = body.split([',', '\n']).map(str::trim);
-        lines.filter(|line| !line.is_empty()).map(String::from).collect()
-    }))
+pub fn lines(body: &str) -> Vec<String> {
+    let lines = body.split([',', '\n']).map(str::trim);
+    lines.filter(|line| !line.is_empty()).map(String::from).collect()
 }
 
 pub fn of_domain(data: &Data, domain: &str) -> Option<Value> {
@@ -236,13 +227,8 @@ mod tests {
     }
 
     #[test]
-    fn an_array_keeps_every_entry_and_text_only_full_lines() {
-        let read = |body| asked(body).unwrap();
-        assert_eq!(read(r#"["a.com", "", "b.org"]"#), ["a.com", "", "b.org"]);
-        assert_eq!(read("a.com\n\n b.org, c.net\n"), ["a.com", "b.org", "c.net"]);
-        for body in [r#"{"a": 1}"#, "{", "[1, 2]", "[[]]"] {
-            assert!(asked(body).is_err(), "{body}");
-        }
+    fn empty_lines_of_a_text_are_left_out() {
+        assert_eq!(lines("a.com\n\n b.org, c.net\n"), ["a.com", "b.org", "c.net"]);
     }
 
     #[test]
