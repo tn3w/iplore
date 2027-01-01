@@ -25,6 +25,8 @@ const GEOFEED_CITY: &str =
 pub struct Feed {
     pub name: String,
     pub regex: Option<String>,
+    /// Only the JSON list of this name is read.
+    pub section: Option<String>,
     pub format: Option<String>,
     pub scope: Option<String>,
     pub provider: Option<String>,
@@ -298,6 +300,11 @@ fn multiline(pattern: &str) -> Regex {
     Regex::new(&format!("(?m){pattern}")).expect("feed regex")
 }
 
+fn section<'a>(text: &'a str, name: &str) -> &'a str {
+    let list = text.split_once(&format!("\"{name}\":["));
+    list.and_then(|(_, list)| list.split(']').next()).unwrap_or_default()
+}
+
 fn parse_feed(
     feed: &Feed,
     has_cities: bool,
@@ -309,13 +316,14 @@ fn parse_feed(
     } else {
         feed.ranges.join("\n")
     };
+    let text = feed.section.as_deref().map_or(text.as_str(), |name| section(&text, name));
     let mut parsed = Parsed::default();
     let mut meaning = feed.meaning(&scoring.ratings);
     let custom = feed.regex.as_deref().map(multiline);
     if feed.scope.as_deref() == Some("asn") {
         let pattern = custom.unwrap_or_else(|| Regex::new(&patterns.asn).expect("regex"));
         let id = parsed.meanings.id(&meaning);
-        for captures in pattern.captures_iter(&text) {
+        for captures in pattern.captures_iter(text) {
             if let Some(asn) = captures.get(1).and_then(|asn| asn.as_str().parse().ok()) {
                 parsed.asns.push((asn, id));
             }
@@ -323,17 +331,17 @@ fn parse_feed(
         return parsed;
     }
     if feed.format.as_deref() == Some("named") {
-        return parse_named(&text, &meaning);
+        return parse_named(text, &meaning);
     }
     if feed.geofeed {
-        parsed.geofeed_rows = parse_geofeed(&text);
+        parsed.geofeed_rows = parse_geofeed(text);
     }
     let default = if has_cities {
         multiline(GEOFEED_CITY)
     } else {
         Regex::new(&patterns.address).expect("address regex")
     };
-    for captures in custom.as_ref().unwrap_or(&default).captures_iter(&text) {
+    for captures in custom.as_ref().unwrap_or(&default).captures_iter(text) {
         if let Some(region) = captures.name("region") {
             let region = region.as_str().trim_matches(['"', ' ']).to_lowercase();
             meaning.cloud_region = Some(region).filter(|region| !region.is_empty());
@@ -455,6 +463,14 @@ mod tests {
         };
         let parsed = parse_feed(&feed, false, &scoring.unwrap(), text.patterns());
         assert_eq!(parsed.ranges.len(), 1);
+    }
+
+    #[test]
+    fn a_section_is_the_first_list_of_its_name() {
+        let text =
+            r#"{"cdn":{"one":["192.0.2.0/24"],"two":["a","b"]},"all":{"two":["c"]}}"#;
+        assert_eq!(section(text, "two"), r#""a","b""#);
+        assert_eq!(section(text, "three"), "");
     }
 
     #[test]
