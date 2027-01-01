@@ -99,7 +99,12 @@ fn special_ranges() -> Vec<SpecialRange> {
         let (family, start) = if is_ipv4 { (4, MAPPED) } else { (6, 0) };
         SpecialRange { family, first: first - start, last: last - start, special }
     };
-    Special::networks().map(range).collect()
+    let mut ranges: Vec<SpecialRange> = Special::networks().map(range).collect();
+    // readers keep IPv4 at ::/96, where ::1 is 0.0.0.1, an address nobody asks for
+    let loopback = ranges.iter().position(|range| range.family == 6 && range.first == 1);
+    let special = ranges[loopback.expect("::1")].special;
+    ranges.insert(0, SpecialRange { family: 4, first: 1, last: 1, special });
+    ranges
 }
 
 impl<'a> Data<'a> {
@@ -478,4 +483,36 @@ pub fn write(
         data.records.len(),
     ));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn special_addresses_answer_as_in_the_reader() {
+        let empty = [4, 6].map(|family| (format!("spine{family}"), <_>::default()));
+        let keys = [4, 6].map(|family| (format!("spine{family}"), Vec::new()));
+        let output =
+            Output { tables: empty.into(), keys: keys.into(), strings: Vec::new() };
+        let path = std::env::temp_dir().join(format!("{}.mmdb", std::process::id()));
+        write(&output, &<_>::default(), &<_>::default(), "test", path.to_str().unwrap())
+            .unwrap();
+        let reader = maxminddb::Reader::open_readfile(&path).unwrap();
+        fs::remove_file(&path).unwrap();
+
+        for (address, kind) in [
+            ("::1", Some("loopback")),
+            ("127.0.0.1", Some("loopback")),
+            ("::ffff:127.0.0.1", Some("loopback")),
+            ("0.0.0.0", Some("this_network")),
+            ("0.0.0.2", Some("this_network")),
+            ("fe80::1", Some("link_local")),
+            ("8.8.8.8", None),
+        ] {
+            let found = reader.lookup(address.parse().unwrap()).unwrap();
+            let path = maxminddb::path!["special", "kind"];
+            assert_eq!(found.decode_path::<&str>(&path).unwrap(), kind, "{address}");
+        }
+    }
 }

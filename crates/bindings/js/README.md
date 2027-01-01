@@ -53,6 +53,8 @@ for (const website of websites.items) console.log(website.id);
 
 Failed requests throw an `ApiError` with `status`, `code` and `message`. Rate limits, outages and network
 failures are retried first. `new Client({ timeout: 5000, retries: 0 })` changes that.
+Please name your program and a contact with `userAgent`, such as
+`my-app/1.0 (+https://example.com/contact)`.
 
 ## Offline
 

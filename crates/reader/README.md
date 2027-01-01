@@ -32,7 +32,8 @@ email domains (`check_email`, `check_emails`), similar names, registrations, log
 see the [reference](https://docs.rs/iplore). The client blocks and needs no async runtime. From async code, call it in `tokio::task::spawn_blocking`.
 
 Rate limits, outages and network failures are retried first. `Client::with_retries` and
-`Client::with_timeout` change the defaults. `api::Error::Api` holds the status, code and message of the
+`Client::with_timeout` change the defaults. Please name your program and a contact with
+`Client::with_user_agent`, such as `my-app/1.0 (+https://example.com/contact)`. `api::Error::Api` holds the status, code and message of the
 API.
 
 Lists answer 50 entries at a time. `items` goes through all pages:

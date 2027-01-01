@@ -33,6 +33,14 @@ day and named by date.
 - Domains: an address in a network of the owner comes first and counts as the host, github.com is GitHub's
   everywhere and no longer Microsoft's. Websites hosted by others, such as stackoverflow.com, stay as they were
 - API 4.3.2: the specification says that `networks` of a domain are about its owner and not its host
+- Packages: `batch` sends a list, so every thing has one answer in its place, also one with a comma
+- Python, JavaScript and Rust: `user_agent`, `userAgent` and `with_user_agent` name your program and a contact
+- Rust: `lookup_json` has `special`, `address_risk` and `network_risk`, as `lookup` does
+- `.mmdb` files: `::1` is `loopback` and no longer `this_network`. 0.0.0.1 has the same place in the file and
+  is `loopback` there too
+- Databases, lists and API: no more Netherlands Antilles (AN) and Serbia and Montenegro (CS), which no longer exist
+- Databases, lists and API: texts of geofeeds, clouds and company registers have no broken letters such as `JosÃ©`
+  and no blanks as regions, as two ranges of RAKsmart did
 
 ## 0.9.0 (2027-01-01)
 

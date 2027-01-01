@@ -181,7 +181,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 
 	_, _ = client.Lookup(ctx, "2606:4700::1")
 	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail_server", Page: 2, Limit: 9})
-	_, _ = client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
+	_, _ = client.Batch(ctx, []string{"1.1.1.1,8.8.8.8", "AS3320"})
 	_, _ = client.Page(ctx, "company", "a/b c")
 	_, _ = client.Lookup(ctx, "")
 	_, _ = client.MyLookup(ctx)
@@ -192,7 +192,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	expected := []string{
 		"/lookup/2606:4700::1",
 		"/api/websites?category=ipv6%2Cown_dns&limit=9&not=no_mail_server&page=2",
-		"/api/batch1.1.1.1\nAS3320",
+		`/api/batch["1.1.1.1,8.8.8.8","AS3320"]`,
 		"/api/company/a%2Fb%20c",
 		"/lookup/%20",
 		"/lookup",
@@ -221,10 +221,6 @@ func TestBatchesAreSplitAndKeepTheOrder(t *testing.T) {
 
 	_, err = client.Batch(t.Context(), []string{"1.1.1.1 8.8.8.8", "AS3320"})
 	expectCode(t, err, "invalid_response")
-	for _, thing := range []string{"1.1.1.1,8.8.8.8", "a.com\nb.com", " "} {
-		_, err := client.Batch(t.Context(), []string{thing})
-		expectCode(t, err, "invalid_entry")
-	}
 	if len(*requests) != 3 {
 		t.Errorf("asked %d times", len(*requests))
 	}

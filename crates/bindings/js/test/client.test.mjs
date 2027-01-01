@@ -36,7 +36,7 @@ test("calls build the documented URL", () =>
   serve([[200, '{"items": []}']], async (client, requests) => {
     await client.lookup("2606:4700::1");
     await client.websites({ category: "ipv6", not: "no_mail", page: 2, limit: 9 });
-    await client.batch(["1.1.1.1", "AS3320"]);
+    await client.batch(["1.1.1.1,8.8.8.8", "AS3320"]);
     await client.page("company", "a/b c");
     await client.entries("asn", "1", "peers", 1, 1000);
     await client.lookup("");
@@ -47,7 +47,7 @@ test("calls build the documented URL", () =>
     assert.deepEqual(requests, [
       "/lookup/2606%3A4700%3A%3A1",
       "/api/websites?category=ipv6&not=no_mail&page=2&limit=9",
-      "/api/batch1.1.1.1\nAS3320",
+      '/api/batch["1.1.1.1,8.8.8.8","AS3320"]',
       "/api/company/a%2Fb%20c",
       "/api/asn/1/peers?page=1&limit=1000",
       "/lookup/%20",
@@ -58,6 +58,19 @@ test("calls build the documented URL", () =>
     ]);
   }));
 
+test("a program can name itself", async () => {
+  const agents = [];
+  const server = createServer((request, response) => {
+    agents.push(request.headers["user-agent"]);
+    response.end("{}");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  await new Client({ baseUrl, userAgent: "shop/1.0" }).lookup("1.1.1.1");
+  server.close();
+  assert.deepEqual(agents, ["shop/1.0"]);
+});
+
 test("search gives the entries of the answer", () =>
   serve([[200, '{"total": 1, "items": [{"id": "1"}]}']], async (client) => {
     assert.deepEqual(await client.search("one"), [{ id: "1" }]);
@@ -67,7 +80,7 @@ test("large batches are split", () =>
   serve([[200, '{"items": [{"kind": "ip"}]}']], async (client, requests) => {
     const answers = await client.batch(Array(2500).fill("1.1.1.1"));
     assert.equal(answers.length, 3);
-    const sizes = requests.map((request) => request.split("\n").length);
+    const sizes = requests.map((request) => request.split(",").length);
     assert.deepEqual(sizes, [1000, 1000, 500]);
   }));
 

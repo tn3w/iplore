@@ -221,8 +221,13 @@ impl Geography {
     }
 
     fn load_countries(&mut self) {
+        // what is left of them has several codes, so a feed with these tells nothing
+        const FORMER: [&str; 2] = ["AN", "CS"];
         let fixes = &self.rules.country_fixes;
         tab_columns("geonames_countries", 16, |columns| {
+            if FORMER.contains(&columns[0]) {
+                return;
+            }
             let fixed = |field: &str, column: usize| {
                 let fix = fixes.get(columns[0]).and_then(|fixes| fixes.get(field));
                 fix.map_or(columns[column], String::as_str).to_string()

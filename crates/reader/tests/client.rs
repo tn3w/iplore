@@ -47,7 +47,10 @@ fn serve_at(replies: Vec<String>) -> (String, Requests) {
             reader.read_exact(&mut body).unwrap();
             let path = head[0].split(' ').nth(1).unwrap();
             let body = String::from_utf8(body).unwrap();
-            seen.lock().unwrap().push(format!("{path}{body}"));
+            let agent = head.iter().find_map(|line| line.strip_prefix("user-agent: "));
+            let agent = agent.filter(|agent| !agent.starts_with("iplore-rust/"));
+            let agent = agent.unwrap_or_default();
+            seen.lock().unwrap().push(format!("{path}{body}{agent}"));
             stream.write_all(reply.as_bytes()).unwrap();
         }
     });
@@ -80,7 +83,7 @@ fn calls_build_the_documented_url() {
         ..<_>::default()
     };
     client.websites(filters).unwrap();
-    client.batch(&["1.1.1.1", "AS3320"]).unwrap();
+    client.batch(&["1.1.1.1,8.8.8.8", "AS3320"]).unwrap();
     client.page("company", "a/b c").unwrap_err();
     client.lookup("").unwrap_err();
     client.my_lookup().unwrap();
@@ -95,7 +98,7 @@ fn calls_build_the_documented_url() {
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
         "/api/websites?category=ipv6&not=no_mail_server&page=2&limit=9",
-        "/api/batch1.1.1.1\nAS3320",
+        r#"/api/batch["1.1.1.1,8.8.8.8","AS3320"]"#,
         "/api/company/a%2fb%20c",
         "/lookup/%20",
         "/lookup",
@@ -106,6 +109,15 @@ fn calls_build_the_documented_url() {
         "/api/asn/1/peers?page=1&limit=1000",
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
+}
+
+#[test]
+fn a_program_can_name_itself() {
+    let (client, requests) = serve(vec![reply(200, "{}"), reply(200, "{}")]);
+    client.lookup("1.1.1.1").unwrap();
+    let client = client.with_user_agent("shop/1.0").with_timeout(Duration::from_secs(5));
+    client.lookup("1.1.1.1").unwrap();
+    assert_eq!(*requests.lock().unwrap(), ["/lookup/1.1.1.1", "/lookup/1.1.1.1shop/1.0"]);
 }
 
 #[test]

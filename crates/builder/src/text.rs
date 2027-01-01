@@ -86,18 +86,10 @@ impl Text {
     }
 
     pub fn clean(&self, text: &str) -> Option<String> {
-        let text = decode_ampersands(mend_double_encoding(text));
+        let text = decode_ampersands(mended(text));
         let corrections = self.rules.corrections.iter();
         let text =
             corrections.fold(text, |text, (wrong, right)| text.replace(wrong, right));
-        let text: String = text
-            .chars()
-            .filter(|character| {
-                let invisible = matches!(character, '\u{200b}'..='\u{200f}' | '\u{feff}');
-                !invisible && (character.is_whitespace() || !character.is_control())
-            })
-            .map(|character| if character == '\u{a0}' { ' ' } else { character })
-            .collect();
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
         let text: String = text.chars().take(MAX_TEXT_CHARS).collect();
         let text = text.trim_end_matches([',', ';', ':', '/', '-', '_', '|', ' ']).trim();
@@ -196,6 +188,19 @@ pub fn decode_line(bytes: &[u8]) -> String {
     }
 }
 
+/// Text of a source in its right encoding, without invisible characters and with single
+/// spaces. Every text that is published as its source has it goes through here.
+pub fn mended(text: &str) -> String {
+    // a no-break space can be the second half of a letter, so only real spaces split
+    let words: Vec<String> = text.split(' ').map(mend_double_encoding).collect();
+    let is_visible = |character: &char| {
+        let is_invisible = matches!(character, '\u{200b}'..='\u{200f}' | '\u{feff}');
+        !is_invisible && (character.is_whitespace() || !character.is_control())
+    };
+    let text: String = words.join(" ").chars().filter(is_visible).collect();
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn decode_ampersands(mut text: String) -> String {
     while text.contains("&amp;") {
         text = text.replace("&amp;", "&");
@@ -274,6 +279,20 @@ mod tests {
             Some("Acme Corp Ltd Inc")
         );
         assert_eq!(text.clean("\u{7f}\u{9b}\u{0}"), None);
+    }
+
+    #[test]
+    fn texts_of_sources_are_mended() {
+        for (text, right) in [
+            ("Av. JosÃ© Rodrigues  Naves 03", "Av. José Rodrigues Naves 03"),
+            ("São Paulo, JosÃ©", "São Paulo, José"),
+            ("PRESTAÇÃO DE SERVIÇOS", "PRESTAÇÃO DE SERVIÇOS"),
+            ("VoilÃ\u{a0} SA", "Voilà SA"),
+            ("\u{feff}New\u{a0}York\u{200b}", "New York"),
+            ("\u{a0}", ""),
+        ] {
+            assert_eq!(mended(text), right);
+        }
     }
 
     #[test]
