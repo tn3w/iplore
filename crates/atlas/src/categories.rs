@@ -27,6 +27,36 @@ pub struct Service {
     tokens: &'static str,
 }
 
+/// What a provider of addresses offers, and who runs it.
+pub struct Brand {
+    pub purpose: &'static str,
+    pub website: &'static str,
+    pub company: &'static str,
+    /// of the company in Wikidata, or empty
+    pub item: &'static str,
+}
+
+static BRANDS: LazyLock<HashMap<&str, Brand>> = LazyLock::new(|| {
+    let rows = include_str!("providers.tsv").lines().map(|row| {
+        let fields: Vec<&str> = row.split('\t').collect();
+        let &[name, purpose, website, company, item] = &fields[..] else {
+            panic!("a provider needs five fields: {row}");
+        };
+        (name, Brand { purpose, website, company, item })
+    });
+    rows.collect()
+});
+
+impl Brand {
+    pub fn known(name: &str) -> Option<&'static Self> {
+        BRANDS.get(name)
+    }
+
+    pub fn owner(&self) -> &'static str {
+        if self.item.is_empty() { self.website } else { self.item }
+    }
+}
+
 static SERVICES: LazyLock<Vec<Service>> = LazyLock::new(|| {
     let rows = include_str!("services.tsv").lines().map(|row| {
         let fields: Vec<&str> = row.split('\t').collect();
@@ -312,6 +342,14 @@ mod tests {
         for domains in [&["npodns.net", "npodns.nl"][..], &["azure.com"], &[]] {
             assert!(!several(domains), "{domains:?}");
         }
+    }
+
+    #[test]
+    fn providers_have_a_purpose_and_a_company() {
+        let brand = Brand::known("ProtonVPN").unwrap();
+        assert_eq!((brand.purpose, brand.company), ("VPN", "Proton AG"));
+        assert!(BRANDS.values().all(|brand| !brand.purpose.is_empty()));
+        assert!(Brand::known("unheard of").is_none());
     }
 
     #[test]

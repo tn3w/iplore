@@ -23,7 +23,7 @@ const SECTIONS = [
       "referring_networks", "ending", "website", "technical_operator",
       "signed_websites"],
     shares: ["user_types"],
-    lists: ["services"],
+    lists: ["services", "products"],
   },
   {
     id: "routing",
@@ -129,7 +129,7 @@ const DAY_MS = 24 * 3600 * 1000;
 const LABELS = {
   abuse_phone: "Phone for abuse", age_days: "Age", expires_in_days: "Time left",
   is_new: "Registered in the last 30 days", names_found: "Names that exist",
-  providers_inside: "Providers", registered_name_servers: "Name servers registered",
+  products: "What it offers", providers_inside: "Providers", registered_name_servers: "Name servers registered",
   registrar_id: "Number of the registrar", registrar_url: "Website of the registrar",
   abuse_email: "Report abuse to", address_risk: "Risk of the address",
   addresses: "Addresses",
@@ -208,7 +208,8 @@ const MAPS = {
     ["Customer", "customers"],
     ["Most addresses in", "cities"], ["Announces", "prefixes"],
     ["Hosts", "websites", 2]],
-  company: [["Runs", "asns", 3], ["Holds", "registered", 2], ["Hosts", "websites", 2],
+  company: [["Runs", "asns", 3], ["Offers", "products", 2], ["Holds", "registered"],
+    ["Hosts", "websites", 2],
     ["Most addresses in", "countries"]],
   domain: [["Hosted by", "host"], ["Served from", "addresses"],
     ["Name server", "name_servers"], ["Mail server", "mail_servers"],
@@ -218,7 +219,7 @@ const MAPS = {
     ["Hosts", "websites", 2], ["Neighbour", "neighbours"]],
   city: [["In", "country"], ["Largest network", "networks", 3],
     ["Nearby", "nearby", 2]],
-  provider: [["Runs on", "networks", 4], ["Uses", "ranges", 2],
+  provider: [["Run by", "company"], ["Runs on", "networks", 3], ["Uses", "ranges"],
     ["Located in", "countries", 2]],
   tld: [["Ending of", "country"], ["Website", "websites", 4],
     ["Hosted by", "networks", 2],
@@ -230,7 +231,7 @@ const MAPS = {
 };
 const LINES = {
   ip: ["place", "asn"], network: ["origins", "place"],
-  asn: ["company"],
+  asn: ["company"], provider: ["company"],
   domain: ["host", "ending"], city: ["country"], tld: ["country"],
 };
 
@@ -640,12 +641,13 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
   const named = kind === "domain"
     ? { addresses: lists.addresses, ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
-  const maker = kind === "service" && lists.companies?.items[0];
+  const maker = ["service", "provider"].includes(kind) && lists.companies?.items[0];
 
   return {
     title: facts.name ?? id,
     facts: {
       ...facts,
+      anycast_addresses: facts.anycast_addresses || null,
       ...(maker && { company: maker }),
       ...registered(registration),
       ...(kind === "domain" && detected(detection, id)),
@@ -676,6 +678,7 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
     categories: facts.categories,
     titles: {
       ...(kind === "asn" && { asn: "Number" }),
+      ...(kind === "provider" && { purpose: "Provides" }),
       ...(networks && { networks: "Networks of its owner" }),
     },
     moved: MOVED[kind],
@@ -764,8 +767,9 @@ export function describe({ kind, id }, { summary, ...data }) {
       ? facts[key] : listOf(kind, key, lists[key])?.items);
     return [found ?? []].flat().filter((link) => link?.kind).slice(0, count);
   };
-  const number = (link) => (kind === "company" && link.kind === "asn"
-    ? { ...link, name: `AS${link.id}` } : link);
+  const number = (link) => ({ ...link, name: `AS${link.id}` });
+  const isUnclear = (link, links) => link.kind === "asn" && (kind === "company" ||
+    links.some((other) => other.id !== link.id && other.name === link.name));
 
   return {
     ...page,
@@ -773,7 +777,8 @@ export function describe({ kind, id }, { summary, ...data }) {
     about: [summary, page.about].filter(Boolean).join(" "),
     line: (LINES[kind] ?? []).flatMap((key) => pick(key)),
     map: MAPS[kind].flatMap(([relation, key, count]) =>
-      pick(key, count).map((link) => ({ relation, link: number(link) }))),
+      pick(key, count).map((link, _, links) => (
+        { relation, link: isUnclear(link, links) ? number(link) : link }))),
     points: pointsOf(kind, page),
     sections: sectionsOf({ kind, id: data.id ?? id, ...page }),
   };

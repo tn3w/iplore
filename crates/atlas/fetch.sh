@@ -6,7 +6,7 @@ set -euo pipefail
 
 scope=$1
 lists=$(dirname "$(realpath "$0")")/../../data/emails.json
-services=$(dirname "$(realpath "$0")")/src/services.tsv
+tables=$(dirname "$(realpath "$0")")/src
 mkdir -p "$2"
 cd "$2"
 agent='iplore (+https://github.com/tn3w/iplore)'
@@ -71,7 +71,8 @@ ask_wikidata() {
         cat answer.part >> "$1.part"
     done < <({
         zstdcat operators.jsonl.zst | jq -r '.company.wikidata.id // empty'
-        cut -f 6 "$services" | grep Q
+        cut -f 6 "$tables/services.tsv" | grep Q
+        cut -f 5 "$tables/providers.tsv" | grep Q
     } | sort -u | sed 's/^/wd:/' | xargs -n 1500)
     rm answer.part
     mv "$1.part" "$1"

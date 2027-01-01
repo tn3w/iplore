@@ -568,6 +568,9 @@ impl World {
                 self.count(answer, prefixes, &routes);
             }
         }
+        if self.providers.values().all(|provider| provider.summary.services.is_empty()) {
+            return Err(io::Error::other("the addresses name no anonymizers"));
+        }
         Ok(())
     }
 

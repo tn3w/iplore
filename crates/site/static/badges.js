@@ -20,7 +20,7 @@ const FIELDS = {
   country: { networks: "Networks", websites: "Websites", addresses: "IPv4 addresses",
     users: "Internet users" },
   provider: { countries: "Countries", cities: "Cities", addresses: "Addresses",
-    networks: "Networks" },
+    networks: "Networks", purpose: "Provides", company: "Company" },
   service: { websites: "Websites", purpose: "Purpose", company: "Company" },
 };
 const STYLES = ["node", "grain", "split", "solid", "line"];
