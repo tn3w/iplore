@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use regex::RegexSet;
 use serde::Deserialize;
 
 use crate::load_json;
@@ -29,12 +30,15 @@ struct TextRules {
     question_mark_share: f64,
     street_words: HashSet<String>,
     street_leaders: Vec<String>,
+    #[serde(default)]
+    postal_addresses: Vec<String>,
     patterns: Patterns,
 }
 
 pub struct Text {
     rules: TextRules,
     folding: HashMap<char, String>,
+    postal_addresses: RegexSet,
 }
 
 impl Text {
@@ -58,7 +62,9 @@ impl Text {
                 }
             }
         }
-        Text { rules, folding }
+        let postal_addresses =
+            RegexSet::new(&rules.postal_addresses).expect("address patterns");
+        Text { rules, folding, postal_addresses }
     }
 
     pub fn patterns(&self) -> &Patterns {
@@ -137,6 +143,10 @@ impl Text {
             leads_like_street && words.iter().any(is_street_word)
         };
         (!is_street).then_some(company)
+    }
+
+    pub fn is_postal_address(&self, company: &str) -> bool {
+        self.postal_addresses.is_match(company)
     }
 
     pub fn website(&self, text: &str) -> Option<String> {
@@ -226,7 +236,30 @@ mod tests {
                 "geofeed_line": "", "geofeed_reference": "",
             },
         });
-        Text { rules: serde_json::from_value(rules).unwrap(), folding: HashMap::new() }
+        Text::new(serde_json::from_value(rules).unwrap())
+    }
+
+    #[test]
+    fn postal_addresses_are_told_from_companies() {
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        for address in [
+            "Tencent Building, Kejizhongyi Avenue",
+            "Level 29, Tower Building",
+            "Level 23",
+            "NetEase Building No.16 Ke Yun Road",
+            "Unit D,E,F,G 28th Floor",
+        ] {
+            assert!(text.is_postal_address(address), "{address}");
+        }
+        for company in [
+            "Level 3 Parent, LLC",
+            "IM Level 7 SRL",
+            "First Floor, Inc.",
+            "JANE STREET",
+            "BroadBand Tower, Inc.",
+        ] {
+            assert!(!text.is_postal_address(company), "{company}");
+        }
     }
 
     #[test]
