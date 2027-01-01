@@ -7507,7 +7507,7 @@
                     "object",
                     "null"
                   ],
-                  "description": "The main facts, like in the answer for this kind. Of addresses `address_risk`, `network_risk` (`risk` is the old name of the first) and `special`",
+                  "description": "The main facts, like in the answer for this kind and with all its fields, unknown values are null. Of addresses `address_risk`, `network_risk` (`risk` is the old name of the first) and `special`",
                   "properties": {
                     "handle": {
                       "type": [

@@ -15,6 +15,8 @@ day and named by date.
   the documentation said otherwise
 - API: `/api/downloads` has checksums of `abuse.json` and `crawlers.json`, and always their current size
 - API: `/api/domain/{name}/similar` takes a quarter of the time, pages and long lists about a third less
+- API: things in a batch have every field of their kind, unknown values are null as on their own page
+- MCP: `batch` answers `{"total": …, "items": […]}` like the API, its list was inside of a second `items`
 
 ## 0.9.0 (2027-01-01)
 

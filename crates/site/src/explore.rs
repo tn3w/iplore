@@ -15,9 +15,9 @@ use store::{Store, host_name, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, NOTHING_TO_COMPARE, TOO_MANY, TOO_SHORT, UNKNOWN, UNKNOWN_KIND,
-    address_in, atlas, current, describe_address, describe_domain, describe_entity,
-    describe_network, emails, inspect_network, items, link, names, network_in,
-    summarized,
+    address_in, atlas, contract::Call, current, describe_address, describe_domain,
+    describe_entity, describe_network, emails, inspect_network, items, link, names,
+    network_in, summarized,
 };
 
 const KINDS: [&str; 10] = [
@@ -207,7 +207,9 @@ pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
             return NOT_RECOGNIZED.of_entry(text);
         };
         let mut answer = match thing.describe(data) {
-            Ok(found) => {
+            Ok(mut found) => {
+                found["kind"] = json!(thing.kind);
+                Call::describing(&thing.kind).complete(&mut found);
                 json!({ "query": text, "facts": short_facts(&thing.kind, found) })
             }
             Err(failure) => failure.of_entry(text),
