@@ -29,10 +29,10 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | [`rdns-v4.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) | the same as text, one `address<TAB>name` per line, sorted: 1.2 billion names, about 60 GB unpacked | about 1.6 GB | |
 | [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) | reverse DNS of IPv6 as found so far, the same format. Also as [`.tsv.zst`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.zst), only on ip.tn3w.dev | about 19 MB | |
 
-`.ipl` is small and read by iplore. `.mmdb` has the same answers for every MaxMind reader, also
-for private and other reserved addresses (`special`), so it replaces a GeoIP file without new code. Only
-fields that are null are left out. Check a download with
-`sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`. Take
+`.ipl` is small and read by iplore. `.mmdb` has the same answers for generic MMDB readers
+such as `maxminddb`, also for private and other reserved addresses (`special`). The `geoip2` packages of
+MaxMind refuse it, they only read MaxMind's own databases. Only fields that are null are left out.
+Check a download with `sha256sum -c SHA256SUMS --ignore-missing` or `gh attestation verify <file> -R tn3w/iplore`. Take
 `SHA256SUMS` from where the file came from. The mail files have no attestation.
 
 The site compresses text files for those who ask, `curl --compressed` loads `proxies.netset` with

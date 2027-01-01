@@ -233,7 +233,7 @@ of many lists by threat, age and quality.
 | `.txt` | `disposable-domains` `disposable-domains-strict` | one email domain per line |
 | `.tsv.xz` | `rdns-v4` `rdns-v6` | address and reverse name |
 | `.tar.gz` | `countries` | one netset for every country |
-| `.mmdb` | `iplore-full` `iplore-country` and more | for MaxMind readers |
+| `.mmdb` | `iplore-full` `iplore-country` and more | for generic MMDB readers |
 
 `iplore.download("networks.csv")` gets any of them. Python reads them without other packages:
 
@@ -303,10 +303,12 @@ countries.get("80.187.0.1")["place"]["country"]["code"]  # "DE"
 Every file with its size, and smaller `.ipl` files with only a part of the answers:
 [all downloads](.github/DOWNLOADS.md).
 
-## Any MaxMind reader
+## Any generic MMDB reader
 
-An `.mmdb` file has the same answers for the readers of Python, Go, Java, PHP, Rust and nginx
-`geoip2`. It replaces a GeoIP file without new code.
+An `.mmdb` file has the same answers for generic readers such as `maxminddb` for Python, Go and Rust
+or `maxmind` for JavaScript. The `geoip2` packages of MaxMind with `city()` and `country()` refuse it:
+they only read MaxMind's own databases, and the fields here have other names, such as
+`place.country.code` instead of `country.iso_code`.
 
 ## API
 
