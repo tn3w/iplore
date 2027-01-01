@@ -17,6 +17,8 @@ use memmap2::Mmap;
 
 pub use operators::{operator, operator_name};
 
+const LONGEST_HOST: usize = 253;
+const LONGEST_LABEL: usize = 63;
 const MAGIC: &[u8; 8] = b"ATLAS\0\0\x01";
 const WORD: usize = 8;
 const KEY_LENGTH: usize = 2;
@@ -194,11 +196,14 @@ pub fn host_name(text: &str) -> String {
     if name.is_ascii() { name } else { idna::domain_to_ascii(&name).unwrap_or(name) }
 }
 
+/// The domain that somebody registered, or nothing if DNS cannot have such a name.
 pub fn registrable(host: &str) -> Option<&str> {
     let is_plain = host.bytes().all(|byte| {
         byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_.".contains(&byte)
     });
-    if !is_plain || !psl::suffix(host.as_bytes())?.is_known() {
+    let is_label = |label: &str| (1..=LONGEST_LABEL).contains(&label.len());
+    let is_possible = host.len() <= LONGEST_HOST && host.split('.').all(is_label);
+    if !is_plain || !is_possible || !psl::suffix(host.as_bytes())?.is_known() {
         return None;
     }
 
@@ -336,7 +341,16 @@ mod tests {
         ] {
             assert_eq!(registrable(host), Some(domain), "{host}");
         }
-        for host in ["com", ".co.uk", "localhost", "router.lan", "bad\\032name.com"] {
+        for host in [
+            "foo..bar",
+            ".com",
+            "a..github.com",
+            "com",
+            ".co.uk",
+            "localhost",
+            "router.lan",
+            "bad\\032name.com",
+        ] {
             assert_eq!(registrable(host), None, "{host}");
         }
     }

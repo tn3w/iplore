@@ -62,7 +62,6 @@ const LONGEST_WAIT: Duration = Duration::from_millis(100);
 const FROM_REVERSE_NAMES: [&str; 2] = ["ptr", "categories"];
 const MOST_COMPARED: usize = 10;
 const DESCRIBED: [&str; 2] = ["asn", "company"];
-const LONGEST_HOST: usize = 253;
 const LONGEST_TEXT: usize = 1 << 20;
 const CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const SOURCES: &str = "sources.json";
@@ -656,7 +655,7 @@ async fn find_listings(data: &Data, address: &str) -> Result<Value, Failure> {
 
 async fn find_records(data: &Data, host: &str) -> Result<Value, Failure> {
     let host = host_name(host);
-    let is_name = host.len() <= LONGEST_HOST && registrable(&host).is_some();
+    let is_name = registrable(&host).is_some();
     let mut found = data
         .live
         .dns(is_name.then_some(&host).ok_or(NOT_A_DOMAIN)?, live::ALL_RECORDS)
@@ -976,6 +975,12 @@ mod tests {
             ("/api/networks?country=DE", 503, "not_loaded"),
             ("/api/path?q=", 400, "missing_query"),
             ("/api/dns/localhost", 400, "invalid_domain"),
+            ("/api/dns/foo..bar", 400, "invalid_domain"),
+            ("/api/domain/foo..bar", 400, "invalid_domain"),
+            ("/api/domain/foo..bar/check", 400, "invalid_domain"),
+            ("/api/domain/foo..bar/detection", 400, "invalid_domain"),
+            ("/api/domain/foo..bar/registration", 400, "invalid_domain"),
+            ("/api/domain/foo..bar/similar", 400, "invalid_domain"),
             ("/api/email", 400, "invalid_domain"),
             ("/api/email/someone@localhost", 400, "invalid_domain"),
             ("/api/email/someone@example.org", 503, "not_loaded"),
