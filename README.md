@@ -17,19 +17,13 @@
 
 <p align="center">
   <a href="https://ip.tn3w.dev/"><b>Try it</b></a> ·
-  <a href="#use-it">Use it</a> ·
-  <a href="#put-it-into-your-code">Code</a> ·
+  <a href="#examples">Examples</a> ·
   <a href="#download">Lists</a> ·
   <a href="#api">API</a> ·
   <a href="#ai-agents">AI agents</a> ·
   <a href="#licenses-in-detail">Licenses</a> ·
   <a href="#more">More</a>
 </p>
-
-Where an address is, who runs it, whether it is a VPN, proxy or Tor exit, and whether it attacked
-somebody. No request leaves your machine.
-
-## Use it
 
 ```sh
 pip install iplore
@@ -61,7 +55,7 @@ Use it in your product, firewall or shop. No paid edition, no account, no key, n
 
 The code is [MIT](LICENSE). More about the sources: [licenses in detail](#licenses-in-detail).
 
-## Put it into your code
+## Examples
 
 ### Block VPNs, proxies and Tor
 
