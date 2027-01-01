@@ -36,6 +36,8 @@ day and named by date.
   and networks of Proton and NordVPN count as hosting instead of homes
 - Databases: the office networks of 15 companies such as Intel, IBM, Ford and Lloyds are `business`
   and no longer homes
+- API: about 90 companies that closed or were sold are no longer subsidiaries, Serbia and Cuba have
+  the right neighbours, Anguilla and the Comoros the right area.
 
 ## 0.7.0 (2026-12-31)
 

@@ -154,7 +154,7 @@ fetch_wikidata() {
 }
 
 fetch_subsidiaries() {
-    local query
+    local query former
     query=$(cat << 'QUERY'
         PREFIX wd: <http://www.wikidata.org/entity/>
         PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -181,15 +181,8 @@ fetch_subsidiaries() {
             FILTER(!BOUND(?owner) || BOUND(?is_owned))
             MINUS { ?value p:P749|p:P127 ?owned.
                 ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
-            # sold, which Wikidata does not say: Asda, eBay Korea, McAfee, AppNexus,
-            # Agfa, Partner, Telkom Kenya, Dresser-Rand, Covestro, Asda Mobile, Walmart
-            # UK, Alcon. Closed: Jet.com, Diapers.com, Danger.
-            # Products: Google Workspace, Voice and Ads, WIMM One
-            MINUS { VALUES ?value { wd:Q297410 wd:Q29000329 wd:Q267313 wd:Q4780797
-                wd:Q309245 wd:Q2000500 wd:Q7697349 wd:Q5307081 wd:Q812142
-                wd:Q509284 wd:Q51712 wd:Q7950747 wd:Q271982
-                wd:Q4804093 wd:Q30338489
-                wd:Q684825 wd:Q22079907 wd:Q5271745 wd:Q5215986 } }
+            # closed, sold or only a product, which Wikidata does not say
+            MINUS { VALUES ?value { FORMER } }
             # Siemens is no subsidiary of Siemens
             OPTIONAL { ?item rdfs:label ?name. FILTER(LANG(?name) = "en") }
             FILTER(!BOUND(?name) || STR(?name) != STR(?valueLabel))
@@ -202,6 +195,8 @@ fetch_subsidiaries() {
         }
 QUERY
     )
+    former=$(cut -f 3 "$tables/former-subsidiaries.tsv" | sed 's/^/wd:/')
+    query=${query/FORMER/$former}
     [ -s wikidata-subsidiaries.csv ] && return
     curl -fsS --retry 5 --retry-all-errors --retry-delay 60 --max-time 60 \
         -A "$agent" -H 'Accept: text/csv' https://qlever.dev/api/wikidata \
