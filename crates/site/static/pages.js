@@ -767,18 +767,19 @@ export function describe({ kind, id }, { summary, ...data }) {
       ? facts[key] : listOf(kind, key, lists[key])?.items);
     return [found ?? []].flat().filter((link) => link?.kind).slice(0, count);
   };
-  const number = (link) => ({ ...link, name: `AS${link.id}` });
-  const isUnclear = (link, links) => link.kind === "asn" && (kind === "company" ||
-    links.some((other) => other.id !== link.id && other.name === link.name));
+  const map = MAPS[kind].flatMap(([relation, key, count]) =>
+    pick(key, count).map((link) => ({ relation, link })));
+  const names = [page.title, ...map.map(({ link }) => link.name)];
+  const isRepeated = ({ name }) => names.filter((other) => other === name).length > 1;
+  const numbered = (link) => (link.kind === "asn" && isRepeated(link)
+    ? { ...link, name: `AS${link.id}` } : link);
 
   return {
     ...page,
     title: kind === "category" ? nameOf({ kind, id, name: page.title }) : page.title,
     about: [summary, page.about].filter(Boolean).join(" "),
     line: (LINES[kind] ?? []).flatMap((key) => pick(key)),
-    map: MAPS[kind].flatMap(([relation, key, count]) =>
-      pick(key, count).map((link, _, links) => (
-        { relation, link: isUnclear(link, links) ? number(link) : link }))),
+    map: map.map(({ relation, link }) => ({ relation, link: numbered(link) })),
     points: pointsOf(kind, page),
     sections: sectionsOf({ kind, id: data.id ?? id, ...page }),
   };
