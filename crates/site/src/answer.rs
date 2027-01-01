@@ -126,6 +126,7 @@ struct Wanted {
     #[serde(default)]
     format: Format,
     page: Option<String>,
+    lists: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -139,7 +140,7 @@ const NOT_A_LIST: Failure =
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
         Query::try_from_uri(request.uri());
-    let Wanted { fields, format, page } = match wanted {
+    let Wanted { fields, format, page, lists } = match wanted {
         Ok(Query(wanted)) => wanted,
         Err(rejection) => return explained(rejection.into_response()).await,
     };
@@ -169,6 +170,10 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
+    if lists == Some(false) && is_json(&parts.headers) {
+        body = without_lists(&body);
+        parts.headers.remove(CONTENT_LENGTH);
+    }
     let next = next_page(&body).filter(|_| is_json(&parts.headers));
     if let Some(fields) = fields.as_ref().filter(|_| is_json(&parts.headers)) {
         body = match only(fields, &body, call) {
@@ -236,6 +241,7 @@ fn message_for(code: &str, reason: &str) -> String {
     match (code, parameter) {
         ("too_large", _) => "the text is too large, see https://ip.tn3w.dev/docs".into(),
         (_, Some("page")) => "page is a whole number, the first page is 0".into(),
+        (_, Some("lists")) => "lists is true or false".into(),
         (_, Some("format")) => "format is json, csv or txt".into(),
         _ if reason.contains("unknown field") => format!("there is no option {quoted}"),
         _ if reason.contains("duplicate field") => format!("{quoted} is there twice"),
@@ -265,6 +271,12 @@ fn with_other_pages(
         }
     });
     Body::from_stream(stream::iter([Ok(first)]).chain(others.into_stream()))
+}
+
+fn without_lists(body: &Bytes) -> Bytes {
+    let mut page: Map<String, Value> = serde_json::from_slice(body).unwrap_or_default();
+    page.shift_remove("lists");
+    Value::Object(page).to_string().into()
 }
 
 fn next_page(body: &[u8]) -> Option<String> {
@@ -401,6 +413,13 @@ mod tests {
         assert_eq!(left("total"), r#"{"total":1}"#);
         let empty = only("name", &r#"{"total":0,"items":[]}"#.into(), None).unwrap();
         assert_eq!(empty, r#"{"items":[]}"#);
+    }
+
+    #[test]
+    fn a_page_can_come_without_its_lists() {
+        let page = r#"{"kind":"asn","facts":{"lists":1},"lists":{"peers":{}}}"#;
+        let left = without_lists(&page.into());
+        assert_eq!(left, r#"{"kind":"asn","facts":{"lists":1}}"#);
     }
 
     #[test]

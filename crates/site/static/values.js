@@ -32,6 +32,23 @@ const mono = (value) => element("span", { className: "mono", textContent: value 
 
 const isHost = (text) => HOST.test(text);
 export const bits = (bytes) => `${short((bytes * 8) / 1e6)} Mbit/s`;
+const networksBehind = (cone) => cone > 0 && `${full(cone)} networks behind it`;
+
+/** What a link tells besides its name. */
+export function noteOf(link) {
+  const { from, to, distance_km: distance, country_share_percent: share } = link;
+  const moved = from && to ? `${from} to ${to}` : from ? `from ${from}` : to && `to ${to}`;
+  const facts = [
+    link.rank && `#${full(link.rank)}`, networksBehind(link.cone),
+    link.rpki && `RPKI ${link.rpki}`, link.purpose, link.region, link.handle,
+    distance != null && `${full(distance)} km`, share != null && `${share}% of the country`,
+    [link.date, moved].filter(Boolean).join(" "),
+    link.is_exit != null && (link.is_exit ? "exit" : "relay"),
+    link.bytes_per_second && bits(link.bytes_per_second),
+  ];
+  return facts.filter(Boolean).join(", ");
+}
+
 export const megabytes = (bytes) => `${short(bytes / 1e6)} MB`;
 export const day = (seconds) => dates.format(seconds * 1000);
 

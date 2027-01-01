@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 
 pub const PAGE: usize = 50;
@@ -16,12 +16,12 @@ pub struct Link {
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub country: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub note: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub position: Option<[f64; 2]>,
+    #[serde(flatten, serialize_with = "as_fields")]
+    pub facts: Vec<(&'static str, Value)>,
 }
 
 impl Link {
@@ -35,9 +35,17 @@ impl Link {
         }
     }
 
-    pub fn note(mut self, note: impl ToString) -> Self {
-        self.note = note.to_string();
+    pub fn with(mut self, name: &'static str, value: impl Into<Value>) -> Self {
+        let value = value.into();
+        if !is_empty(&value) {
+            self.facts.push((name, value));
+        }
         self
+    }
+
+    pub fn text(&self, name: &str) -> &str {
+        let fact = self.facts.iter().find(|(known, _)| *known == name);
+        fact.and_then(|(_, value)| value.as_str()).unwrap_or_default()
     }
 
     pub fn at(mut self, latitude: f64, longitude: f64) -> Self {
@@ -50,6 +58,13 @@ impl Link {
         self.count = (count > 0).then_some(count);
         self
     }
+}
+
+fn as_fields<Target: Serializer>(
+    facts: &[(&'static str, Value)],
+    serializer: Target,
+) -> Result<Target::Ok, Target::Error> {
+    serializer.collect_map(facts.iter().map(|(name, value)| (name, value)))
 }
 
 #[derive(Default)]
@@ -164,5 +179,8 @@ mod tests {
         assert_eq!(entity["lists"]["peers"]["items"].as_array().unwrap().len(), PAGE);
         assert!(entity["lists"].get("customers").is_none());
         assert_eq!(entities.pages.len(), 2);
+
+        let link = Link::new("domain", "a.de", "", "").with("rank", 7).with("handle", "");
+        assert_eq!(json!(link), json!({ "kind": "domain", "id": "a.de", "rank": 7 }));
     }
 }

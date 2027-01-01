@@ -116,17 +116,29 @@ type Special struct {
 	Reachable bool   `json:"reachable"`
 }
 
-// Link leads to another thing, see [Client.Page].
+// Link leads to another thing, see [Client.Page]. Which facts it has depends on its list.
 type Link struct {
-	Kind     string    `json:"kind"`
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Country  string    `json:"country"`
-	Note     string    `json:"note"`
-	Count    int64     `json:"count"`
-	Address  string    `json:"address"`
-	Network  *Link     `json:"network"`
-	Position []float64 `json:"position"`
+	Kind                string    `json:"kind"`
+	ID                  string    `json:"id"`
+	Name                string    `json:"name"`
+	Country             string    `json:"country"`
+	Rank                int64     `json:"rank"`
+	Cone                int64     `json:"cone"`
+	RPKI                string    `json:"rpki"`
+	Purpose             string    `json:"purpose"`
+	Handle              string    `json:"handle"`
+	Region              string    `json:"region"`
+	DistanceKm          int64     `json:"distance_km"`
+	Date                string    `json:"date"`
+	From                string    `json:"from"`
+	To                  string    `json:"to"`
+	CountrySharePercent *float64  `json:"country_share_percent"`
+	IsExit              bool      `json:"is_exit"`
+	BytesPerSecond      int64     `json:"bytes_per_second"`
+	Count               int64     `json:"count"`
+	Address             string    `json:"address"`
+	Network             *Link     `json:"network"`
+	Position            []float64 `json:"position"`
 }
 
 // LinkList is the start of a list, [Client.Entries] has the rest.

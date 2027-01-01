@@ -5,7 +5,7 @@ import { full, nameOf, source, words } from "./dom.js";
 import { emailText } from "./emails.js";
 import { explain } from "./hints.js";
 import {
-  bits, blocklistNames, day, dayOf, filterNames, registryName,
+  bits, blocklistNames, day, dayOf, filterNames, noteOf, registryName,
 } from "./values.js";
 
 const SECTIONS = [
@@ -394,10 +394,9 @@ const CONVERSIONS = {
 };
 
 function asLink({ network, address: ip, ...item }) {
-  const cone = item.note?.match(/^cone (\d+)$/)?.[1];
   return {
     ...item,
-    note: cone ? `${full(cone)} networks behind it` : item.note?.replace("rpki", "RPKI"),
+    note: noteOf(item),
     via: [network, ip && address(ip)],
   };
 }

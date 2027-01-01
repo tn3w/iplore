@@ -81,7 +81,7 @@ impl Service {
     }
 
     pub fn link(&self) -> Link {
-        Link::new("service", &self.id, self.name, "").note(self.purpose)
+        Link::new("service", &self.id, self.name, "").with("purpose", self.purpose)
     }
 }
 

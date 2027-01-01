@@ -10,10 +10,10 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use store::{
     Store, Table, address as address_of, host_name, is_v4, number, operator,
-    operator_name, read_varint, registrable, unpack_ranges,
+    operator_name, read_varint, registrable, slug, unpack_ranges,
 };
 
-use crate::{ending, items, link};
+use crate::{Failure, ending, items, link};
 
 const PAGE: usize = 50;
 const TABLE_PAGE: usize = 50_000;
@@ -137,7 +137,7 @@ pub fn search(store: &Store, query: &str) -> Vec<Value> {
     let start: String = words.chars().take(LONGEST_SEARCH).collect();
     let found = store.table("search").get(start.trim_end()).map(raw).unwrap_or_default();
     let names = |link: &Value| {
-        let names = ["name", "id", "note"].map(|field| link[field].as_str());
+        let names = ["name", "id", "handle", "region"].map(|field| link[field].as_str());
         names.into_iter().flatten().map(plain_words).collect::<Vec<_>>()
     };
     let has_words = |link: &&Value| {
@@ -157,9 +157,19 @@ fn plain_words(text: &str) -> String {
     words.filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-pub fn paged(mut found: Value, page: Page, path: &str, query: &str) -> Value {
+pub fn paged(
+    mut found: Value,
+    page: Page,
+    path: &str,
+    query: &str,
+) -> Result<Value, Failure> {
     let listed = found["listed"].as_u64().or(found["total"].as_u64()).unwrap_or(0);
     let pages = (listed as usize).div_ceil(page.size());
+    if page.page > 0 && page.page >= pages {
+        let last = pages.saturating_sub(1);
+        let message = format!("there is no page {}, the last is {last}", page.page);
+        return Err(Failure::naming("unknown_page", message));
+    }
     let next = page.page.saturating_add(1);
     let number = format!("page={next}");
     let kept = query.split('&').filter(|it| !it.is_empty() && !it.starts_with("page="));
@@ -167,7 +177,7 @@ pub fn paged(mut found: Value, page: Page, path: &str, query: &str) -> Value {
     found["page"] = page.page.into();
     found["pages"] = pages.into();
     found["next"] = json!((next < pages).then(|| format!("{path}?{}", query.join("&"))));
-    found
+    Ok(found)
 }
 
 pub fn entity(store: &Store, kind: &str, id: &str) -> Option<Value> {
@@ -221,11 +231,11 @@ fn siblings(
     (total > 0).then(|| listed(total, page.of(siblings.into_iter())))
 }
 
-pub fn has_list(kind: &str, list: &str) -> bool {
-    LISTS.iter().any(|(name, lists)| *name == kind && lists.contains(&list))
+pub fn lists_of(kind: &str) -> &'static [&'static str] {
+    LISTS.iter().find(|(name, _)| *name == kind).map_or(&[], |(_, lists)| lists)
 }
 
-/// A list that a thing could have but does not is empty, so are pages after the last.
+/// A list that a thing could have but does not is empty.
 pub fn list(
     store: &Store,
     kind: &str,
@@ -546,6 +556,7 @@ pub fn known_id(kind: &str, id: &str) -> String {
         "tld" => host_name(id.trim_start_matches('.')),
         "service" | "category" => id.trim_start_matches('.').to_lowercase(),
         "asn" => id.trim_start_matches(['A', 'a', 'S', 's']).to_string(),
+        "provider" => slug(id),
         _ => id.to_string(),
     }
 }
@@ -598,7 +609,7 @@ pub fn unpack_ranks(mut packed: &[u8]) -> impl Iterator<Item = u32> {
 
 fn website(ranks: Table, rank: u32) -> Option<Value> {
     let name = text(ranks.get(rank.to_be_bytes())?);
-    Some(json!({ "kind": "domain", "id": name, "note": format!("#{}", rank + 1) }))
+    Some(json!({ "kind": "domain", "id": name, "rank": rank + 1 }))
 }
 
 fn hosted(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
@@ -724,5 +735,24 @@ mod tests {
             json!({ "total": 2, "items": [{ "id": "a.de" }, { "id": "b.de" }] });
         leave_out(&mut nearby, &shown);
         assert_eq!(nearby["items"], json!([{ "id": "b.de" }]));
+    }
+
+    #[test]
+    fn pages_after_the_last_are_refused() {
+        let asked = |total: usize, page| {
+            paged(json!({ "total": total }), Page::number(page), "/api/a", "")
+        };
+        assert_eq!(asked(51, 0).unwrap()["next"], "/api/a?page=1");
+        assert_eq!(asked(51, 1).unwrap()["next"], Value::Null);
+        assert!(asked(0, 0).is_ok());
+        let message = asked(51, 2).unwrap_err().message;
+        assert_eq!(message, "there is no page 2, the last is 1");
+    }
+
+    #[test]
+    fn providers_are_known_by_name_and_slug() {
+        for name in ["Cloudflare DNS", "cloudflare dns", "cloudflare-dns"] {
+            assert_eq!(known_id("provider", name), "cloudflare-dns");
+        }
     }
 }

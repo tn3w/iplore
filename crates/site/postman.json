@@ -43,7 +43,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -107,7 +107,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -162,7 +162,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -239,7 +239,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -375,7 +375,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -384,7 +384,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -466,7 +466,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -475,7 +475,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -557,7 +557,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -566,7 +566,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1117,7 +1117,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1126,7 +1126,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1390,7 +1390,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1760,7 +1760,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1769,7 +1769,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",

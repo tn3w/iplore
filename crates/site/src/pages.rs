@@ -66,7 +66,7 @@ async fn show(data: Data, kind: String, id: String, headers: &HeaderMap) -> Resp
 }
 
 async fn as_html(data: Data, kind: String, id: String) -> Kept<Html<String>> {
-    let path = format!("{kind}/{id}");
+    let path = format!("{kind}/{}", atlas::known_id(&kind, &id));
     let found = data.in_background(move |data| summary(data, &kind, &id)).await;
     let keep = if found.is_ok() { Keep::UntilNewData } else { Keep::Minutes };
     (keep.header(), Html(fill(&path, found.ok())))

@@ -3,6 +3,7 @@
 
 import { ask, dot, element, nameOf, path, withQuery } from "./dom.js";
 import { splitThings } from "./tools.js";
+import { noteOf } from "./values.js";
 
 const DELAY_MS = 120;
 const PART_OF_LIST = /^as\d+$|[.:].*\w/i;
@@ -24,8 +25,8 @@ const search = async (text, options) =>
 export const findBest = async (text) => (await search(text).catch(() => []))[0];
 
 function option(link, index) {
-  const { kind, id, country, note } = link;
-  const detail = kind === "asn" ? `AS${id}` : [note, country].filter(Boolean).join(", ");
+  const { kind, id, country } = link;
+  const detail = kind === "asn" ? `AS${id}` : [noteOf(link), country].filter(Boolean).join(", ");
   const node = element("li", { id: `suggestion-${index}`, role: "option" },
     dot(kind),
     element("span", { className: "name", textContent: nameOf(link) }),

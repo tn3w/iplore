@@ -103,11 +103,6 @@ const OTHER_TYPE: Failure = Failure::new(
 );
 const UNKNOWN: Failure =
     Failure::new(StatusCode::NOT_FOUND, "unknown", "nothing known about this");
-const NO_SUCH_LIST: Failure = Failure::new(
-    StatusCode::NOT_FOUND,
-    "unknown_list",
-    "this kind has no such list, see https://ip.tn3w.dev/docs",
-);
 const NO_SUCH_PATH: Failure =
     Failure::new(StatusCode::NOT_FOUND, "unknown_path", "see https://ip.tn3w.dev/docs");
 const FAILED: Failure =
@@ -562,7 +557,7 @@ async fn find_websites(
     let found = data.in_turn(move |data| {
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
-        Ok(atlas::paged(found, filters.page(), "/api/websites", &query))
+        atlas::paged(found, filters.page(), "/api/websites", &query)
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -592,7 +587,7 @@ async fn find_members(
     let found = data.in_turn(move |data| {
         let found = filter::members(&*current(&data.atlas)?, kind, &filters)?;
         let query = query.unwrap_or_default();
-        Ok(atlas::paged(found, filters.page(), &format!("/api/{kind}"), &query))
+        atlas::paged(found, filters.page(), &format!("/api/{kind}"), &query)
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -709,8 +704,11 @@ async fn list_page(
     page: Page,
     query: String,
 ) -> Result<Value, Failure> {
-    if !atlas::has_list(&kind, &list) {
-        return Err(NO_SUCH_LIST);
+    let lists = atlas::lists_of(&kind);
+    if !lists.contains(&&list[..]) {
+        let message = format!("{kind} has no list {list}, it has {}", lists.join(", "));
+        let failure = Failure::naming("unknown_list", message);
+        return Err(Failure { status: StatusCode::NOT_FOUND, ..failure });
     }
     let id = atlas::known_id(&kind, id.trim());
     let is_live = kind == "domain" && list == "addresses";
@@ -725,7 +723,7 @@ async fn list_page(
         };
         let place = id.split('/').map(encoded).collect::<Vec<_>>().join("/");
         let path = format!("/api/{kind}/{place}/{}", encoded(&list));
-        Ok(atlas::paged(found.ok_or(UNKNOWN)?, page, &path, &query))
+        atlas::paged(found.ok_or(UNKNOWN)?, page, &path, &query)
     })
     .await
 }
