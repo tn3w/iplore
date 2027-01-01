@@ -126,12 +126,8 @@ struct Wanted {
     #[serde(default)]
     format: Format,
     page: Option<String>,
+    limit: Option<String>,
     lists: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct Pages {
-    next: Option<String>,
 }
 
 const NOT_A_LIST: Failure =
@@ -140,12 +136,12 @@ const NOT_A_LIST: Failure =
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
         Query::try_from_uri(request.uri());
-    let Wanted { fields, format, page, lists } = match wanted {
+    let Wanted { fields, format, page, limit, lists } = match wanted {
         Ok(Query(wanted)) => wanted,
         Err(rejection) => return explained(rejection.into_response()).await,
     };
     let is_table = format != Format::Json;
-    let is_whole = format == Format::Txt && page.is_none();
+    let is_whole = format == Format::Txt && page.is_none() && limit.is_none();
     let path = request.extensions().get::<MatchedPath>();
     let call = path.and_then(|path| Call::of(path.as_str(), request.method()));
     let query = request.uri().query().unwrap_or_default();
@@ -162,7 +158,7 @@ pub async fn finish(request: Request, next: Next) -> Response {
     if response.status().is_client_error() && !is_json(response.headers()) {
         return explained(response).await;
     }
-    if response.status() != StatusCode::OK || !is_kept && fields.is_none() && !is_table {
+    if response.status() != StatusCode::OK || !is_kept && !is_json(response.headers()) {
         return response;
     }
 
@@ -170,37 +166,40 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    let is_json = is_json(&parts.headers);
-    let is_changed = lists == Some(false) || fields.is_some() || is_table;
-    if is_json && is_changed {
+    let found = is_json(&parts.headers).then(|| serde_json::from_slice(&body).ok());
+    let mut next_page = None;
+    if let Some(mut found) = found.flatten() {
         parts.headers.remove(CONTENT_LENGTH);
-    }
-    if is_json && lists == Some(false) {
-        body = without_lists(&body);
-    }
-    let next = next_page(&body).filter(|_| is_json);
-    if let Some(fields) = fields.as_ref().filter(|_| is_json) {
-        body = match only(fields, &body, call) {
-            Ok(picked) => picked,
-            Err(failure) => return failure.into_response(),
+        next_page = path_of_next(&found);
+        if let Some(call) = call.filter(|_| !is_table) {
+            call.complete(&mut found);
+        }
+        if let Some(page) = found.as_object_mut().filter(|_| lists == Some(false)) {
+            page.shift_remove("lists");
+        }
+        if let Some(fields) = &fields {
+            found = match only(fields, found, call) {
+                Ok(picked) => picked,
+                Err(failure) => return failure.into_response(),
+            };
+        }
+        let (content, kind) = match format {
+            Format::Json => (Some(found.to_string().into()), JSON),
+            Format::Txt => (table::lines(&found), TEXT),
+            Format::Csv => (table::from_json(&found, fields.as_deref()), CSV),
         };
-    }
-    if is_json && is_table {
-        let (table, kind) = match format {
-            Format::Txt => (table::lines(&body), TEXT),
-            _ => (table::from_json(&body, fields.as_deref()), CSV),
-        };
-        let Some(table) = table else {
+        let Some(content) = content else {
             return NOT_A_LIST.into_response();
         };
-        body = table;
+        body = content;
         parts.headers.insert(CONTENT_TYPE, kind);
     }
-    if let (Some(path), Some((next, extensions))) = (&next, more) {
+    if let (Some(path), Some((next, extensions))) = (&next_page, more) {
         let body = with_other_pages(body, path.clone(), next, extensions);
         return Response::from_parts(parts, body);
     }
-    let link = next.map(|path| HeaderValue::from_str(&format!("<{path}>; rel=\"next\"")));
+    let link =
+        next_page.map(|path| HeaderValue::from_str(&format!("<{path}>; rel=\"next\"")));
     parts.headers.extend(link.and_then(Result::ok).map(|link| (LINK, link)));
     if !is_kept {
         return Response::from_parts(parts, Body::from(body));
@@ -243,6 +242,7 @@ fn message_for(code: &str, reason: &str) -> String {
     match (code, parameter) {
         ("too_large", _) => "the text is too large, see https://ip.tn3w.dev/docs".into(),
         (_, Some("page")) => "page is a whole number, the first page is 0".into(),
+        (_, Some("limit")) => "limit is a whole number from 1 to 1000".into(),
         (_, Some("lists")) => "lists is true or false".into(),
         (_, Some("format")) => "format is json, csv or txt".into(),
         _ if reason.contains("unknown field") => format!("there is no option {quoted}"),
@@ -268,21 +268,16 @@ fn with_other_pages(
             let mut request = Request::get(path).body(Body::empty())?;
             *request.extensions_mut() = extensions;
             let body = to_bytes(next.run(request).await.into_body(), usize::MAX).await?;
-            let lines = table::lines(&body).ok_or("a page is missing")?;
-            Ok::<_, BoxError>(Some((lines, next_page(&body))))
+            let found: Value = serde_json::from_slice(&body)?;
+            let lines = table::lines(&found).ok_or("a page is missing")?;
+            Ok::<_, BoxError>(Some((lines, path_of_next(&found))))
         }
     });
     Body::from_stream(stream::iter([Ok(first)]).chain(others.into_stream()))
 }
 
-fn without_lists(body: &Bytes) -> Bytes {
-    let mut page: Map<String, Value> = serde_json::from_slice(body).unwrap_or_default();
-    page.shift_remove("lists");
-    Value::Object(page).to_string().into()
-}
-
-fn next_page(body: &[u8]) -> Option<String> {
-    serde_json::from_slice::<Pages>(body).ok()?.next
+fn path_of_next(found: &Value) -> Option<String> {
+    found["next"].as_str().map(String::from)
 }
 
 fn is_json(headers: &HeaderMap) -> bool {
@@ -295,10 +290,7 @@ fn tag(body: &[u8]) -> String {
     format!("\"{:016x}\"", hasher.finish())
 }
 
-fn only(fields: &str, body: &Bytes, call: Option<Call>) -> Result<Bytes, Failure> {
-    let Ok(value) = serde_json::from_slice(body) else {
-        return Ok(body.clone());
-    };
+fn only(fields: &str, value: Value, call: Option<Call>) -> Result<Value, Failure> {
     let fields = fields.split(',').map(str::trim).filter(|field| !field.is_empty());
     let fields: Vec<Vec<&str>> = fields.map(|field| field.split('.').collect()).collect();
     if let Some(call) = call {
@@ -308,7 +300,7 @@ fn only(fields: &str, body: &Bytes, call: Option<Call>) -> Result<Bytes, Failure
     let fields: Vec<Vec<&str>> =
         fields.into_iter().flat_map(|field| with_entries(&value, field)).collect();
     let fields: Vec<&[&str]> = fields.iter().map(Vec::as_slice).collect();
-    Ok(pick(value, &fields).to_string().into())
+    Ok(pick(value, &fields))
 }
 
 /// A field of an answer with a list also means that field of every entry.
@@ -398,8 +390,7 @@ mod tests {
     fn only_wanted_fields_are_left() {
         let value =
             json!([{ "a": { "b": 1, "c": 2 }, "d": [{ "e": 3, "f": 4 }], "g": 5 }]);
-        let body = Bytes::from(value.to_string());
-        let left = |fields| only(fields, &body, None).unwrap();
+        let left = |fields| only(fields, value.clone(), None).unwrap().to_string();
         assert_eq!(left("a.b, d.e,network.asn"), r#"[{"a":{"b":1},"d":[{"e":3}]}]"#);
         assert_eq!(left("a.b,a,"), r#"[{"a":{"b":1,"c":2}}]"#);
     }
@@ -407,21 +398,14 @@ mod tests {
     #[test]
     fn fields_of_a_list_are_those_of_its_entries() {
         let entry = json!({ "id": "a", "network": { "id": "1", "name": "One" } });
-        let list = json!({ "id": "x", "total": 1, "items": [entry] }).to_string();
-        let left = |fields| only(fields, &list.clone().into(), None).unwrap();
+        let list = json!({ "id": "x", "total": 1, "items": [entry] });
+        let left = |fields| only(fields, list.clone(), None).unwrap().to_string();
         assert_eq!(left("network.id"), r#"{"items":[{"network":{"id":"1"}}]}"#);
         assert_eq!(left("items.id"), r#"{"items":[{"id":"a"}]}"#);
         assert_eq!(left("id"), r#"{"id":"x","items":[{"id":"a"}]}"#);
         assert_eq!(left("total"), r#"{"total":1}"#);
-        let empty = only("name", &r#"{"total":0,"items":[]}"#.into(), None).unwrap();
-        assert_eq!(empty, r#"{"items":[]}"#);
-    }
-
-    #[test]
-    fn a_page_can_come_without_its_lists() {
-        let page = r#"{"kind":"asn","facts":{"lists":1},"lists":{"peers":{}}}"#;
-        let left = without_lists(&page.into());
-        assert_eq!(left, r#"{"kind":"asn","facts":{"lists":1}}"#);
+        let empty = only("name", json!({ "total": 0, "items": [] }), None).unwrap();
+        assert_eq!(empty, json!({ "items": [] }));
     }
 
     #[test]

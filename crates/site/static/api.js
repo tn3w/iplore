@@ -97,7 +97,8 @@ function liveAnswer() {
   const answer = element("details", { open: true },
     element("summary", { textContent: "Answer" }));
   answer.addEventListener("toggle", async () => {
-    const found = await ask("/lookup/1.1.1.1").catch(({ message }) => ({ message }));
+    const response = await fetch("/lookup/1.1.1.1");
+    const found = await response.json().catch(() => ({ message: "No answer" }));
     answer.append(code(JSON.stringify(found, null, 2)));
   }, { once: true });
   return answer;

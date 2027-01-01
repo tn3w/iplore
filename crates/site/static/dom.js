@@ -18,11 +18,19 @@ const shortNumbers = new Intl.NumberFormat("en", {
 export const full = (number) => numbers.format(number);
 export const short = (number) => shortNumbers.format(number);
 
+const isKnown = (_, value) => value ?? undefined;
+
+/** Leaves out every null: the pages only show what is known. */
 export async function ask(address, options) {
   const response = await fetch(address, options);
-  const answer = await response.json().catch(() => null);
-  if (!response.ok || !answer) throw new Error(answer?.message ?? "No answer");
-  return answer;
+  const text = await response.text();
+  try {
+    const answer = JSON.parse(text, isKnown);
+    if (response.ok) return answer;
+    throw new Error(answer.message);
+  } catch (error) {
+    throw error instanceof SyntaxError ? new Error("No answer") : error;
+  }
 }
 
 export function element(tag, properties = {}, ...children) {

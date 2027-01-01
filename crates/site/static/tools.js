@@ -166,7 +166,8 @@ function askForAll(things) {
 
 export async function batchPage(query, open) {
   const things = splitThings(query);
-  const results = things.length ? await askForAll(things.slice(0, MOST_LISTED)) : [];
+  const { items: results } = things.length
+    ? await askForAll(things.slice(0, MOST_LISTED)) : { items: [] };
   const title = results.length ? `${results.length} looked up` : "Look up a list";
   const button = element("button", { type: "button", textContent: "Copy as CSV" });
   button.onclick = () => copy(asCsv(results), "Table");
@@ -220,14 +221,14 @@ function relationText({ shared_by: sharedBy }) {
 export async function sharedPage(query, open) {
   const asked = splitThings(query).slice(0, MOST_COMPARED);
   const given = asked.length > 1 ? await ask(withQuery("/api/shared", ...asked)) : null;
-  const unknown = given?.unknown && `Not recognized: ${given.unknown.join(", ")}.`;
+  const unknown = given?.unknown.length > 0 && `Not recognized: ${given.unknown.join(", ")}.`;
   const things = given?.things ?? [];
   const items = given?.items ?? [];
   const title = things.length > 1
     ? `${given.total ? full(given.total) : "Nothing"} in common` : "What do they share?";
   const hero = element("div", { className: "hero asn" },
     heading({ kind: "asn", title, lead: "Compare 2 to 10 things", line: things,
-      about: unknown ?? (things.length > 1 && !items.length &&
+      about: unknown || (things.length > 1 && !items.length &&
         "We know no network, server, company or service that links them.") }));
   const isComparable = things.length > 1 && items.length > 0;
   const named = items.filter(({ kind }) => kind !== "ip");
@@ -503,7 +504,7 @@ function packagesSection() {
 }
 
 export async function sourcesPage() {
-  const [{ built, accuracy, sources }, files] =
+  const [{ built, accuracy, sources }, { items: files }] =
     await Promise.all([ask("/api/sources"), ask("/api/downloads")]);
   const { ipv4, ipv6, others } = accuracy ?? {};
   const unit = (key) => (key.includes("_km") ? " km" : "%");

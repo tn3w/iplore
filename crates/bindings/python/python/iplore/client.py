@@ -65,6 +65,7 @@ class NetworkFilters(TypedDict, total=False):
     category: str
     country: str
     page: int
+    limit: int
 
 
 CompanyFilters = NetworkFilters
@@ -80,6 +81,7 @@ class WebsiteFilters(TypedDict, total=False):
     network: str
     ending: str
     page: int
+    limit: int
 
 
 class ApiError(Exception):
@@ -224,7 +226,9 @@ class Client:
         """Main facts of any number of things, sent 1,000 at a time."""
         waiting = iter(things)
         parts = iter(lambda: list(islice(waiting, MOST_AT_ONCE)), [])
-        answers = (self._json("api", "batch", text="\n".join(part)) for part in parts)
+        answers = (
+            self._json("api", "batch", text="\n".join(part))["items"] for part in parts
+        )
         return list(chain.from_iterable(answers))
 
     def shared(self, things: Iterable[str]) -> Shared:
@@ -261,7 +265,7 @@ class Client:
         return self._json("api", "sources")
 
     def downloads(self) -> list[Download]:
-        return self._json("api", "downloads")
+        return self._json("api", "downloads")["items"]
 
     def download(self, name: str, path: str | os.PathLike[str] | None = None) -> bool:
         """Fetches a file if it is missing or older, and tells whether it did.
@@ -325,7 +329,9 @@ class Client:
         """The same for any number, in the same order, without asking DNS."""
         waiting = map(_domain_of, addresses)
         parts = iter(lambda: list(islice(waiting, MOST_AT_ONCE)), [])
-        answers = (self._json("api", "email", text=json.dumps(part)) for part in parts)
+        answers = (
+            self._json("api", "email", text=json.dumps(part))["items"] for part in parts
+        )
         return list(chain.from_iterable(answers))
 
     def dns(self, host: str) -> DnsRecords:
@@ -334,8 +340,11 @@ class Client:
     def page(self, kind: str, entry_id: str) -> Page:
         return self._json("api", kind, entry_id)
 
-    def entries(self, kind: str, entry_id: str, name: str, page: int = 0) -> ListPage:
-        return self._json("api", kind, entry_id, name, page=page)
+    def entries(
+        self, kind: str, entry_id: str, name: str, page: int = 0, limit: int = 50
+    ) -> ListPage:
+        """Up to 1,000 entries of a list of a page. The first page is 0."""
+        return self._json("api", kind, entry_id, name, page=page, limit=limit)
 
     def entry_ids(self, kind: str, entry_id: str, name: str) -> list[str]:
         """Ids of all entries of a list, such as the prefixes of an asn, the addresses

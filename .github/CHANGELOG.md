@@ -3,8 +3,19 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
-## Next version
+## 0.9.0 (2027-01-01)
 
+- API 4.0.0: unknown values are always null, a field is never missing. Only links have the facts of their
+  list, and things in a batch those of their kind
+- API 4.0.0: `/api/batch`, `/api/downloads` and `POST /api/email` answer `{"total": …, "items": […]}` like other lists.
+  **These calls of the packages up to 0.8.0 fail with it, update to 0.9.0**
+- API 4.0.0 and databases: `confidence` of a place is only about its point and null without one.
+  `country_confidence` is new and says how sure the country is
+- API and packages: `limit` sets how many entries a page of a list has, up to 1,000. `entries` in Rust and
+  `Entries` in Go take it as the last argument, 0 means 50
+- Packages: the types say which values can be null, and no longer that they can be missing
+- API: `openapi.json` allows fields that it does not name, as new ones can come at any time
+- API: the documentation warns that `ranges` of a domain are only named after it, which anybody can do
 - Databases: about 80 services that run in a cloud and publish their addresses, such as UptimeRobot, Okta,
   Sentry and DuckDuckBot, are the `provider` of them and no longer the cloud. `cloud_region` stays
 - API and website: providers new in the last days, such as Wangsu and MJ12bot, have a purpose, website and company

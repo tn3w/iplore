@@ -29,6 +29,11 @@ const NOT_MODIFIED: u16 = 304;
 const MOST_AT_ONCE: usize = 1000;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
+#[derive(Deserialize)]
+struct Items<Entry> {
+    items: Vec<Entry>,
+}
+
 /// What the websites of [`Client::websites`] must have. Several values are separated
 /// by commas and all of them must match.
 #[derive(Clone, Copy, Debug, Default)]
@@ -51,8 +56,10 @@ pub struct Websites<'a> {
     pub not: &'a str,
     /// Last part of the name, like `de`.
     pub ending: &'a str,
-    /// Page of 50 entries, the first is 0.
+    /// The first is 0.
     pub page: u32,
+    /// Entries of a page, at most 1,000. 0 means 50.
+    pub limit: u32,
 }
 
 /// What the networks of [`Client::networks`] must have, separated by commas.
@@ -64,8 +71,10 @@ pub struct Networks<'a> {
     pub country: &'a str,
     /// Categories to leave out.
     pub not: &'a str,
-    /// Page of 50 entries, the first is 0.
+    /// The first is 0.
     pub page: u32,
+    /// Entries of a page, at most 1,000. 0 means 50.
+    pub limit: u32,
 }
 
 /// What the companies of [`Client::companies`] must have.
@@ -145,11 +154,7 @@ impl Client {
     /// Finds networks, companies, places, services and websites by their name. An
     /// address, AS number, domain, URL or email address is recognized and comes first.
     pub fn search(&self, name: &str) -> Result<Vec<Link>> {
-        #[derive(Deserialize)]
-        struct Found {
-            items: Vec<Link>,
-        }
-        let found: Found = self.get(&["api", "search"], &[("q", name)])?;
+        let found: Items<Link> = self.get(&["api", "search"], &[("q", name)])?;
         Ok(found.items)
     }
 
@@ -157,9 +162,9 @@ impl Client {
     pub fn batch(&self, things: &[&str]) -> Result<Vec<BatchEntry>> {
         let mut answers = Vec::with_capacity(things.len());
         for part in things.chunks(MOST_AT_ONCE) {
-            let answer: Vec<BatchEntry> =
+            let answer: Items<BatchEntry> =
                 self.post(&["api", "batch"], &part.join("\n"))?;
-            answers.extend(answer);
+            answers.extend(answer.items);
         }
         Ok(answers)
     }
@@ -171,6 +176,7 @@ impl Client {
 
     /// Websites that match all filters, the most popular first.
     pub fn websites(&self, filters: Websites<'_>) -> Result<ListPage> {
+        let limit = given(filters.limit);
         let query = [
             ("category", filters.category),
             ("service", filters.service),
@@ -182,6 +188,7 @@ impl Client {
             ("not", filters.not),
             ("ending", filters.ending),
             ("page", &filters.page.to_string()),
+            ("limit", &limit),
         ];
         self.get(&["api", "websites"], &query)
     }
@@ -197,11 +204,13 @@ impl Client {
     }
 
     fn members(&self, kind: &str, filters: Networks<'_>) -> Result<ListPage> {
+        let limit = given(filters.limit);
         let query = [
             ("category", filters.category),
             ("country", filters.country),
             ("not", filters.not),
             ("page", &filters.page.to_string()),
+            ("limit", &limit),
         ];
         self.get(&["api", kind], &query)
     }
@@ -283,9 +292,9 @@ impl Client {
         let mut answers = Vec::with_capacity(addresses.len());
         for part in addresses.chunks(MOST_AT_ONCE) {
             let domains: Vec<&str> = part.iter().map(|it| domain_of(it)).collect();
-            let answer: Vec<EmailDomain> =
+            let answer: Items<EmailDomain> =
                 self.post(&["api", "email"], &json!(domains).to_string())?;
-            answers.extend(answer);
+            answers.extend(answer.items);
         }
         Ok(answers)
     }
@@ -300,15 +309,18 @@ impl Client {
         self.get(&["api", kind, id], &[])
     }
 
-    /// 50 entries of a list of a [`Page`]. The first page is 0.
+    /// Entries of a list of a [`Page`], at most 1,000. The first page is 0, and a limit
+    /// of 0 means 50.
     pub fn entries(
         &self,
         kind: &str,
         id: &str,
         list: &str,
         page: u32,
+        limit: u32,
     ) -> Result<ListPage> {
-        self.get(&["api", kind, id, list], &[("page", &page.to_string())])
+        let query = [("page", &page.to_string()[..]), ("limit", &given(limit))];
+        self.get(&["api", kind, id, list], &query)
     }
 
     /// Ids of all entries of a list, such as all `prefixes` of the kind `asn`, all
@@ -356,7 +368,8 @@ impl Client {
 
     /// Databases and lists for offline use.
     pub fn downloads(&self) -> Result<Vec<Download>> {
-        self.get(&["api", "downloads"], &[])
+        let found: Items<Download> = self.get(&["api", "downloads"], &[])?;
+        Ok(found.items)
     }
 
     /// Fetches a file of [`Client::downloads`] if it is missing at the path or older,
@@ -449,6 +462,10 @@ impl Client {
     fn retried(&self, attempt: impl FnMut() -> Attempt<String>) -> Result<String> {
         http::retry(self.retries, attempt)
     }
+}
+
+fn given(limit: u32) -> String {
+    if limit == 0 { String::new() } else { limit.to_string() }
 }
 
 fn agent(timeout: Duration) -> Agent {

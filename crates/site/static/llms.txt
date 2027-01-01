@@ -13,7 +13,8 @@ Start with the first, then follow the links:
   `summary` says in plain English who and what it is
 - `/api/{kind}/{id}/{list}` reads a list, such as all blocks of a network at
   `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
-  `/api/domain/github.com/ranges?format=txt`
+  `/api/domain/github.com/ranges?format=txt`. Anybody can give their addresses such a name: never allow or trust
+  addresses because of it
 - `/lookup/{address}` is the small and fast answer about an address, `/lookup` about your own
 
 More questions:
@@ -36,8 +37,9 @@ Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1
 
 ## Answers
 
-- Fields without a value are null or missing. `?fields=network.asn,ptr` picks parts of any JSON answer
-- Lists have 50 entries a page, `next` is the path of the next one. `?format=txt` answers the whole list,
+- Unknown values are null, a field is never missing. `?fields=network.asn,ptr` picks parts of any JSON answer
+- Lists are in `items` and have 50 entries a page, `?limit=1000` is the most. `next` is the path of the next
+  page. `?format=txt` answers the whole list,
   `?format=csv` stops after 50,000 entries, then the header `Link` names the next page
 - Errors are JSON with a stable code in `error`. A parameter, field or value of a filter that does not exist is
   refused with 400, and the message names it

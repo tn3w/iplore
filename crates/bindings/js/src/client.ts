@@ -60,8 +60,10 @@ export interface WebsiteFilters {
   not?: string;
   /** Last part of the name, like `de`. */
   ending?: string;
-  /** Page of 50 entries, the first is 0. */
+  /** The first is 0. */
   page?: number;
+  /** Entries of a page, 50 if it is not given and at most 1,000. */
+  limit?: number;
 }
 
 export interface NetworkFilters {
@@ -71,8 +73,10 @@ export interface NetworkFilters {
   country?: string;
   /** Categories to leave out. */
   not?: string;
-  /** Page of 50 entries, the first is 0. */
+  /** The first is 0. */
   page?: number;
+  /** Entries of a page, 50 if it is not given and at most 1,000. */
+  limit?: number;
 }
 
 export type CompanyFilters = NetworkFilters;
@@ -92,6 +96,10 @@ export class ApiError extends Error {
   ) {
     super(message, options);
   }
+}
+
+interface Items<Entry> {
+  items: Entry[];
 }
 
 interface Answered {
@@ -164,7 +172,7 @@ export class Client {
    * AS number, domain, URL or email address is recognized and comes first.
    */
   async search(name: string): Promise<Link[]> {
-    const found = await this.#get<{ items: Link[] }>(["api", "search"], { q: name });
+    const found = await this.#get<Items<Link>>(["api", "search"], { q: name });
     return found.items;
   }
 
@@ -173,7 +181,9 @@ export class Client {
     const answers: BatchEntry[] = [];
     for (let start = 0; start < things.length; start += mostAtOnce) {
       const part = things.slice(start, start + mostAtOnce);
-      answers.push(...(await this.#post<BatchEntry[]>(["api", "batch"], part.join("\n"))));
+      const text = part.join("\n");
+      const { items } = await this.#post<Items<BatchEntry>>(["api", "batch"], text);
+      answers.push(...items);
     }
     return answers;
   }
@@ -224,8 +234,8 @@ export class Client {
   }
 
   /** Databases and lists for offline use. `open` reads `.ipl` files by their `url`. */
-  downloads(): Promise<Download[]> {
-    return this.#get(["api", "downloads"]);
+  async downloads(): Promise<Download[]> {
+    return (await this.#get<Items<Download>>(["api", "downloads"])).items;
   }
 
   /** An address with its routes, registrations, clouds, relays and websites. */
@@ -285,7 +295,8 @@ export class Client {
     for (let start = 0; start < addresses.length; start += mostAtOnce) {
       const domains = addresses.slice(start, start + mostAtOnce).map(domainOf);
       const body = JSON.stringify(domains);
-      answers.push(...(await this.#post<EmailDomain[]>(["api", "email"], body)));
+      const { items } = await this.#post<Items<EmailDomain>>(["api", "email"], body);
+      answers.push(...items);
     }
     return answers;
   }
@@ -300,9 +311,15 @@ export class Client {
     return this.#get(["api", kind, id]);
   }
 
-  /** 50 entries of a list of a page. The first page is 0. */
-  entries(kind: string, id: string, list: string, page = 0): Promise<ListPage> {
-    return this.#get(["api", kind, id, list], { page });
+  /** Up to 1,000 entries of a list of a page. The first page is 0. */
+  entries(
+    kind: string,
+    id: string,
+    list: string,
+    page = 0,
+    limit = 50,
+  ): Promise<ListPage> {
+    return this.#get(["api", kind, id, list], { page, limit });
   }
 
   /**

@@ -79,7 +79,7 @@ async function filterPage({ name, kind, title, about, filters }, query, open) {
   ]);
   const knownTo = (filter) => overview?.lists[FILTERS[filter].list]?.items ?? [];
   const { total, items = [], unknown } = found || {};
-  const missing = unknown && `Nothing known has: ${unknown.join(", ")}.`;
+  const missing = unknown?.length > 0 && `Nothing known has: ${unknown.join(", ")}.`;
   const shown = total == null ? title : `${total ? full(total) : "Nothing"} found`;
   const fields = filters.map((filter) => ({
     name: filter, label: FILTERS[filter].label, value: asked.get(filter) ?? "",
@@ -95,7 +95,7 @@ async function filterPage({ name, kind, title, about, filters }, query, open) {
   return {
     title: shown,
     nodes: [
-      hero(kind, shown, title, missing ?? found?.about ?? about),
+      hero(kind, shown, title, missing || found?.about || about),
       fieldForm("Find", fields, submit),
       items.length > 0 && element("section", { className: "panel", label: "Found" },
         listBlock({

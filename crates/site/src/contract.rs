@@ -42,13 +42,21 @@ impl Call {
         asked.filter_map(|parameter| parameter["name"].as_str()).collect()
     }
 
+    fn answered(self) -> &'static Value {
+        target(&self.0["responses"]["200"]["content"]["application/json"]["schema"])
+    }
+
+    /// Adds every required field that the answer lacks as null.
+    pub fn complete(self, answer: &mut Value) {
+        fill(self.answered(), answer);
+    }
+
     pub fn check_fields(
         self,
         fields: &[Vec<&str>],
         answer: &Value,
     ) -> Result<(), Failure> {
-        let answered = &self.0["responses"]["200"]["content"]["application/json"];
-        let schema = of_kind(target(&answered["schema"]), &answer["kind"]);
+        let schema = of_kind(self.answered(), &answer["kind"]);
         let is_known = |field: &[&str]| {
             offers(schema, field)
                 || offers(schema, &[&["items"], field].concat())
@@ -57,6 +65,55 @@ impl Call {
         let unknown = fields.iter().find(|field| !is_known(field));
         unknown.map_or(Ok(()), |field| Err(unknown_field(schema, field)))
     }
+}
+
+fn fill(schema: &'static Value, value: &mut Value) {
+    let shapes = shapes(schema, &value["kind"]);
+    match value {
+        Value::Array(entries) => {
+            let inner = shapes.iter().find_map(|shape| shape.get("items"));
+            for entry in entries.iter_mut() {
+                inner.into_iter().for_each(|inner| fill(inner, entry));
+            }
+            share_fields(entries);
+        }
+        Value::Object(fields) => {
+            let required = shapes.iter().filter_map(|shape| shape["required"].as_array());
+            for name in required.flatten().filter_map(Value::as_str) {
+                fields.entry(name).or_insert(Value::Null);
+            }
+            for (name, value) in fields {
+                let inner = shapes.iter().filter_map(|shape| {
+                    let own = shape["properties"].get(name);
+                    own.or_else(|| shape.get("additionalProperties"))
+                });
+                inner.for_each(|inner| fill(inner, value));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Entries of one list have the same fields, as the columns of a table.
+fn share_fields(entries: &mut [Value]) {
+    let fields = entries.iter().filter_map(Value::as_object).flat_map(Map::keys);
+    let fields: Map<String, Value> =
+        fields.map(|name| (name.clone(), Value::Null)).collect();
+    for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+        for (name, missing) in &fields {
+            entry.entry(name).or_insert(missing.clone());
+        }
+    }
+}
+
+/// All schemas that a value of this kind follows at once.
+fn shapes(schema: &'static Value, kind: &Value) -> Vec<&'static Value> {
+    let is_of_kind = |shape: &&Value| {
+        let only = &shape["properties"]["kind"]["const"];
+        only.is_null() || only == kind
+    };
+    let others = parts(schema).map(target).filter(is_of_kind);
+    once(schema).chain(others.flat_map(|other| shapes(other, kind))).collect()
 }
 
 fn unknown_field(schema: &'static Value, field: &[&str]) -> Failure {
@@ -86,7 +143,7 @@ fn parts(schema: &'static Value) -> impl Iterator<Item = &'static Value> {
     let referred = once(target(schema)).filter(|_| schema.get("$ref").is_some());
     let choices =
         ["anyOf", "allOf"].into_iter().filter_map(|name| schema[name].as_array());
-    referred.chain(choices.flatten()).chain(schema.get("items"))
+    referred.chain(choices.flatten())
 }
 
 fn offers(schema: &'static Value, field: &[&str]) -> bool {
@@ -98,12 +155,13 @@ fn offers(schema: &'static Value, field: &[&str]) -> bool {
         && other.is_none();
     is_open
         || property.or(other).is_some_and(|inner| offers(inner, rest))
-        || parts(schema).any(|part| offers(part, field))
+        || parts(schema).chain(schema.get("items")).any(|part| offers(part, field))
 }
 
 fn properties(schema: &'static Value) -> Vec<&'static String> {
     let own = schema["properties"].as_object().into_iter().flat_map(Map::keys);
-    own.chain(parts(schema).flat_map(properties)).collect()
+    let inner = parts(schema).chain(schema.get("items"));
+    own.chain(inner.flat_map(properties)).collect()
 }
 
 fn has(value: &Value, field: &[&str]) -> bool {
@@ -132,13 +190,35 @@ mod tests {
         };
         assert_eq!(message("/api/websites", "fields=id&page=1&&not=vpn&q"), Some(
             "there is no parameter q here, it has category, service, dns, mail, sender, \
-             issuer, network, not, ending, page, format, fields".into()
+             issuer, network, not, ending, page, limit, format, fields".into()
         ));
         assert_eq!(message("/api/search", "q=a%20b&kind=asn"), None);
         let none = "there is no parameter now here, it has none";
         assert_eq!(message("/ip", "now=1"), Some(none.into()));
         assert!(Call::of("/ipv4", &Method::GET).is_none());
         assert!(Call::of("/ip", &Method::POST).is_none());
+    }
+
+    #[test]
+    fn unknown_values_are_null_and_never_missing() {
+        let mut found = json!({ "ip": "192.0.2.1", "place": { "country": {} } });
+        call("/lookup/{address}").complete(&mut found);
+        assert!(found.as_object().unwrap().contains_key("network"));
+        assert!(found["place"].as_object().unwrap().contains_key("country_confidence"));
+        assert!(found["place"]["country"].as_object().unwrap().contains_key("code"));
+
+        let mut page = json!({ "kind": "asn", "id": "1", "facts": {}, "lists": {
+            "websites": { "total": 2, "items": [{ "rank": 1 }, { "id": "a.de" }] },
+        } });
+        call("/api/{kind}/{id}").complete(&mut page);
+        assert!(page["facts"].as_object().unwrap().contains_key("registry"));
+        assert!(!page["facts"].as_object().unwrap().contains_key("registrar"));
+        assert_eq!(page["lists"].as_object().unwrap().len(), 1);
+        let empty = json!({
+            "kind": null, "id": "a.de", "name": null, "country": null, "count": null,
+            "rank": null,
+        });
+        assert_eq!(page["lists"]["websites"]["items"][1], empty);
     }
 
     #[test]

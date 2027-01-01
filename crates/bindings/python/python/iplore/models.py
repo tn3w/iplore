@@ -40,6 +40,7 @@ class Place(TypedDict):
     lon: float | None
     accuracy: int | None
     confidence: int | None
+    country_confidence: int | None
     city: City | None
     region: Region | None
     country: Country | None
@@ -111,9 +112,9 @@ _From = TypedDict("_From", {"from": "NotRequired[str]"})
 class Link(_From):
     kind: str
     id: str
-    name: NotRequired[str]
-    country: NotRequired[str]
-    count: NotRequired[int]
+    name: str | None
+    country: str | None
+    count: int | None
     rank: NotRequired[int]
     cone: NotRequired[int]
     rpki: NotRequired[str]
@@ -133,14 +134,14 @@ class Link(_From):
 
 class LinkList(TypedDict):
     total: int
-    listed: NotRequired[int]
+    listed: int | None
     items: list[Link]
 
 
 class ListPage(TypedDict):
     total: int
-    unknown: NotRequired[list[str]]
-    listed: NotRequired[int]
+    unknown: list[str]
+    listed: int | None
     page: int
     pages: int
     next: str | None
@@ -150,25 +151,25 @@ class ListPage(TypedDict):
 class Page(TypedDict):
     kind: str
     id: str
-    summary: NotRequired[str]
+    summary: str | None
     facts: dict[str, Any]
-    lists: dict[str, LinkList | None]
+    lists: dict[str, LinkList]
 
 
 class BatchEntry(TypedDict):
     query: str
-    kind: NotRequired[str]
-    id: NotRequired[str]
-    error: NotRequired[str]
-    message: NotRequired[str]
-    facts: NotRequired[dict[str, Any]]
+    kind: str | None
+    id: str | None
+    error: str | None
+    message: str | None
+    facts: dict[str, Any] | None
 
 
 class SharedThing(TypedDict):
     kind: str
     id: str
-    name: NotRequired[str]
-    country: NotRequired[str]
+    name: str | None
+    country: str | None
     shared_by: list[SharedBy]
     used_by: int | None
     strength: str
@@ -181,7 +182,7 @@ class SharedBy(TypedDict):
 
 class Shared(TypedDict):
     things: list[Link]
-    unknown: NotRequired[list[str]]
+    unknown: list[str]
     total: int
     items: list[SharedThing]
 
@@ -202,17 +203,17 @@ NetworkPath = TypedDict(
 
 
 class Group(TypedDict):
-    kind: NotRequired[str]
+    kind: str | None
     id: str
-    name: NotRequired[str]
+    name: str | None
     addresses: int
-    mentions: NotRequired[int]
+    mentions: int | None
 
 
 class KnownAddress(TypedDict):
     kind: str
     id: str
-    mentions: NotRequired[int]
+    mentions: int | None
     risk: float | None
     asn: int | None
     company: str | None
@@ -254,13 +255,13 @@ class Contact(TypedDict):
     url: str | None
     email: str | None
     note: str | None
-    roles: NotRequired[list[str]]
-    country: NotRequired[str]
-    is_filled: NotRequired[bool]
-    is_standard_address: NotRequired[bool]
-    is_related: NotRequired[bool]
-    is_important: NotRequired[bool]
-    is_unknown: NotRequired[bool]
+    roles: list[str] | None
+    country: str | None
+    is_filled: bool | None
+    is_standard_address: bool | None
+    is_related: bool | None
+    is_important: bool | None
+    is_unknown: bool | None
 
 
 class Report(TypedDict):
@@ -334,20 +335,21 @@ class DomainCheck(TypedDict):
 
 
 class EmailDomain(TypedDict):
-    id: NotRequired[str]
-    type: NotRequired[str]
-    is_disposable: NotRequired[bool]
-    evidence: NotRequired[str]
-    status: NotRequired[str]
-    service: NotRequired[str | None]
-    mail_server: NotRequired[str]
-    lists: NotRequired[int]
-    first_seen: NotRequired[str]
-    listed_as: NotRequired[str]
-    name: NotRequired[str]
-    cost: NotRequired[str]
-    query: NotRequired[str]
-    error: NotRequired[str]
+    id: str | None
+    type: str | None
+    is_disposable: bool | None
+    evidence: str | None
+    status: str | None
+    service: str | None
+    mail_server: str | None
+    lists: int | None
+    first_seen: str | None
+    listed_as: str | None
+    name: str | None
+    cost: str | None
+    query: str | None
+    error: str | None
+    message: str | None
 
 
 class EmailCheck(EmailDomain):
@@ -436,11 +438,11 @@ class Routes(TypedDict):
 
 class RegisteredRange(TypedDict):
     range: str
-    company: NotRequired[Link]
-    country: NotRequired[str]
-    registry: NotRequired[str]
-    status: NotRequired[str]
-    created: NotRequired[str]
+    company: Link | None
+    country: str | None
+    registry: str | None
+    status: str | None
+    created: str | None
 
 
 class RegisteredRanges(TypedDict):
@@ -451,12 +453,12 @@ class RegisteredRanges(TypedDict):
 Transfer = TypedDict(
     "Transfer",
     {
-        "date": "NotRequired[str]",
-        "from": "NotRequired[str]",
-        "to": "NotRequired[str]",
-        "from_registry": "NotRequired[str]",
-        "to_registry": "NotRequired[str]",
-        "is_merger": "NotRequired[bool]",
+        "date": "str | None",
+        "from": "str | None",
+        "to": "str | None",
+        "from_registry": "str | None",
+        "to_registry": "str | None",
+        "is_merger": "bool | None",
     },
 )
 
@@ -472,9 +474,9 @@ class TransferredRanges(TypedDict):
 
 
 class Cloud(TypedDict):
-    provider: NotRequired[str]
-    region: NotRequired[str]
-    services: NotRequired[list[str]]
+    provider: str | None
+    region: str | None
+    services: list[str] | None
 
 
 class CloudRange(TypedDict):
@@ -488,14 +490,14 @@ class CloudRanges(TypedDict):
 
 
 class Relay(TypedDict):
-    fingerprint: NotRequired[str]
-    nickname: NotRequired[str]
-    platform: NotRequired[str]
-    flags: NotRequired[list[str]]
-    first_seen: NotRequired[str]
-    bytes_per_second: NotRequired[int]
-    is_exit: NotRequired[bool]
-    is_guard: NotRequired[bool]
+    fingerprint: str | None
+    nickname: str | None
+    platform: str | None
+    flags: list[str] | None
+    first_seen: str | None
+    bytes_per_second: int | None
+    is_exit: bool | None
+    is_guard: bool | None
 
 
 class RelayRange(TypedDict):
@@ -509,14 +511,14 @@ class RelayRanges(TypedDict):
 
 
 class Observation(TypedDict):
-    role: NotRequired[str]
-    categories: NotRequired[list[str]]
-    first_seen: NotRequired[int]
-    last_seen: NotRequired[int]
-    requests: NotRequired[int]
-    robots_txt: NotRequired[bool]
-    score: NotRequired[int]
-    user_agents: NotRequired[list[str]]
+    role: str | None
+    categories: list[str] | None
+    first_seen: int | None
+    last_seen: int | None
+    requests: int | None
+    robots_txt: bool | None
+    score: int | None
+    user_agents: list[str] | None
 
 
 class ObservedRange(TypedDict):
@@ -531,15 +533,15 @@ class ObservedRanges(TypedDict):
 
 class ServerHost(TypedDict):
     host: str
-    name_server_for: NotRequired[int]
-    mail_server_for: NotRequired[int]
+    name_server_for: int | None
+    mail_server_for: int | None
 
 
 class Server(TypedDict):
-    host_count: NotRequired[int]
-    name_server_for: NotRequired[int]
-    mail_server_for: NotRequired[int]
-    hosts: NotRequired[list[ServerHost]]
+    host_count: int | None
+    name_server_for: int | None
+    mail_server_for: int | None
+    hosts: list[ServerHost] | None
 
 
 class AddressPage(TypedDict):
@@ -585,7 +587,7 @@ class NetworkPage(TypedDict):
     observed: ObservedRanges
     websites: LinkList
     first_address: Lookup
-    names: list[list[str]]
+    names: list[list[str]] | None
     contents: NetworkContents | None
 
 

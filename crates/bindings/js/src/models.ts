@@ -17,41 +17,42 @@ export interface Special {
   reachable: boolean;
 }
 
+/** Which facts a link has besides the first five depends on its list. */
 export interface Link {
   kind: string;
   id: string;
-  name?: string;
-  country?: string;
-  count?: number;
-  rank?: number;
-  cone?: number;
-  rpki?: string;
-  purpose?: string;
-  handle?: string;
-  region?: string;
-  distance_km?: number;
-  date?: string;
-  from?: string;
-  to?: string;
-  country_share_percent?: number;
-  is_exit?: boolean;
-  bytes_per_second?: number;
-  address?: string;
-  network?: Link;
-  position?: number[];
+  name: string | null;
+  country: string | null;
+  count: number | null;
+  rank?: number | null;
+  cone?: number | null;
+  rpki?: string | null;
+  purpose?: string | null;
+  handle?: string | null;
+  region?: string | null;
+  distance_km?: number | null;
+  date?: string | null;
+  from?: string | null;
+  to?: string | null;
+  country_share_percent?: number | null;
+  is_exit?: boolean | null;
+  bytes_per_second?: number | null;
+  address?: string | null;
+  network?: Link | null;
+  position?: number[] | null;
 }
 
 export interface LinkList {
   total: number;
-  listed?: number;
+  listed: number | null;
   items: Link[];
 }
 
 export interface ListPage {
   total: number;
   /** Domains and AS numbers that no website uses. */
-  unknown?: string[];
-  listed?: number;
+  unknown: string[];
+  listed: number | null;
   page: number;
   pages: number;
   next: string | null;
@@ -61,26 +62,27 @@ export interface ListPage {
 export interface Page {
   kind: string;
   id: string;
-  summary?: string;
+  summary: string | null;
   facts: Record<string, unknown>;
-  lists: Record<string, LinkList | null>;
+  /** Only lists that have entries. */
+  lists: Record<string, LinkList>;
 }
 
 export interface BatchEntry {
   query: string;
-  kind?: string;
-  id?: string;
-  error?: string;
+  kind: string | null;
+  id: string | null;
+  error: string | null;
   /** What `error` means, in words. */
-  message?: string;
-  facts?: Record<string, unknown>;
+  message: string | null;
+  facts: Record<string, unknown> | null;
 }
 
 export interface SharedThing {
   kind: string;
   id: string;
-  name?: string;
-  country?: string;
+  name: string | null;
+  country: string | null;
   shared_by: SharedBy[];
   used_by: number | null;
   strength: string;
@@ -94,7 +96,7 @@ export interface SharedBy {
 export interface Shared {
   things: Link[];
   /** What nothing is known about. */
-  unknown?: string[];
+  unknown: string[];
   total: number;
   items: SharedThing[];
 }
@@ -111,17 +113,17 @@ export interface NetworkPath {
 }
 
 export interface Group {
-  kind?: string;
+  kind: string | null;
   id: string;
-  name?: string;
+  name: string | null;
   addresses: number;
-  mentions?: number;
+  mentions: number | null;
 }
 
 export interface KnownAddress {
   kind: string;
   id: string;
-  mentions?: number;
+  mentions: number | null;
   risk: number | null;
   asn: number | null;
   company: string | null;
@@ -163,13 +165,13 @@ export interface Contact {
   url: string | null;
   email: string | null;
   note: string | null;
-  roles?: string[];
-  country?: string;
-  is_filled?: boolean;
-  is_standard_address?: boolean;
-  is_related?: boolean;
-  is_important?: boolean;
-  is_unknown?: boolean;
+  roles: string[] | null;
+  country: string | null;
+  is_filled: boolean | null;
+  is_standard_address: boolean | null;
+  is_related: boolean | null;
+  is_important: boolean | null;
+  is_unknown: boolean | null;
 }
 
 export interface Report {
@@ -243,22 +245,23 @@ export interface DomainCheck {
 }
 
 export interface EmailDomain {
-  id?: string;
-  type?: "disposable" | "forwarding" | "mailbox" | "isp" | "hosting" | "other";
-  is_disposable?: boolean;
+  id: string | null;
+  type: "disposable" | "forwarding" | "mailbox" | "isp" | "hosting" | "other" | null;
+  is_disposable: boolean | null;
   /** From sure to unsure, only of disposable domains. */
-  evidence?: "mail_server" | "careful_list" | "checked_list" | "collected_list";
-  status?: "active" | "other_mail_server" | "no_mail_server" | "gone" | "unknown";
-  service?: string | null;
-  mail_server?: string;
-  lists?: number;
-  first_seen?: string;
-  listed_as?: string;
-  name?: string;
-  cost?: "free" | "freemium" | "paid";
+  evidence: "mail_server" | "careful_list" | "checked_list" | "collected_list" | null;
+  status: "active" | "other_mail_server" | "no_mail_server" | "gone" | "unknown" | null;
+  service: string | null;
+  mail_server: string | null;
+  lists: number | null;
+  first_seen: string | null;
+  listed_as: string | null;
+  name: string | null;
+  cost: "free" | "freemium" | "paid" | null;
   /** What was asked, only if it holds no domain. */
-  query?: string;
-  error?: string;
+  query: string | null;
+  error: string | null;
+  message: string | null;
 }
 
 export interface EmailCheck extends EmailDomain {
@@ -350,11 +353,11 @@ export interface Routes {
 
 export interface RegisteredRange {
   range: string;
-  company?: Link;
-  country?: string;
-  registry?: string;
-  status?: string;
-  created?: string;
+  company: Link | null;
+  country: string | null;
+  registry: string | null;
+  status: string | null;
+  created: string | null;
 }
 
 export interface RegisteredRanges {
@@ -363,12 +366,12 @@ export interface RegisteredRanges {
 }
 
 export interface Transfer {
-  date?: string;
-  from?: string;
-  to?: string;
-  from_registry?: string;
-  to_registry?: string;
-  is_merger?: boolean;
+  date: string | null;
+  from: string | null;
+  to: string | null;
+  from_registry: string | null;
+  to_registry: string | null;
+  is_merger: boolean | null;
 }
 
 export interface TransferredRange {
@@ -382,9 +385,9 @@ export interface TransferredRanges {
 }
 
 export interface Cloud {
-  provider?: string;
-  region?: string;
-  services?: string[];
+  provider: string | null;
+  region: string | null;
+  services: string[] | null;
 }
 
 export interface CloudRange {
@@ -398,14 +401,14 @@ export interface CloudRanges {
 }
 
 export interface Relay {
-  fingerprint?: string;
-  nickname?: string;
-  platform?: string;
-  flags?: string[];
-  first_seen?: string;
-  bytes_per_second?: number;
-  is_exit?: boolean;
-  is_guard?: boolean;
+  fingerprint: string | null;
+  nickname: string | null;
+  platform: string | null;
+  flags: string[] | null;
+  first_seen: string | null;
+  bytes_per_second: number | null;
+  is_exit: boolean | null;
+  is_guard: boolean | null;
 }
 
 export interface RelayRange {
@@ -419,14 +422,14 @@ export interface RelayRanges {
 }
 
 export interface Observation {
-  role?: string;
-  categories?: string[];
-  first_seen?: number;
-  last_seen?: number;
-  requests?: number;
-  robots_txt?: boolean;
-  score?: number;
-  user_agents?: string[];
+  role: string | null;
+  categories: string[] | null;
+  first_seen: number | null;
+  last_seen: number | null;
+  requests: number | null;
+  robots_txt: boolean | null;
+  score: number | null;
+  user_agents: string[] | null;
 }
 
 export interface ObservedRange {
@@ -441,15 +444,15 @@ export interface ObservedRanges {
 
 export interface ServerHost {
   host: string;
-  name_server_for?: number;
-  mail_server_for?: number;
+  name_server_for: number | null;
+  mail_server_for: number | null;
 }
 
 export interface Server {
-  host_count?: number;
-  name_server_for?: number;
-  mail_server_for?: number;
-  hosts?: ServerHost[];
+  host_count: number | null;
+  name_server_for: number | null;
+  mail_server_for: number | null;
+  hosts: ServerHost[] | null;
 }
 
 export interface AddressPage {
@@ -496,7 +499,7 @@ export interface NetworkPage {
   observed: ObservedRanges;
   websites: LinkList;
   first_address: Lookup;
-  names: [string, string][];
+  names: [string, string][] | null;
   contents: NetworkContents | null;
 }
 
@@ -526,7 +529,7 @@ export interface Source {
   license: string;
   license_url: string;
   commercial_use: string;
-  terms?: string | null;
+  terms: string | null;
   published: string | null;
   fetched: string | null;
 }

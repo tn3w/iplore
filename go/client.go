@@ -25,7 +25,7 @@ const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
 	mirrorURL      = "https://github.com/tn3w/iplore/releases/latest/download"
-	userAgent      = "iplore-go/0.8.0"
+	userAgent      = "iplore-go/0.9.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. [New] creates one with
@@ -62,7 +62,8 @@ type Websites struct {
 	Network  string // AS number of a network the website is in, like "13335"
 	Not      string // categories to leave out
 	Ending   string // last part of the name, like "de"
-	Page     int    // page of 50 entries, the first is 0
+	Page     int    // the first is 0
+	Limit    int    // entries of a page, at most 1,000, 0 means 50
 }
 
 // Networks says what the networks of [Client.Networks] must have, separated by commas.
@@ -70,7 +71,8 @@ type Networks struct {
 	Category string // like "hosting" or "tier_1", all of them must match
 	Country  string // two-letter codes, one of them must match
 	Not      string // categories to leave out
-	Page     int    // page of 50 entries, the first is 0
+	Page     int    // the first is 0
+	Limit    int    // entries of a page, at most 1,000, 0 means 50
 }
 
 // Companies says what the companies of [Client.Companies] must have.
@@ -112,7 +114,7 @@ func (c *Client) Search(
 	ctx context.Context, name string, kinds ...string,
 ) ([]Link, error) {
 	query := given(map[string]string{"q": name, "kind": strings.Join(kinds, ",")})
-	found, err := get[struct{ Items []Link }](ctx, c, query, "api", "search")
+	found, err := get[items[Link]](ctx, c, query, "api", "search")
 	return found.Items, err
 }
 
@@ -131,10 +133,11 @@ func (c *Client) Batch(ctx context.Context, things []string) ([]BatchEntry, erro
 	var answers []BatchEntry
 	for part := range slices.Chunk(things, mostAtOnce) {
 		text := strings.Join(part, "\n")
-		answer, err := post[[]BatchEntry](ctx, c, text, "api", "batch")
+		found, err := post[items[BatchEntry]](ctx, c, text, "api", "batch")
 		if err != nil {
 			return answers, err
 		}
+		answer := found.Items
 		if len(answer) != len(part) {
 			message := fmt.Sprintf("%d answers for %d things", len(answer), len(part))
 			return answers, &Error{Status: 200, Code: "invalid_response", Message: message}
@@ -163,6 +166,7 @@ func (c *Client) Websites(ctx context.Context, filters Websites) (ListPage, erro
 		"not":      filters.Not,
 		"ending":   filters.Ending,
 		"page":     strconv.Itoa(filters.Page),
+		"limit":    limit(filters.Limit),
 	})
 	return get[ListPage](ctx, c, query, "api", "websites")
 }
@@ -186,6 +190,7 @@ func (c *Client) members(
 		"country":  filters.Country,
 		"not":      filters.Not,
 		"page":     strconv.Itoa(filters.Page),
+		"limit":    limit(filters.Limit),
 	})
 	return get[ListPage](ctx, c, query, "api", kind)
 }
@@ -217,7 +222,8 @@ func (c *Client) Sources(ctx context.Context) (Sources, error) {
 
 // Downloads returns the databases and lists for offline use.
 func (c *Client) Downloads(ctx context.Context) ([]Download, error) {
-	return get[[]Download](ctx, c, nil, "api", "downloads")
+	found, err := get[items[Download]](ctx, c, nil, "api", "downloads")
+	return found.Items, err
 }
 
 // Address returns an address with its routes, registrations, clouds and websites, or
@@ -287,11 +293,11 @@ func (c *Client) CheckEmails(
 		if err != nil {
 			return answers, err
 		}
-		answer, err := post[[]EmailDomain](ctx, c, string(body), "api", "email")
+		found, err := post[items[EmailDomain]](ctx, c, string(body), "api", "email")
 		if err != nil {
 			return answers, err
 		}
-		answers = append(answers, answer...)
+		answers = append(answers, found.Items...)
 	}
 	return answers, nil
 }
@@ -332,11 +338,12 @@ func only(fields []string) url.Values {
 	return given(map[string]string{"fields": strings.Join(fields, ",")})
 }
 
-// Entries returns 50 entries of a list of a [Page]. The first page is 0.
+// Entries returns entries of a list of a [Page], at most 1,000. The first page is 0, and
+// a size of 0 means 50.
 func (c *Client) Entries(
-	ctx context.Context, kind, id, list string, page int,
+	ctx context.Context, kind, id, list string, page, size int,
 ) (ListPage, error) {
-	query := url.Values{"page": {strconv.Itoa(page)}}
+	query := given(map[string]string{"page": strconv.Itoa(page), "limit": limit(size)})
 	return get[ListPage](ctx, c, query, append(pathOf(kind, id), list)...)
 }
 
@@ -379,6 +386,13 @@ func (c *Client) Items(ctx context.Context, page ListPage) iter.Seq2[Link, error
 			}
 		}
 	}
+}
+
+func limit(size int) string {
+	if size == 0 {
+		return ""
+	}
+	return strconv.Itoa(size)
 }
 
 func given(values map[string]string) url.Values {
@@ -441,6 +455,8 @@ func (c *Client) address(query url.Values, path []string) string {
 	}
 	return address.String()
 }
+
+type items[T any] struct{ Items []T }
 
 type answer struct {
 	body []byte

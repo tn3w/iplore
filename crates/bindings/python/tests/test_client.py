@@ -59,10 +59,14 @@ def delays(monkeypatch):
         ),
         (lambda: iplore.check_email("someone@a.com"), "/api/email/a.com"),
         (lambda: iplore.page("company", "a/b c"), "/api/company/a%2Fb%20c"),
+        (
+            lambda: iplore.entries("asn", "1", "peers", 1, 1000),
+            "/api/asn/1/peers?page=1&limit=1000",
+        ),
         (lambda: iplore.path("AS3320", "x.org"), "/api/path?q=AS3320%2Cx.org"),
         (
-            lambda: iplore.websites(category="ipv6", page=2, exclude="no_mail"),
-            "/api/websites?category=ipv6&page=2&not=no_mail",
+            lambda: iplore.websites(category="ipv6", page=2, limit=9, exclude="no_mail"),
+            "/api/websites?category=ipv6&page=2&limit=9&not=no_mail",
         ),
     ],
 )
@@ -83,19 +87,21 @@ def test_empty_values_are_sent_as_a_blank(server):
 
 
 def test_batch_sends_the_things_as_text(server):
+    server.replies = [{"items": []}]
     iplore.batch(["1.1.1.1", "AS3320"])
     assert server.requests[0].get_method() == "POST"
     assert server.requests[0].data == b"1.1.1.1\nAS3320"
 
 
 def test_only_the_domains_of_emails_are_sent(server):
+    server.replies = [{"items": []}]
     iplore.check_emails(["someone@a.com", "", "b.org"])
     assert server.requests[0].full_url == "https://ip.tn3w.dev/api/email"
     assert json.loads(server.requests[0].data) == ["a.com", "", "b.org"]
 
 
 def test_large_batches_are_split(server):
-    server.replies = [[{"kind": "ip"}]]
+    server.replies = [{"items": [{"kind": "ip"}]}]
     assert len(iplore.batch(f"1.1.{i // 250}.{i % 250}" for i in range(2500))) == 3
     assert [len(it.data.split()) for it in server.requests] == [1000, 1000, 500]
 

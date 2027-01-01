@@ -99,7 +99,8 @@ const SECTIONS = [
     id: "location",
     title: "Location",
     fields: ["code", "country", "region", "region_code", "city", "district", "postal",
-      "metro", "city_guess", "position", "confidence", "timezone", "population",
+      "metro", "city_guess", "position", "confidence", "country_confidence",
+      "timezone", "population",
       "capital", "continent", "square_kilometers", "internet_users",
       "addresses_per_person", "currency", "calling_code", "languages", "eu",
       "top_level_domain"],
@@ -437,6 +438,7 @@ function placeFacts(place) {
       ? { latitude: place.lat, longitude: place.lon, accuracy: place.accuracy }
       : null,
     confidence: place?.confidence,
+    country_confidence: place?.country_confidence,
     continent: country?.continent,
     currency: country?.currency,
     calling_code: country?.calling_code,
@@ -513,7 +515,7 @@ function ipPage(id, data) {
   const [route] = routes;
   const located = placeFacts(place);
   const isAnycast = abuse?.flags?.includes("anycast");
-  if (isAnycast) located.confidence = null;
+  if (isAnycast) located.confidence = located.country_confidence = null;
   const { origins, ...block } = blockFacts(route);
   const { hosts, ...uses } = server ?? {};
   const facts = {

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 pub use crate::Special;
@@ -15,9 +15,22 @@ macro_rules! answers {
             #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq)]
             #[serde(default)]
             #[non_exhaustive]
-            pub struct $name { $($(#[$rename])? pub $field: $kind),* }
+            pub struct $name {
+                $(
+                    $(#[$rename])?
+                    #[serde(deserialize_with = "known")]
+                    pub $field: $kind
+                ),*
+            }
         )*
     };
+}
+
+/// Any field can be null, which is then empty or zero if it is no [`Option`].
+fn known<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(
+    input: D,
+) -> Result<T, D::Error> {
+    Ok(Option::deserialize(input)?.unwrap_or_default())
 }
 
 answers! {
@@ -77,7 +90,7 @@ answers! {
         id: String,
         summary: Option<String>,
         facts: Map<String, Value>,
-        lists: BTreeMap<String, Option<LinkList>>,
+        lists: BTreeMap<String, LinkList>,
     }
 
     BatchEntry {
@@ -147,7 +160,6 @@ answers! {
         mentions: u64,
         left_out: u64,
         special: u64,
-        #[serde(default)]
         anycast: u64,
         risky: u64,
         countries: Vec<Group>,

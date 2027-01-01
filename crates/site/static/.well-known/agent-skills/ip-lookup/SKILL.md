@@ -21,6 +21,7 @@ Please send a `User-Agent` with a contact link of whoever runs you, such as
 
 ## Reading the answer
 
+- `confidence` is about the point, `country_confidence` about the country.
 - A field that is null is unknown. Do not present it as "no".
 - `place` is an estimate. Mention `accuracy` (kilometers) and never claim a street or a person.
   Below 50 percent `confidence`, or above 100 km, name only the country. With `anycast` in `abuse.flags`

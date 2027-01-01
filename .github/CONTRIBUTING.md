@@ -378,7 +378,8 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 
 ```json
 {
-  "place": {"lat": -33.8679, "lon": 151.2073, "accuracy": 100, "confidence": 60,
+  "place": {"lat": -33.8679, "lon": 151.2073, "accuracy": 100, "confidence": null,
+    "country_confidence": null,
     "city": {"name": "Sydney", "geonames_id": 2147714, "population": 5638830,
       "district": null, "postal": "1001", "metro": null, "timezone": "Australia/Sydney"},
     "region": {"name": "New South Wales", "iso": "AU-NSW", "geonames_id": 2155400},
@@ -398,13 +399,14 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 }
 ```
 
-50 fields (was 102); missing = `null`. Field names come from `data/schema.json` (table columns,
+51 fields (was 102); missing = `null`. Field names come from `data/schema.json` (table columns,
 links followed from `spine`).
 
 | field | meaning |
 | --- | --- |
 | `place.lat/lon/accuracy` | point (1e-4°), radius in km |
-| `place.confidence` | 0–100, measured share of such addresses within 50 km |
+| `place.confidence` | 0–100, measured share of such addresses within 50 km, null without a point |
+| `place.country_confidence` | 0–100, measured share of such addresses in the right country |
 | `network.prefix` | announced prefix length (CIDR = address masked to it) |
 | `network.year/rir/country` | registry delegation of the block |
 | `network.users` | APNIC estimated users of the ASN |
@@ -538,8 +540,7 @@ and a release needs 95%.
 `bench-place` also writes the rows behind every share, each /16 and /32 counted once, and
 rows inside a wider row apart from the others.
 
-`confidence` is the measured share of addresses within 50 km of the point, or without a point in the
-right country. `place.json` → `confidence` has it by the radius the source states and by whether DB-IP names
+`confidence` is the measured share of addresses within 50 km of the point. `place.json` → `confidence` has it by the radius the source states and by whether DB-IP names
 a city within `agreed_km`, because the radius tells far more: with a radius of 10 km 82 to 94% are that
 near, with 250 km 24 to 59%. Every value is the middle of two tests, as both are biased: Atlas probes (2026-12-29, 13,559 v4
 and 6,631 v6 blocks, only for testing), which are harder than published ranges, and the ranges of `bench-place`
@@ -547,11 +548,14 @@ and 6,631 v6 blocks, only for testing), which are harder than published ranges, 
 alone: a score of 36 held 91% of the rows, but 42% of the blocks. `published_around` is for a geofeed row with narrower rows
 inside, whose remaining addresses are less certain. `bench-place` prints the share for every score: it should rise with it.
 
+`country_confidence` is the measured share of IPv4 blocks in the right country for the same rules: `country_by_confidence`
+has it by `confidence`, `country_disagrees`, `published_country` and the like for rows without a point (2027-01-01).
+
 Where IPv4 and IPv6 of one host lie in different countries, IPv6 is wrong three times out of four: it repeats
 the country its block was registered in. The place of the network's IPv4 blocks does not help, it is right in half of
 the cases. `atlas build` counts such websites and names the networks with most of them.
 Anycast ranges and those nobody announces, such as the networks of internet exchanges, get no city
-unless a geofeed names one: free databases put them at the office of the holder. Their `confidence` is 10.
+unless a geofeed names one: free databases put them at the office of the holder. They have neither `confidence` nor `country_confidence`.
 Whether a network of `anycatch` really is anycast was measured on 2026-12-29 with a ping from New York,
 Frankfurt and Singapore: answers too fast for light to reach any single place prove it. Networks whose
 times fit one place are in `except`.

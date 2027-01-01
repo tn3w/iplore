@@ -60,19 +60,25 @@ fn calls_build_the_documented_url() {
     let (client, requests) = serve(vec![
         reply(200, "{}"),
         page,
-        reply(200, "[]"),
+        reply(200, r#"{"items": []}"#),
         reply(404, ""),
         reply(400, ""),
         reply(200, "{}"),
         reply(200, "{}"),
         reply(200, "{}"),
-        reply(200, "[]"),
+        reply(200, r#"{"items": []}"#),
         reply(200, r#"{"total": 1, "items": [{"kind": "asn", "id": "1"}]}"#),
+        reply(200, r#"{"total": null, "unknown": null, "items": null}"#),
     ]);
 
     client.lookup("2606:4700::1").unwrap();
-    let filters =
-        Websites { category: "ipv6", not: "no_mail_server", page: 2, ..<_>::default() };
+    let filters = Websites {
+        category: "ipv6",
+        not: "no_mail_server",
+        page: 2,
+        limit: 9,
+        ..<_>::default()
+    };
     client.websites(filters).unwrap();
     client.batch(&["1.1.1.1", "AS3320"]).unwrap();
     client.page("company", "a/b c").unwrap_err();
@@ -83,10 +89,12 @@ fn calls_build_the_documented_url() {
     client.check_email("someone@example.org").unwrap();
     client.check_emails(&["someone@example.org", "", "a.com"]).unwrap();
     assert_eq!(client.search("one").unwrap()[0].id, "1");
+    let empty = client.entries("asn", "1", "peers", 1, 1000).unwrap();
+    assert_eq!(empty, <_>::default());
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
-        "/api/websites?category=ipv6&not=no_mail_server&page=2",
+        "/api/websites?category=ipv6&not=no_mail_server&page=2&limit=9",
         "/api/batch1.1.1.1\nAS3320",
         "/api/company/a%2fb%20c",
         "/lookup/%20",
@@ -95,13 +103,14 @@ fn calls_build_the_documented_url() {
         "/api/email/example.org",
         r#"/api/email["example.org","","a.com"]"#,
         "/api/search?q=one",
+        "/api/asn/1/peers?page=1&limit=1000",
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
 }
 
 #[test]
 fn large_batches_are_split() {
-    let (client, requests) = serve(vec![reply(200, r#"[{"kind": "ip"}]"#); 3]);
+    let (client, requests) = serve(vec![reply(200, r#"{"items": [{"kind": "ip"}]}"#); 3]);
 
     let answers = client.batch(&["1.1.1.1"; 2500]).unwrap();
 
@@ -238,5 +247,5 @@ fn live_answers_fit_the_types() {
     for (kind, id) in kinds {
         assert!(!client.page(kind, id).unwrap().lists.is_empty());
     }
-    assert_eq!(client.entries("asn", "3320", "prefixes", 1).unwrap().page, 1);
+    assert_eq!(client.entries("asn", "3320", "prefixes", 1, 1000).unwrap().page, 1);
 }

@@ -44,12 +44,15 @@ pub struct Websites {
     #[schemars(description = "Page of 50 websites, the first is 0")]
     page: usize,
     #[schemars(skip)]
+    #[serde(deserialize_with = "atlas::limit")]
+    limit: Option<usize>,
+    #[schemars(skip)]
     format: Format,
 }
 
 impl Websites {
     pub fn page(&self) -> Page {
-        Page { page: self.page, format: self.format }
+        Page { page: self.page, limit: self.limit, format: self.format }
     }
 }
 
@@ -65,12 +68,15 @@ pub struct Members {
     #[schemars(description = "Page of 50 entries, the first is 0")]
     page: usize,
     #[schemars(skip)]
+    #[serde(deserialize_with = "atlas::limit")]
+    limit: Option<usize>,
+    #[schemars(skip)]
     format: Format,
 }
 
 impl Members {
     pub fn page(&self) -> Page {
-        Page { page: self.page, format: self.format }
+        Page { page: self.page, limit: self.limit, format: self.format }
     }
 }
 
@@ -132,9 +138,7 @@ pub fn websites(store: &Store, filters: &Websites) -> Result<Value, Failure> {
 
     let total = ranks.len();
     let mut found = atlas::websites(store, total, filters.page().of(ranks.into_iter()));
-    if !unknown.is_empty() {
-        found["unknown"] = json!(unknown);
-    }
+    found["unknown"] = json!(unknown);
     Ok(found)
 }
 

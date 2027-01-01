@@ -195,12 +195,12 @@ curl https://ip.tn3w.dev/lookup/66.249.66.1  # without the file
 
 | group | fields |
 | --- | --- |
-| `place` | `lat` `lon` `accuracy` (km) `confidence` (%) `city` `region` `country` |
+| `place` | `lat` `lon` `accuracy` (km) `confidence` (%) `country_confidence` (%) `city` `region` `country` |
 | `network` | `asn` `handle` `prefix` `rir` `year` `rpki` `users` `mobile_code` `risk` `operator` |
 | `abuse` | `risk` `threat` `reports` `last_seen_days` `anonymizer` `evidence` `provider` `cloud_region` `user_type` `flags` |
 | `special` | what private and other reserved addresses are for |
 
-50 fields, `iplore <file> --about` lists them and every source. Unknown is `null`. Places are
+51 fields, `iplore <file> --about` lists them and every source. Unknown is `null`. Places are
 estimates, never rely on one for anything precise. Risk is a hint, not a verdict: it weighs reports
 of many lists by threat, age and quality.
 
@@ -210,7 +210,7 @@ of many lists by threat, age and quality.
 ```jsonc
 {
   "place": {"city": {"name": "Brandenburg an der Havel"}, "country": {"code": "DE"},
-    "confidence": 55},
+    "confidence": 55, "country_confidence": 99},
   "network": {"asn": 60729, "handle": "TORSERVERS-NET", "prefix": 24, "rpki": "valid",
     "operator": {"company": "Stiftung Erneuerbare Freiheit", "category": "hosting",
       "abuse_email": "abuse@renewablefreedom.org"}},

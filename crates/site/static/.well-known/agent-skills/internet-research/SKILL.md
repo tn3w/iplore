@@ -28,7 +28,7 @@ Please send a `User-Agent` with a contact link of whoever runs you, such as
 | Which companies are in this trade? | `GET /api/companies?category=banking&country=DE` | `find_companies` |
 | Who is in this log? | `POST /api/summary`, the text in the body | `summarize` |
 | How does data get there? | `GET /api/path?q=AS3320,github.com` | `path` |
-| All addresses of a domain | `GET /api/domain/{name}/ranges?format=txt` | `list`, list `ranges` |
+| All addresses named after a domain | `GET /api/domain/{name}/ranges?format=txt` | `list`, list `ranges` |
 | Who registered a domain? | `GET /api/domain/{name}/registration` | `registration` |
 | Which names imitate a domain? | `GET /api/domain/{name}/similar` | `similar_domains` |
 | Are its DNS and mail set up well? | `GET /api/domain/{name}/check` | `check_domain` |
@@ -74,8 +74,9 @@ header `Link` names the next page. `batch` and `shared` do not guess names: writ
 - `contents` of a network (IPv4, /20 and smaller) counts what every single address of it is.
 - `is_new` in a registration means the last 30 days. Phishing often uses new domains, but most new ones are
   harmless.
-- A missing or null field is unknown. Do not present it as "no".
-- Reverse DNS names are set by whoever holds the address and prove nothing.
+- A null field is unknown. Do not present it as "no".
+- Reverse DNS names are set by whoever holds the address and prove nothing. So do not allow or block the
+  `ranges` of a domain as its own: some belong to others.
 - Websites on one address may belong to strangers: shared hosting and CDNs hold thousands.
 - `services` come from verification records in DNS. An account existed, it may be unused.
 - `same_name` is the same word with another ending, often another owner.

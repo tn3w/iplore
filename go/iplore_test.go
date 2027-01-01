@@ -176,11 +176,11 @@ func serve(t *testing.T, replies ...reply) (*Client, *[]string) {
 }
 
 func TestCallsBuildTheDocumentedURL(t *testing.T) {
-	client, requests := serve(t, reply{status: 200, body: "{}"})
+	client, requests := serve(t, reply{status: 200, body: `{"items": []}`})
 	ctx := t.Context()
 
 	_, _ = client.Lookup(ctx, "2606:4700::1")
-	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail_server", Page: 2})
+	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail_server", Page: 2, Limit: 9})
 	_, _ = client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
 	_, _ = client.Page(ctx, "company", "a/b c")
 	_, _ = client.Lookup(ctx, "")
@@ -191,7 +191,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 
 	expected := []string{
 		"/lookup/2606:4700::1",
-		"/api/websites?category=ipv6%2Cown_dns&not=no_mail_server&page=2",
+		"/api/websites?category=ipv6%2Cown_dns&limit=9&not=no_mail_server&page=2",
 		"/api/batch1.1.1.1\nAS3320",
 		"/api/company/a%2Fb%20c",
 		"/lookup/%20",
@@ -206,10 +206,11 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 }
 
 func TestBatchesAreSplitAndKeepTheOrder(t *testing.T) {
-	full := "[" + strings.Repeat("{},", 999) + "{}]"
+	full := `{"items": [` + strings.Repeat("{},", 999) + "{}]}"
 	client, requests := serve(t,
-		reply{status: 200, body: full}, reply{status: 200, body: `[{"id": "last"}]`},
-		reply{status: 200, body: "[{}, {}, {}]"},
+		reply{status: 200, body: full},
+		reply{status: 200, body: `{"items": [{"id": "last"}]}`},
+		reply{status: 200, body: `{"items": [{}, {}, {}]}`},
 	)
 
 	things := slices.Repeat([]string{"1.1.1.1"}, 1001)
@@ -243,7 +244,7 @@ func TestPagesOfAddressesAndNetworks(t *testing.T) {
 
 	page, err := client.Page(ctx, "network", "1.1.1.0/24", "summary")
 	_, _ = client.Page(ctx, "ip", "1.1.1.1")
-	_, _ = client.Entries(ctx, "network", "1.1.1.0/24", "websites", 1)
+	_, _ = client.Entries(ctx, "network", "1.1.1.0/24", "websites", 1, 1000)
 
 	_, isKnown := page.Facts["ptr"]
 	if err != nil || page.Kind != "network" || page.ID != "1.1.1.0/24" || !isKnown {
@@ -252,7 +253,7 @@ func TestPagesOfAddressesAndNetworks(t *testing.T) {
 	expected := []string{
 		"/api/network/1.1.1.0/24?fields=summary",
 		"/api/ip/1.1.1.1",
-		"/api/network/1.1.1.0/24/websites?page=1",
+		"/api/network/1.1.1.0/24/websites?limit=1000&page=1",
 	}
 	if !slices.Equal(*requests, expected) {
 		t.Errorf("got %q, want %q", *requests, expected)
@@ -571,7 +572,7 @@ func TestLiveAnswersFitTheTypes(t *testing.T) {
 	check("page of a network", block.Facts, err)
 	huge, err := client.Network(ctx, "2606:4700::", 16)
 	check("huge network", huge, err)
-	entries, err := client.Entries(ctx, "asn", "3320", "prefixes", 1)
+	entries, err := client.Entries(ctx, "asn", "3320", "prefixes", 1, 50)
 	check("entries", entries, err)
 }
 

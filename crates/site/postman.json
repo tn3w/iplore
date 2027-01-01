@@ -845,6 +845,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Entries of a page, 1 to 1000",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
@@ -932,6 +941,15 @@
                   },
                   "key": "page",
                   "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Entries of a page, 1 to 1000",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "1000"
                 },
                 {
                   "disabled": true,
@@ -1118,6 +1136,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Entries of a page, 1 to 1000",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
@@ -1279,6 +1306,15 @@
                   },
                   "key": "page",
                   "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Entries of a page, 1 to 1000",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "1000"
                 },
                 {
                   "disabled": true,
@@ -1461,6 +1497,15 @@
                   },
                   "key": "page",
                   "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Entries of a page, 1 to 1000",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "1000"
                 },
                 {
                   "disabled": true,

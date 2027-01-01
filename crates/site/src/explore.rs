@@ -216,7 +216,7 @@ pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
         answer["id"] = thing.id.into();
         answer
     });
-    Ok(described.collect())
+    Ok(atlas::listed(things.len(), described))
 }
 
 fn short_facts(kind: &str, mut found: Value) -> Value {
@@ -326,12 +326,10 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
     });
     let items: Value = items.collect();
     let things = found.iter().map(|thing| link(&thing.kind, &thing.id));
-    let mut shared =
-        json!({ "things": things.collect::<Value>(), "total": total, "items": items });
-    if !unknown.is_empty() {
-        shared["unknown"] = json!(unknown);
-    }
-    Ok(shared)
+    Ok(json!({
+        "things": things.collect::<Value>(), "total": total, "items": items,
+        "unknown": unknown,
+    }))
 }
 
 fn strength(kind: &str, used_by: Option<u64>) -> &'static str {
