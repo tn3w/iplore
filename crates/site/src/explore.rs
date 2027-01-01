@@ -153,10 +153,7 @@ pub fn search(store: &Store, text: &str, kinds: &str) -> Result<Vec<Value>, Fail
         return Err(TOO_SHORT);
     }
 
-    let exact = exact.and_then(|Thing { kind, id }| match &kind[..] {
-        "ip" | "network" | "domain" => Some(link(&kind, &id)),
-        kind => atlas::named(store, kind, &id),
-    });
+    let exact = exact.and_then(|it| atlas::named(store, &it.kind, &it.id));
     let mut found = match &exact {
         Some(exact) => atlas::search_exact(store, text, exact),
         None => atlas::search(store, text),
@@ -167,6 +164,10 @@ pub fn search(store: &Store, text: &str, kinds: &str) -> Result<Vec<Value>, Fail
         found.insert(0, exact);
     }
     found.retain(|link| has_kind(kinds, link["kind"].as_str().unwrap_or_default()));
+    for link in found.iter_mut().filter(|link| link["kind"] == "domain") {
+        let named = link["id"].as_str().and_then(|id| atlas::named(store, "domain", id));
+        link["name"] = named.map(|mut named| named["name"].take()).into();
+    }
     Ok(found)
 }
 
@@ -331,7 +332,9 @@ pub async fn shared(data: &Data, things: &[String]) -> Result<Value, Failure> {
         link
     });
     let items: Value = items.collect();
-    let things = found.iter().map(|thing| link(&thing.kind, &thing.id));
+    let named = |it: &Thing| atlas::named(&store, &it.kind, &it.id);
+    let things =
+        found.iter().map(|it| named(it).unwrap_or_else(|| link(&it.kind, &it.id)));
     Ok(json!({
         "things": things.collect::<Value>(), "total": total, "items": items,
         "unknown": unknown,

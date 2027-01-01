@@ -26,7 +26,8 @@ export const findBest = async (text) => (await search(text).catch(() => []))[0];
 
 function option(link, index) {
   const { kind, id, country } = link;
-  const detail = kind === "asn" ? `AS${id}` : [noteOf(link), country].filter(Boolean).join(", ");
+  const own = { asn: `AS${id}`, domain: link.name && id }[kind];
+  const detail = own || [noteOf(link), country].filter(Boolean).join(", ");
   const node = element("li", { id: `suggestion-${index}`, role: "option" },
     dot(kind),
     element("span", { className: "name", textContent: nameOf(link) }),
