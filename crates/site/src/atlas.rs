@@ -299,16 +299,16 @@ fn stored_page(
     list: &str,
     page: Page,
 ) -> Option<Value> {
-    let count = page.size() / PAGE;
-    let parts = parts(store, kind, id, list, page.page.saturating_mul(count));
-    parts.take(count).reduce(|mut whole, mut part| {
-        if let (Value::Array(items), Value::Array(more)) =
-            (&mut whole["items"], &mut part["items"])
-        {
-            items.append(more);
-        }
-        whole
-    })
+    let first = page.page.saturating_mul(page.size());
+    let skipped = first % PAGE;
+    let count = (skipped + page.size()).div_ceil(PAGE);
+    let mut parts = parts(store, kind, id, list, first / PAGE).take(count);
+    let mut whole = parts.next()?;
+    let entries: Vec<Value> = items(&whole["items"]).cloned().collect();
+    let more = parts.flat_map(|part| items(&part["items"]).cloned().collect::<Vec<_>>());
+    let entries = entries.into_iter().chain(more).skip(skipped).take(page.size());
+    whole["items"] = entries.collect();
+    Some(whole)
 }
 
 fn parts(
@@ -754,6 +754,31 @@ mod tests {
         assert!(asked(0, 0).is_ok());
         let message = asked(51, 2).unwrap_err().message;
         assert_eq!(message, "there is no page 2, the last is 1");
+    }
+
+    #[test]
+    fn pages_of_any_size_have_every_entry_once() {
+        let path = std::env::temp_dir().join(format!("pages-{}", std::process::id()));
+        let part =
+            |ids: Range<u32>| json!({ "total": 120, "items": Vec::from_iter(ids) });
+        let entity = json!({ "lists": { "peers": part(0..50) } }).to_string();
+        let parts = [(1u32, 50..100), (2, 100..120)].map(|(number, ids)| {
+            ([b"asn/1/peers/", &number.to_be_bytes()[..]].concat(), part(ids).to_string())
+        });
+        let mut writer = store::Writer::create(&path).unwrap();
+        writer.table("entities", [("asn/1", entity)]).unwrap();
+        writer.table("pages", parts).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        for limit in [1, 3, 49, 50, 75, 120, 1000] {
+            let numbers = (0..120usize.div_ceil(limit)).flat_map(|number| {
+                let page = Page { limit: Some(limit), ..Page::number(number) };
+                let found = stored_page(&store, "asn", "1", "peers", page).unwrap();
+                items(&found["items"]).filter_map(Value::as_u64).collect::<Vec<_>>()
+            });
+            assert!(numbers.eq(0..120), "{limit}");
+        }
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

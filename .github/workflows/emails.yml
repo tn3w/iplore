@@ -122,7 +122,10 @@ jobs:
             --pattern 'disposable-*' --pattern mail-providers.csv --pattern SHA256SUMS
           gh release view emails-before > /dev/null 2>&1 || gh release create emails-before \
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains before"
-          gh release upload emails-before before/* --clobber
+          # GitHub sometimes answers a replaced file with 500
+          replace() { gh release upload emails-before "$@" --clobber; }
+          upload() { replace "$@" || { sleep 60; replace "$@"; }; }
+          upload before/*
 
       - name: Publish
         run: |
@@ -130,9 +133,12 @@ jobs:
           sha256sum * | tee SHA256SUMS
           gh release view emails > /dev/null 2>&1 || gh release create emails \
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains"
+          # GitHub sometimes answers a replaced file with 500
+          replace() { gh release upload emails "$@" --clobber; }
+          upload() { replace "$@" || { sleep 60; replace "$@"; }; }
           # the sums last, so that a stop halfway is noticed
-          gh release upload emails $(ls | grep -v SHA256SUMS) --clobber
-          gh release upload emails SHA256SUMS --clobber
+          upload $(ls | grep -v SHA256SUMS)
+          upload SHA256SUMS
           gh release edit emails --notes "Disposable email domains, their mail servers and
           mail providers, new every day. https://ip.tn3w.dev/email
 

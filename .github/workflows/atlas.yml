@@ -130,7 +130,10 @@ jobs:
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Email domains"
           cut -f 1,5 sources/dns.tsv | awk -F '\t' '$2 ~ / /' |
             zstd -q -T0 -12 -o website-mail.tsv.zst
-          gh release upload emails website-mail.tsv.zst --clobber
+          # GitHub sometimes answers a replaced file with 500
+          replace() { gh release upload emails "$@" --clobber; }
+          upload() { replace "$@" || { sleep 60; replace "$@"; }; }
+          upload website-mail.tsv.zst
 
       # reports about an address of many websites say little about any one of them
       - name: List front ends of many websites
@@ -152,7 +155,10 @@ jobs:
             }' sources/domains.txt sources/dns.tsv | sort | gzip > front-ends.txt.gz
           gh release view atlas > /dev/null 2>&1 || gh release create atlas \
             --prerelease --latest=false --target "$GITHUB_SHA" --title "Atlas"
-          gh release upload atlas front-ends.txt.gz --clobber
+          # GitHub sometimes answers a replaced file with 500
+          replace() { gh release upload atlas "$@" --clobber; }
+          upload() { replace "$@" || { sleep 60; replace "$@"; }; }
+          upload front-ends.txt.gz
 
       - name: Build
         run: |
@@ -175,6 +181,7 @@ jobs:
             --notes "Data of ip.tn3w.dev, encrypted for its server. fetch.sh and the atlas
           tool build the same file."
           # GitHub sometimes answers a replaced file with 500
-          upload() { gh release upload atlas release/atlas.db.zst.age.* --clobber; }
-          upload || { sleep 60; upload; }
-          gh release upload atlas release/SHA256SUMS --clobber
+          replace() { gh release upload atlas "$@" --clobber; }
+          upload() { replace "$@" || { sleep 60; replace "$@"; }; }
+          upload release/atlas.db.zst.age.*
+          upload release/SHA256SUMS
