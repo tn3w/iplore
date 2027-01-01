@@ -18,6 +18,7 @@
       "procyontecnologia.com.br", "proton.me", "rambler.ru", "ukr.net", "yahoo.com",
       "yandex.com", "yandex.ru"],
     "wrong": {
+      "academyforinternetresearch.org": [400161],
       "chuvashia.ru": [42245],
       "corbina.net": [8402],
       "greenhousedata.com": [6295, 33561, 46691, 54431],

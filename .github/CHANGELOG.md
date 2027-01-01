@@ -6,7 +6,7 @@ day and named by date.
 ## Next version
 
 - API and website: a provider such as ProtonVPN has what it offers, its website, its company and what
-  Wikidata knows of it. A company lists its services and providers in `products`
+  Wikidata knows of it. A company lists its services and providers in `products`. All 582 providers have a purpose
 - API and website: VPNs, proxies, Tor exits and relays are counted again for networks and providers
 - Website: the company of a service such as Anthropic links to its page, and a network in the graph has its
   AS number where its name is there already
