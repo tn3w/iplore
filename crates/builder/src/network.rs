@@ -739,11 +739,13 @@ fn operator_row(
         .filter(is_assigned)
         .collect();
     let is_telling = |company: &&String| Some(*company) != handle.as_ref();
-    let is_whole = |company: &&String| !company.contains('?');
+    let is_name =
+        |company: &&String| !company.contains('?') && !text.is_postal_address(company);
     let mut telling = companies.iter().filter(is_telling);
-    let company = telling.clone().find(is_whole).or(telling.next());
+    let company = telling.clone().find(is_name).or(telling.next());
     let company = company.or(companies.first());
-    let company = company.map(|company| completed(company, &companies).clone());
+    let names: Vec<String> = companies.iter().filter(is_name).cloned().collect();
+    let company = company.map(|company| completed(company, &names).clone());
     let website = ipinfo_domain
         .and_then(|website| text.host(&website))
         .filter(|website| rules.websites.is_own(website, asn, &companies, text));
