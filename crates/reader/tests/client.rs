@@ -71,7 +71,7 @@ fn calls_build_the_documented_url() {
 
     client.lookup("2606:4700::1").unwrap();
     let filters =
-        Websites { category: "ipv6", not: "no_mail", page: 2, ..<_>::default() };
+        Websites { category: "ipv6", not: "no_mail_server", page: 2, ..<_>::default() };
     client.websites(filters).unwrap();
     client.batch(&["1.1.1.1", "AS3320"]).unwrap();
     client.page("company", "a/b c").unwrap_err();
@@ -84,7 +84,7 @@ fn calls_build_the_documented_url() {
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
-        "/api/websites?category=ipv6&not=no_mail&page=2",
+        "/api/websites?category=ipv6&not=no_mail_server&page=2",
         "/api/batch1.1.1.1\nAS3320",
         "/api/company/a%2fb%20c",
         "/lookup/%20",

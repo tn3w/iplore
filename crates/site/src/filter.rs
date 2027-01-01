@@ -260,7 +260,7 @@ mod tests {
         writer.table("ranks", names).unwrap();
         let endings = [("com", packed(&[1])), ("de", packed(&[0, 2, 3]))];
         writer.table("tld_users", endings).unwrap();
-        let categories = [("ipv6", packed(&[0, 1, 2])), ("no_mail", packed(&[2]))];
+        let categories = [("ipv6", packed(&[0, 1, 2])), ("no_mail_server", packed(&[2]))];
         writer.table("category_users", categories).unwrap();
         writer.table("dns_users", [("x.com", packed(&[0, 2, 3]))]).unwrap();
         let entities = [
@@ -295,7 +295,7 @@ mod tests {
                 json!(["a.de", "c.de"])
             );
             assert_eq!(
-                found(r#"{"dns":"ns1.x.com","not":"no_mail"}"#),
+                found(r#"{"dns":"ns1.x.com","not":"no_mail_server"}"#),
                 json!(["a.de", "d.de"])
             );
             assert_eq!(
@@ -307,7 +307,9 @@ mod tests {
             let either = found(r#"{"ending":"de,com"}"#);
             assert_eq!(either, json!(["a.de", "b.com", "c.de", "d.de"]));
             assert_eq!(
-                found(r#"{"category":"ipv6","ending":"com,xx,de,de","not":"no_mail"}"#),
+                found(
+                    r#"{"category":"ipv6","ending":"com,xx,de,de","not":"no_mail_server"}"#
+                ),
                 json!(["a.de", "b.com"])
             );
             assert_eq!(found(r#"{"network":"AS7","ending":"de"}"#), json!(["d.de"]));

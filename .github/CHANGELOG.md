@@ -5,6 +5,18 @@ day and named by date.
 
 ## Next version
 
+- API: what Wikidata knows of the maker of a service or provider is in `company_facts`, so SAP
+  SuccessFactors no longer seems to be from 1972. The category `no_mail` is now `no_mail_server`,
+  as mail can still go to the address of the website
+- API: a search for `Allianz SE` finds Allianz, and companies on a stock exchange such as Samsung
+  Electronics come first. `is_same_operator` finds far more domains, such as microsoft.co.uk
+- API: a report about a Brazilian network links to the registry, which hides the address of the operator
+- Databases: about 4,500 more networks have a category, that of the other networks of their company
+- Databases: mobile customers of T-Mobile Austria and tele.ring are `cellular`
+- Databases: servers of Surfshark and hide.me in one block with ProtonVPN no longer have its name
+- Website: Tencent sits in Shenzhen and no longer in the Cayman Islands, and closed companies such
+  as Jet.com are no subsidiaries
+- Go: `Download` fails with `no_checksums` where no list of checksums can tell a damaged file
 - API and website: a provider such as ProtonVPN has what it offers, its website, its company and what
   Wikidata knows of it. A company lists its services and providers in `products`. All 582 providers have a purpose
 - API and website: VPNs, proxies, Tor exits and relays are counted again for networks and providers

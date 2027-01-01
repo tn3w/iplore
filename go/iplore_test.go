@@ -180,7 +180,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	ctx := t.Context()
 
 	_, _ = client.Lookup(ctx, "2606:4700::1")
-	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail", Page: 2})
+	_, _ = client.Websites(ctx, Websites{Category: "ipv6,own_dns", Not: "no_mail_server", Page: 2})
 	_, _ = client.Batch(ctx, []string{"1.1.1.1", "AS3320"})
 	_, _ = client.Page(ctx, "company", "a/b c")
 	_, _ = client.Lookup(ctx, "")
@@ -191,7 +191,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 
 	expected := []string{
 		"/lookup/2606:4700::1",
-		"/api/websites?category=ipv6%2Cown_dns&not=no_mail&page=2",
+		"/api/websites?category=ipv6%2Cown_dns&not=no_mail_server&page=2",
 		"/api/batch1.1.1.1\nAS3320",
 		"/api/company/a%2Fb%20c",
 		"/lookup/%20",
@@ -388,6 +388,10 @@ func TestDownloadsAreCheckedAndRepaired(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no such file") {
 		t.Errorf("got %v", err)
 	}
+
+	delete(served.content, "/downloads/SHA256SUMS")
+	_, err = client.Download(t.Context(), "tor.netset", path)
+	expectCode(t, err, "no_checksums")
 
 	content, _ := os.ReadFile(path)
 	present, err := os.Stat(path)

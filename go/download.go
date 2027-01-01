@@ -94,11 +94,14 @@ func (c *Client) replace(
 	return true, os.Rename(part.Name(), path)
 }
 
-// checksum finds what a file should have, or "" for one that is in no list, such as
+// checksum finds what a file should have, or "" for one that the lists leave out, such as
 // those that change every few minutes. The largest files are only in that of the mirror.
+// Without any list nobody could tell a damaged file.
 func (c *Client) checksum(
 	ctx context.Context, sources []string, name string,
 ) (string, error) {
+	var missing error
+	hasList := false
 	for _, source := range sources {
 		if source == "" {
 			continue
@@ -106,18 +109,25 @@ func (c *Client) checksum(
 		answer, err := c.send(ctx, http.MethodGet, source+"/"+checksums, "")
 		var failure *Error
 		if errors.As(err, &failure) && failure.Status == http.StatusNotFound {
+			missing = &Error{
+				Status: failure.Status, Code: "no_checksums", Message: "no list of checksums",
+			}
 			continue
 		}
 		if err != nil {
 			return "", err
 		}
+		hasList = true
 		for line := range strings.Lines(string(answer.body)) {
 			if checksum, file, _ := strings.Cut(line, "  "); strings.TrimSpace(file) == name {
 				return checksum, nil
 			}
 		}
 	}
-	return "", nil
+	if hasList {
+		return "", nil
+	}
+	return "", missing
 }
 
 func checksumOf(path string) (string, error) {

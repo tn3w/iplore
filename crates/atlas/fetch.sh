@@ -82,7 +82,7 @@ fetch_wikidata() {
     ask_wikidata wikidata.csv '
         SELECT ?item (SAMPLE(?site) AS ?website) (MIN(YEAR(?start)) AS ?founded)
             (SAMPLE(?parentLabel) AS ?parent)
-            (SAMPLE(COALESCE(?townLabel, ?seatLabel)) AS ?headquarters)
+            (SAMPLE(COALESCE(?cityLabel, ?townLabel, ?seatLabel)) AS ?headquarters)
             (SAMPLE(?text) AS ?description)
         WHERE {
             ITEMS
@@ -95,12 +95,18 @@ fetch_wikidata() {
             OPTIONAL { ?item p:P159 ?seated. ?seated a wikibase:BestRank; ps:P159 ?seat.
                 ?seat rdfs:label ?seatLabel.
                 FILTER NOT EXISTS { ?seated pq:P582 ?moved }
-                FILTER(LANG(?seatLabel) = "en") }
-            # a building such as the Googleplex has no inhabitants, its town is told
-            OPTIONAL { ?item p:P159 ?seated. ?seated ps:P159 ?seat. ?seat wdt:P131 ?town.
-                ?town rdfs:label ?townLabel.
-                FILTER NOT EXISTS { ?seat wdt:P1082 [] }
-                FILTER(LANG(?townLabel) = "en") }
+                # a mailbox in the Cayman or the British Virgin Islands
+                FILTER NOT EXISTS { VALUES ?island { wd:Q5785 wd:Q25305 }
+                    ?seat wdt:P17 ?island }
+                FILTER(LANG(?seatLabel) = "en")
+                # a building such as the Googleplex has no inhabitants, its town is told
+                OPTIONAL { ?seat wdt:P131 ?town. ?town rdfs:label ?townLabel.
+                    FILTER NOT EXISTS { ?seat wdt:P1082 [] }
+                    FILTER(LANG(?townLabel) = "en") }
+                # the city of a Chinese district
+                OPTIONAL { VALUES ?kind { wd:Q748149 wd:Q1208802 }
+                    ?seat wdt:P131+ ?city. ?city wdt:P31 ?kind; rdfs:label ?cityLabel.
+                    FILTER(LANG(?cityLabel) = "en") } }
             OPTIONAL { ?item schema:description ?text. FILTER(LANG(?text) = "en") }
         } GROUP BY ?item'
     ask_wikidata wikidata-facts.csv '
@@ -177,11 +183,13 @@ fetch_subsidiaries() {
                 ?owned ps:P749|ps:P127 ?item; pq:P582 ?sold }
             # sold, which Wikidata does not say: Asda, eBay Korea, McAfee, AppNexus,
             # Agfa, Partner, Telkom Kenya, Dresser-Rand, Covestro, Asda Mobile, Walmart
-            # UK. Products: Google Workspace, Voice and Ads, WIMM One
+            # UK, Alcon. Closed: Jet.com, Diapers.com, Danger.
+            # Products: Google Workspace, Voice and Ads, WIMM One
             MINUS { VALUES ?value { wd:Q297410 wd:Q29000329 wd:Q267313 wd:Q4780797
                 wd:Q309245 wd:Q2000500 wd:Q7697349 wd:Q5307081 wd:Q812142
                 wd:Q509284 wd:Q51712 wd:Q7950747 wd:Q271982
-                wd:Q4804093 wd:Q30338489 } }
+                wd:Q4804093 wd:Q30338489
+                wd:Q684825 wd:Q22079907 wd:Q5271745 wd:Q5215986 } }
             # Siemens is no subsidiary of Siemens
             OPTIONAL { ?item rdfs:label ?name. FILTER(LANG(?name) = "en") }
             FILTER(!BOUND(?name) || STR(?name) != STR(?valueLabel))
