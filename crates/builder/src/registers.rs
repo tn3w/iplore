@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::companies::{Names, Subject, host};
 use crate::fetch::{Source, fetch_one, input_path, parallel, report_missing};
-use crate::text::{Text, decode_line};
+use crate::text::{Text, decode_line, mended};
 use crate::{Environment, load_json, log, network};
 
 const TABLE: &str = "company_addresses";
@@ -122,6 +122,12 @@ pub fn run(environment: &Environment) -> io::Result<()> {
 fn rows() -> Vec<Row> {
     let table = csv::Reader::from_path(input_path(TABLE));
     let rows = table.into_iter().flat_map(|table| table.into_deserialize().flatten());
+    // those of a register that cannot be read stay for long
+    let rows = rows.map(|row: Row| Row {
+        name: mended(&row.name),
+        address: mended(&row.address),
+        ..row
+    });
     rows.collect()
 }
 
@@ -394,7 +400,7 @@ impl Layout {
 }
 
 fn value(record: &ByteRecord, column: usize) -> String {
-    decode_line(record.get(column).unwrap_or_default()).trim().to_string()
+    mended(&decode_line(record.get(column).unwrap_or_default()))
 }
 
 fn tidy(address: &str) -> String {

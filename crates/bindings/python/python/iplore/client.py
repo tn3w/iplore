@@ -51,10 +51,7 @@ if TYPE_CHECKING:
 
 BASE_URL = "https://ip.tn3w.dev"
 MIRROR_URL = "https://github.com/tn3w/iplore/releases/latest/download"
-HEADERS = {
-    "User-Agent": f"iplore-python/{version('iplore')}",
-    "Content-Type": "text/plain",
-}
+USER_AGENT = f"iplore-python/{version('iplore')}"
 NOT_MODIFIED = 304
 MAX_RETRY_DELAY = 30
 MOST_AT_ONCE = 1000
@@ -165,11 +162,15 @@ class Client:
         mirror_url: str = MIRROR_URL,
         timeout: float = 10,
         retries: int = 2,
+        user_agent: str = USER_AGENT,
     ):
+        """Name your program and a contact in `user_agent`, such as
+        my-app/1.0 (+https://example.com/contact)."""
         self.base_url = base_url.rstrip("/")
         self.mirror_url = mirror_url.rstrip("/")
         self.timeout = timeout
         self.retries = retries
+        self.headers = {"User-Agent": user_agent, "Content-Type": "text/plain"}
 
     def _request(self, *path: object, text: str | None = None, **query: Any) -> Request:
         url = "/".join(
@@ -178,7 +179,7 @@ class Client:
         if query:
             url += f"?{urlencode(query)}"
         body = None if text is None else text.encode()
-        return Request(url, body, HEADERS)
+        return Request(url, body, self.headers)
 
     def _text(self, *path: str, text: str | None = None, **query: Any) -> str:
         request = self._request(*path, text=text, **query)
@@ -223,11 +224,11 @@ class Client:
         return self._json("api", "search", q=name)["items"]
 
     def batch(self, things: Iterable[str]) -> list[BatchEntry]:
-        """Main facts of any number of things, sent 1,000 at a time."""
+        """Main facts of any number of things, in the same order, sent 1,000 at a time."""
         waiting = iter(things)
         parts = iter(lambda: list(islice(waiting, MOST_AT_ONCE)), [])
         answers = (
-            self._json("api", "batch", text="\n".join(part))["items"] for part in parts
+            self._json("api", "batch", text=json.dumps(part))["items"] for part in parts
         )
         return list(chain.from_iterable(answers))
 
@@ -280,7 +281,7 @@ class Client:
             raise
 
     def _fetch(self, source: str, name: str, target: Path) -> bool:
-        headers = dict(HEADERS)
+        headers = dict(self.headers)
         if target.exists():
             modified = target.stat().st_mtime
             headers["If-Modified-Since"] = formatdate(modified, usegmt=True)
@@ -353,7 +354,7 @@ class Client:
         request = self._request("api", kind, *parts, name, format="txt")
         ids, following = self._retried(request, _id_page)
         while following:
-            request = Request(self.base_url + following, headers=HEADERS)
+            request = Request(self.base_url + following, headers=self.headers)
             more, following = self._retried(request, _id_page)
             ids += more
         return ids
@@ -366,7 +367,7 @@ class Client:
             yield from page["items"]
 
     def _page_at(self, address: str) -> ListPage:
-        request = Request(self.base_url + address, headers=HEADERS)
+        request = Request(self.base_url + address, headers=self.headers)
         return self._retried(request, json.load)
 
 

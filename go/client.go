@@ -119,21 +119,15 @@ func (c *Client) Search(
 }
 
 // Batch returns the main facts of any number of things of any kind, in the same order.
-// It sends 1,000 at a time and stops at the first error. A thing must not be empty or
-// hold a comma or line break, which separate things.
+// It sends 1,000 at a time and stops at the first error.
 func (c *Client) Batch(ctx context.Context, things []string) ([]BatchEntry, error) {
-	isList := func(thing string) bool {
-		return strings.TrimSpace(thing) == "" || strings.ContainsAny(thing, ",\r\n")
-	}
-	if at := slices.IndexFunc(things, isList); at >= 0 {
-		message := fmt.Sprintf("%q is not one thing", things[at])
-		return nil, &Error{Status: 400, Code: "invalid_entry", Message: message}
-	}
-
 	var answers []BatchEntry
 	for part := range slices.Chunk(things, mostAtOnce) {
-		text := strings.Join(part, "\n")
-		found, err := post[items[BatchEntry]](ctx, c, text, "api", "batch")
+		body, err := json.Marshal(part)
+		if err != nil {
+			return answers, err
+		}
+		found, err := post[items[BatchEntry]](ctx, c, string(body), "api", "batch")
 		if err != nil {
 			return answers, err
 		}

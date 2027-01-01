@@ -41,6 +41,8 @@ Answers are typed dictionaries, exactly as in the [API](https://ip.tn3w.dev/open
 Failed requests raise `iplore.ApiError` with `status`, `code` and `message`, more precisely
 `NotFoundError`, `InvalidParameterError`, `RateLimitError`, `UnavailableError` or `NetworkError`.
 The last three are retried first. `iplore.Client(timeout=5, retries=0)` changes that.
+Please name your program and a contact with `user_agent`, such as
+`my-app/1.0 (+https://example.com/contact)`.
 
 Lists answer 50 entries at a time. `items` goes through all pages:
 

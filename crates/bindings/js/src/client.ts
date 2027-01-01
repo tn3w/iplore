@@ -38,6 +38,8 @@ export interface ClientOptions {
   timeout?: number;
   /** Extra attempts after rate limits, outages and network failures. */
   retries?: number;
+  /** Name and contact of your program, like `my-app/1.0 (+https://example.com/contact)`. */
+  userAgent?: string;
 }
 
 /** Several values are separated by commas and all of them must match. */
@@ -135,11 +137,13 @@ export class Client {
   readonly #baseUrl: string;
   readonly #timeout: number;
   readonly #retries: number;
+  readonly #headers: Record<string, string>;
 
   constructor(options: ClientOptions = {}) {
     this.#baseUrl = withoutTrailingSlashes(options.baseUrl ?? "https://ip.tn3w.dev");
     this.#timeout = options.timeout ?? 10_000;
     this.#retries = options.retries ?? 2;
+    this.#headers = options.userAgent ? { "user-agent": options.userAgent } : {};
   }
 
   /** Place, network, abuse and reverse DNS names of an address. */
@@ -176,12 +180,12 @@ export class Client {
     return found.items;
   }
 
-  /** Main facts of any number of things of any kind, sent 1,000 at a time. */
+  /** Main facts of any number of things, in the same order, sent 1,000 at a time. */
   async batch(things: string[]): Promise<BatchEntry[]> {
     const answers: BatchEntry[] = [];
     for (let start = 0; start < things.length; start += mostAtOnce) {
       const part = things.slice(start, start + mostAtOnce);
-      const text = part.join("\n");
+      const text = JSON.stringify(part);
       const { items } = await this.#post<Items<BatchEntry>>(["api", "batch"], text);
       answers.push(...items);
     }
@@ -401,7 +405,7 @@ export class Client {
     let response: Response;
     let body: string;
     try {
-      response = await fetch(url, { ...request, signal });
+      response = await fetch(url, { ...request, headers: this.#headers, signal });
       body = await response.text();
     } catch (cause) {
       throw new ApiError(0, "network_error", String(cause), undefined, { cause });

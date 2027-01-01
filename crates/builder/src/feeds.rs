@@ -12,7 +12,7 @@ use crate::fetch::input_path;
 use crate::geo::GeofeedRow;
 use crate::interner::Interner;
 use crate::spans::{Address, Families, Span, parse_range, prefix_range, slot};
-use crate::text::{Patterns, Text, decode_line};
+use crate::text::{Patterns, Text, decode_line, mended};
 use crate::{load_json, log};
 
 /// The smallest block that networks accept from each other, so it has one owner.
@@ -343,7 +343,8 @@ fn parse_feed(
     };
     for captures in custom.as_ref().unwrap_or(&default).captures_iter(text) {
         if let Some(region) = captures.name("region") {
-            let region = region.as_str().trim_matches(['"', ' ']).to_lowercase();
+            let region = mended(region.as_str());
+            let region = region.trim_matches(['"', ' ']).to_lowercase();
             meaning.cloud_region = Some(region).filter(|region| !region.is_empty());
         }
         let token = captures.get(1).or(captures.get(0));
@@ -376,7 +377,7 @@ pub fn parse_geofeed(text: &str) -> Vec<GeofeedRow> {
         if line.starts_with('#') {
             continue;
         }
-        let unquoted = |column: &str| column.trim_matches(['"', ' ', '\t']).to_string();
+        let unquoted = |column: &str| mended(column).trim_matches(['"', ' ']).to_string();
         let columns: Vec<String> = line.split(',').map(unquoted).collect();
         if columns.len() < 4 {
             continue;
@@ -526,6 +527,7 @@ mod tests {
             "192.0.2.0/24,DE,DE-SN,Falkenstein,",
             "2001:db8::/32,US,US-NJ,\"North Bergen\",07047",
             "\"198.51.100.0/24\",\"NL\",\"\",\"\"",
+            "198.51.101.0/24,US,US-CA,\u{a0},",
             "2001:db9::/64,DE,DE-SN,Falkenstein,",
             "203.0.113.0/26,FI,FI-18,Helsinki,",
             "203.0.113.128/26,DE,DE-SN,Falkenstein,",
@@ -544,13 +546,14 @@ mod tests {
         let expected = [
             (6, Some("north bergen")),
             (4, None),
+            (4, None),
             (4, Some("helsinki")),
             (4, Some("falkenstein")),
             (4, Some("falkenstein")),
             (6, Some("falkenstein")),
         ];
         assert_eq!(regions, expected);
-        let (_, first, last, _) = parsed.ranges[5];
+        let (_, first, last, _) = parsed.ranges[6];
         assert_eq!(last - first, (1 << 80) - 1, "the rest of a /48 is there too");
     }
 

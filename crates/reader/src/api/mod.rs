@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime};
 use httpdate::{fmt_http_date, parse_http_date};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
-use ureq::Agent;
+use ureq::{Agent, config::AutoHeaderValue};
 
 pub use error::Error;
 use http::{Attempt, USER_AGENT, accept, send, send_page};
@@ -93,7 +93,7 @@ pub struct Client {
 impl Default for Client {
     fn default() -> Self {
         Client {
-            agent: agent(TIMEOUT),
+            agent: agent(TIMEOUT, USER_AGENT),
             base_url: BASE_URL.into(),
             mirror_url: MIRROR_URL.into(),
             retries: 2,
@@ -118,7 +118,14 @@ impl Client {
 
     /// The time one attempt may take.
     pub fn with_timeout(self, timeout: Duration) -> Self {
-        Client { agent: agent(timeout), ..self }
+        let user_agent = self.agent.config().user_agent().clone();
+        Client { agent: agent(timeout, user_agent), ..self }
+    }
+
+    /// Name and contact of your program, such as `my-app/1.0 (+https://example.com)`.
+    pub fn with_user_agent(self, user_agent: &str) -> Self {
+        let timeout = self.agent.config().timeouts().global.unwrap_or(TIMEOUT);
+        Client { agent: agent(timeout, user_agent), ..self }
     }
 
     /// Extra attempts after rate limits, outages and network failures.
@@ -158,12 +165,13 @@ impl Client {
         Ok(found.items)
     }
 
-    /// Main facts of any number of things of any kind, sent 1,000 at a time.
+    /// Main facts of any number of things of any kind, in the same order, sent 1,000 at a
+    /// time.
     pub fn batch(&self, things: &[&str]) -> Result<Vec<BatchEntry>> {
         let mut answers = Vec::with_capacity(things.len());
         for part in things.chunks(MOST_AT_ONCE) {
             let answer: Items<BatchEntry> =
-                self.post(&["api", "batch"], &part.join("\n"))?;
+                self.post(&["api", "batch"], &json!(part).to_string())?;
             answers.extend(answer.items);
         }
         Ok(answers)
@@ -468,9 +476,9 @@ fn given(limit: u32) -> String {
     if limit == 0 { String::new() } else { limit.to_string() }
 }
 
-fn agent(timeout: Duration) -> Agent {
+fn agent(timeout: Duration, user_agent: impl Into<AutoHeaderValue>) -> Agent {
     let config = Agent::config_builder()
-        .user_agent(USER_AGENT)
+        .user_agent(user_agent)
         .timeout_global(Some(timeout))
         .http_status_as_error(false);
     config.build().into()

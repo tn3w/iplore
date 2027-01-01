@@ -702,11 +702,23 @@ impl Reader {
         Ok(Found::Group(self.collect(&plan.leaves, &|node| read(node, &rows))?))
     }
 
+    /// The answer of [`Reader::lookup`] as JSON, with only the fields that are known.
     pub fn lookup_json(&self, text: &str) -> Result<Value> {
         let address = parse_address(text).ok_or(Error::InvalidAddress)?;
-        serde_json::to_value(self.found(address)?).map_err(corrupt)
+        let mut answer = serde_json::to_value(self.found(address)?).map_err(corrupt)?;
+        if let Some(special) = Special::of(address) {
+            answer["special"] = serde_json::to_value(special).map_err(corrupt)?;
+        }
+        for (name, part) in [("address_risk", "abuse"), ("network_risk", "network")] {
+            let risk = answer[part]["risk"].clone();
+            if !risk.is_null() {
+                answer[name] = risk;
+            }
+        }
+        Ok(answer)
     }
 
+    /// Everything the database knows about an address.
     pub fn lookup(&self, text: &str) -> Result<Answer> {
         let address = parse_address(text).ok_or(Error::InvalidAddress)?;
         let found = Answer::deserialize(self.found(address)?).map_err(corrupt)?;
@@ -955,6 +967,9 @@ mod tests {
         assert_eq!(reader.lookup("2600::1").unwrap(), Answer::default());
         let loopback = reader.lookup("::1").unwrap().special.unwrap();
         assert_eq!(loopback.kind, "loopback");
+        let answer = reader.lookup_json("::1").unwrap();
+        assert_eq!(answer["special"]["kind"], "loopback");
+        assert_eq!(answer.as_object().unwrap().len(), 1);
     }
 
     fn broken(pointer: &str, replacement: Value) -> Result<()> {

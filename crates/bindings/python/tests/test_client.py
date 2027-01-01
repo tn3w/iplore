@@ -86,11 +86,19 @@ def test_empty_values_are_sent_as_a_blank(server):
     ]
 
 
-def test_batch_sends_the_things_as_text(server):
+def test_a_program_can_name_itself(server):
+    iplore.Client(user_agent="shop/1.0").lookup("1.1.1.1")
+    iplore.lookup("1.1.1.1")
+    agents = [request.get_header("User-agent") for request in server.requests]
+    assert agents[0] == "shop/1.0"
+    assert agents[1].startswith("iplore-python/")
+
+
+def test_batch_sends_a_list_so_that_every_thing_has_one_answer(server):
     server.replies = [{"items": []}]
-    iplore.batch(["1.1.1.1", "AS3320"])
+    iplore.batch(["1.1.1.1,8.8.8.8", "AS3320"])
     assert server.requests[0].get_method() == "POST"
-    assert server.requests[0].data == b"1.1.1.1\nAS3320"
+    assert json.loads(server.requests[0].data) == ["1.1.1.1,8.8.8.8", "AS3320"]
 
 
 def test_only_the_domains_of_emails_are_sent(server):
@@ -103,7 +111,7 @@ def test_only_the_domains_of_emails_are_sent(server):
 def test_large_batches_are_split(server):
     server.replies = [{"items": [{"kind": "ip"}]}]
     assert len(iplore.batch(f"1.1.{i // 250}.{i % 250}" for i in range(2500))) == 3
-    assert [len(it.data.split()) for it in server.requests] == [1000, 1000, 500]
+    assert [len(json.loads(it.data)) for it in server.requests] == [1000, 1000, 500]
 
 
 def test_search_gives_the_entries_of_the_answer(server):

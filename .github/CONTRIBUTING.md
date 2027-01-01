@@ -700,7 +700,7 @@ merged `network` map and record is written once and referenced by pointer, the f
 use of a string inline and later uses by pointer when shorter. Hosts are folded into
 the spine as single-address ranges. Reserved networks have `special`, and every record its `address_risk` and
 `network_risk`, as the readers answer (250,030 of 250,031 addresses equal). The exception is `::/104`: MaxMind
-readers keep IPv4 there, so `::1` answers as 0.0.0.1.
+readers keep IPv4 there. `::1` is loopback, and so is 0.0.0.1, which has the same place in the file.
 
 ### Reverse DNS
 
