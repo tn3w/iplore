@@ -81,7 +81,7 @@ private, loopback and all other reserved addresses `special` says what they are 
 `open` takes a path or bytes. Open it once and keep it. A part without data is `None`. An invalid
 address raises `ValueError`, a broken file `iplore.DatabaseError`.
 
-[Smaller files](https://github.com/tn3w/iplore#download) hold only a part, for example 0.5 MB with
+[Smaller files](https://github.com/tn3w/iplore/blob/master/.github/DOWNLOADS.md) hold only a part, for example 0.5 MB with
 countries. Locations are estimates. [Every field](https://github.com/tn3w/iplore#what-it-knows) ·
 [Licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES)
 
