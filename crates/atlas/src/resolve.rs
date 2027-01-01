@@ -15,7 +15,10 @@ use std::{
 
 use hickory_proto::{
     op::{Edns, Message, MessageType, OpCode, Query, ResponseCode},
-    rr::{Name, RData, RecordType},
+    rr::{
+        Name, RData, RecordType,
+        rdata::opt::{ClientSubnet, EdnsOption},
+    },
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -25,6 +28,12 @@ use tokio::{
 };
 
 const QUESTIONS_PER_SECOND: u32 = 4000;
+const QUESTIONS_PER_RESOLVER: u32 = 500;
+/// Networks in Germany, the United States, Brazil, Japan and Australia. Nobody there is
+/// asked, name servers answer as if a visitor from there wanted to know.
+const REGIONS: [[u8; 4]; 5] =
+    [[91, 0, 0, 0], [12, 0, 0, 0], [200, 160, 0, 0], [203, 178, 128, 0], [1, 128, 0, 0]];
+const REGION_LENGTH: u8 = 24;
 const CONCURRENT_DOMAINS: usize = 4000;
 const REPLY_TIMEOUT: Duration = Duration::from_secs(3);
 const ATTEMPTS: usize = 4;
@@ -40,6 +49,7 @@ const DETAILS: [RecordType; 3] = [RecordType::AAAA, RecordType::NS, RecordType::
 #[derive(Clone, Copy)]
 enum Mode {
     Websites,
+    Regions,
     Policies,
     Servers,
     Mail,
@@ -66,10 +76,11 @@ pub async fn run(
 ) -> io::Result<()> {
     let mode = match mode {
         "websites" => Mode::Websites,
+        "regions" => Mode::Regions,
         "policies" => Mode::Policies,
         "servers" => Mode::Servers,
         "mail" => Mode::Mail,
-        _ => return Err(io::Error::other("ask for websites, policies, servers or mail")),
+        _ => return Err(io::Error::other("no such mode, see the usage")),
     };
     let pool = Arc::new(Pool::start(&fs::read_to_string(resolvers)?).await?);
     let places = Arc::new(Semaphore::new(CONCURRENT_DOMAINS));
@@ -122,6 +133,7 @@ impl Pool {
         let name = Name::from_ascii(format!("{domain}.")).ok()?;
         let columns = match mode {
             Mode::Websites => self.website(&name).await?,
+            Mode::Regions => self.regions(&name).await,
             Mode::Policies => self.policies(&name).await,
             Mode::Servers => self.server(&name).await,
             Mode::Mail => self.mail(&name).await,
@@ -141,6 +153,15 @@ impl Pool {
             columns.push(column(self.resolve(name, kind).await.as_ref(), kind));
         }
         Some(columns)
+    }
+
+    async fn regions(&self, name: &Name) -> Vec<String> {
+        let mut addresses = Vec::new();
+        for region in REGIONS.map(Ipv4Addr::from) {
+            let reply = self.resolve_from(Some(region), name, RecordType::A).await;
+            addresses.extend(reply.iter().flat_map(|it| values(it, RecordType::A)));
+        }
+        vec![unique(addresses.into_iter()).join(",")]
     }
 
     async fn policies(&self, name: &Name) -> Vec<String> {
@@ -179,12 +200,21 @@ impl Pool {
     }
 
     async fn resolve(&self, name: &Name, kind: RecordType) -> Option<Message> {
+        self.resolve_from(None, name, kind).await
+    }
+
+    async fn resolve_from(
+        &self,
+        region: Option<Ipv4Addr>,
+        name: &Name,
+        kind: RecordType,
+    ) -> Option<Message> {
         let mut unproven: Option<ResponseCode> = None;
         for _ in 0..ATTEMPTS {
             let resolver = self.next_resolver();
             self.wait_for_turn().await;
             let id = self.counter.fetch_add(1, Relaxed) as u16;
-            let Some(reply) = resolver.ask(id, name, kind).await else {
+            let Some(reply) = resolver.ask(id, region, name, kind).await else {
                 continue;
             };
             let code = reply.metadata.response_code;
@@ -213,7 +243,8 @@ impl Pool {
         let turn = {
             let mut next_turn = self.next_turn.lock().unwrap();
             let turn = (*next_turn).max(Instant::now());
-            *next_turn = turn + Duration::from_secs(1) / QUESTIONS_PER_SECOND;
+            let most = self.resolvers.len() as u32 * QUESTIONS_PER_RESOLVER;
+            *next_turn = turn + Duration::from_secs(1) / most.min(QUESTIONS_PER_SECOND);
             turn
         };
         sleep_until(turn).await;
@@ -263,12 +294,22 @@ impl Resolver {
         }
     }
 
-    async fn ask(&self, id: u16, name: &Name, kind: RecordType) -> Option<Message> {
+    async fn ask(
+        &self,
+        id: u16,
+        region: Option<Ipv4Addr>,
+        name: &Name,
+        kind: RecordType,
+    ) -> Option<Message> {
         let mut question = Message::new(id, MessageType::Query, OpCode::Query);
         question.metadata.recursion_desired = true;
         question.add_query(Query::query(name.clone(), kind));
         let mut edns = Edns::new();
         edns.set_max_payload(LARGEST_PACKET);
+        if let Some(region) = region {
+            let subnet = ClientSubnet::new(region.into(), REGION_LENGTH, 0);
+            edns.options_mut().insert(EdnsOption::Subnet(subnet));
+        }
         question.set_edns(edns);
 
         let (sender, receiver) = oneshot::channel();

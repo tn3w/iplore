@@ -356,6 +356,24 @@ impl Websites {
 }
 
 impl Website {
+    /// Large websites answer with other addresses in other places, some of a host.
+    fn prefer_own_network(
+        &mut self,
+        elsewhere: Vec<u128>,
+        origin: impl Fn(u128) -> Option<u32>,
+    ) {
+        let Some(notes) = &self.notes else {
+            return;
+        };
+        let is_own = |address: &u128| {
+            origin(*address).is_some_and(|asn| notes.networks.contains(&asn))
+        };
+        if !self.addresses.iter().any(is_own) {
+            self.addresses.extend(elsewhere.into_iter().filter(is_own));
+        }
+        self.addresses.sort_by_key(|address| !is_own(address));
+    }
+
     pub fn name_servers(&self) -> impl Iterator<Item = &str> {
         parts(&self.name_servers)
     }
@@ -720,6 +738,17 @@ impl World {
 
         self.popularity = popularity(sources, &ranks, ranked.len())?;
         self.read_notes(sources, &ranks)?;
+        for line in sources.lines("region-addresses.tsv")? {
+            let Some((name, addresses)) = line.split_once('\t') else {
+                continue;
+            };
+            let website = ranks.get(name).map(|&rank| &mut self.websites[rank as usize]);
+            if let Some(Some(website)) = website {
+                let addresses = parts(addresses).filter_map(|it| it.parse().ok());
+                let origin = |address| self.routes.origin(address);
+                website.prefer_own_network(addresses.map(number).collect(), origin);
+            }
+        }
         self.count_websites();
         Ok(())
     }
@@ -1071,6 +1100,29 @@ mod tests {
         assert_eq!(website.mail_servers().count(), 0);
         assert_eq!(website.policies().sender_policy, "");
         assert_eq!(website.policies().issuers, ["pki.goog"]);
+    }
+
+    #[test]
+    fn addresses_in_a_network_of_the_owner_come_first() {
+        let origin = |address: u128| Some(if address < 10 { 1 } else { 2 });
+        let preferred = |networks: &[u32], own: &[u128], others: &[u128]| {
+            let notes = Notes { networks: networks.to_vec(), ..Notes::default() };
+            let mut website = Website {
+                name: "example.com".into(),
+                addresses: own.to_vec(),
+                name_servers: "".into(),
+                mail_servers: "".into(),
+                is_ipv6_unanswered: false,
+                policies: None,
+                notes: Some(notes.into()),
+            };
+            website.prefer_own_network(others.to_vec(), origin);
+            website.addresses
+        };
+        assert_eq!(preferred(&[1], &[20], &[21, 3]), [3, 20]);
+        assert_eq!(preferred(&[1], &[20, 5], &[3]), [5, 20]);
+        assert_eq!(preferred(&[1], &[20], &[21]), [20]);
+        assert_eq!(preferred(&[], &[20], &[3]), [20]);
     }
 
     #[test]
