@@ -40,6 +40,7 @@ export type Place = Group<{
   lon: number;
   accuracy: number;
   confidence: number;
+  country_confidence: number;
   city: City;
   region: Region;
   country: Country;

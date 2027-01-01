@@ -16,8 +16,13 @@
     "without_city": 47,
     "unplaced": 10,
     "country_agrees": 70,
-    "country_disagrees": 40,
-    "single_source_country": 55
+    "country_disagrees": 15,
+    "single_source_country": 55,
+    "published_country": 30,
+    "country_by_confidence": {
+      "24": 99, "39": 99, "47": 93, "56": 97, "58": 81, "59": 99, "65": 88, "68": 75,
+      "71": 99, "76": 94, "77": 99, "82": 98, "85": 91, "86": 95, "88": 90, "94": 99
+    }
   },
   "unstated_radius_km": 500,
   "widest_city_radius_km": 1000,

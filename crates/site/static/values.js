@@ -161,6 +161,7 @@ const FORMATS = {
   built: dayOf,
   capacity_mbps: (value) => `${(value / 1e6).toFixed(1)} Tbit/s`,
   confidence: percent,
+  country_confidence: percent,
   continent: (value) => CONTINENTS[value] ?? value,
   country: (value) => (isLink(value) ? entity(value) : country(value)),
   country_share_percent: percent,

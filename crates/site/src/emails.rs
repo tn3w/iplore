@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use store::{Store, host_name, operator, operator_name, registrable};
 
 use crate::{
-    Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY,
+    Data, Failure, NOT_A_DOMAIN, NOTHING_ASKED, TOO_MANY, atlas,
     check::{judge_dmarc, judge_spf, record, starts_with, values},
     current,
     live::{BUSY, MAIL_RECORDS, TEXT_RECORDS},
@@ -117,7 +117,7 @@ pub fn find_all(data: &Data, body: &str, most: usize) -> Result<Value, Failure> 
         }
         None => NOT_A_DOMAIN.of_entry(address),
     });
-    Ok(found.collect())
+    Ok(atlas::listed(asked.len(), found))
 }
 
 fn asked(body: &str) -> Result<Vec<String>, Failure> {

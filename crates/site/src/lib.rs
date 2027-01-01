@@ -462,7 +462,8 @@ async fn sources(State(data): State<Data>) -> Found {
 
 async fn list_downloads(State(data): State<Data>) -> Found {
     let files = data.in_background(|data| Ok(downloads::list(&data.downloads)));
-    as_json(json!(files.await?), Keep::Hour)
+    let files = files.await?;
+    as_json(atlas::listed(files.len(), files.iter().map(|it| json!(it))), Keep::Hour)
 }
 
 async fn overview(State(data): State<Data>) -> Found {

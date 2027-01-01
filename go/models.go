@@ -33,15 +33,16 @@ type Country struct {
 }
 
 // Place is the estimated location of an address. Accuracy is a radius in kilometers,
-// Confidence is in percent.
+// Confidence and CountryConfidence are in percent.
 type Place struct {
-	Lat        *float64 `json:"lat"`
-	Lon        *float64 `json:"lon"`
-	Accuracy   *int64   `json:"accuracy"`
-	Confidence *int64   `json:"confidence"`
-	City       City     `json:"city"`
-	Region     Region   `json:"region"`
-	Country    Country  `json:"country"`
+	Lat               *float64 `json:"lat"`
+	Lon               *float64 `json:"lon"`
+	Accuracy          *int64   `json:"accuracy"`
+	Confidence        *int64   `json:"confidence"`
+	CountryConfidence *int64   `json:"country_confidence"`
+	City              City     `json:"city"`
+	Region            Region   `json:"region"`
+	Country           Country  `json:"country"`
 }
 
 // Operator is the company behind a network. Since is a year, Tier 1 needs no provider, Cone

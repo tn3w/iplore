@@ -31,6 +31,7 @@
       "lon": {"kind": "signed", "scale": 10000},
       "accuracy": {"kind": "int"},
       "confidence": {"kind": "int"},
+      "country_confidence": {"kind": "int"},
       "city": {"link": "city"},
       "region": {"link": "region"},
       "country": {"link": "country"}

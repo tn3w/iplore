@@ -212,6 +212,12 @@ fn score_places(
         tally.countries += usize::from(is_country);
         block[1] += usize::from(is_city);
         block[3] += usize::from(is_country);
+        if let [_, Some(confidence)] = geo::confidences(geography, point) {
+            let blocks = tally.by_country_confidence.entry(confidence).or_default();
+            let share = blocks.entry(row.first >> BLOCK_BITS[family_slot]).or_default();
+            share[0] += usize::from(is_country);
+            share[1] += 1;
+        }
         let Some(position) = point.position else {
             continue;
         };
@@ -230,6 +236,8 @@ fn score_places(
     json!({ "ipv4": v4, "ipv6": v6 })
 }
 
+type Shares = BTreeMap<u32, HashMap<spans::Address, [usize; 2]>>;
+
 #[derive(Default)]
 struct PlaceTally {
     total: usize,
@@ -240,7 +248,9 @@ struct PlaceTally {
     errors: Vec<f64>,
     /// rows within 50 km and all rows of every block: one operator with thousands of
     /// rows would decide alone otherwise
-    by_confidence: BTreeMap<u32, HashMap<spans::Address, [usize; 2]>>,
+    by_confidence: Shares,
+    /// the same for rows in the right country
+    by_country_confidence: Shares,
     /// rows, right cities, rows within 50 km and right countries of every block
     blocks: HashMap<spans::Address, [usize; 4]>,
 }
@@ -257,16 +267,15 @@ impl PlaceTally {
             let index = self.errors.len().saturating_sub(1) * rank / 100;
             self.errors.get(index).map(|error| error.round())
         };
-        let by_confidence: BTreeMap<String, f64> = self
-            .by_confidence
-            .iter()
-            .map(|(confidence, blocks)| {
+        let measured = |shares: &Shares| -> BTreeMap<String, f64> {
+            let shares = shares.iter().map(|(confidence, blocks)| {
                 let shares =
-                    blocks.values().map(|[near, all]| *near as f64 / *all as f64);
+                    blocks.values().map(|[right, all]| *right as f64 / *all as f64);
                 let share = shares.sum::<f64>() * 1000.0 / blocks.len() as f64;
                 (confidence.to_string(), share.round() / 10.0)
-            })
-            .collect();
+            });
+            shares.collect()
+        };
         let tested: BTreeMap<String, usize> = self
             .by_confidence
             .iter()
@@ -291,7 +300,8 @@ impl PlaceTally {
             "within_50_km_percent": percent(self.nearby, self.total),
             "with_coordinates_percent": percent(located, self.total),
             "within_accuracy_percent": percent(self.covered, located),
-            "within_50_km_percent_by_confidence": by_confidence,
+            "within_50_km_percent_by_confidence": measured(&self.by_confidence),
+            "right_country_percent_by_confidence": measured(&self.by_country_confidence),
             "median_error_km": error(50),
             "error_km_of_90_percent": error(90),
         })

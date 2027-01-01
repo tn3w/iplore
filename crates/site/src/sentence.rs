@@ -75,7 +75,7 @@ fn location(address: &Value) -> Option<String> {
         Some(city) => format!("{country}, possibly {city}"),
         None => country.to_string(),
     };
-    let certainty = place["confidence"].as_u64();
+    let certainty = place["confidence"].as_u64().or(place["country_confidence"].as_u64());
     let certainty = certainty.map(|percent| format!(" (confidence {percent} of 100)"));
     let certainty = certainty.unwrap_or_default();
     Some(format!("Probable location: {place_name}{certainty}"))
@@ -174,6 +174,11 @@ mod tests {
             It is used as tor exit node. It was reported for spam.";
         assert_eq!(of("ip", &found).unwrap(), expected);
         assert_eq!(of("ip", &json!({ "ip": "192.0.2.1" })), None);
+        let only_country = json!({ "place": {
+            "country": { "name": "Hungary" }, "confidence": null, "country_confidence": 98,
+        } });
+        let expected = "Probable location: Hungary (confidence 98 of 100)";
+        assert_eq!(location(&only_country).unwrap(), expected);
 
         let located = |confidence: u64, accuracy: u64, flags: &[&str]| {
             let (city, country) =

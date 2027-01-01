@@ -91,10 +91,10 @@ function filesSection(files) {
 
 export async function emailPage(query, open) {
   const domain = domainOf(query);
-  const [found, files] = await Promise.all([
+  const [found, { items: files }] = await Promise.all([
     domain && ask(`/api/email/${encodeURIComponent(domain)}`).catch((error) => (
       { summary: `${words(error.message)}.` })),
-    ask("/api/downloads").catch(() => []),
+    ask("/api/downloads").catch(() => ({ items: [] })),
   ]);
   const title = domain || "Is this email address disposable?";
   const hosting = { kind: "domain", id: domain, name: "Hosting and DNS" };

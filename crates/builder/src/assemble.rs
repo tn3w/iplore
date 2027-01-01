@@ -6,7 +6,7 @@ use std::fs;
 
 use crate::abuse::{Abuse, Record};
 use crate::fetch::input_path;
-use crate::geo::{Geography, Places};
+use crate::geo::{Geography, Places, confidences};
 use crate::interner::Interner;
 use crate::network::{NetworkRules, NetworkSpan, Networks, Operator, Registration};
 use crate::spans::{
@@ -320,11 +320,14 @@ fn place_rows(
                 .entry(city)
                 .or_insert_with(|| city_row(builder, geography, places, city as usize))
         });
+        let [confidence, country_confidence] =
+            confidences(geography, point).map(|it| it.map(u64::from));
         let cells = vec![
             ("lat", Cell::Signed(point.position.map(|it| i64::from(it.lat)))),
             ("lon", Cell::Signed(point.position.map(|it| i64::from(it.lon)))),
             ("accuracy", Cell::Int(point.position.map(|it| u64::from(it.accuracy)))),
-            ("confidence", Cell::Int(Some(u64::from(point.confidence)))),
+            ("confidence", Cell::Int(confidence)),
+            ("country_confidence", Cell::Int(country_confidence)),
             ("city", Cell::Link(city)),
             ("region", Cell::Link(region)),
             ("country", Cell::Link(country)),

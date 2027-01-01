@@ -22,9 +22,8 @@ const LINK_COLUMNS: [&str; 13] = [
 ];
 const FORMULA_STARTS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
 
-pub fn lines(body: &[u8]) -> Option<Bytes> {
-    let value: Value = serde_json::from_slice(body).ok()?;
-    let rows = rows(&value)?;
+pub fn lines(value: &Value) -> Option<Bytes> {
+    let rows = rows(value)?;
     let lines: String = rows.iter().filter_map(name).map(|name| name + "\n").collect();
     (rows.is_empty() || !lines.is_empty()).then(|| lines.into())
 }
@@ -39,13 +38,12 @@ fn name(row: &Value) -> Option<String> {
 }
 
 fn rows(value: &Value) -> Option<&Vec<Value>> {
-    value.as_array().or_else(|| value["items"].as_array())
+    value["items"].as_array()
 }
 
 /// Links have the same columns in every table, even if no row fills them.
-pub fn from_json(body: &[u8], fields: Option<&str>) -> Option<Bytes> {
-    let value: Value = serde_json::from_slice(body).ok()?;
-    let rows = rows(&value)?;
+pub fn from_json(value: &Value, fields: Option<&str>) -> Option<Bytes> {
+    let rows = rows(value)?;
     let is_link = |row: &Value| {
         let mut names = row.as_object().into_iter().flat_map(|row| row.keys());
         row["id"].is_string()
@@ -141,27 +139,30 @@ mod tests {
         let expected = "id,count,network.id,network.name,tags\r\n\
             a,,1,\"One, \"\"Inc\"\"\",\r\n\
             '=1+1,3,,,x; 2\r\n";
-        assert_eq!(from_json(list.to_string().as_bytes(), None).unwrap(), expected);
-        assert!(from_json(b"{}", None).is_none());
+        assert_eq!(from_json(&list, None).unwrap(), expected);
+        assert!(from_json(&json!({}), None).is_none());
     }
 
     #[test]
     fn links_always_have_the_same_columns() {
-        let table = |list: &str, fields| from_json(list.as_bytes(), fields).unwrap();
+        let table =
+            |items: Value, fields| from_json(&json!({ "items": items }), fields).unwrap();
         let all = "kind,id,name,country,count\r\n";
-        assert_eq!(table(r#"{"items":[]}"#, None), all);
+        assert_eq!(table(json!([]), None), all);
         assert_eq!(
-            table(r#"[{"rank":1,"id":"a.de","kind":"domain"}]"#, None),
+            table(json!([{ "rank": 1, "id": "a.de", "kind": "domain" }]), None),
             "kind,id,name,country,count,rank\r\ndomain,a.de,,,,1\r\n"
         );
-        assert_eq!(table(r#"[{"id":"a"}]"#, Some("name, items.id")), "id,name\r\na,\r\n");
-        let list = r#"[{"id":"a","network":null},{"id":"b","network":{"id":"1"}}]"#;
+        let named = table(json!([{ "id": "a" }]), Some("name, items.id"));
+        assert_eq!(named, "id,name\r\na,\r\n");
+        let list = json!([{ "id": "a", "network": null }, { "id": "b", "network": { "id": "1" } }]);
         let expected = "id,network.id\r\na,\r\nb,1\r\n";
         assert_eq!(table(list, Some("id,network")), expected);
     }
 
     #[test]
     fn lists_become_lines() {
+        let text = |items: Value| lines(&json!({ "items": items }));
         let list = json!([
             { "kind": "asn", "id": "1", "name": "1-800" },
             { "kind": "ip", "id": "1.0.0.1", "name": "1.0.0.1-1.0.0.9" },
@@ -170,8 +171,8 @@ mod tests {
             { "range": "1.0.0.0/24" },
         ]);
         let expected = "1\n1.0.0.1-1.0.0.9\n1.0.0.1-1.0.0.9\n1.0.0.3\n1.0.0.0/24\n";
-        assert_eq!(lines(list.to_string().as_bytes()).unwrap(), expected);
-        assert_eq!(lines(b"[]").unwrap(), "");
-        assert!(lines(br#"[{ "count": 1 }]"#).is_none());
+        assert_eq!(text(list).unwrap(), expected);
+        assert_eq!(text(json!([])).unwrap(), "");
+        assert!(text(json!([{ "count": 1 }])).is_none());
     }
 }

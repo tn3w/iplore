@@ -64,6 +64,9 @@ struct ConfidenceRules {
     country_agrees: u32,
     country_disagrees: u32,
     single_source_country: u32,
+    published_country: u32,
+    // how often the country is right, by the confidence of the point
+    country_by_confidence: BTreeMap<u32, u32>,
 }
 
 #[derive(Deserialize)]
@@ -78,6 +81,13 @@ impl ConfidenceRules {
     fn within(&self, radius: f64, column: fn(&RadiusConfidence) -> u32) -> u32 {
         let row = self.by_radius_km.iter().find(|row| radius <= row.radius);
         row.map_or(self.wider, column)
+    }
+
+    fn of_country(&self, point: &Point) -> Option<u32> {
+        match point.position {
+            Some(_) => self.country_by_confidence.get(&point.confidence).copied(),
+            None => Some(point.confidence).filter(|it| *it != self.unplaced),
+        }
     }
 }
 
@@ -950,6 +960,12 @@ fn majority(
     heaviest(&votes)
 }
 
+/// How sure the point is and how sure the country is, null where nothing was measured.
+pub fn confidences(geography: &Geography, point: &Point) -> [Option<u32>; 2] {
+    let of_point = point.position.map(|_| point.confidence);
+    [of_point, geography.rules.confidence.of_country(point)]
+}
+
 fn country_only(geography: &Geography, point: &Point) -> Point {
     Point {
         position: None,
@@ -1229,7 +1245,9 @@ fn geofeed_points(
             country: known.country(&row.country),
             region: region.map(|key| known.regions.id(key)),
             city: city.map(|index| index as u32),
-            confidence: if city.is_none() && anchor.is_some() {
+            confidence: if anchor.is_none() {
+                rules.confidence.published_country
+            } else if city.is_none() {
                 rules.confidence.without_city
             } else if rows.get(index + 1).is_some_and(|next| is_around(row, next)) {
                 rules.confidence.published_around
@@ -1481,6 +1499,26 @@ mod tests {
         assert_eq!(score(200.0, None), 24);
         assert_eq!(score(1000.0, Some(2)), 58);
         assert_eq!(confidence(&geography, &vote(None, 1000.0), None), 55);
+
+        let point = |is_located: bool, confidence| Point {
+            position: is_located.then(|| position(0.0, 0.0, 5.0)),
+            country: 0,
+            region: None,
+            city: None,
+            confidence,
+        };
+        let both = |is_located, score| confidences(&geography, &point(is_located, score));
+        assert_eq!(both(true, 24), [Some(24), Some(99)]);
+        assert_eq!(both(false, 55), [None, Some(55)]);
+        assert_eq!(both(false, geography.rules.confidence.unplaced), [None, None]);
+        let rules = &geography.rules.confidence;
+        let by_radius = rules.by_radius_km.iter();
+        let used = by_radius.flat_map(|row| [row.agreed, row.disputed, row.borrowed]);
+        let others =
+            [rules.published, rules.published_around, rules.wider, rules.without_city];
+        for score in used.chain(others) {
+            assert!(both(true, score)[1].is_some(), "{score} has no country");
+        }
     }
 
     #[test]

@@ -6,7 +6,7 @@ use std::{
     ops::Range,
 };
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, de::Error};
 use serde_json::{Map, Value, json};
 use store::{
     Store, Table, address as address_of, host_name, is_v4, number, operator,
@@ -17,6 +17,7 @@ use crate::{Failure, ending, items, link};
 
 const PAGE: usize = 50;
 const TABLE_PAGE: usize = 50_000;
+const LARGEST_PAGE: usize = 1000;
 const LONGEST_SEARCH: usize = 16;
 const NETWORK_LISTS: [&str; 7] = [
     "more_specific",
@@ -115,7 +116,15 @@ pub enum Format {
 #[serde(default)]
 pub struct Page {
     pub page: usize,
+    #[serde(deserialize_with = "limit")]
+    pub limit: Option<usize>,
     pub format: Format,
+}
+
+pub fn limit<'a, D: Deserializer<'a>>(value: D) -> Result<Option<usize>, D::Error> {
+    let limit = usize::deserialize(value)?;
+    let is_valid = (1..=LARGEST_PAGE).contains(&limit);
+    is_valid.then_some(Some(limit)).ok_or_else(|| D::Error::custom("out of range"))
 }
 
 impl Page {
@@ -124,7 +133,8 @@ impl Page {
     }
 
     fn size(self) -> usize {
-        if self.format == Format::Json { PAGE } else { TABLE_PAGE }
+        let usual = if self.format == Format::Json { PAGE } else { TABLE_PAGE };
+        self.limit.unwrap_or(usual)
     }
 
     pub fn of<T>(self, entries: impl Iterator<Item = T>) -> impl Iterator<Item = T> {
@@ -481,18 +491,17 @@ pub fn describe_domain(
 
     facts.insert("ending".into(), link("tld", ending(name)));
     let websites = |table: &str, key: &str| {
-        let ranks = store.table(table).get(key);
-        json!(ranks.map(|ranks| website_page(store, ranks, Page::default())))
+        let ranks = store.table(table).get(key)?;
+        Some((table.to_string(), json!(website_page(store, ranks, Page::default()))))
     };
     let mut lists = json!({
         "addresses": { "total": addresses.len(), "items": addresses },
         "ranges": range_page(store, name, Page::default()),
     });
-    for table in DOMAIN_USERS {
-        lists[table] = websites(table, operator(name).unwrap_or(name));
-    }
-    lists["same_name"] =
-        websites("same_name", name.split('.').next().unwrap_or_default());
+    let users = DOMAIN_USERS.map(|table| websites(table, operator(name).unwrap_or(name)));
+    let same_name = websites("same_name", name.split('.').next().unwrap_or_default());
+    let others = users.into_iter().chain([same_name]).flatten();
+    lists.as_object_mut().expect("an object").extend(others);
     json!({ "kind": "domain", "id": name, "facts": facts, "lists": lists })
 }
 

@@ -81,6 +81,7 @@ group!(Place {
     lon: f64,
     accuracy: u64,
     confidence: u64,
+    country_confidence: u64,
     city: City,
     region: Region,
     country: Country,

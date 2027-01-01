@@ -33,11 +33,12 @@ test("slashes at the end of the base URL are ignored", () =>
   }));
 
 test("calls build the documented URL", () =>
-  serve([[200, "[]"]], async (client, requests) => {
+  serve([[200, '{"items": []}']], async (client, requests) => {
     await client.lookup("2606:4700::1");
-    await client.websites({ category: "ipv6", not: "no_mail", page: 2 });
+    await client.websites({ category: "ipv6", not: "no_mail", page: 2, limit: 9 });
     await client.batch(["1.1.1.1", "AS3320"]);
     await client.page("company", "a/b c");
+    await client.entries("asn", "1", "peers", 1, 1000);
     await client.lookup("");
     await client.myLookup();
     await client.companies({ category: "banking", country: "DE" });
@@ -45,9 +46,10 @@ test("calls build the documented URL", () =>
     await client.checkEmails(["someone@example.org", "", "a.com"]);
     assert.deepEqual(requests, [
       "/lookup/2606%3A4700%3A%3A1",
-      "/api/websites?category=ipv6&not=no_mail&page=2",
+      "/api/websites?category=ipv6&not=no_mail&page=2&limit=9",
       "/api/batch1.1.1.1\nAS3320",
       "/api/company/a%2Fb%20c",
+      "/api/asn/1/peers?page=1&limit=1000",
       "/lookup/%20",
       "/lookup",
       "/api/companies?category=banking&country=DE",
@@ -62,7 +64,7 @@ test("search gives the entries of the answer", () =>
   }));
 
 test("large batches are split", () =>
-  serve([[200, '[{"kind": "ip"}]']], async (client, requests) => {
+  serve([[200, '{"items": [{"kind": "ip"}]}']], async (client, requests) => {
     const answers = await client.batch(Array(2500).fill("1.1.1.1"));
     assert.equal(answers.length, 3);
     const sizes = requests.map((request) => request.split("\n").length);
