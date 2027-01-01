@@ -143,7 +143,12 @@ pub fn search(store: &Store, query: &str) -> Vec<Value> {
     let has_words = |link: &&Value| {
         words.len() <= start.len() || names(link).iter().any(|name| name.contains(&words))
     };
-    items(&found).filter(has_words).cloned().collect()
+    let found: Vec<Value> = items(&found).filter(has_words).cloned().collect();
+    // nothing is called "Allianz SE", but Allianz is known
+    match words.rsplit_once(' ') {
+        Some((fewer, _)) if found.is_empty() => search(store, fewer),
+        _ => found,
+    }
 }
 
 fn plain_words(text: &str) -> String {

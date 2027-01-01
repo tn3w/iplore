@@ -15,6 +15,9 @@ use crate::{
 const ADDRESSES: usize = 6;
 const IMPORTANT: &str = "important";
 const REGISTRIES: &str = "https://www.iana.org/domains/root/db";
+const BRAZILIAN_NAMES: &str = "@numeracao.registro.br";
+const BRAZILIAN_SEARCH: &str =
+    "https://registro.br/tecnologia/ferramentas/whois/?search=";
 const INVALID: Failure =
     Failure::invalid("invalid_target", "this is not a web address, domain or IP address");
 
@@ -252,7 +255,14 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
     }
 
     let name = operator["company"].as_str().unwrap_or(&number);
-    providers.add("hosting", json!({ "name": name, "email": email }));
+    let mut provider = json!({ "name": name, "email": email });
+    // the registry of Brazil only publishes such names, its own search has the real ones
+    if email.is_some_and(|email| email.ends_with(BRAZILIAN_NAMES)) {
+        provider["url"] = format!("{BRAZILIAN_SEARCH}{number}").into();
+        provider["note"] =
+            "The registry of Brazil has the address of the operator".into();
+    }
+    providers.add("hosting", provider);
 }
 
 fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {

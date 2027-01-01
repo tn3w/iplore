@@ -935,6 +935,27 @@ fn share_mailboxes(rows: &mut [NetworkRow], text: &Text) {
     }
 }
 
+/// A network without a category has that of all others of its company, if they agree.
+fn share_categories(rows: &mut [NetworkRow], text: &Text) {
+    let owner = |operator: &Operator| {
+        Some((operator.country.clone()?, text.fold(operator.company.as_ref()?)))
+    };
+    let mut known: HashMap<_, BTreeSet<String>> = HashMap::new();
+    for operator in rows.iter().map(|row| &row.operator) {
+        if let (Some(owner), Some(category)) = (owner(operator), &operator.category) {
+            known.entry(owner).or_default().insert(category.clone());
+        }
+    }
+    for operator in rows.iter_mut().map(|row| &mut row.operator) {
+        let shared = owner(operator).and_then(|owner| known.get(&owner));
+        let shared =
+            shared.filter(|found| found.len() == 1 && operator.category.is_none());
+        if let Some(category) = shared.and_then(BTreeSet::first) {
+            operator.category = Some(category.clone());
+        }
+    }
+}
+
 fn drop_carrier_mailboxes(
     rows: &mut [NetworkRow],
     is_stated: impl Fn(u32) -> bool,
@@ -1419,6 +1440,7 @@ pub fn build(text: &Text, claims: &Claims) -> Networks {
     }
     unify_spellings(&mut rows, text);
     share_addresses(&mut rows, text);
+    share_categories(&mut rows, text);
     let is_stated = |asn: u32| {
         let registration = registry.asns.get(&asn);
         registration.is_some_and(|it| rirs[it.rir as usize] == rules.mailboxes.stated_by)
@@ -1562,6 +1584,39 @@ mod tests {
         let addresses = rows.each_ref().map(|row| row.operator.address.as_deref());
         let shared = ["Rue 1", "Rue 1", "Rue 2", "Rue 1", "Paris", "Rue 1"];
         assert_eq!(addresses, shared.map(Some));
+    }
+
+    #[test]
+    fn networks_of_a_company_share_a_category_they_agree_on() {
+        let row = |company: &str, country: &str, category: Option<&str>| {
+            let operator = Operator {
+                company: Some(company.into()),
+                country: Some(country.into()),
+                category: category.map(Into::into),
+                ..Operator::default()
+            };
+            NetworkRow { operator, ..NetworkRow::default() }
+        };
+        let mut rows = [
+            row("Bank AG", "CH", Some("business")),
+            row("BANK AG", "CH", None),
+            row("Bank AG", "DE", None),
+            row("Mixed Ltd", "GB", Some("hosting")),
+            row("Mixed Ltd", "GB", Some("transit")),
+            row("Mixed Ltd", "GB", None),
+        ];
+        let text = Text::from_rules(include_str!("../../../data/text.json"));
+        share_categories(&mut rows, &text);
+        let found = rows.each_ref().map(|row| row.operator.category.as_deref());
+        let expected = [
+            Some("business"),
+            Some("business"),
+            None,
+            Some("hosting"),
+            Some("transit"),
+            None,
+        ];
+        assert_eq!(found, expected);
     }
 
     #[test]

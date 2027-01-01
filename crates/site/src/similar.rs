@@ -73,7 +73,20 @@ pub fn find(store: &Store, name: &str) -> Result<Value, Failure> {
     let rank = |facts: &Map<String, Value>| facts.get("rank").and_then(Value::as_u64);
     found.sort_by_key(|(_, _, known)| rank(known).unwrap_or(u64::MAX));
 
-    let items = found.iter().take(LISTED).map(|(candidate, change, known)| {
+    let total = found.len();
+    found.truncate(LISTED);
+    let is_proven = |(other, _, known): &&(&String, &str, Map<String, Value>)| {
+        is_same_operator(store, (&name, &facts), (other, known))
+    };
+    let proven: Vec<_> = found.iter().filter(is_proven).collect();
+    let is_same = |candidate: &String, known| {
+        proven.iter().any(|(other, _, others)| {
+            *other == candidate
+                || label_of(other) == label_of(candidate)
+                    && share_a_place(store, others, known, MOST_PRIVATE)
+        })
+    };
+    let items = found.iter().map(|(candidate, change, known)| {
         let addresses = field(known, "addresses");
         let address = addresses.first().and_then(|address| address.parse().ok());
         json!({
@@ -83,16 +96,14 @@ pub fn find(store: &Store, name: &str) -> Result<Value, Failure> {
             "rank": rank(known),
             "network": address.and_then(|address| atlas::origin(store, address)),
             "has_mail": !field(known, "mail_servers").is_empty(),
-            "is_same_operator": is_same_operator(
-                store, (&name, &facts), (candidate, known),
-            ),
+            "is_same_operator": is_same(candidate, known),
         })
     });
     Ok(json!({
         "kind": "domain",
         "id": name,
         "checked": candidates.len(),
-        "total": found.len(),
+        "total": total,
         "items": items.collect::<Vec<_>>(),
     }))
 }
@@ -190,37 +201,47 @@ fn is_same_operator(
     };
     let servers = ["name_servers", "mail_servers"].map(|role| field(other, role));
     let own_servers = field(facts, "name_servers");
-    let label = |name: &str| name.split('.').next().map(String::from);
     let is_private = |host: &String| {
         operator(host).is_some_and(|operator| {
-            label(operator) == label(name) || users_of(store, operator) <= MOST_NEIGHBOURS
+            label_of(operator) == label_of(name)
+                || users_of(store, operator) <= MOST_NEIGHBOURS
         })
     };
     let is_shared_server = |host: &String| own_servers.contains(host) && is_private(host);
-    let own_addresses = field(facts, "addresses");
-    let is_shared = |address: &String| {
-        own_addresses.contains(address) && websites_at(store, address) <= MOST_NEIGHBOURS
-    };
     // anybody can name such a reader, so lookalikes need better proof
-    let is_same_name = label(name) == label(other_name);
+    let is_same_name = label_of(name) == label_of(other_name);
     let own_readers = field(facts, "report_readers");
     let is_own_reader = |reader: &String| {
         reader == name
-            || label(name).as_deref() == Some(ending(reader))
+            || label_of(name) == ending(reader)
             || own_readers.contains(reader)
                 && count_of(store, "report_users", reader) <= MOST_PRIVATE
-    };
-    let is_shared_network = || {
-        let network = network_of(store, facts);
-        network == network_of(store, other)
-            && network.is_some_and(|network| is_private_network(store, &network))
     };
     operator(name) == operator(other_name)
         || is_same_name && field(other, "report_readers").iter().any(is_own_reader)
         || servers.concat().iter().any(is_own_operator)
         || servers[0].iter().any(is_shared_server)
-        || field(other, "addresses").iter().any(is_shared)
-        || is_shared_network()
+        || share_a_place(store, facts, other, MOST_NEIGHBOURS)
+}
+
+fn label_of(name: &str) -> &str {
+    name.split('.').next().unwrap_or(name)
+}
+
+/// An address with few other websites, or networks of one company that hosts nobody else.
+fn share_a_place(
+    store: &Store,
+    facts: &Map<String, Value>,
+    other: &Map<String, Value>,
+    most_websites: u64,
+) -> bool {
+    let own = field(facts, "addresses");
+    let is_shared = |address: &String| {
+        own.contains(address) && websites_at(store, address) <= most_websites
+    };
+    let company = private_company(store, facts);
+    field(other, "addresses").iter().any(is_shared)
+        || company.is_some() && company == private_company(store, other)
 }
 
 fn users_of(store: &Store, operator: &str) -> u64 {
@@ -231,17 +252,13 @@ fn count_of(store: &Store, table: &str, name: &str) -> u64 {
     store.table(table).get(name).and_then(|mut it| read_varint(&mut it)).unwrap_or(0)
 }
 
-fn network_of(store: &Store, facts: &Map<String, Value>) -> Option<String> {
+fn private_company(store: &Store, facts: &Map<String, Value>) -> Option<Value> {
     let address = field(facts, "addresses").first()?.parse().ok()?;
-    Some(atlas::origin(store, address)?["id"].as_str()?.to_string())
-}
-
-fn is_private_network(store: &Store, network: &str) -> bool {
-    let facts = atlas::stored(store, "asn", network).map(|mut page| page["facts"].take());
-    facts.is_some_and(|facts| {
-        facts["websites"].as_u64().unwrap_or(0) <= MOST_PRIVATE
-            && matches!(facts["category"].as_str(), Some("business" | "content"))
-    })
+    let network = atlas::origin(store, address)?["id"].as_str()?.to_string();
+    let mut facts = atlas::stored(store, "asn", &network)?["facts"].take();
+    let is_private = facts["websites"].as_u64().unwrap_or(0) <= MOST_PRIVATE
+        && matches!(facts["category"].as_str(), Some("business" | "content"));
+    is_private.then(|| facts["company"]["id"].take()).filter(Value::is_string)
 }
 
 fn websites_at(store: &Store, address: &str) -> u64 {
@@ -317,6 +334,32 @@ mod tests {
             });
             let found = is_same_operator(&store, (name, &own), (other, &others));
             assert_eq!(found, is_same, "{name} {other}");
+        }
+    }
+
+    #[test]
+    fn places_are_shared_by_addresses_and_by_networks_of_one_company() {
+        let path = std::env::temp_dir().join("iplore-places-test.db");
+        let mut writer = Writer::create(&path).unwrap();
+        let hosted = [("10.0.0.1", 500), ("10.0.0.2", 5_000)].map(|(address, count)| {
+            let mut packed = Vec::new();
+            push_varint(&mut packed, count);
+            (store::number(address.parse().unwrap()).to_be_bytes(), packed)
+        });
+        writer.table("hosted", hosted).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+
+        let at = |address: &str| Map::from_iter([("addresses".into(), json!([address]))]);
+        for (one, two, most, is_shared) in [
+            ("10.0.0.1", "10.0.0.1", MOST_PRIVATE, true),
+            ("10.0.0.1", "10.0.0.1", MOST_NEIGHBOURS, false),
+            ("10.0.0.2", "10.0.0.2", MOST_PRIVATE, false),
+            ("10.0.0.1", "10.0.0.3", MOST_PRIVATE, false),
+        ] {
+            let found = share_a_place(&store, &at(one), &at(two), most);
+            assert_eq!(found, is_shared, "{one} {two} {most}");
         }
     }
 

@@ -440,6 +440,7 @@ pub fn build(
     let scoring: Scoring = load_json("scoring.json");
     let rater = Rater { scoring: &scoring, flags };
     let (mut meanings, baseline) = baselines(claims, networks, text, &scoring);
+    let claimed = without_guessed_brands(claims, &mut meanings, &scoring.inference);
     let nearby = neighborhoods(claims, &mut meanings, &scoring);
     let reversed = reverse_claims(networks, &mut meanings);
     let mut collector = Collector {
@@ -452,7 +453,7 @@ pub fn build(
         reported: Default::default(),
     };
     for (family_slot, (named, nearby)) in reversed.into_iter().zip(nearby).enumerate() {
-        let claim_spans = [claims.ranges[family_slot].clone(), named, nearby].concat();
+        let claim_spans = [claimed[family_slot].clone(), named, nearby].concat();
         let network_spans = &networks.spans[family_slot];
         let ranges = claim_spans.iter().map(Span::range);
         let ranges: Vec<(Address, Address)> =
@@ -515,6 +516,44 @@ pub fn build(
 }
 
 const BLOCK_BITS: u32 = 8;
+
+/// A list of ProtonVPN names whole blocks, which also hold servers of other brands in
+/// some data centers. Only the brand of single servers is certain there.
+fn without_guessed_brands(
+    claims: &Claims,
+    meanings: &mut Vec<Meaning>,
+    inference: &Inference,
+) -> Families<u32> {
+    let mut ranges = claims.ranges.clone();
+    let spans = &mut ranges[0];
+    let brand = |span: &Span<u32>| {
+        let meaning = claims.meaning(span.value);
+        let is_named = meaning.service.as_ref() == Some(&inference.neighbors.service);
+        meaning.provider.as_ref().filter(|_| is_named)
+    };
+    let is_block = |span: &Span<u32>| span.last - span.first == (1 << BLOCK_BITS) - 1;
+    let mut brands: HashMap<Address, HashSet<&String>> = HashMap::new();
+    for span in spans.iter().filter(|span| span.last - span.first < 16) {
+        let found = brand(span).into_iter();
+        found.for_each(|it| {
+            _ = brands.entry(span.first >> BLOCK_BITS).or_default().insert(it)
+        });
+    }
+    let mut nameless: HashMap<u32, u32> = HashMap::new();
+    for span in spans.iter_mut().filter(|span| is_block(span)) {
+        let others = brands.get(&(span.first >> BLOCK_BITS));
+        let is_shared = brand(span)
+            .is_some_and(|own| others.is_some_and(|all| all.iter().any(|it| *it != own)));
+        if is_shared {
+            span.value = *nameless.entry(span.value).or_insert_with(|| {
+                let meaning = claims.meaning(span.value).clone();
+                meanings.push(Meaning { provider: None, ..meaning });
+                meanings.len() as u32 - 1
+            });
+        }
+    }
+    ranges
+}
 
 /// A service without a brand, or only with its hosting provider, has the brand of its
 /// neighbours in the /24 if they all share one.
@@ -746,6 +785,32 @@ mod tests {
         let expected =
             [(0x100, 0x1ff, one), (0x200, 0x3f0, nameless), (0x3fe, 0x3ff, one)];
         assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn a_block_shared_by_brands_has_only_the_names_of_its_servers() {
+        let vpn = |provider: &str| Meaning {
+            service: Some("anonymous_vpn".into()),
+            ..named(provider)
+        };
+        let mut claims = Claims::default();
+        let [one, two] = ["One", "Two"].map(|it| claims.meanings.id(&vpn(it)));
+        let span = |first, last, value| Span { first, last, value };
+        claims.ranges[0] = vec![
+            span(0x100, 0x1ff, one),
+            span(0x104, 0x104, two),
+            span(0x105, 0x105, one),
+            span(0x200, 0x2ff, one),
+            span(0x204, 0x204, one),
+        ];
+        let scoring = include_str!("../../../data/scoring.json");
+        let scoring: Scoring = serde_json::from_str(scoring).unwrap();
+        let mut meanings = claims.meanings.list.clone();
+        let found = without_guessed_brands(&claims, &mut meanings, &scoring.inference);
+        let brands =
+            found[0].iter().map(|it| meanings[it.value as usize].provider.clone());
+        let expected = [None, Some("Two"), Some("One"), Some("One"), Some("One")];
+        assert_eq!(brands.collect::<Vec<_>>(), expected.map(|it| it.map(String::from)));
     }
 
     #[test]

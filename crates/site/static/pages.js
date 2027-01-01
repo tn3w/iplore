@@ -635,7 +635,8 @@ function detected(detection, host) {
 function entityPage(id, { kind, facts: given, lists, ...later }) {
   const { registration, detection, check, similar } = later;
   const { reverse, ranks, latitude, longitude, ...others } = given;
-  const { exchange, transfers, name_servers, mail_servers, email, ...facts } = others;
+  const { company_facts: known, transfers, name_servers, mail_servers, ...told } = others;
+  const { exchange, email, ...facts } = { ...known, ...told };
   const services = Array.isArray(facts.services) ? facts.services : null;
   const networks = Array.isArray(facts.networks) ? facts.networks : null;
   const named = kind === "domain"
@@ -681,6 +682,7 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
       ...(kind === "provider" && { purpose: "Provides" }),
       ...(networks && { networks: "Networks of its owner" }),
     },
+    sectionTitles: known && { company: `About ${facts.company}` },
     moved: MOVED[kind],
     about: aboutEntity(kind, id, facts),
     extra: {

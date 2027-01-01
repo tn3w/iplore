@@ -25,6 +25,7 @@ use crate::{
     world::{Summary, Website, Websites, World, ending, host_of, operators},
 };
 
+const LISTED_COMPANY: u64 = 65_536;
 const PART: usize = 1 << 16;
 const TOP: usize = 200;
 const NEIGHBOUR_KM: f64 = 60.0;
@@ -456,9 +457,11 @@ impl World {
                 ("transfers", transfer_links(transfers, name)),
                 ("countries", self.country_links(&countries)),
             ];
-            let total = summary.addresses;
+            // Samsung Electronics has few addresses, but is who most people look for
+            let fame = if facts["exchange"].is_null() { 1 } else { LISTED_COMPANY };
+            let weight = weight(summary.addresses / 256 + fame);
             entities.add("company", id, facts, lists);
-            search.add(company, weight(total / 256 + 1));
+            search.add(company, weight);
         }
         numbered(largest_first)
     }
@@ -519,6 +522,11 @@ impl World {
         let services = services.iter().map(|(it, _)| (it.item, it.link()));
         let known = brands.chain(services).filter(|(item, _)| !item.is_empty());
         grouped(known)
+    }
+
+    /// SAP is from 1972, but not SAP SuccessFactors, so its facts are kept apart.
+    fn company_facts_of(&self, item: &str) -> Value {
+        ["description", "website"].into_iter().fold(self.encyclopedia(item), without)
     }
 
     fn encyclopedia(&self, id: &str) -> Value {
@@ -688,14 +696,13 @@ impl World {
             let mut facts = provider.summary.facts();
             let brand = Brand::known(name);
             let item = brand.map_or("", |brand| brand.item);
-            // Wikidata describes the company, not what it offers here
-            extend(&mut facts, without(self.encyclopedia(item), "description"));
             extend(
                 &mut facts,
                 json!({
                     "name": name,
                     "purpose": brand.map(|brand| brand.purpose),
                     "company": brand.map(|brand| brand.company),
+                    "company_facts": self.company_facts_of(item),
                     "website": brand.map(|brand| brand.website),
                     "anonymizer": main,
                     "ranges": total,
@@ -847,18 +854,15 @@ impl World {
             });
             let same_purpose =
                 same_purpose.map(|(other, ranks)| other.link().count(ranks.len() as u64));
-            let mut facts = self.encyclopedia(service.item);
-            extend(
-                &mut facts,
-                json!({
-                    "name": service.name,
-                    "purpose": service.purpose,
-                    "description": service.description,
-                    "website": service.website,
-                    "company": service.company,
-                    "websites": ranks.len(),
-                }),
-            );
+            let facts = json!({
+                "name": service.name,
+                "purpose": service.purpose,
+                "description": service.description,
+                "website": service.website,
+                "company": service.company,
+                "company_facts": self.company_facts_of(service.item),
+                "websites": ranks.len(),
+            });
             let companies = owners.get(service.item).cloned();
             let together =
                 ranked(&together, |other, count| Some(links[other].clone().count(count)));
