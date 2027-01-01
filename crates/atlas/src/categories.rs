@@ -386,4 +386,18 @@ mod tests {
             assert!(glossary["categories"][industry.id].is_string(), "{}", industry.id);
         }
     }
+
+    #[test]
+    fn providers_of_all_sources_have_a_purpose() {
+        let sources = [
+            include_str!("../../../data/feeds.json"),
+            include_str!("../../../data/crawlers.json"),
+        ];
+        for source in sources {
+            let source: Vec<serde_json::Value> = serde_json::from_str(source).unwrap();
+            for name in source.iter().filter_map(|it| it["provider"].as_str()) {
+                assert!(Brand::known(name).is_some(), "{name} misses in providers.tsv");
+            }
+        }
+    }
 }

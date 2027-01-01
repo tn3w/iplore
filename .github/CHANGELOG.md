@@ -3,6 +3,12 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
+## Next version
+
+- Databases: about 80 services that run in a cloud and publish their addresses, such as UptimeRobot, Okta,
+  Sentry and DuckDuckBot, are the `provider` of them and no longer the cloud. `cloud_region` stays
+- API and website: providers new in the last days, such as Wangsu and MJ12bot, have a purpose, website and company
+
 ## 0.8.0 (2027-01-01)
 
 - API 3.0.0: what does not exist is refused with 400 and named: parameters (`unknown_parameter`),

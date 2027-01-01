@@ -122,7 +122,7 @@ impl Rater<'_> {
     fn strength(
         &self,
         claim: &Active,
-    ) -> (bool, u32, usize, bool, std::cmp::Reverse<u32>, String) {
+    ) -> (bool, u32, usize, bool, std::cmp::Reverse<u32>, Address, String) {
         let order = &self.scoring.service_order;
         let meaning = claim.meaning;
         let evidence = meaning.evidence.as_ref();
@@ -137,6 +137,7 @@ impl Rater<'_> {
             rank.unwrap_or(order.len()),
             claim.baseline,
             std::cmp::Reverse(meaning.quality),
+            claim.size,
             meaning.feed.clone(),
         )
     }
@@ -189,7 +190,7 @@ impl Rater<'_> {
         let provider = named.min_by_key(|claim| {
             let hides_visitors = self.is_published_service(claim);
             let order = (!hides_visitors, !claim.meaning.trusted);
-            (order, self.strength(claim), claim.size)
+            (order, self.strength(claim))
         });
         let user = claims
             .iter()
@@ -718,12 +719,15 @@ mod tests {
     use super::*;
 
     fn rated(meanings: &[Meaning]) -> Record {
+        let claims = meanings.iter();
+        rated_claims(claims.map(|meaning| Active { meaning, size: 0, baseline: false }))
+    }
+
+    fn rated_claims<'a>(claims: impl Iterator<Item = Active<'a>>) -> Record {
         let scoring = include_str!("../../../data/scoring.json");
         let scoring: Scoring = serde_json::from_str(scoring).unwrap();
         let rater = Rater { scoring: &scoring, flags: Vec::new() };
-        let active = |meaning| Active { meaning, size: 0, baseline: false };
-        let claims: Vec<Active> = meanings.iter().map(active).collect();
-        rater.rate(&claims, None).0
+        rater.rate(&claims.collect::<Vec<_>>(), None).0
     }
 
     fn named(provider: &str) -> Meaning {
@@ -915,6 +919,19 @@ mod tests {
             let record = rater.rate(&claims, Some(&category.to_string())).0;
             assert_eq!(record.user_type.as_deref(), Some(expected));
         }
+    }
+
+    #[test]
+    fn a_service_in_a_cloud_has_its_own_name() {
+        let cloud = Meaning { feed: "aws".into(), ..named("Amazon Web Services") };
+        let service = Meaning { feed: "uptimerobot".into(), ..named("UptimeRobot") };
+        let claims = [(&cloud, 65535), (&service, 0)].map(|(meaning, size)| Active {
+            meaning,
+            size,
+            baseline: false,
+        });
+        let record = rated_claims(claims.into_iter());
+        assert_eq!(record.provider.as_deref(), Some("UptimeRobot"));
     }
 
     #[test]
