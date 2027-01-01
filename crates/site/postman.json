@@ -832,7 +832,7 @@
           "request": {
             "name": "How data gets from one network to another",
             "description": {
-              "content": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
+              "content": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time. A domain stands for the network of its first address, which hosts the website and is not always one of its owner.",
               "type": "text/plain"
             },
             "url": {

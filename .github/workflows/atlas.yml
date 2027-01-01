@@ -124,6 +124,18 @@ jobs:
           rm -r dns
           crates/atlas/fetch.sh all sources
 
+      # a website with a network of its own may be hosted elsewhere in some places only
+      - name: Ask DNS for other places
+        run: |
+          zstdcat sources/operators.jsonl.zst |
+            jq -r '.network.operator.website // empty' | sort -u > operators.txt
+          grep -Fx -f operators.txt sources/domains.txt > own.txt
+          # Google passes the place on to the name servers
+          printf '8.8.8.8\n8.8.4.4\n' > google.txt
+          crates/atlas/target/release/atlas resolve regions google.txt own.txt \
+            sources/region-addresses.tsv
+          wc -l own.txt sources/region-addresses.tsv
+
       - name: Share mail servers with the email lists
         run: |
           gh release view emails > /dev/null 2>&1 || gh release create emails \

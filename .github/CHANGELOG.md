@@ -8,7 +8,7 @@ day and named by date.
 - API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
 - API 4.1.0: `nulls=false` leaves out unknown values, `limit` up to 50 shortens the lists of a page
 - API: the specification and llms.txt promise to announce breaking changes 90 days before, as the terms do
-- The Postman collection has API 4.3.1
+- The Postman collection has API 4.3.2
 - API: `nearby_websites` counts only the websites it lists, not those of the address itself
 - API: paths that do not exist are answered with JSON, browsers still get a page
 - `.mmdb` files are for generic readers such as `maxminddb`: the `geoip2` packages of MaxMind refuse them,
@@ -30,6 +30,9 @@ day and named by date.
 - API: names that cannot exist, such as `foo..bar`, are `invalid_domain` (400) everywhere and no longer `no_answer`
 - API: `total` of `/api/search` is described as the number of entries shown, at most 12
 - MCP: `batch` answers `{"total": …, "items": […]}` like the API, its list was inside of a second `items`
+- Domains: an address in a network of the owner comes first and counts as the host, github.com is GitHub's
+  everywhere and no longer Microsoft's. Websites hosted by others, such as stackoverflow.com, stay as they were
+- API 4.3.2: the specification says that `networks` of a domain are about its owner and not its host
 
 ## 0.9.0 (2027-01-01)
 

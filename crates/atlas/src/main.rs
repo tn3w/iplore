@@ -17,7 +17,8 @@ mod world;
 
 const USAGE: &str = "usage:
   atlas domains <directory of sources> <output>
-  atlas resolve <websites | policies | servers | mail> <resolvers> <domains> <output>
+  atlas resolve <mode> <resolvers> <domains> <output>
+    modes: websites, regions, policies, servers, mail
   atlas build <directory of sources> <output>
   atlas emails list <directory of sources> <output>
   atlas emails build <directory of sources> <output directory>";

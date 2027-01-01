@@ -225,6 +225,7 @@ crates/atlas/fetch.sh all sources
 cd crates/atlas && cargo build --release
 target/release/atlas domains ../../sources ../../sources/domains.txt
 target/release/atlas resolve websites resolvers.txt ../../sources/domains.txt ../../sources/dns.tsv
+target/release/atlas resolve regions google.txt own.txt ../../sources/region-addresses.tsv
 target/release/atlas build ../../sources ../../atlas.db
 ```
 
@@ -246,6 +247,10 @@ target/release/atlas build ../../sources ../../atlas.db
 | `crates/site/src/live.rs` | The only requests to others: registration of a domain, DNS of a website the atlas lacks, security filters, blocklists |
 | `crates/site/src/report.tsv` | Where to report abuse: providers, registries, blocklists and authorities |
 | `crates/site/static/glossary.json` | Meaning of every field, list and category, for the page, API and MCP |
+
+`own.txt` holds the websites of network operators, `google.txt` the resolvers 8.8.8.8 and 8.8.4.4,
+which tell name servers the place of the question. An address in a network of the owner comes first,
+so github.com counts as hosted by GitHub although it answers from Microsoft in some places.
 
 `operators.tsv` groups the server domains of one operator, `*` stands for a number. A row needs a
 document of the operator that names the servers, the operator's own domain must use them, or the
