@@ -3,17 +3,17 @@
   "snap_fallback_km": 3000,
   "name_match_km": 150,
   "confidence": {
-    "published": 85,
+    "published": 85, "published_around": 65,
     "by_radius_km": [
-      {"radius": 10, "agreed": 94, "disputed": 88, "borrowed": 88},
-      {"radius": 25, "agreed": 90, "disputed": 80, "borrowed": 83},
-      {"radius": 50, "agreed": 68, "disputed": 55, "borrowed": 72},
-      {"radius": 100, "agreed": 57, "disputed": 36, "borrowed": 68},
-      {"radius": 250, "agreed": 40, "disputed": 25, "borrowed": 53}
+      {"radius": 10, "agreed": 94, "disputed": 82, "borrowed": 88},
+      {"radius": 25, "agreed": 94, "disputed": 82, "borrowed": 86},
+      {"radius": 50, "agreed": 77, "disputed": 56, "borrowed": 76},
+      {"radius": 100, "agreed": 71, "disputed": 39, "borrowed": 68},
+      {"radius": 250, "agreed": 59, "disputed": 24, "borrowed": 56}
     ],
-    "wider": 57,
+    "wider": 58,
     "agreed_km": 25,
-    "without_city": 35,
+    "without_city": 47,
     "unplaced": 10,
     "country_agrees": 70,
     "country_disagrees": 40,

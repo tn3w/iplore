@@ -217,9 +217,10 @@ fn score_places(
         };
         let (lat, lon) = (f64::from(position.lat) / 1e4, f64::from(position.lon) / 1e4);
         let error = geo::distance_km(lat, lon, city.lat, city.lon);
-        let [near, all] = tally.by_confidence.entry(point.confidence).or_default();
-        *near += usize::from(error <= NEARBY_KM);
-        *all += 1;
+        let blocks = tally.by_confidence.entry(point.confidence).or_default();
+        let share = blocks.entry(row.first >> BLOCK_BITS[family_slot]).or_default();
+        share[0] += usize::from(error <= NEARBY_KM);
+        share[1] += 1;
         tally.covered += usize::from(error <= f64::from(position.accuracy));
         tally.nearby += usize::from(error <= NEARBY_KM);
         block[2] += usize::from(error <= NEARBY_KM);
@@ -237,7 +238,9 @@ struct PlaceTally {
     covered: usize,
     nearby: usize,
     errors: Vec<f64>,
-    by_confidence: BTreeMap<u32, [usize; 2]>,
+    /// rows within 50 km and all rows of every block: one operator with thousands of
+    /// rows would decide alone otherwise
+    by_confidence: BTreeMap<u32, HashMap<spans::Address, [usize; 2]>>,
     /// rows, right cities, rows within 50 km and right countries of every block
     blocks: HashMap<spans::Address, [usize; 4]>,
 }
@@ -257,14 +260,17 @@ impl PlaceTally {
         let by_confidence: BTreeMap<String, f64> = self
             .by_confidence
             .iter()
-            .map(|(confidence, [near, all])| {
-                (confidence.to_string(), percent(*near, *all))
+            .map(|(confidence, blocks)| {
+                let shares =
+                    blocks.values().map(|[near, all]| *near as f64 / *all as f64);
+                let share = shares.sum::<f64>() * 1000.0 / blocks.len() as f64;
+                (confidence.to_string(), share.round() / 10.0)
             })
             .collect();
         let tested: BTreeMap<String, usize> = self
             .by_confidence
             .iter()
-            .map(|(confidence, [_, all])| (confidence.to_string(), *all))
+            .map(|(confidence, blocks)| (confidence.to_string(), blocks.len()))
             .collect();
         let each_block_once = |column: usize| {
             let shares = self.blocks.values();
