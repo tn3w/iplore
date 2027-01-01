@@ -8,7 +8,8 @@ day and named by date.
 - API and website: a provider such as ProtonVPN has what it offers, its website, its company and what
   Wikidata knows of it. A company lists its services and providers in `products`
 - API and website: VPNs, proxies, Tor exits and relays are counted again for networks and providers
-- Website: the company of a service such as Anthropic links to its page
+- Website: the company of a service such as Anthropic links to its page, and a network in the graph has its
+  AS number where its name is there already
 - Databases: about 50 networks such as AS132203 have the name of the company, Tencent, and no longer its postal
   address
 - API and databases: `abuse.service` is gone, only `abuse.anonymizer` is left, also in the `.ipl` and
