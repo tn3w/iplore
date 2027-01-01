@@ -260,8 +260,7 @@ impl Tools {
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
         let found = async {
             let things = things(&query.things.join("\n"), MOST_BATCHED)?;
-            let items = self.data.in_turn(move |data| batch(data, &things));
-            Ok(json!({ "items": items.await? }))
+            self.data.in_turn(move |data| batch(data, &things)).await
         };
         answer(found.await)
     }
