@@ -527,7 +527,7 @@
           "request": {
             "name": "Recognize anything and search by name",
             "description": {
-              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists: ask `/api/{kind}/{id}` about it. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. After something recognized only what starts the same follows. `total` is 0 if nothing was found.",
+              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists: ask `/api/{kind}/{id}` about it. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. After something recognized only what starts the same follows. Only the 12 best are found, `kind` chooses among them, and `total` is 0 if nothing was found.",
               "type": "text/plain"
             },
             "url": {

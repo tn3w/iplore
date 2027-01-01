@@ -26,6 +26,8 @@ const KINDS: [&str; 10] = [
 ];
 const NUMERIC: [&str; 2] = ["ip", "network"];
 const SHORTEST_SEARCH: usize = 2;
+// the index has no more for a word, something recognized may come on top
+const MOST_FOUND: usize = 12;
 const NOTHING_FOUND: [StatusCode; 2] = [StatusCode::NOT_FOUND, StatusCode::BAD_REQUEST];
 const NOT_RECOGNIZED: Failure = Failure::invalid(
     "not_recognized",
@@ -162,6 +164,7 @@ pub fn search(store: &Store, text: &str, kinds: &str) -> Result<Vec<Value>, Fail
         found
             .retain(|other| other["kind"] != exact["kind"] || other["id"] != exact["id"]);
         found.insert(0, exact);
+        found.truncate(MOST_FOUND);
     }
     found.retain(|link| has_kind(kinds, link["kind"].as_str().unwrap_or_default()));
     for link in found.iter_mut().filter(|link| link["kind"] == "domain") {
