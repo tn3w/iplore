@@ -166,7 +166,7 @@ test("live answers", { skip: !live }, async () => {
   assert.equal((await client.checkEmail("someone@yopmail.com")).is_disposable, true);
   const emails = await client.checkEmails(["yopmail.com", "", "gmail.com"]);
   const types = emails.map((email) => email.type);
-  assert.deepEqual(types, ["disposable", undefined, "mailbox"]);
+  assert.deepEqual(types, ["disposable", null, "mailbox"]);
   assert.equal(await client.country("8.8.8.8"), "US");
   assert.deepEqual(await client.ptr("8.8.8.8"), ["dns.google"]);
 
