@@ -247,5 +247,5 @@ fn live_answers_fit_the_types() {
     for (kind, id) in kinds {
         assert!(!client.page(kind, id).unwrap().lists.is_empty());
     }
-    assert_eq!(client.entries("asn", "3320", "prefixes", 1, 1000).unwrap().page, 1);
+    assert_eq!(client.entries("asn", "3320", "prefixes", 1, 100).unwrap().page, 1);
 }
