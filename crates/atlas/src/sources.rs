@@ -11,6 +11,7 @@ use std::{
 use flate2::read::MultiGzDecoder;
 use serde::Deserialize;
 use serde_json::Value;
+use store::slug;
 
 use crate::{space::parse_range, world::item_id};
 
@@ -317,12 +318,7 @@ fn shared_by_most<'a>(companies: &[&'a String]) -> Option<&'a String> {
 }
 
 fn company_id(name: &str, country: &str) -> String {
-    let words = name.split(|letter: char| !letter.is_alphanumeric());
-    let words = words.chain([country]).filter(|word| !word.is_empty());
-    if name.is_empty() {
-        return String::new();
-    }
-    words.collect::<Vec<_>>().join("-").to_lowercase()
+    if name.is_empty() { String::new() } else { slug(&format!("{name} {country}")) }
 }
 
 fn text(line: &[u8]) -> String {

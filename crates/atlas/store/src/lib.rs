@@ -181,6 +181,13 @@ impl<'a> Table<'a> {
     }
 }
 
+/// "Cloudflare DNS" and "cloudflare-dns" are the same
+pub fn slug(name: &str) -> String {
+    let words = name.split(|letter: char| !letter.is_alphanumeric());
+    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
+    words.join("-").to_lowercase()
+}
+
 // "München.de." is asked in DNS as "xn--mnchen-3ya.de"
 pub fn host_name(text: &str) -> String {
     let name = text.trim().trim_end_matches('.').to_lowercase();

@@ -74,7 +74,7 @@ impl Routes {
         json!({
             "prefix": prefix.to_string(),
             "first": address(prefix.start).to_string(),
-            "addresses": prefix.addresses(),
+            "addresses": prefix.is_v4().then(|| prefix.addresses()),
             "origins": origins.collect::<Vec<_>>(),
         })
     }

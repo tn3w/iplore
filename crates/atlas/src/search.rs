@@ -73,7 +73,7 @@ fn starts(link: &Link, other_names: &[String]) -> BTreeMap<String, f64> {
     let mut texts = vec![normalize(&link.name)];
     match link.kind {
         "asn" => texts.extend([
-            normalize(&link.note),
+            normalize(link.text("handle")),
             format!("as{}", link.id),
             link.id.clone(),
         ]),
@@ -130,7 +130,10 @@ mod tests {
     fn every_word_is_found_by_its_start_and_the_largest_comes_first() {
         let mut search = Search::default();
         search.add(Link::new("company", "small", "Telekom Mini", "AT"), 1.0);
-        search.add(Link::new("asn", 3320, "Deutsche Telekom AG", "DE").note("DTAG"), 9.0);
+        search.add(
+            Link::new("asn", 3320, "Deutsche Telekom AG", "DE").with("handle", "DTAG"),
+            9.0,
+        );
         let records = search.records();
         let found = |start: &str| String::from_utf8(records[start].clone()).unwrap();
 

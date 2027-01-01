@@ -405,7 +405,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\nasn,3320,Deutsche Telekom AG,DE,,DTAG\n"
+                "example": "kind,id,name,country,count,handle\nasn,3320,Deutsche Telekom AG,DE,,DTAG\n"
               },
               "text/plain": {
                 "schema": {
@@ -879,7 +879,7 @@
                     {
                       "kind": "domain",
                       "id": "a.de",
-                      "note": "#17"
+                      "rank": 17
                     }
                   ]
                 }
@@ -888,7 +888,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
+                "example": "kind,id,name,country,count,rank\ndomain,a.de,,,,17\n"
               },
               "text/plain": {
                 "schema": {
@@ -1033,7 +1033,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\nasn,24940,Hetzner Online GmbH,DE,2650112,\n"
+                "example": "kind,id,name,country,count\nasn,24940,Hetzner Online GmbH,DE,2650112\n"
               },
               "text/plain": {
                 "schema": {
@@ -1178,7 +1178,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\ncompany,finanz-informatik-gmbh-co-kg-de,Finanz Informatik GmbH & Co. KG,DE,66560,\n"
+                "example": "kind,id,name,country,count\ncompany,finanz-informatik-gmbh-co-kg-de,Finanz Informatik GmbH & Co. KG,DE,66560\n"
               },
               "text/plain": {
                 "schema": {
@@ -1528,6 +1528,9 @@
         "summary": "Counts, rankings and categories",
         "description": "Where to start browsing. More of a list: /api/overview/all/{list}.",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/Lists"
+          },
           {
             "$ref": "#/components/parameters/Fields"
           }
@@ -1946,7 +1949,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
+                "example": "kind,id,name,country,count,rank\ndomain,a.de,,,,17\n"
               },
               "text/plain": {
                 "schema": {
@@ -2009,6 +2012,9 @@
               "type": "string"
             },
             "example": "github.com"
+          },
+          {
+            "$ref": "#/components/parameters/Lists"
           },
           {
             "$ref": "#/components/parameters/Fields"
@@ -2679,6 +2685,9 @@
             "example": "13335"
           },
           {
+            "$ref": "#/components/parameters/Lists"
+          },
+          {
             "$ref": "#/components/parameters/Fields"
           }
         ],
@@ -2850,7 +2859,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "example": "kind,id,name,country,count,note\ndomain,a.de,,,,#17\n"
+                "example": "kind,id,name,country,count,rank\ndomain,a.de,,,,17\n"
               },
               "text/plain": {
                 "schema": {
@@ -3119,7 +3128,7 @@
         "name": "format",
         "in": "query",
         "required": false,
-        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+        "description": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
         "schema": {
           "type": "string",
           "enum": [
@@ -3133,7 +3142,7 @@
       "Page": {
         "name": "page",
         "in": "query",
-        "description": "Page of 50 entries, with `format` of up to 50,000. The first is 0. Without it `format=txt` gives the whole list",
+        "description": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
         "schema": {
           "type": "integer",
           "minimum": 0,
@@ -3289,6 +3298,16 @@
           "default": "yes"
         },
         "example": "no"
+      },
+      "Lists": {
+        "name": "lists",
+        "in": "query",
+        "description": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+        "schema": {
+          "type": "boolean",
+          "default": true
+        },
+        "example": false
       }
     },
     "responses": {
@@ -3532,7 +3551,7 @@
               "unknown_list": {
                 "value": {
                   "error": "unknown_list",
-                  "message": "this kind has no such list, see https://ip.tn3w.dev/docs"
+                  "message": "asn has no list cities_inside, it has authorised_upstreams, cities, contested_prefixes, …"
                 }
               }
             }
@@ -4351,7 +4370,7 @@
       },
       "Link": {
         "type": "object",
-        "description": "Leads to another thing: ask for it with /api/{kind}/{id}, people open https://ip.tn3w.dev/{kind}/{id}.",
+        "description": "Leads to another thing: ask for it with /api/{kind}/{id}, people open https://ip.tn3w.dev/{kind}/{id}. Which of the facts it has depends on the list, see `/glossary.json`.",
         "properties": {
           "kind": {
             "type": "string",
@@ -4380,10 +4399,6 @@
             "type": "string",
             "description": "Two-letter code"
           },
-          "note": {
-            "type": "string",
-            "description": "Extra detail of this entry."
-          },
           "count": {
             "type": "integer",
             "description": "How often it occurs, in the unit of the list."
@@ -4409,6 +4424,64 @@
             "minItems": 2,
             "maxItems": 2,
             "description": "Latitude and longitude. Only cities."
+          },
+          "rank": {
+            "type": "integer",
+            "description": "Our rank: the position in Tranco, then in Common Crawl. 1 is the most popular.",
+            "minimum": 1
+          },
+          "cone": {
+            "type": "integer",
+            "description": "Networks reachable through its customers and their customers, 0 if it has none."
+          },
+          "rpki": {
+            "type": "string",
+            "description": "Whether the owner signed permission for this origin. Valid: signed and matching. Invalid: signed for someone else, possibly a mistake or hijack. Unknown: not signed.",
+            "enum": [
+              "valid",
+              "invalid",
+              "unknown"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the service or provider offers."
+          },
+          "handle": {
+            "type": "string",
+            "description": "Short name of a network in the registry."
+          },
+          "region": {
+            "type": "string",
+            "description": "State or province of a city."
+          },
+          "distance_km": {
+            "type": "integer",
+            "description": "Distance in kilometers."
+          },
+          "date": {
+            "type": "string",
+            "description": "Day of the transfer, or day the network was registered."
+          },
+          "from": {
+            "type": "string",
+            "description": "Previous holder of the block."
+          },
+          "to": {
+            "type": "string",
+            "description": "New holder of the block."
+          },
+          "country_share_percent": {
+            "type": "number",
+            "description": "Share of the internet users of its country who use this network. Users in other countries do not count."
+          },
+          "is_exit": {
+            "type": "boolean",
+            "description": "The relay passes traffic on to the open internet, so websites see its address."
+          },
+          "bytes_per_second": {
+            "type": "integer",
+            "description": "Speed the relay says it offers."
           }
         },
         "required": [
@@ -4636,7 +4709,7 @@
               },
               "user_countries": {
                 "$ref": "#/components/schemas/List",
-                "description": "Countries its users are in, most users first. The note is its share of the country's users."
+                "description": "Countries its users are in, most users first, with its share of the country's users."
               },
               "invalid_prefixes": {
                 "$ref": "#/components/schemas/List",
@@ -4648,7 +4721,7 @@
               },
               "prefixes": {
                 "$ref": "#/components/schemas/List",
-                "description": "Blocks it announces. The note is the RPKI state."
+                "description": "Blocks it announces, with their RPKI state."
               },
               "relays": {
                 "$ref": "#/components/schemas/List",
@@ -7723,19 +7796,19 @@
                   "type": "string",
                   "const": "domain"
                 },
-                "note": {
-                  "type": "string",
+                "rank": {
+                  "type": "integer",
                   "description": "Popularity rank, 1 is the most popular.",
-                  "pattern": "^#[0-9]+$",
+                  "minimum": 1,
                   "examples": [
-                    "#17"
+                    17
                   ]
                 }
               },
               "required": [
                 "kind",
                 "id",
-                "note"
+                "rank"
               ]
             },
             "maxItems": 50,
@@ -9202,15 +9275,18 @@
         "type": "object",
         "properties": {
           "addresses": {
-            "type": "integer",
-            "description": "Number of IPv4 addresses."
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of IPv4 addresses. Null for IPv6, whose blocks have too many to count."
           },
           "cities": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Link"
             },
-            "description": "Cities by number of addresses."
+            "description": "Cities by what `summary.unit` counts."
           },
           "first": {
             "type": "string",
@@ -9256,6 +9332,14 @@
           "summary": {
             "type": "object",
             "properties": {
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "address",
+                  "/64"
+                ],
+                "description": "What the numbers of a block count: `address` for IPv4, `/64` for IPv6, networks of 64 bits, as single addresses are too many."
+              },
               "anycast_addresses": {
                 "type": "integer",
                 "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
@@ -9287,7 +9371,7 @@
               }
             },
             "additionalProperties": false,
-            "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
+            "description": "What the block is used for. All its numbers count what `unit` says."
           },
           "websites": {
             "$ref": "#/components/schemas/List",
@@ -9518,6 +9602,7 @@
           "unknown_field",
           "unknown_parameter",
           "unknown_value",
+          "unknown_page",
           "too_many_things",
           "other_address_type",
           "invalid_request",

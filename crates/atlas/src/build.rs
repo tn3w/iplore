@@ -13,7 +13,7 @@ use std::{
 use jiff::Timestamp;
 use rayon::prelude::*;
 use serde_json::{Value, json};
-use store::{Writer, operator_name, pack_ranges, push_varint};
+use store::{Writer, operator_name, pack_ranges, push_varint, slug};
 
 use crate::{
     bulk::Fact,
@@ -183,7 +183,7 @@ impl World {
         let brand = Brand::known(name).map(|brand| brand.purpose);
         let purpose =
             brand.unwrap_or_else(|| main_service(&self.providers[name].summary));
-        Link::new("provider", name, name, "").note(purpose)
+        Link::new("provider", slug(name), name, "").with("purpose", purpose)
     }
 
     fn country_link(&self, code: &str) -> Link {
@@ -205,7 +205,7 @@ impl World {
 
     fn website_link(&self, rank: u32) -> Option<Link> {
         let website = self.websites[rank as usize].as_ref()?;
-        Some(domain_link(&website.name).note(format!("#{}", rank + 1)))
+        Some(domain_link(&website.name).with("rank", rank + 1))
     }
 
     fn website_links(&self, websites: &Websites) -> List {
@@ -221,10 +221,9 @@ impl World {
         let mut networks: Vec<u32> = networks.to_vec();
         networks.sort_by_key(|asn| (Reverse(self.cone(*asn)), *asn));
         networks.dedup();
-        let links = networks.iter().map(|&asn| match self.cone(asn) {
-            0 => self.network_link(asn),
-            cone => self.network_link(asn).note(format!("cone {cone}")),
-        });
+        let links = networks
+            .iter()
+            .map(|&asn| self.network_link(asn).with("cone", self.cone(asn)));
         links.collect()
     }
 
@@ -234,7 +233,7 @@ impl World {
         let links = prefixes.iter().map(|prefix| {
             let status = self.routes.rpki(*prefix, asn);
             let link = Link::new("network", prefix, "", "").count(prefix.addresses());
-            link.note(format!("rpki {status}"))
+            link.with("rpki", status)
         });
         links.collect()
     }
@@ -245,9 +244,9 @@ impl World {
         relays.sort_by_key(|relay| (Reverse(speed(relay)), relay.first));
         let links = relays.iter().map(|relay| {
             let name = relay.value["nickname"].as_str().unwrap_or_default();
-            let role = if relay.value["is_exit"] == true { "exit" } else { "relay" };
-            let speed = format!("{role}, {} Mbit/s", speed(relay) * 8 / 1_000_000);
-            Link::new("ip", address(relay.first), name, "").note(speed)
+            Link::new("ip", address(relay.first), name, "")
+                .with("is_exit", relay.value["is_exit"] == true)
+                .with("bytes_per_second", speed(relay))
         });
         links.collect()
     }
@@ -347,7 +346,10 @@ impl World {
             entities.add("asn", &asn.to_string(), facts, lists);
 
             let size = network.summary.addresses / 256 + network.users / 64 + 1;
-            search.add(self.network_link(asn).note(&network.handle), weight(size));
+            search.add(
+                self.network_link(asn).with("handle", &network.handle[..]),
+                weight(size),
+            );
         }
         numbered(listed)
     }
@@ -359,7 +361,7 @@ impl World {
         ranked(&users.countries, |code, count| {
             let percent = self.users.country_percent(asn, code)?;
             let link = self.country_link(code).count(count);
-            Some(link.note(format!("{percent}% of the country")))
+            Some(link.with("country_share_percent", percent))
         })
     }
 
@@ -638,8 +640,8 @@ impl World {
                 ("nearby", self.nearby(*id, position, nearby)),
             ];
             entities.add("city", &id.to_string(), facts, lists);
-            let link =
-                Link::new("city", id, &city.name, &city.country).note(&area.region);
+            let link = Link::new("city", id, &city.name, &city.country)
+                .with("region", &area.region[..]);
             let names = city.other_names.clone();
             search.add_named(link, weight(city.population / 16 + 1), names);
         }
@@ -667,7 +669,7 @@ impl World {
                 Some(
                     self.city_link(*id)?
                         .count(*addresses)
-                        .note(format!("{distance:.0} km")),
+                        .with("distance_km", distance.round() as u64),
                 )
             });
         links.collect()
@@ -719,7 +721,7 @@ impl World {
                 ("countries", self.country_links(&provider.countries)),
                 ("cities", self.city_links(&provider.cities)),
             ];
-            entities.add("provider", name, facts, lists);
+            entities.add("provider", &slug(name), facts, lists);
             let link = self.provider_link(name);
             search.add(link, weight(provider.summary.addresses + 4096));
         }
@@ -929,15 +931,16 @@ impl World {
             .collect();
         newest.sort_unstable_by(|left, right| right.cmp(left));
         let newest = newest.iter().take(TOP);
-        let newest = newest.map(|(date, asn)| self.network_link(*asn).note(date));
+        let newest =
+            newest.map(|(date, asn)| self.network_link(*asn).with("date", *date));
         let mut moved: Vec<&Fact> = self.transfers.ranges.iter().collect();
         let date = |fact: &Fact| fact.value["date"].as_str().unwrap_or("").to_string();
         moved.sort_by_key(|fact| Reverse(date(fact)));
         let moved = moved.iter().take(TOP).map(|fact| {
-            let [from, to] = ["from", "to"].map(|side| fact.value[side].as_str());
-            let [from, to] = [from, to].map(|side| side.unwrap_or("unknown"));
-            let link = range_link(fact.first, fact.last);
-            link.note(format!("{} {from} to {to}", date(fact)))
+            range_link(fact.first, fact.last)
+                .with("date", date(fact))
+                .with("from", fact.value["from"].clone())
+                .with("to", fact.value["to"].clone())
         });
 
         let facts = json!({
@@ -1003,7 +1006,7 @@ impl World {
             extend(
                 &mut route,
                 json!({
-                    "summary": without(summary.summary.facts(), "addresses"),
+                    "summary": block_summary(&summary.summary, prefix.is_v4()),
                     "named_addresses": some(summary.named),
                     "cities": cities.links.iter().take(10).collect::<Vec<_>>(),
                     "reverse_domains": reverse.links,
@@ -1375,8 +1378,9 @@ fn transfer_links(transfers: &[&Fact], company: &str) -> List {
     let links = transfers.iter().map(|transfer| {
         let is_sale = text(transfer, "from").eq_ignore_ascii_case(company);
         let side = if is_sale { "to" } else { "from" };
-        let note = format!("{} {side} {}", text(transfer, "date"), text(transfer, side));
-        range_link(transfer.first, transfer.last).note(note)
+        range_link(transfer.first, transfer.last)
+            .with("date", text(transfer, "date"))
+            .with(side, text(transfer, side))
     });
     links.collect()
 }
@@ -1398,6 +1402,13 @@ fn extend(facts: &mut Value, more: Value) {
     if let (Value::Object(facts), Value::Object(more)) = (facts, more) {
         facts.extend(more);
     }
+}
+
+/// The IPv6 blocks are too large to count their addresses.
+fn block_summary(summary: &Summary, is_v4: bool) -> Value {
+    let mut facts = without(summary.facts(), "addresses");
+    facts["unit"] = if is_v4 { "address" } else { "/64" }.into();
+    facts
 }
 
 fn without(mut facts: Value, field: &str) -> Value {

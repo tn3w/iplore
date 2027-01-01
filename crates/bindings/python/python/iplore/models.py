@@ -105,13 +105,27 @@ class Special(TypedDict):
     reachable: bool
 
 
-class Link(TypedDict):
+_From = TypedDict("_From", {"from": "NotRequired[str]"})
+
+
+class Link(_From):
     kind: str
     id: str
     name: NotRequired[str]
     country: NotRequired[str]
-    note: NotRequired[str]
     count: NotRequired[int]
+    rank: NotRequired[int]
+    cone: NotRequired[int]
+    rpki: NotRequired[str]
+    purpose: NotRequired[str]
+    handle: NotRequired[str]
+    region: NotRequired[str]
+    distance_km: NotRequired[int]
+    date: NotRequired[str]
+    to: NotRequired[str]
+    country_share_percent: NotRequired[float]
+    is_exit: NotRequired[bool]
+    bytes_per_second: NotRequired[int]
     address: NotRequired[str]
     network: NotRequired[Link]
     position: NotRequired[list[float]]

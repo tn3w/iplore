@@ -4,8 +4,22 @@
 use axum::body::Bytes;
 use serde_json::Value;
 
-const FIRST_COLUMNS: [&str; 7] =
-    ["query", "kind", "id", "name", "country", "count", "note"];
+const FIRST_COLUMNS: [&str; 6] = ["query", "kind", "id", "name", "country", "count"];
+const LINK_COLUMNS: [&str; 13] = [
+    "rank",
+    "cone",
+    "rpki",
+    "purpose",
+    "handle",
+    "region",
+    "distance_km",
+    "date",
+    "from",
+    "to",
+    "country_share_percent",
+    "is_exit",
+    "bytes_per_second",
+];
 const FORMULA_STARTS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
 
 pub fn lines(body: &[u8]) -> Option<Bytes> {
@@ -34,7 +48,11 @@ pub fn from_json(body: &[u8], fields: Option<&str>) -> Option<Bytes> {
     let rows = rows(&value)?;
     let is_link = |row: &Value| {
         let mut names = row.as_object().into_iter().flat_map(|row| row.keys());
-        row["id"].is_string() && names.all(|name| FIRST_COLUMNS[1..].contains(&&name[..]))
+        row["id"].is_string()
+            && names.all(|name| {
+                let known = [&FIRST_COLUMNS[1..], &LINK_COLUMNS[..]];
+                known.iter().any(|known| known.contains(&&name[..]))
+            })
     };
     let kept: Vec<&str> = match fields {
         Some(fields) => {
@@ -130,11 +148,11 @@ mod tests {
     #[test]
     fn links_always_have_the_same_columns() {
         let table = |list: &str, fields| from_json(list.as_bytes(), fields).unwrap();
-        let all = "kind,id,name,country,count,note\r\n";
+        let all = "kind,id,name,country,count\r\n";
         assert_eq!(table(r#"{"items":[]}"#, None), all);
         assert_eq!(
-            table(r##"[{"note":"#1","id":"a.de","kind":"domain"}]"##, None),
-            format!("{all}domain,a.de,,,,#1\r\n")
+            table(r#"[{"rank":1,"id":"a.de","kind":"domain"}]"#, None),
+            "kind,id,name,country,count,rank\r\ndomain,a.de,,,,1\r\n"
         );
         assert_eq!(table(r#"[{"id":"a"}]"#, Some("name, items.id")), "id,name\r\na,\r\n");
         let list = r#"[{"id":"a","network":null},{"id":"b","network":{"id":"1"}}]"#;
