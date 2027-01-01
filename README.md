@@ -15,6 +15,20 @@
   <a href="https://www.bestpractices.dev/projects/18746"><img src="https://img.shields.io/cii/level/18746?label=best%20practices&style=flat-square&labelColor=15191c&color=d81f78" alt="OpenSSF best practices"></a>
 </p>
 
+<p align="center">
+  <a href="https://ip.tn3w.dev/"><b>Try it</b></a> ·
+  <a href="#use-it">Use it</a> ·
+  <a href="#put-it-into-your-code">Code</a> ·
+  <a href="#download">Lists</a> ·
+  <a href="#api">API</a> ·
+  <a href="#ai-agents">AI agents</a> ·
+  <a href="#licenses-in-detail">Licenses</a> ·
+  <a href="#more">More</a>
+</p>
+
+Where an address is, who runs it, whether it is a VPN, proxy or Tor exit, and whether it attacked
+somebody. No request leaves your machine.
+
 ## Use it
 
 ```sh
@@ -32,7 +46,7 @@ database.lookup("185.220.101.34")["abuse"]["anonymizer"]  # "tor_exit_node"
 | | install | guide |
 | --- | --- | --- |
 | Python | `pip install iplore` | [Python](crates/bindings/python) |
-| JavaScript | `npm install iplore-js` | [JavaScript](crates/bindings/js) |
+| JavaScript in browsers, Node, Bun, Deno, Workers | `npm install iplore-js` | [JavaScript](crates/bindings/js) |
 | Go | `go get github.com/tn3w/iplore/go` | [Go](go) |
 | Rust | `cargo add iplore` | [Rust](crates/reader) |
 | Command line | `cargo install iplore` | `iplore download iplore-full.ipl` |
@@ -45,8 +59,7 @@ Use it in your product, firewall or shop. No paid edition, no account, no key, n
 - Share a changed database under the same license, if you publish it
 - Delete outdated files within 30 days
 
-Of 1,228 sources, 339 allow commercial use in their license and 889 state none. The code is
-[MIT](LICENSE).
+The code is [MIT](LICENSE). More about the sources: [licenses in detail](#licenses-in-detail).
 
 ## Put it into your code
 
@@ -60,6 +73,7 @@ curl -LO https://ip.tn3w.dev/downloads/iplore-anonymizer.ipl
 
 ```python
 anonymizers = iplore.open("iplore-anonymizer.ipl")
+
 
 @app.before_request
 def block_anonymizers():
@@ -163,7 +177,7 @@ iplore * /var/lib/caddy/iplore-full.ipl {
 }
 ```
 
-**AI agent**: ask about addresses in Claude and other MCP clients
+**AI agent**: ask about addresses in Claude, Cursor, VS Code and [other MCP clients](#ai-agents)
 
 ```sh
 claude mcp add --transport http ip https://ip.tn3w.dev/mcp
@@ -192,7 +206,26 @@ curl https://ip.tn3w.dev/lookup/66.249.66.1  # without the file
 | `abuse` | `risk` `threat` `reports` `last_seen_days` `anonymizer` `evidence` `provider` `cloud_region` `user_type` `flags` |
 | `special` | what private and other reserved addresses are for |
 
-Unknown is `null`. Places are estimates, risk is a hint.
+50 fields, `iplore <file> --about` lists them and every source. Unknown is `null`. Places are
+estimates, never rely on one for anything precise. Risk is a hint, not a verdict: it weighs reports
+of many lists by threat, age and quality.
+
+<details>
+<summary>A whole answer, shortened</summary>
+
+```jsonc
+{
+  "place": {"city": {"name": "Brandenburg an der Havel"}, "country": {"code": "DE"},
+    "confidence": 55},
+  "network": {"asn": 60729, "handle": "TORSERVERS-NET", "prefix": 24, "rpki": "valid",
+    "operator": {"company": "Stiftung Erneuerbare Freiheit", "category": "hosting",
+      "abuse_email": "abuse@renewablefreedom.org"}},
+  "abuse": {"anonymizer": "tor_exit_node", "risk": 0.98,
+    "threat": "spam", "last_seen_days": 1}
+}
+```
+
+</details>
 
 <a name="download"></a>
 
@@ -276,11 +309,90 @@ countries.get("80.187.0.1")["place"]["country"]["code"]  # "DE"
 Every file with its size, and smaller `.ipl` files with only a part of the answers:
 [all downloads](.github/DOWNLOADS.md).
 
+## Any MaxMind reader
+
+An `.mmdb` file has the same answers for the readers of Python, Go, Java, PHP, Rust and nginx
+`geoip2`. It replaces a GeoIP file without new code.
+
+## API
+
+The [API](https://ip.tn3w.dev/docs) needs no key and allows 1,000 requests in 10 seconds. Every
+package can ask it too, for example `iplore.lookup("1.1.1.1")` in Python.
+
+```sh
+curl https://ip.tn3w.dev/lookup/1.1.1.1
+curl https://ip.tn3w.dev/api/domain/paypal.com/similar
+curl https://ip.tn3w.dev/api/email/yopmail.com
+curl --data-binary @access.log https://ip.tn3w.dev/api/summary
+```
+
+It knows more than the file:
+
+- **Websites** by the services, DNS or mail they use, and names that imitate a domain
+- **Networks** by category and country, and the estimated way between two of them
+- **Domains**: DNS records, and a check of their DNS and mail settings
+- **Email**: [disposable domains](https://ip.tn3w.dev/email), mailboxes and forwarding services
+- **Logs**: who is in them. The text is not stored
+
+Lists also come as CSV with `?format=csv`. [`openapi.json`](https://ip.tn3w.dev/openapi.json) describes
+every request and field in the OpenAPI 3.1 format, to generate a client or give to an AI assistant.
+
+[![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-3bff541e-f669-4221-a410-90ee3b35fee1%26entityType%3Dcollection%26workspaceId%3D61ef819d-90b0-44c4-b83b-412733065f77)
+
+## AI agents
+
+The MCP server `https://ip.tn3w.dev/mcp` is free and needs no login. It answers what the API answers.
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=ip&config=eyJ1cmwiOiJodHRwczovL2lwLnRuM3cuZGV2L21jcCJ9)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF)](https://vscode.dev/redirect/mcp/install?name=ip&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fip.tn3w.dev%2Fmcp%22%7D)
+[![mcptry](https://mcptry.com/badge/dev.tn3w/ip)](https://mcptry.com/servers/dev.tn3w/ip)
+
+## On your website
+
+A few lines of [JavaScript](https://ip.tn3w.dev/snippets) show the country, city or provider of a visitor.
+[Badges](https://ip.tn3w.dev/badges) put facts about an address, network, website or company into a README:
+
+[![github.com](https://ip.tn3w.dev/badge/domain/github.com.svg?size=banner)](https://ip.tn3w.dev/domain/github.com)
+
+Only need a yes or no? [Snippets](snippets/README.md) recognize hosting, mobile networks, countries
+and crawlers from a small list or your own logs, without a database.
+
+[Caddy, nginx and Traefik](integrations/README.md) block by risk, service, country or category. They
+pass these, the network and the provider on to your application as `X-Iplore-` headers and ask nobody
+else about your visitors.
+
+## Licenses in detail
+
+- **Credits**: [LICENSES](data/LICENSES) lists them, so does the header of every file.
+- **Share alike**: some sources (CC BY-SA, GPL) want it if you publish a changed database. Running it
+  behind your own service is not publishing it.
+- **30 days**: MaxMind wants outdated data deleted by then.
+
+Of 1,252 sources, 354 allow commercial use in their license. The other 898 state no license, mostly
+operators that publish their own addresses for others to use. We know of none that forbids it: those
+that did were replaced or left out. The list marks every source, ask those without a license if you
+need it in writing.
+
+## Build it yourself
+
+| in `crates/` | |
+| --- | --- |
+| `builder` | makes the databases |
+| `atlas` | the connections between networks, companies and domains |
+| `site` | website and API of [ip.tn3w.dev](https://ip.tn3w.dev/) |
+| `reader`, `bindings` | read the files |
+
+`builder abuse.anonymizer=tor_exit_node` makes a file with nothing but Tor exits, see
+[selections](.github/CONTRIBUTING.md#selections).
+
+[CONTRIBUTING](.github/CONTRIBUTING.md) explains sources, scoring and the file format.
+[ip.tn3w.dev/sources](https://ip.tn3w.dev/sources) shows the age of every source. Know a good one?
+[Open an issue](https://github.com/tn3w/iplore/issues/new) with its address and license.
+
 ## More
 
-[API](https://ip.tn3w.dev/docs) · [Snippets without a database](snippets/README.md) ·
-[Badges](https://ip.tn3w.dev/badges) · [Build it yourself](.github/CONTRIBUTING.md) ·
-[Changes](.github/CHANGELOG.md) · [Security](.github/SECURITY.md) ·
-[Suggest a source](https://github.com/tn3w/iplore/issues/new)
+[All downloads](.github/DOWNLOADS.md) · [Snippets](snippets/README.md) ·
+[Badges](https://ip.tn3w.dev/badges) · [Changes](.github/CHANGELOG.md) ·
+[Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/tn3w/iplore)](https://m8ven.ai/mcp/tn3w/iplore?s=readme)
