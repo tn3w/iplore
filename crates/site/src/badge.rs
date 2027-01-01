@@ -49,7 +49,7 @@ const FIELDS: [(&str, &[&str]); 8] = [
     ),
     ("domain", &["rank", "network", "dns", "mail", "services", "linked"]),
     ("country", &["networks", "websites", "addresses", "users"]),
-    ("provider", &["countries", "cities", "addresses", "networks"]),
+    ("provider", &["countries", "cities", "addresses", "networks", "purpose", "company"]),
     ("service", &["websites", "purpose", "company"]),
 ];
 const CORNERS: [u16; 4] = [0, 4, 8, 12];
@@ -521,13 +521,16 @@ fn of_provider(found: &Value) -> Entity {
     fields.count("cities", "Cities", total("cities"), ["city", "cities"]);
     fields.count("addresses", "Addresses", &facts["addresses"], ADDRESSES);
     fields.count("networks", "Networks", total("networks"), NETWORKS);
+    let purpose = capitalized(text(&facts["purpose"]));
+    fields.text("purpose", "Provides", purpose.as_str());
+    fields.text("company", "Company", text(&facts["company"]));
     let mut close = near("country", &lists["countries"]["items"], 3);
     close.extend(near("asn", &lists["networks"]["items"], 2));
     Entity {
         kind: "provider",
         label: text(&facts["name"]).replace('_', " "),
         word: "Provider",
-        about: String::new(),
+        about: purpose,
         fields: fields.0,
         near: close,
     }

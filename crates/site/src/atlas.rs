@@ -67,10 +67,13 @@ const LISTS: [(&str, &[&str]); 12] = [
             "websites",
         ],
     ),
-    ("company", &["asns", "countries", "registered", "transfers", "websites"]),
+    (
+        "company",
+        &["asns", "countries", "products", "registered", "transfers", "websites"],
+    ),
     ("country", &["cities", "neighbours", "networks", "networks_by_users", "websites"]),
     ("city", &["nearby", "networks"]),
-    ("provider", &["cities", "countries", "networks", "ranges"]),
+    ("provider", &["cities", "companies", "countries", "networks", "ranges"]),
     ("tld", &["networks", "website_dns", "website_mail", "websites"]),
     (
         "service",

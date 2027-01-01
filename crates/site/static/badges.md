@@ -31,7 +31,7 @@ Build one at [ip.tn3w.dev/badges](https://ip.tn3w.dev/badges).
 | `company` | `networks`, `websites`, `addresses`, `founded`, `country`, `employees` |
 | `domain` | `rank`, `network`, `dns`, `mail`, `services`, `linked` |
 | `country` | `networks`, `websites`, `addresses`, `users` |
-| `provider` | `countries`, `cities`, `addresses`, `networks` |
+| `provider` | `countries`, `cities`, `addresses`, `networks`, `purpose`, `company` |
 | `service` | `websites`, `purpose`, `company` |
 
 Pictures are kept for a day by browsers and a week by the cache. They leave out risk, VPN and Tor, which change

@@ -17,7 +17,7 @@ use store::{Writer, operator_name, pack_ranges, push_varint};
 
 use crate::{
     bulk::Fact,
-    categories::{Categories, Service, industries, main_service},
+    categories::{Brand, Categories, Service, industries, main_service},
     output::{Entities, Link, List, clean, largest},
     search::Search,
     sources::{Registered, Sources},
@@ -68,15 +68,18 @@ impl World {
 
         let networks = self.add_networks(&mut entities, &mut search, &mut categories);
         write_table(&mut writer, "networks", "networks with categories", networks)?;
-        let companies = self.add_companies(&mut entities, &mut search, &mut categories);
+        let products = self.products(&services);
+        let companies =
+            self.add_companies(&mut entities, &mut search, &mut categories, &products);
         write_table(&mut writer, "companies", "companies with categories", companies)?;
         let categories =
             self.add_categories(&mut entities, &mut search, categories, &websites);
         self.add_countries(&mut entities, &mut search);
         self.add_cities(&mut entities, &mut search);
-        self.add_providers(&mut entities, &mut search);
+        let owners = self.companies_by_owner();
+        self.add_providers(&mut entities, &mut search, &owners);
         self.add_endings(&mut entities, &mut search);
-        let services = self.add_services(&mut entities, &mut search, services);
+        let services = self.add_services(&mut entities, &mut search, services, &owners);
         self.add_overview(&mut entities, categories, &services);
         for (rank, website) in self.websites.iter().take(SEARCHABLE_DOMAINS).enumerate() {
             if let Some(website) = website {
@@ -173,6 +176,13 @@ impl World {
         ranked(counts, |domain, count| {
             Some(domain_link(&self.reverse.domains[*domain as usize]).count(count))
         })
+    }
+
+    fn provider_link(&self, name: &str) -> Link {
+        let brand = Brand::known(name).map(|brand| brand.purpose);
+        let purpose =
+            brand.unwrap_or_else(|| main_service(&self.providers[name].summary));
+        Link::new("provider", name, name, "").note(purpose)
     }
 
     fn country_link(&self, code: &str) -> Link {
@@ -369,6 +379,7 @@ impl World {
         entities: &mut Entities,
         search: &mut Search,
         categories: &mut Categories,
+        products: &HashMap<&str, Vec<Link>>,
     ) -> Vec<([u8; 4], String)> {
         let mut largest_first = Vec::new();
         let mut ranges: HashMap<&str, Vec<&Registered>> =
@@ -436,8 +447,11 @@ impl World {
                 ranges.iter().map(|range| range_link(range.first, range.last));
             let transfers = transfers.get(&name.to_lowercase()).map_or(&[][..], |it| it);
 
+            let owners = self.owners(name, networks).into_iter();
+            let products = owners.filter_map(|owner| products.get(owner)).flatten();
             let lists = vec![
                 ("asns", self.network_links(&addresses)),
+                ("products", products.cloned().collect()),
                 ("registered", registered.collect()),
                 ("transfers", transfer_links(transfers, name)),
                 ("countries", self.country_links(&countries)),
@@ -467,6 +481,44 @@ impl World {
             }
         }
         stated.into_iter().max_by_key(|(_, networks)| *networks).map(|(item, _)| item)
+    }
+
+    /// By the entry in Wikidata and by the website of the networks.
+    fn companies_by_owner(&self) -> HashMap<&str, Vec<Link>> {
+        let mut companies: HashMap<&str, Vec<Link>> = HashMap::new();
+        for (id, networks) in self.companies() {
+            let (name, country) = &self.organisations.names[id];
+            let addresses = networks.iter().map(|it| &self.networks[it].summary);
+            let addresses = addresses.map(|it| it.addresses).sum();
+            let company = Link::new("company", id, name, country).count(addresses);
+            for owner in self.owners(name, networks) {
+                companies.entry(owner).or_default().push(company.clone());
+            }
+        }
+        for known in companies.values_mut() {
+            known.sort_by_key(|company| (Reverse(company.count), company.id.clone()));
+        }
+        companies
+    }
+
+    fn owners(&self, name: &str, networks: &[u32]) -> BTreeSet<&str> {
+        let websites = networks.iter().map(|asn| &self.networks[asn].operator["website"]);
+        let item = self.item_of(name, networks).map(String::as_str);
+        websites.filter_map(Value::as_str).chain(item).collect()
+    }
+
+    fn products(
+        &self,
+        services: &[(&'static Service, Vec<u32>)],
+    ) -> HashMap<&'static str, Vec<Link>> {
+        let is_service = |name: &str| services.iter().any(|(it, _)| it.name == name);
+        let brands = self.providers.keys().filter(|name| !is_service(name));
+        let brands = brands.filter_map(|name| {
+            Some((Brand::known(name)?.owner(), self.provider_link(name)))
+        });
+        let services = services.iter().map(|(it, _)| (it.item, it.link()));
+        let known = brands.chain(services).filter(|(item, _)| !item.is_empty());
+        grouped(known)
     }
 
     fn encyclopedia(&self, id: &str) -> Value {
@@ -613,7 +665,12 @@ impl World {
         links.collect()
     }
 
-    fn add_providers(&self, entities: &mut Entities, search: &mut Search) {
+    fn add_providers(
+        &self,
+        entities: &mut Entities,
+        search: &mut Search,
+        owners: &HashMap<&str, Vec<Link>>,
+    ) {
         for (name, provider) in
             self.providers.iter().filter(|(name, _)| !name.contains('/'))
         {
@@ -629,18 +686,34 @@ impl World {
             let main = main_service(&provider.summary);
 
             let mut facts = provider.summary.facts();
+            let brand = Brand::known(name);
+            let item = brand.map_or("", |brand| brand.item);
+            // Wikidata describes the company, not what it offers here
+            extend(&mut facts, without(self.encyclopedia(item), "description"));
             extend(
                 &mut facts,
-                json!({ "name": name, "anonymizer": main, "ranges": total }),
+                json!({
+                    "name": name,
+                    "purpose": brand.map(|brand| brand.purpose),
+                    "company": brand.map(|brand| brand.company),
+                    "website": brand.map(|brand| brand.website),
+                    "anonymizer": main,
+                    "ranges": total,
+                }),
             );
+            let companies = brand.and_then(|brand| {
+                owners.get(brand.item).or_else(|| owners.get(brand.website))
+            });
+            let companies = companies.cloned().unwrap_or_default();
             let lists = vec![
                 ("ranges", ranges.collect()),
+                ("companies", companies.into_iter().collect()),
                 ("networks", self.network_links(&provider.networks)),
                 ("countries", self.country_links(&provider.countries)),
                 ("cities", self.city_links(&provider.cities)),
             ];
             entities.add("provider", name, facts, lists);
-            let link = Link::new("provider", name, name, "").note(main);
+            let link = self.provider_link(name);
             search.add(link, weight(provider.summary.addresses + 4096));
         }
     }
@@ -751,21 +824,10 @@ impl World {
         entities: &mut Entities,
         search: &mut Search,
         services: Vec<(&'static Service, Vec<u32>)>,
+        owners: &HashMap<&str, Vec<Link>>,
     ) -> Vec<(&'static Service, Vec<u32>)> {
         let links: HashMap<&str, Link> =
             services.iter().map(|(it, _)| (&it.id[..], it.link())).collect();
-        let mut companies: HashMap<&String, Vec<Link>> = HashMap::new();
-        for (id, networks) in self.companies() {
-            let (name, country) = &self.organisations.names[id];
-            let Some(item) = self.item_of(name, networks) else { continue };
-            let addresses = networks.iter().map(|it| &self.networks[it].summary);
-            let addresses = addresses.map(|it| it.addresses).sum();
-            let company = Link::new("company", id, name, country).count(addresses);
-            companies.entry(item).or_default().push(company);
-        }
-        for known in companies.values_mut() {
-            known.sort_by_key(|company| (Reverse(company.count), company.id.clone()));
-        }
         for (service, ranks) in &services {
             let mut together: HashMap<&str, u64> = HashMap::new();
             let mut endings: BTreeMap<&str, u64> = BTreeMap::new();
@@ -797,7 +859,7 @@ impl World {
                     "websites": ranks.len(),
                 }),
             );
-            let companies = companies.get(&service.item.to_string()).cloned();
+            let companies = owners.get(service.item).cloned();
             let together =
                 ranked(&together, |other, count| Some(links[other].clone().count(count)));
             let lists = vec![
@@ -891,10 +953,8 @@ impl World {
             "categories": categories.total,
             "tor_relays": count_relays(&self.relays),
         });
-        let provider_link = |name: &String, count| {
-            let service = main_service(&self.providers[name].summary);
-            Some(Link::new("provider", name, name, "").note(service).count(count))
-        };
+        let provider_link =
+            |name: &String, count| Some(self.provider_link(name).count(count));
         let lists = vec![
             ("categories", categories),
             (

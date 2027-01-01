@@ -2605,7 +2605,7 @@
             "name": "list",
             "in": "path",
             "required": true,
-            "description": "Name of the list. `ip`: websites, nearby_websites. `domain`: addresses, ranges, dns_users, mail_users, sender_users, report_users, issuer_users, same_name. `asn`: authorised_upstreams, cities, contested_prefixes, countries, customers, invalid_prefixes, peers, prefixes, relays, reverse_domains, siblings, upstreams, user_countries, website_dns, website_endings, website_mail, websites. `company`: asns, countries, registered, transfers, websites. `country`: cities, neighbours, networks, networks_by_users, websites. `city`: nearby, networks. `provider`: cities, countries, networks, ranges. `tld`: networks, website_dns, website_mail, websites. `service`: same_purpose, used_together, website_endings, websites. `category`: companies, countries, networks, websites. `overview`: categories, cities, countries, dns_operators, latest_transfers, mail_operators, networks_by_addresses, networks_by_customers, networks_by_risk, networks_by_users, networks_by_websites, newest_networks, providers, services, website_endings",
+            "description": "Name of the list. `ip`: websites, nearby_websites. `domain`: addresses, ranges, dns_users, mail_users, sender_users, report_users, issuer_users, same_name. `asn`: authorised_upstreams, cities, contested_prefixes, countries, customers, invalid_prefixes, peers, prefixes, relays, reverse_domains, siblings, upstreams, user_countries, website_dns, website_endings, website_mail, websites. `company`: asns, countries, products, registered, transfers, websites. `country`: cities, neighbours, networks, networks_by_users, websites. `city`: nearby, networks. `provider`: cities, companies, countries, networks, ranges. `tld`: networks, website_dns, website_mail, websites. `service`: companies, same_purpose, used_together, website_endings, websites. `category`: companies, countries, networks, websites. `overview`: categories, cities, countries, dns_operators, latest_transfers, mail_operators, networks_by_addresses, networks_by_customers, networks_by_risk, networks_by_users, networks_by_websites, newest_networks, providers, services, website_endings",
             "schema": {
               "type": "string",
               "enum": [
@@ -2637,6 +2637,7 @@
                 "newest_networks",
                 "peers",
                 "prefixes",
+                "products",
                 "providers",
                 "ranges",
                 "registered",
@@ -3022,7 +3023,7 @@
       "BadgeShow": {
         "name": "show",
         "in": "query",
-        "description": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+        "description": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks, purpose, company. `service`: websites, purpose, company. What is not known is left out",
         "schema": {
           "type": "string"
         },
@@ -4738,6 +4739,10 @@
                 "$ref": "#/components/schemas/List",
                 "description": "Countries by number of addresses or members."
               },
+              "products": {
+                "$ref": "#/components/schemas/List",
+                "description": "Services and providers of this company that we know."
+              },
               "registered": {
                 "$ref": "#/components/schemas/List",
                 "description": "Address blocks registered to the company."
@@ -5032,13 +5037,97 @@
                 "type": "integer",
                 "description": "Number of IPv4 addresses."
               },
+              "anonymizer": {
+                "type": "string",
+                "description": "Anonymising or special service on the address, such as a VPN, proxy or Tor exit."
+              },
               "anycast_addresses": {
                 "type": "integer",
                 "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
               },
+              "company": {
+                "type": "string",
+                "description": "Company that runs the provider.",
+                "examples": [
+                  "Proton AG"
+                ]
+              },
+              "employees": {
+                "type": "integer",
+                "description": "Number of employees, from Wikidata, at most three years old."
+              },
+              "employees_year": {
+                "type": "integer",
+                "description": "Year of the number of employees."
+              },
+              "exchange": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Stock exchanges where it is listed."
+              },
+              "founded": {
+                "type": "integer",
+                "description": "Year of foundation, from Wikidata."
+              },
+              "founder": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Founders, from Wikidata."
+              },
+              "headquarters": {
+                "type": "string",
+                "description": "Seat of the company, from Wikidata."
+              },
+              "industry": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Industries, from Wikidata."
+              },
+              "isin": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "International number of its share."
+              },
+              "legal_form": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Legal form, from Wikidata."
+              },
+              "lei": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Legal entity identifier, the worldwide number of companies in finance."
+              },
               "name": {
                 "type": "string",
                 "description": "Name of this thing. Registries and databases may spell it differently."
+              },
+              "owner": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Who owns it, from Wikidata."
+              },
+              "parent": {
+                "type": "string",
+                "description": "Parent company, from Wikidata."
+              },
+              "purpose": {
+                "type": "string",
+                "description": "What the service or provider offers."
               },
               "ranges": {
                 "type": "integer",
@@ -5048,16 +5137,19 @@
                 "type": "integer",
                 "description": "Addresses with a risk of 0.4 or more."
               },
-              "anonymizer": {
-                "type": "string",
-                "description": "Anonymising or special service on the address, such as a VPN, proxy or Tor exit."
-              },
               "services": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "integer"
                 },
                 "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+              },
+              "subsidiary": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Companies it owns now, at least a quarter of each, from Wikidata."
               },
               "threats": {
                 "type": "object",
@@ -5066,12 +5158,30 @@
                 },
                 "description": "Addresses by the main harmful activity reported for them."
               },
+              "ticker": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Symbol of its share."
+              },
               "user_types": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "integer"
                 },
                 "description": "Addresses by who typically uses them."
+              },
+              "website": {
+                "type": "string",
+                "description": "Domain of the website of the service.",
+                "examples": [
+                  "anthropic.com"
+                ]
+              },
+              "wikidata": {
+                "type": "string",
+                "description": "Entry of the company in Wikidata. The facts about the company are from there."
               }
             },
             "additionalProperties": false
@@ -5088,6 +5198,10 @@
               "cities": {
                 "$ref": "#/components/schemas/List",
                 "description": "Cities by number of addresses."
+              },
+              "companies": {
+                "$ref": "#/components/schemas/List",
+                "description": "Companies behind it that hold networks."
               },
               "countries": {
                 "$ref": "#/components/schemas/List",
@@ -5314,7 +5428,7 @@
               },
               "purpose": {
                 "type": "string",
-                "description": "What the service is used for."
+                "description": "What the service or provider offers."
               },
               "websites": {
                 "type": "integer",
