@@ -463,7 +463,8 @@ AdGuard, Mullvad, DNS.SB) are trusted because they show up in DNS-recursion and 
 by design: 9.9.9.9 was listed by `dataplane_dnsrd`, `dataplane_dnsrdany` and `voipbl`
 (risk 0.5, blocklisted) and failed the release canary. The strongest service claim wins by
 weakness, evidence, service order; an address is named after a published service on it (iCloud
-Private Relay) before the network it leaves from (Akamai). Addresses that fetch pages because a user asked for it (`user_triggered_fetcher`: the proxies
+Private Relay) before the network it leaves from (Akamai), and of equal claims after the narrowest: UptimeRobot
+before the cloud it runs in. Addresses that fetch pages because a user asked for it (`user_triggered_fetcher`: the proxies
 of Google, ChatGPT-User, …) are no crawlers and not trusted: anyone can make them send requests, so reports about
 them count. They stay out of the blocklist like every shared service. `not_in` drops a feed inside
 networks of a category: of the probes that `riskdb_net_hosting` and `ipcat_datacenters` call servers in residential
