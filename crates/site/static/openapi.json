@@ -3,8 +3,8 @@
   "info": {
     "title": "ip.tn3w.dev API",
     "summary": "Addresses, networks, companies, websites and places, and how they are connected",
-    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds on every path. No header counts what is left, and as the 429 has no CORS header, a script on a website sees a network error: wait 10 seconds then. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer. The header `X-Unknown-Parameters` names parameters that do not exist and did nothing.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
-    "version": "2.6.0",
+    "description": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 with the code `too_many_requests` and `Retry-After` for 10 seconds on every path but this documentation. `RateLimit-Policy` names the limit, no header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour: then the code is `too_many_live_questions`, and everything else still works. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, also the 429 of the limit. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Versions:** paths have no version, there is one API. Its version is `info.version` here: the first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know. All changes are in the [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md).\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+    "version": "3.0.0",
     "termsOfService": "https://ip.tn3w.dev/terms",
     "contact": {
       "name": "TN3W",
@@ -51,7 +51,7 @@
           "Any address"
         ],
         "summary": "Everything about an address",
-        "description": "Place, network, operator, abuse and reverse DNS names in one answer.",
+        "description": "Place, network, operator, abuse and reverse DNS names in one answer. **Use this one** for every visitor, request or line of a log: it is small and fast. `/api/ip/{address}` adds its connections.",
         "responses": {
           "200": {
             "description": "Everything known",
@@ -277,6 +277,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
           "405": {
             "$ref": "#/components/responses/WrongMethod"
           },
@@ -314,6 +317,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
           "405": {
             "$ref": "#/components/responses/WrongMethod"
           },
@@ -336,7 +342,7 @@
           "Connect the dots"
         ],
         "summary": "Recognize anything and search by name",
-        "description": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. An empty list means nothing was found.",
+        "description": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. `total` is 0 if nothing was found.",
         "parameters": [
           {
             "name": "q",
@@ -351,11 +357,33 @@
           {
             "name": "kind",
             "in": "query",
-            "description": "Only these kinds, separated by commas: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Others are refused with 400",
+            "description": "Only these kinds. Others are refused with 400",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ip",
+                  "network",
+                  "domain",
+                  "asn",
+                  "company",
+                  "country",
+                  "city",
+                  "provider",
+                  "tld",
+                  "service",
+                  "category"
+                ]
+              },
+              "minItems": 1
             },
-            "example": "company,asn"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "company",
+              "asn"
+            ]
           },
           {
             "$ref": "#/components/parameters/Format"
@@ -658,88 +686,171 @@
           "Connect the dots"
         ],
         "summary": "Find websites by what they use",
-        "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match, only `ending` takes one. At least one filter besides `not` is needed, at most 10 values together. Values that no website has are named in `unknown`.",
+        "description": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas: all of them must match, but only one `ending`. At least one filter besides `not` is needed, at most 10 values together. Domains and AS numbers that nothing is known about are named in `unknown`.",
         "parameters": [
           {
             "name": "category",
             "in": "query",
-            "description": "Categories the website has: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`",
+            "description": "Categories, the website has all of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebsiteCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "dmarc_enforced"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "dmarc_enforced"
+            ]
           },
           {
             "name": "service",
             "in": "query",
             "description": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "stripe"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "stripe"
+            ]
           },
           {
             "name": "dns",
             "in": "query",
             "description": "Domains of the companies that run its name servers",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "cloudflare.com"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "cloudflare.com"
+            ]
           },
           {
             "name": "mail",
             "in": "query",
             "description": "Domains of the companies that receive its mail",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "google.com"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "google.com"
+            ]
           },
           {
             "name": "sender",
             "in": "query",
             "description": "Domains its SPF record allows to send mail",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "sendgrid.net"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "sendgrid.net"
+            ]
           },
           {
             "name": "issuer",
             "in": "query",
             "description": "Domains of the certificate authorities its CAA record allows",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "letsencrypt.org"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "letsencrypt.org"
+            ]
           },
           {
             "name": "network",
             "in": "query",
             "description": "AS numbers of the networks that host it",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^([Aa][Ss])?[0-9]+$"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "13335"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "13335"
+            ]
           },
           {
             "name": "not",
             "in": "query",
-            "description": "Categories the website must not have, same values as `category`",
+            "description": "Categories, the website has none of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WebsiteCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "government"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "government"
+            ]
           },
           {
             "name": "ending",
             "in": "query",
-            "description": "Endings, one of which the name has, like `de` or `de,com`",
+            "description": "Endings, the name has one of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "com"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "de",
+              "com"
+            ]
           },
           {
             "$ref": "#/components/parameters/Page"
@@ -826,34 +937,63 @@
           "Connect the dots"
         ],
         "summary": "Find networks by category and country",
-        "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no network has are named in `unknown`: categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
+        "description": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
         "parameters": [
           {
             "name": "category",
             "in": "query",
-            "description": "Categories the network has: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`",
+            "description": "Categories, the network has all of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/NetworkCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "hosting"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "hosting"
+            ]
           },
           {
             "name": "country",
             "in": "query",
             "description": "Two-letter codes of countries, the network is in any of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "DE,NL"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "DE",
+              "NL"
+            ]
           },
           {
             "name": "not",
             "in": "query",
-            "description": "Categories the network must not have, same values as `category`",
+            "description": "Categories, the network has none of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/NetworkCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "risky"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "risky"
+            ]
           },
           {
             "$ref": "#/components/parameters/Page"
@@ -942,34 +1082,63 @@
           "Connect the dots"
         ],
         "summary": "Find companies by category and country",
-        "description": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no company has are named in `unknown`.",
+        "description": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together.",
         "parameters": [
           {
             "name": "category",
             "in": "query",
-            "description": "Categories the company has. By its trade: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`. By its networks: `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`",
+            "description": "Categories, the company has all of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CompanyCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "banking"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "banking"
+            ]
           },
           {
             "name": "country",
             "in": "query",
             "description": "Two-letter codes of countries, the company is in any of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "DE,AT"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "DE",
+              "AT"
+            ]
           },
           {
             "name": "not",
             "in": "query",
-            "description": "Categories the company must not have, same values as `category`",
+            "description": "Categories, the company has none of them",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/CompanyCategory"
+              },
+              "minItems": 1,
+              "maxItems": 10
             },
-            "example": "hosting"
+            "style": "form",
+            "explode": false,
+            "example": [
+              "hosting"
+            ]
           },
           {
             "$ref": "#/components/parameters/Page"
@@ -1091,8 +1260,8 @@
                   },
                   "to": {
                     "kind": "asn",
-                    "id": "36459",
-                    "name": "GitHub, Inc.",
+                    "id": "8075",
+                    "name": "Microsoft Corporation",
                     "country": "US"
                   },
                   "hops": [
@@ -1108,20 +1277,11 @@
                     {
                       "network": {
                         "kind": "asn",
-                        "id": "1299",
-                        "name": "Arelion Sweden AB",
-                        "country": "SE"
-                      },
-                      "relation": "peer"
-                    },
-                    {
-                      "network": {
-                        "kind": "asn",
-                        "id": "36459",
-                        "name": "GitHub, Inc.",
+                        "id": "8075",
+                        "name": "Microsoft Corporation",
                         "country": "US"
                       },
-                      "relation": "customer"
+                      "relation": "peer"
                     }
                   ]
                 }
@@ -1394,6 +1554,9 @@
           "304": {
             "$ref": "#/components/responses/NotModified"
           },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
+          },
           "405": {
             "$ref": "#/components/responses/WrongMethod"
           },
@@ -1443,6 +1606,9 @@
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/NotValid"
           },
           "405": {
             "$ref": "#/components/responses/WrongMethod"
@@ -1525,7 +1691,7 @@
           "Connect the dots"
         ],
         "summary": "An address with all its connections",
-        "description": "The answer of /lookup plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites.",
+        "description": "The answer of `/lookup/{address}` plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites. **Only for a closer look** at one address, `/lookup/{address}` is smaller and faster.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Address"
@@ -2943,7 +3109,7 @@
         "name": "fields",
         "in": "query",
         "required": false,
-        "description": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry: `id` is the same as `items.id`. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+        "description": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
         "schema": {
           "type": "string"
         },
@@ -3155,38 +3321,66 @@
         }
       },
       "TooManyRequests": {
-        "description": "More than 1,000 requests in 10 seconds, wait 10 seconds: this answer is plain text, not JSON. Or too many questions that DNS or a registry must answer, then the code is `too_many_live_questions`, wait `Retry-After` seconds",
+        "description": "`too_many_requests`: more than 1,000 requests in 10 seconds, every path but the documentation answers this. `too_many_live_questions`: too many questions in an hour that DNS or a registry must answer, other requests still work. Wait `Retry-After` seconds",
         "headers": {
           "Retry-After": {
+            "description": "Seconds to wait",
             "schema": {
               "type": "integer"
             }
+          },
+          "RateLimit-Policy": {
+            "$ref": "#/components/headers/RateLimit-Policy"
           }
         },
         "content": {
-          "text/plain": {
-            "schema": {
-              "type": "string"
-            },
-            "example": "error code: 1015"
-          },
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Failure"
+            },
+            "examples": {
+              "too_many_requests": {
+                "value": {
+                  "error": "too_many_requests",
+                  "message": "at most 1,000 requests in 10 seconds, wait 10 seconds"
+                }
+              },
+              "too_many_live_questions": {
+                "value": {
+                  "error": "too_many_live_questions",
+                  "message": "too many live questions, try again in a minute, at most 1,000 per visitor and hour"
+                }
+              }
             }
           }
         }
       },
       "NotValid": {
-        "description": "The question is not valid",
+        "description": "The question is not valid, or has a parameter or field that does not exist here",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/Failure"
             },
-            "example": {
-              "error": "missing_query",
-              "message": "q is empty"
+            "examples": {
+              "missing_query": {
+                "value": {
+                  "error": "missing_query",
+                  "message": "q is empty"
+                }
+              },
+              "unknown_parameter": {
+                "value": {
+                  "error": "unknown_parameter",
+                  "message": "there is no parameter country here, it has q, kind, format, fields"
+                }
+              },
+              "unknown_field": {
+                "value": {
+                  "error": "unknown_field",
+                  "message": "this answer has no field name, did you mean facts.name?"
+                }
+              }
             }
           }
         }
@@ -3206,7 +3400,7 @@
         }
       },
       "NoFilter": {
-        "description": "No filter that is needed, or more than 10 values",
+        "description": "No filter that is needed, more than 10 values, or a category, service, country or ending that nothing has",
         "content": {
           "application/json": {
             "schema": {
@@ -3223,6 +3417,12 @@
                 "value": {
                   "error": "too_many_things",
                   "message": "at most 10 values together"
+                }
+              },
+              "unknown_value": {
+                "value": {
+                  "error": "unknown_value",
+                  "message": "nothing here has the category ipv5"
                 }
               }
             }
@@ -3384,19 +3584,8 @@
             ]
           },
           "ptr": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask",
-            "examples": [
-              [
-                "one.one.one.one"
-              ]
-            ]
+            "$ref": "#/components/schemas/ReverseNames",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask"
           },
           "special": {
             "anyOf": [
@@ -4386,49 +4575,7 @@
               "transfers": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "date": {
-                      "type": "string",
-                      "description": "Day the registry recorded the transfer.",
-                      "format": "date"
-                    },
-                    "from": {
-                      "type": "string",
-                      "description": "Previous holder."
-                    },
-                    "from_registry": {
-                      "type": "string",
-                      "description": "Registry that kept the block before.",
-                      "enum": [
-                        "afrinic",
-                        "apnic",
-                        "arin",
-                        "lacnic",
-                        "ripencc"
-                      ]
-                    },
-                    "is_merger": {
-                      "type": "boolean",
-                      "description": "The transfer came from a merger or takeover, not a sale."
-                    },
-                    "to": {
-                      "type": "string",
-                      "description": "New holder."
-                    },
-                    "to_registry": {
-                      "type": "string",
-                      "description": "Registry that keeps the block now.",
-                      "enum": [
-                        "afrinic",
-                        "apnic",
-                        "arin",
-                        "lacnic",
-                        "ripencc"
-                      ]
-                    }
-                  },
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/Transfer"
                 },
                 "description": "Sales and handovers recorded by the registries."
               },
@@ -4465,7 +4612,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "asn"
           },
           "lists": {
             "type": "object",
@@ -4726,7 +4874,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "company"
           },
           "lists": {
             "type": "object",
@@ -4889,7 +5038,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "country"
           },
           "lists": {
             "type": "object",
@@ -5001,7 +5151,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "city"
           },
           "lists": {
             "type": "object",
@@ -5053,97 +5204,7 @@
                 ]
               },
               "company_facts": {
-                "type": "object",
-                "properties": {
-                  "employees": {
-                    "type": "integer",
-                    "description": "Number of employees, from Wikidata, at most three years old."
-                  },
-                  "employees_year": {
-                    "type": "integer",
-                    "description": "Year of the number of employees."
-                  },
-                  "exchange": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Stock exchanges where it is listed."
-                  },
-                  "founded": {
-                    "type": "integer",
-                    "description": "Year of foundation, from Wikidata."
-                  },
-                  "founder": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Founders, from Wikidata."
-                  },
-                  "headquarters": {
-                    "type": "string",
-                    "description": "Seat of the company, from Wikidata."
-                  },
-                  "industry": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Industries, from Wikidata."
-                  },
-                  "isin": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "International number of its share."
-                  },
-                  "legal_form": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Legal form, from Wikidata."
-                  },
-                  "lei": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Legal entity identifier, the worldwide number of companies in finance."
-                  },
-                  "owner": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Who owns it, from Wikidata."
-                  },
-                  "parent": {
-                    "type": "string",
-                    "description": "Parent company, from Wikidata."
-                  },
-                  "subsidiary": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Companies it owns now, at least a quarter of each, from Wikidata."
-                  },
-                  "ticker": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Symbol of its share."
-                  },
-                  "wikidata": {
-                    "type": "string",
-                    "description": "Entry of the company in Wikidata. The facts about the company are from there."
-                  }
-                },
-                "additionalProperties": false,
+                "$ref": "#/components/schemas/CompanyFacts",
                 "description": "What Wikidata knows of the company, such as its foundation and seat."
               },
               "name": {
@@ -5197,7 +5258,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "provider"
           },
           "lists": {
             "type": "object",
@@ -5284,7 +5346,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "tld"
           },
           "lists": {
             "type": "object",
@@ -5332,97 +5395,7 @@
                 ]
               },
               "company_facts": {
-                "type": "object",
-                "properties": {
-                  "employees": {
-                    "type": "integer",
-                    "description": "Number of employees, from Wikidata, at most three years old."
-                  },
-                  "employees_year": {
-                    "type": "integer",
-                    "description": "Year of the number of employees."
-                  },
-                  "exchange": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Stock exchanges where it is listed."
-                  },
-                  "founded": {
-                    "type": "integer",
-                    "description": "Year of foundation, from Wikidata."
-                  },
-                  "founder": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Founders, from Wikidata."
-                  },
-                  "headquarters": {
-                    "type": "string",
-                    "description": "Seat of the company, from Wikidata."
-                  },
-                  "industry": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Industries, from Wikidata."
-                  },
-                  "isin": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "International number of its share."
-                  },
-                  "legal_form": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Legal form, from Wikidata."
-                  },
-                  "lei": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Legal entity identifier, the worldwide number of companies in finance."
-                  },
-                  "owner": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Who owns it, from Wikidata."
-                  },
-                  "parent": {
-                    "type": "string",
-                    "description": "Parent company, from Wikidata."
-                  },
-                  "subsidiary": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Companies it owns now, at least a quarter of each, from Wikidata."
-                  },
-                  "ticker": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Symbol of its share."
-                  },
-                  "wikidata": {
-                    "type": "string",
-                    "description": "Entry of the company in Wikidata. The facts about the company are from there."
-                  }
-                },
-                "additionalProperties": false,
+                "$ref": "#/components/schemas/CompanyFacts",
                 "description": "What Wikidata knows of the company, such as its foundation and seat."
               },
               "description": {
@@ -5455,7 +5428,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "service"
           },
           "lists": {
             "type": "object",
@@ -5526,7 +5500,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "category"
           },
           "lists": {
             "type": "object",
@@ -5587,64 +5562,14 @@
               "mail_servers": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "addresses": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Link"
-                      },
-                      "description": "Addresses of the server, with their networks."
-                    },
-                    "host": {
-                      "type": "string",
-                      "description": "Full host name."
-                    },
-                    "operator": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/components/schemas/Link"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Company that runs it."
-                    }
-                  },
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/NameOrMailServer"
                 },
                 "description": "Servers that receive its mail, the preferred first."
               },
               "name_servers": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "addresses": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Link"
-                      },
-                      "description": "Addresses of the server, with their networks."
-                    },
-                    "host": {
-                      "type": "string",
-                      "description": "Full host name."
-                    },
-                    "operator": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/components/schemas/Link"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "Company that runs it."
-                    }
-                  },
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/NameOrMailServer"
                 },
                 "description": "Servers that answer DNS questions about the domain."
               },
@@ -5783,7 +5708,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "domain"
           },
           "lists": {
             "type": "object",
@@ -5982,19 +5908,8 @@
             "description": "Estimated location of the address. Often the city of the operator's equipment, never a home."
           },
           "ptr": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask",
-            "examples": [
-              [
-                "one.one.one.one"
-              ]
-            ]
+            "$ref": "#/components/schemas/ReverseNames",
+            "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask"
           },
           "registered": {
             "type": "array",
@@ -6013,102 +5928,7 @@
           "routes": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "addresses": {
-                  "type": "integer",
-                  "description": "Number of IPv4 addresses."
-                },
-                "cities": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Link"
-                  },
-                  "description": "Cities by number of addresses."
-                },
-                "first": {
-                  "type": "string",
-                  "description": "First address of the block."
-                },
-                "named_addresses": {
-                  "type": "integer",
-                  "description": "Addresses of the block with a reverse DNS name."
-                },
-                "origins": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "network": {
-                        "$ref": "#/components/schemas/Link",
-                        "description": "The autonomous system that announces the address."
-                      },
-                      "rpki": {
-                        "type": "string",
-                        "description": "Whether the owner signed permission for this origin. Valid: signed and matching. Invalid: signed for someone else, possibly a mistake or hijack. Unknown: not signed."
-                      },
-                      "visibility": {
-                        "type": "integer",
-                        "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "description": "Networks that announce the block. More than one can be intended or a hijack."
-                },
-                "prefix": {
-                  "type": "string",
-                  "description": "Address block as announced in global routing."
-                },
-                "reverse_domains": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Link"
-                  },
-                  "description": "Domains in the reverse DNS names of its addresses."
-                },
-                "summary": {
-                  "type": "object",
-                  "properties": {
-                    "anycast_addresses": {
-                      "type": "integer",
-                      "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
-                    },
-                    "risky_addresses": {
-                      "type": "integer",
-                      "description": "Addresses with a risk of 0.4 or more."
-                    },
-                    "services": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
-                    },
-                    "threats": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "Addresses by the main harmful activity reported for them."
-                    },
-                    "user_types": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "Addresses by who typically uses them."
-                    }
-                  },
-                  "additionalProperties": false,
-                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
-                },
-                "websites": {
-                  "$ref": "#/components/schemas/List",
-                  "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
-                }
-              },
-              "additionalProperties": false
+              "$ref": "#/components/schemas/RoutedBlock"
             },
             "description": "Blocks in global routing that contain the address, the most specific first."
           },
@@ -6296,102 +6116,7 @@
               "items": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "addresses": {
-                      "type": "integer",
-                      "description": "Number of IPv4 addresses."
-                    },
-                    "cities": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Link"
-                      },
-                      "description": "Cities by number of addresses."
-                    },
-                    "first": {
-                      "type": "string",
-                      "description": "First address of the block."
-                    },
-                    "named_addresses": {
-                      "type": "integer",
-                      "description": "Addresses of the block with a reverse DNS name."
-                    },
-                    "origins": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "network": {
-                            "$ref": "#/components/schemas/Link",
-                            "description": "The autonomous system that announces the address."
-                          },
-                          "rpki": {
-                            "type": "string",
-                            "description": "Whether the owner signed permission for this origin. Valid: signed and matching. Invalid: signed for someone else, possibly a mistake or hijack. Unknown: not signed."
-                          },
-                          "visibility": {
-                            "type": "integer",
-                            "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
-                          }
-                        },
-                        "additionalProperties": false
-                      },
-                      "description": "Networks that announce the block. More than one can be intended or a hijack."
-                    },
-                    "prefix": {
-                      "type": "string",
-                      "description": "Address block as announced in global routing."
-                    },
-                    "reverse_domains": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Link"
-                      },
-                      "description": "Domains in the reverse DNS names of its addresses."
-                    },
-                    "summary": {
-                      "type": "object",
-                      "properties": {
-                        "anycast_addresses": {
-                          "type": "integer",
-                          "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
-                        },
-                        "risky_addresses": {
-                          "type": "integer",
-                          "description": "Addresses with a risk of 0.4 or more."
-                        },
-                        "services": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "integer"
-                          },
-                          "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
-                        },
-                        "threats": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "integer"
-                          },
-                          "description": "Addresses by the main harmful activity reported for them."
-                        },
-                        "user_types": {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "integer"
-                          },
-                          "description": "Addresses by who typically uses them."
-                        }
-                      },
-                      "additionalProperties": false,
-                      "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
-                    },
-                    "websites": {
-                      "$ref": "#/components/schemas/List",
-                      "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
-                    }
-                  },
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/RoutedBlock"
                 }
               },
               "total": {
@@ -6497,102 +6222,7 @@
           "routes": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "addresses": {
-                  "type": "integer",
-                  "description": "Number of IPv4 addresses."
-                },
-                "cities": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Link"
-                  },
-                  "description": "Cities by number of addresses."
-                },
-                "first": {
-                  "type": "string",
-                  "description": "First address of the block."
-                },
-                "named_addresses": {
-                  "type": "integer",
-                  "description": "Addresses of the block with a reverse DNS name."
-                },
-                "origins": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "network": {
-                        "$ref": "#/components/schemas/Link",
-                        "description": "The autonomous system that announces the address."
-                      },
-                      "rpki": {
-                        "type": "string",
-                        "description": "Whether the owner signed permission for this origin. Valid: signed and matching. Invalid: signed for someone else, possibly a mistake or hijack. Unknown: not signed."
-                      },
-                      "visibility": {
-                        "type": "integer",
-                        "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
-                      }
-                    },
-                    "additionalProperties": false
-                  },
-                  "description": "Networks that announce the block. More than one can be intended or a hijack."
-                },
-                "prefix": {
-                  "type": "string",
-                  "description": "Address block as announced in global routing."
-                },
-                "reverse_domains": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Link"
-                  },
-                  "description": "Domains in the reverse DNS names of its addresses."
-                },
-                "summary": {
-                  "type": "object",
-                  "properties": {
-                    "anycast_addresses": {
-                      "type": "integer",
-                      "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
-                    },
-                    "risky_addresses": {
-                      "type": "integer",
-                      "description": "Addresses with a risk of 0.4 or more."
-                    },
-                    "services": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
-                    },
-                    "threats": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "Addresses by the main harmful activity reported for them."
-                    },
-                    "user_types": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "integer"
-                      },
-                      "description": "Addresses by who typically uses them."
-                    }
-                  },
-                  "additionalProperties": false,
-                  "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
-                },
-                "websites": {
-                  "$ref": "#/components/schemas/List",
-                  "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
-                }
-              },
-              "additionalProperties": false
+              "$ref": "#/components/schemas/RoutedBlock"
             },
             "description": "Blocks in global routing that contain the address, the most specific first."
           },
@@ -6744,7 +6374,8 @@
             "type": "string"
           },
           "kind": {
-            "type": "string"
+            "type": "string",
+            "const": "overview"
           },
           "lists": {
             "type": "object",
@@ -6828,38 +6459,8 @@
           "type": "object",
           "properties": {
             "error": {
-              "type": "string",
-              "description": "Stable code why there is no answer, like in `Failure`",
-              "enum": [
-                "invalid_address",
-                "invalid_network",
-                "invalid_domain",
-                "invalid_asn",
-                "invalid_target",
-                "unknown_kind",
-                "missing_query",
-                "only_ipv4",
-                "missing_filter",
-                "not_two_things",
-                "not_a_list",
-                "unknown_field",
-                "too_many_things",
-                "other_address_type",
-                "invalid_request",
-                "invalid_option",
-                "not_a_list_of_texts",
-                "too_short",
-                "too_large",
-                "method_not_allowed",
-                "unknown_list",
-                "not_recognized",
-                "unknown",
-                "unknown_path",
-                "too_many_live_questions",
-                "no_answer",
-                "not_loaded",
-                "internal_error"
-              ]
+              "$ref": "#/components/schemas/ErrorCode",
+              "description": "Stable code why there is no answer, like in `Failure`"
             },
             "id": {
               "type": "string"
@@ -7110,11 +6711,27 @@
         "additionalProperties": false
       },
       "SearchAnswer": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Link"
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of entries found."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "maxItems": 13,
+            "description": "The best guess first, empty if nothing was found."
+          }
         },
-        "maxItems": 13
+        "required": [
+          "total",
+          "items"
+        ],
+        "additionalProperties": false
       },
       "ListAnswer": {
         "type": "object",
@@ -7284,49 +6901,7 @@
           "facts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "date": {
-                  "type": "string",
-                  "description": "Day the registry recorded the transfer.",
-                  "format": "date"
-                },
-                "from": {
-                  "type": "string",
-                  "description": "Previous holder."
-                },
-                "from_registry": {
-                  "type": "string",
-                  "description": "Registry that kept the block before.",
-                  "enum": [
-                    "afrinic",
-                    "apnic",
-                    "arin",
-                    "lacnic",
-                    "ripencc"
-                  ]
-                },
-                "is_merger": {
-                  "type": "boolean",
-                  "description": "The transfer came from a merger or takeover, not a sale."
-                },
-                "to": {
-                  "type": "string",
-                  "description": "New holder."
-                },
-                "to_registry": {
-                  "type": "string",
-                  "description": "Registry that keeps the block now.",
-                  "enum": [
-                    "afrinic",
-                    "apnic",
-                    "arin",
-                    "lacnic",
-                    "ripencc"
-                  ]
-                }
-              },
-              "additionalProperties": false
+              "$ref": "#/components/schemas/Transfer"
             }
           },
           "range": {
@@ -8119,7 +7694,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
+            "description": "Domains and AS numbers of the request that no website uses, such as misspelled ones. Missing if all are known."
           },
           "page": {
             "type": "integer",
@@ -8184,13 +7759,6 @@
             "description": "Number of networks that match.",
             "minimum": 0
           },
-          "unknown": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
-          },
           "page": {
             "type": "integer",
             "description": "Number of this page, the first is 0.",
@@ -8250,13 +7818,6 @@
             "type": "integer",
             "description": "Number of companies that match.",
             "minimum": 0
-          },
-          "unknown": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Values and parameters of the request that nothing is known about, such as misspelled ones. Missing if all are known."
           },
           "page": {
             "type": "integer",
@@ -8475,7 +8036,7 @@
               "string",
               "null"
             ],
-            "description": "Two-letter code of the country."
+            "description": "Two-letter code of the country the address is in. Null if it is announced from many places at once (anycast), such as 1.1.1.1: `/lookup` then has the country of its operator."
           },
           "anonymizer": {
             "type": [
@@ -8564,7 +8125,7 @@
               }
             },
             "maxItems": 20,
-            "description": "Countries of the addresses. At most 20, the most mentioned first."
+            "description": "Countries of the addresses. At most 20, the most mentioned first. Without anycast addresses, they are in many countries at once and counted in `anycast`."
           },
           "networks": {
             "type": "array",
@@ -8961,38 +8522,7 @@
         "description": "Why there is no answer",
         "properties": {
           "error": {
-            "type": "string",
-            "description": "Stable code for programs",
-            "enum": [
-              "invalid_address",
-              "invalid_network",
-              "invalid_domain",
-              "invalid_asn",
-              "invalid_target",
-              "unknown_kind",
-              "missing_query",
-              "only_ipv4",
-              "missing_filter",
-              "not_two_things",
-              "not_a_list",
-              "unknown_field",
-              "too_many_things",
-              "other_address_type",
-              "invalid_request",
-              "invalid_option",
-              "not_a_list_of_texts",
-              "too_short",
-              "too_large",
-              "method_not_allowed",
-              "unknown_list",
-              "not_recognized",
-              "unknown",
-              "unknown_path",
-              "too_many_live_questions",
-              "no_answer",
-              "not_loaded",
-              "internal_error"
-            ]
+            "$ref": "#/components/schemas/ErrorCode"
           },
           "message": {
             "type": "string",
@@ -9391,15 +8921,7 @@
         ],
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "disposable",
-              "forwarding",
-              "mailbox",
-              "isp",
-              "hosting",
-              "other"
-            ],
+            "$ref": "#/components/schemas/MailDomainType",
             "description": "`disposable` gives out throwaway addresses, `forwarding` passes mail on to a real mailbox, `mailbox` and `isp` have ordinary mailboxes, `hosting` receives mail for many other domains, `other` is on no list, such as the domain of a company"
           },
           "is_disposable": {
@@ -9407,13 +8929,7 @@
             "description": "Whether the domain gives out throwaway addresses"
           },
           "evidence": {
-            "type": "string",
-            "enum": [
-              "mail_server",
-              "careful_list",
-              "checked_list",
-              "collected_list"
-            ],
+            "$ref": "#/components/schemas/DisposableEvidence",
             "description": "Only if disposable, from sure to unsure: its mail goes to a throwaway service, it is on a list whose keepers check every entry, on a list collected first-hand from such services, or only on lists put together from others"
           },
           "status": {
@@ -9601,15 +9117,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "type": "string",
-              "enum": [
-                "disposable",
-                "forwarding",
-                "mailbox",
-                "isp",
-                "hosting",
-                "other"
-              ],
+              "$ref": "#/components/schemas/MailDomainType",
               "description": "`disposable` gives out throwaway addresses, `forwarding` passes mail on to a real mailbox, `mailbox` and `isp` have ordinary mailboxes, `hosting` receives mail for many other domains, `other` is on no list, such as the domain of a company"
             },
             "is_disposable": {
@@ -9617,13 +9125,7 @@
               "description": "Whether the domain gives out throwaway addresses"
             },
             "evidence": {
-              "type": "string",
-              "enum": [
-                "mail_server",
-                "careful_list",
-                "checked_list",
-                "collected_list"
-              ],
+              "$ref": "#/components/schemas/DisposableEvidence",
               "description": "Only if disposable, from sure to unsure: its mail goes to a throwaway service, it is on a list whose keepers check every entry, on a list collected first-hand from such services, or only on lists put together from others"
             },
             "status": {
@@ -9686,38 +9188,8 @@
               "description": "What was asked, only if it holds no domain"
             },
             "error": {
-              "type": "string",
-              "description": "Stable code why there is no answer, like in `Failure`",
-              "enum": [
-                "invalid_address",
-                "invalid_network",
-                "invalid_domain",
-                "invalid_asn",
-                "invalid_target",
-                "unknown_kind",
-                "missing_query",
-                "only_ipv4",
-                "missing_filter",
-                "not_two_things",
-                "not_a_list",
-                "unknown_field",
-                "too_many_things",
-                "other_address_type",
-                "invalid_request",
-                "invalid_option",
-                "not_a_list_of_texts",
-                "too_short",
-                "too_large",
-                "method_not_allowed",
-                "unknown_list",
-                "not_recognized",
-                "unknown",
-                "unknown_path",
-                "too_many_live_questions",
-                "no_answer",
-                "not_loaded",
-                "internal_error"
-              ]
+              "$ref": "#/components/schemas/ErrorCode",
+              "description": "Stable code why there is no answer, like in `Failure`"
             },
             "message": {
               "type": "string",
@@ -9725,6 +9197,458 @@
             }
           }
         }
+      },
+      "RoutedBlock": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "integer",
+            "description": "Number of IPv4 addresses."
+          },
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "Cities by number of addresses."
+          },
+          "first": {
+            "type": "string",
+            "description": "First address of the block."
+          },
+          "named_addresses": {
+            "type": "integer",
+            "description": "Addresses of the block with a reverse DNS name."
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "network": {
+                  "$ref": "#/components/schemas/Link",
+                  "description": "The autonomous system that announces the address."
+                },
+                "rpki": {
+                  "type": "string",
+                  "description": "Whether the owner signed permission for this origin. Valid: signed and matching. Invalid: signed for someone else, possibly a mistake or hijack. Unknown: not signed."
+                },
+                "visibility": {
+                  "type": "integer",
+                  "description": "Percentage of route collectors that see this route. A low value means it is announced only regionally."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Networks that announce the block. More than one can be intended or a hijack."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Address block as announced in global routing."
+          },
+          "reverse_domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "Domains in the reverse DNS names of its addresses."
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "anycast_addresses": {
+                "type": "integer",
+                "description": "Addresses announced from many places at once. A visitor reaches the nearest one, so their location says little."
+              },
+              "risky_addresses": {
+                "type": "integer",
+                "description": "Addresses with a risk of 0.4 or more."
+              },
+              "services": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "For addresses: anonymising services by address count. For a website: services whose verification record is in its DNS. Such a record shows an account existed, not that it is still used."
+              },
+              "threats": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Addresses by the main harmful activity reported for them."
+              },
+              "user_types": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "description": "Addresses by who typically uses them."
+              }
+            },
+            "additionalProperties": false,
+            "description": "What the addresses of the block are used for. IPv6 blocks are counted in networks of 64 bits, not in addresses."
+          },
+          "websites": {
+            "$ref": "#/components/schemas/List",
+            "description": "Websites from a list of about 5 million popular domains that answer on these addresses."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompanyFacts": {
+        "type": "object",
+        "properties": {
+          "employees": {
+            "type": "integer",
+            "description": "Number of employees, from Wikidata, at most three years old."
+          },
+          "employees_year": {
+            "type": "integer",
+            "description": "Year of the number of employees."
+          },
+          "exchange": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Stock exchanges where it is listed."
+          },
+          "founded": {
+            "type": "integer",
+            "description": "Year of foundation, from Wikidata."
+          },
+          "founder": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Founders, from Wikidata."
+          },
+          "headquarters": {
+            "type": "string",
+            "description": "Seat of the company, from Wikidata."
+          },
+          "industry": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Industries, from Wikidata."
+          },
+          "isin": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "International number of its share."
+          },
+          "legal_form": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Legal form, from Wikidata."
+          },
+          "lei": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Legal entity identifier, the worldwide number of companies in finance."
+          },
+          "owner": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who owns it, from Wikidata."
+          },
+          "parent": {
+            "type": "string",
+            "description": "Parent company, from Wikidata."
+          },
+          "subsidiary": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Companies it owns now, at least a quarter of each, from Wikidata."
+          },
+          "ticker": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Symbol of its share."
+          },
+          "wikidata": {
+            "type": "string",
+            "description": "Entry of the company in Wikidata. The facts about the company are from there."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What Wikidata knows of the company, such as its foundation and seat."
+      },
+      "Transfer": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Day the registry recorded the transfer.",
+            "format": "date"
+          },
+          "from": {
+            "type": "string",
+            "description": "Previous holder."
+          },
+          "from_registry": {
+            "type": "string",
+            "description": "Registry that kept the block before.",
+            "enum": [
+              "afrinic",
+              "apnic",
+              "arin",
+              "lacnic",
+              "ripencc"
+            ]
+          },
+          "is_merger": {
+            "type": "boolean",
+            "description": "The transfer came from a merger or takeover, not a sale."
+          },
+          "to": {
+            "type": "string",
+            "description": "New holder."
+          },
+          "to_registry": {
+            "type": "string",
+            "description": "Registry that keeps the block now.",
+            "enum": [
+              "afrinic",
+              "apnic",
+              "arin",
+              "lacnic",
+              "ripencc"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NameOrMailServer": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "description": "Addresses of the server, with their networks."
+          },
+          "host": {
+            "type": "string",
+            "description": "Full host name."
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Company that runs it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MailDomainType": {
+        "type": "string",
+        "enum": [
+          "disposable",
+          "forwarding",
+          "mailbox",
+          "isp",
+          "hosting",
+          "other"
+        ],
+        "description": "`disposable` gives out throwaway addresses, `forwarding` passes mail on to a real mailbox, `mailbox` and `isp` have ordinary mailboxes, `hosting` receives mail for many other domains, `other` is on no list, such as the domain of a company"
+      },
+      "DisposableEvidence": {
+        "type": "string",
+        "enum": [
+          "mail_server",
+          "careful_list",
+          "checked_list",
+          "collected_list"
+        ],
+        "description": "Only if disposable, from sure to unsure: its mail goes to a throwaway service, it is on a list whose keepers check every entry, on a list collected first-hand from such services, or only on lists put together from others"
+      },
+      "ReverseNames": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "description": "Reverse DNS names (PTR records). Empty if there are none, null if not known. IPv6 names our scan has not found and IPv4 blocks of 256 addresses where it found none are asked right now. An answer that takes longer than 0.3 seconds is null, ask again a few minutes later. For the fastest answer leave out `ptr` with `fields`, then nothing is asked. `batch` and the start of a network never ask",
+        "examples": [
+          [
+            "one.one.one.one"
+          ]
+        ]
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "Stable code for programs",
+        "enum": [
+          "invalid_address",
+          "invalid_network",
+          "invalid_domain",
+          "invalid_asn",
+          "invalid_target",
+          "unknown_kind",
+          "missing_query",
+          "only_ipv4",
+          "missing_filter",
+          "not_two_things",
+          "not_a_list",
+          "unknown_field",
+          "unknown_parameter",
+          "unknown_value",
+          "too_many_things",
+          "other_address_type",
+          "invalid_request",
+          "invalid_option",
+          "not_a_list_of_texts",
+          "too_short",
+          "too_large",
+          "method_not_allowed",
+          "unknown_list",
+          "not_recognized",
+          "unknown",
+          "unknown_path",
+          "too_many_requests",
+          "too_many_live_questions",
+          "no_answer",
+          "not_loaded",
+          "internal_error"
+        ]
+      },
+      "WebsiteCategory": {
+        "type": "string",
+        "description": "Label of a website, explained in /glossary.json",
+        "enum": [
+          "ipv6",
+          "behind_cdn",
+          "own_network",
+          "several_networks",
+          "own_dns",
+          "several_dns_operators",
+          "signed_dns",
+          "own_mail",
+          "no_mail_server",
+          "strict_senders",
+          "dmarc_enforced",
+          "dmarc_monitoring",
+          "limited_issuers",
+          "runs_a_network",
+          "government",
+          "military",
+          "education",
+          "disposable_mail",
+          "blocked_by_ad_blockers"
+        ]
+      },
+      "NetworkCategory": {
+        "type": "string",
+        "description": "Label of a network, explained in /glossary.json",
+        "enum": [
+          "residential",
+          "cellular",
+          "business",
+          "hosting",
+          "cdn",
+          "content",
+          "transit",
+          "exchange",
+          "infrastructure",
+          "education",
+          "government",
+          "military",
+          "non-profit",
+          "tier_1",
+          "large_transit",
+          "large_access",
+          "edge",
+          "multihomed",
+          "anycast",
+          "web_hosting",
+          "tor_exits",
+          "vpn_exits",
+          "proxies",
+          "risky",
+          "ipv6",
+          "ipv6_only",
+          "fully_signed",
+          "invalid_routes",
+          "contested_routes",
+          "unannounced",
+          "authorised_upstreams"
+        ]
+      },
+      "CompanyCategory": {
+        "type": "string",
+        "description": "Label of a company, explained in /glossary.json",
+        "enum": [
+          "banking",
+          "insurance",
+          "health",
+          "energy",
+          "media",
+          "advertising",
+          "video_games",
+          "gambling",
+          "aviation",
+          "aerospace_and_defence",
+          "automotive",
+          "transport",
+          "retail",
+          "travel",
+          "real_estate",
+          "software",
+          "cybersecurity",
+          "electronics",
+          "justice",
+          "research",
+          "culture",
+          "religion",
+          "sports",
+          "agriculture",
+          "food",
+          "water",
+          "construction",
+          "metals",
+          "chemicals",
+          "manufacturing",
+          "consulting",
+          "telecommunications",
+          "government",
+          "residential",
+          "education",
+          "business",
+          "hosting",
+          "content",
+          "military",
+          "non-profit",
+          "transit",
+          "cellular",
+          "exchange",
+          "infrastructure",
+          "cdn"
+        ]
       }
     },
     "headers": {

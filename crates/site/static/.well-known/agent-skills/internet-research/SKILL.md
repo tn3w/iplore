@@ -13,7 +13,7 @@ Please send a `User-Agent` with a contact link of whoever runs you, such as
 
 | Question | Request | Tool |
 | --- | --- | --- |
-| What is this? | `GET /api/search?q={anything}`, the first entry is the best guess | `describe` |
+| What is this? | `GET /api/search?q={anything}`, the first of `items` is the best guess | `describe` |
 | Everything about it | `GET /api/{kind}/{id}` | `describe` |
 | An address block | `GET /api/network/{address}/{length}` | `describe` |
 | More of a list | `GET /api/{kind}/{id}/{list}?page=1` | `list` |
@@ -102,8 +102,8 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 
 1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and
 registries are limited further, to 1,000 an hour for each visitor, and then also answer 429.
-Domains asked before do not count. Errors are JSON with a code in `error`,
-only the 429 of the request limit is plain text.
+Domains asked before do not count. Errors are JSON with a code in `error`.
+A parameter, field or value of a filter that does not exist is refused with 400, the message names it.
 
 If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
 

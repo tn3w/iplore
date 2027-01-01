@@ -5,6 +5,7 @@ mod answer;
 mod atlas;
 mod badge;
 mod check;
+mod contract;
 mod downloads;
 mod draw;
 mod emails;
@@ -432,7 +433,8 @@ fn as_json(body: String, keep: Keep) -> Text {
 async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Text {
     let store = current(&data.atlas)?;
     let found = explore::search(&store, search.asked()?, &search.kind)?;
-    as_json(json!(found).to_string(), Keep::UntilNewData)
+    let found = json!({ "total": found.len(), "items": found });
+    as_json(found.to_string(), Keep::UntilNewData)
 }
 
 /// The texts of a JSON list, or nothing for plain text.
@@ -560,8 +562,7 @@ async fn find_websites(
     let found = data.in_turn(move |data| {
         let found = filter::websites(&*current(&data.atlas)?, &filters)?;
         let query = query.unwrap_or_default();
-        let names = &filter::WEBSITE_PARAMETERS;
-        Ok(filter::paged(found, "websites", &query, filters.page(), names))
+        Ok(atlas::paged(found, filters.page(), "/api/websites", &query))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -591,8 +592,7 @@ async fn find_members(
     let found = data.in_turn(move |data| {
         let found = filter::members(&*current(&data.atlas)?, kind, &filters)?;
         let query = query.unwrap_or_default();
-        let names = &filter::MEMBER_PARAMETERS;
-        Ok(filter::paged(found, kind, &query, filters.page(), names))
+        Ok(atlas::paged(found, filters.page(), &format!("/api/{kind}"), &query))
     });
     as_json(found.await?.to_string(), Keep::UntilNewData)
 }
@@ -1077,11 +1077,11 @@ mod tests {
     /// arguments and say what is missing or wrong.
     #[tokio::test]
     async fn every_tool_answers() {
-        let loading = LOADING.message;
-        let no_domain = NOT_A_DOMAIN.message;
+        let loading = &LOADING.message[..];
+        let no_domain = &NOT_A_DOMAIN.message[..];
         let calls = [
-            ("lookup_ip", json!({ "address": "x" }), NOT_AN_ADDRESS.message),
-            ("reverse_dns", json!({ "address": "x" }), NOT_AN_ADDRESS.message),
+            ("lookup_ip", json!({ "address": "x" }), &NOT_AN_ADDRESS.message[..]),
+            ("reverse_dns", json!({ "address": "x" }), &NOT_AN_ADDRESS.message[..]),
             ("describe", json!({ "thing": "AS13335" }), loading),
             ("list", json!({ "thing": "AS13335", "list": "websites" }), loading),
             ("search", json!({ "query": "cloud" }), loading),

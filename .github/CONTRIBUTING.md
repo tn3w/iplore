@@ -265,6 +265,7 @@ A block of the database can lie in several routes, so `routes_of` splits it wher
 begins. IPv6 is counted in networks of 64 bits: an address count would exceed every number.
 
 A new field, list or category needs a text in `glossary.json` and its type in `openapi.json`.
+Parameters and fields that are not in `openapi.json` are refused with 400 (`crates/site/src/contract.rs`).
 A new request usually also becomes a tool in `mcp.rs`.
 
 | file | answers |

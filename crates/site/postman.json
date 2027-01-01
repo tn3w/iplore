@@ -10,7 +10,7 @@
           "request": {
             "name": "Recognize anything and search by name",
             "description": {
-              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. An empty list means nothing was found.",
+              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. `total` is 0 if nothing was found.",
               "type": "text/plain"
             },
             "url": {
@@ -25,7 +25,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) What to look for. Names need at least 2 letters",
+                    "content": "What to look for. Names need at least 2 letters",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -34,7 +34,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these kinds, separated by commas: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Others are refused with 400",
+                    "content": "Only these kinds. Others are refused with 400: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "kind",
@@ -43,7 +43,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -52,7 +52,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -98,7 +98,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) The things",
+                    "content": "The things",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -107,7 +107,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -116,7 +116,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -162,7 +162,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -171,7 +171,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -230,7 +230,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) 2 to 10 things. Fewer or more are refused with 400",
+                    "content": "2 to 10 things. Fewer or more are refused with 400",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -239,7 +239,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -248,7 +248,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -279,7 +279,7 @@
           "request": {
             "name": "Find websites by what they use",
             "description": {
-              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas, and all of them must match, only `ending` takes one. At least one filter besides `not` is needed, at most 10 values together. Values that no website has are named in `unknown`.",
+              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas: all of them must match, but only one `ending`. At least one filter besides `not` is needed, at most 10 values together. Domains and AS numbers that nothing is known about are named in `unknown`.",
               "type": "text/plain"
             },
             "url": {
@@ -294,7 +294,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "Categories the website has: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`",
+                    "content": "Categories, the website has all of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "category",
@@ -303,7 +303,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`",
+                    "content": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "service",
@@ -312,7 +312,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Domains of the companies that run its name servers",
+                    "content": "Domains of the companies that run its name servers. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "dns",
@@ -321,7 +321,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Domains of the companies that receive its mail",
+                    "content": "Domains of the companies that receive its mail. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "mail",
@@ -330,7 +330,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Domains its SPF record allows to send mail",
+                    "content": "Domains its SPF record allows to send mail. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "sender",
@@ -339,7 +339,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Domains of the certificate authorities its CAA record allows",
+                    "content": "Domains of the certificate authorities its CAA record allows. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "issuer",
@@ -348,7 +348,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "AS numbers of the networks that host it",
+                    "content": "AS numbers of the networks that host it. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "network",
@@ -357,7 +357,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Categories the website must not have, same values as `category`",
+                    "content": "Categories, the website has none of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "not",
@@ -366,7 +366,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "One top-level domain, without the dot",
+                    "content": "Endings, the name has one of them. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "ending",
@@ -384,7 +384,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -393,7 +393,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -424,7 +424,7 @@
           "request": {
             "name": "Find networks by category and country",
             "description": {
-              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no network has are named in `unknown`: categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
+              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
               "type": "text/plain"
             },
             "url": {
@@ -439,7 +439,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "Categories the network has: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`",
+                    "content": "Categories, the network has all of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "category",
@@ -448,7 +448,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Two-letter codes of countries, the network is in any of them",
+                    "content": "Two-letter codes of countries, the network is in any of them. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "country",
@@ -457,7 +457,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Categories the network must not have, same values as `category`",
+                    "content": "Categories, the network has none of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "not",
@@ -475,7 +475,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -484,7 +484,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -515,7 +515,7 @@
           "request": {
             "name": "Find companies by category and country",
             "description": {
-              "content": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Values that no company has are named in `unknown`.",
+              "content": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together.",
               "type": "text/plain"
             },
             "url": {
@@ -530,7 +530,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "Categories the company has. By its trade: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`. By its networks: `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`",
+                    "content": "Categories, the company has all of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "category",
@@ -539,7 +539,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Two-letter codes of countries, the company is in any of them",
+                    "content": "Two-letter codes of countries, the company is in any of them. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "country",
@@ -548,7 +548,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Categories the company must not have, same values as `category`",
+                    "content": "Categories, the company has none of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
                     "type": "text/plain"
                   },
                   "key": "not",
@@ -566,7 +566,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -575,7 +575,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -621,7 +621,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Exactly 2 things, separated by a comma: AS number, address, network or domain",
+                    "content": "Exactly 2 things, separated by a comma: AS number, address, network or domain",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -630,7 +630,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -661,7 +661,7 @@
           "request": {
             "name": "Who is in a log",
             "description": {
-              "content": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`.",
+              "content": "Finds every IP address in any text, such as a server log or mail headers, and sums up who they are. Looks at the first 5,000 different addresses. The text is only processed in memory, never stored or logged. From a web page send it as `text/plain`. A text without addresses is answered with zeros.",
               "type": "text/plain"
             },
             "url": {
@@ -676,7 +676,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -735,7 +735,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
+                    "content": "URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -744,7 +744,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -790,7 +790,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -836,7 +836,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -882,7 +882,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -913,7 +913,7 @@
           "request": {
             "name": "An address with all its connections",
             "description": {
-              "content": "The answer of /lookup plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites.",
+              "content": "The answer of `/lookup/{address}` plus routes, registrations, transfers, clouds, Tor relays, sensors, servers and websites. **Only for a closer look** at one address, `/lookup/{address}` is smaller and faster.",
               "type": "text/plain"
             },
             "url": {
@@ -929,7 +929,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -971,7 +971,7 @@
           "request": {
             "name": "Which blocklists list an address right now",
             "description": {
-              "content": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
+              "content": "Asks three public blocklists of others (s5h.net, blocklist.de, DroneBL) over DNS whether they list the IPv4 address, and remembers the answer for an hour. Only blocklists that answered are counted, none are asked about addresses nobody can reach, such as private ones. This is their opinion, not part of the iplore data or its risk. They can be wrong, and 0 does not mean safe.",
               "type": "text/plain"
             },
             "url": {
@@ -988,7 +988,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1047,7 +1047,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1126,7 +1126,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1135,7 +1135,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1213,7 +1213,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1272,7 +1272,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1331,7 +1331,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1390,7 +1390,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1399,7 +1399,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1458,7 +1458,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1500,7 +1500,7 @@
           "request": {
             "name": "Is an email domain disposable?",
             "description": {
-              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists.",
+              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few of the 1,000 live questions an hour that each visitor has, so check long lists with `POST /api/email`.",
               "type": "text/plain"
             },
             "url": {
@@ -1516,7 +1516,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1573,7 +1573,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1633,7 +1633,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1691,7 +1691,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1769,7 +1769,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
+                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country, count and note, even if they are empty. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1778,7 +1778,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1846,7 +1846,7 @@
           "request": {
             "name": "Everything about an address",
             "description": {
-              "content": "Place, network, operator, abuse and reverse DNS names in one answer.",
+              "content": "Place, network, operator, abuse and reverse DNS names in one answer. **Use this one** for every visitor, request or line of a log: it is small and fast. `/api/ip/{address}` adds its connections.",
               "type": "text/plain"
             },
             "url": {
@@ -1861,7 +1861,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2017,7 +2017,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields. In lists they apply to every entry. Fields this answer lacks are left out, misspelled names are refused with `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2324,7 +2324,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks, purpose, company. `service`: websites, purpose, company. What is not known is left out",
                     "type": "text/plain"
                   },
                   "key": "show",
@@ -2427,7 +2427,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 for 10 seconds on every path. No header counts what is left, and as the 429 has no CORS header, a script on a website sees a network error: wait 10 seconds then. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, only the 429 of the limit is plain text. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 with the code `too_many_requests` and `Retry-After` for 10 seconds on every path but this documentation. `RateLimit-Policy` names the limit, no header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour: then the code is `too_many_live_questions`, and everything else still works. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, also the 429 of the limit. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Versions:** paths have no version, there is one API. Its version is `info.version` here: the first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know. All changes are in the [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md).\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
       "type": "text/plain"
     }
   }

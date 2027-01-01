@@ -5,7 +5,7 @@
 > website, 1,000 requests in 10 seconds.
 
 `GET https://ip.tn3w.dev/api/search?q=github.com` recognizes anything or finds it by name, the best match
-first, each with `kind` and `id`.
+first: `items` has the `kind` and `id` of each.
 `GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
 to whatever it belongs to. Fields without a value are null or missing. `?fields=network.asn,ptr` picks
 parts of any JSON answer. `GET /api/{kind}/{id}/{list}` reads a list in pages of 50, `next` is the path of the
@@ -13,9 +13,12 @@ next one. `?format=txt` answers the whole list, such as all blocks of a network 
 `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
 `/api/domain/github.com/ranges?format=txt`. `?format=csv` stops after 50,000 entries, then the header `Link`
 names the next page. Errors are
-JSON with a stable code in `error`, only the 429 of the request limit is plain text. It covers every
-path for 10 seconds, has `Retry-After` but no count of what is left, and as it lacks the CORS header, a script
-on a website sees a network error: wait 10 seconds then. `GET /lookup` tells about your own address. `unknown` in a filtered list names what was misspelled, the header `X-Unknown-Parameters` parameters that do not exist. Answers have an `ETag`.
+JSON with a stable code in `error`. A parameter, field or value of a filter that does not exist is refused with
+400, and the message names it. Above the request limit every path but this file, `/openapi.json` and `/docs`
+answers 429 `too_many_requests` for 10 seconds, with `Retry-After`. 429 `too_many_live_questions` is only about questions
+to DNS and registries, 1,000 an hour.
+`GET /lookup` tells about your own address, `GET /lookup/{address}` is the small and fast answer about any other,
+`/api/ip/{address}` adds its connections. Answers have an `ETag`.
 
 `GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and
 `GET /api/companies?category=banking&country=DE` find what matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of

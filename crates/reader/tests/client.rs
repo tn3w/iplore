@@ -67,6 +67,7 @@ fn calls_build_the_documented_url() {
         reply(200, "{}"),
         reply(200, "{}"),
         reply(200, "[]"),
+        reply(200, r#"{"total": 1, "items": [{"kind": "asn", "id": "1"}]}"#),
     ]);
 
     client.lookup("2606:4700::1").unwrap();
@@ -81,6 +82,7 @@ fn calls_build_the_documented_url() {
     client.companies(filters).unwrap();
     client.check_email("someone@example.org").unwrap();
     client.check_emails(&["someone@example.org", "", "a.com"]).unwrap();
+    assert_eq!(client.search("one").unwrap()[0].id, "1");
 
     let expected = [
         "/lookup/2606%3a4700%3a%3a1",
@@ -92,6 +94,7 @@ fn calls_build_the_documented_url() {
         "/api/companies?category=banking&country=de&page=0",
         "/api/email/example.org",
         r#"/api/email["example.org","","a.com"]"#,
+        "/api/search?q=one",
     ];
     assert_eq!(*requests.lock().unwrap(), expected);
 }

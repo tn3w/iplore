@@ -34,7 +34,7 @@ Please send a `User-Agent` with a contact link of whoever runs you, such as
   about them, `/country` and `/ptr` are empty then.
 - `ptr` can have dozens of names. They are all real PTR records and prove nothing.
 - `?fields=network.asn,place.country.code` picks parts of the answer.
-- Errors are JSON with a code in `error`, only the 429 of the request limit is plain text.
+- Errors are JSON with a code in `error`. A field that does not exist is refused with 400.
 - Networks like 8.8.8.0/24 lead to `/api/network/8.8.8.0/24`.
 
 ## Limits

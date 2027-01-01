@@ -18,8 +18,8 @@ export function listedWords(text) {
   return isList ? words : null;
 }
 
-const search = (text, options) =>
-  ask(`/api/search?${new URLSearchParams({ q: text })}`, options);
+const search = async (text, options) =>
+  (await ask(`/api/search?${new URLSearchParams({ q: text })}`, options)).items;
 
 export const findBest = async (text) => (await search(text).catch(() => []))[0];
 

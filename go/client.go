@@ -112,7 +112,8 @@ func (c *Client) Search(
 	ctx context.Context, name string, kinds ...string,
 ) ([]Link, error) {
 	query := given(map[string]string{"q": name, "kind": strings.Join(kinds, ",")})
-	return get[[]Link](ctx, c, query, "api", "search")
+	found, err := get[struct{ Items []Link }](ctx, c, query, "api", "search")
+	return found.Items, err
 }
 
 // Batch returns the main facts of any number of things of any kind, in the same order.

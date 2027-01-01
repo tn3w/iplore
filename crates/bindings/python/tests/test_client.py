@@ -100,6 +100,11 @@ def test_large_batches_are_split(server):
     assert [len(it.data.split()) for it in server.requests] == [1000, 1000, 500]
 
 
+def test_search_gives_the_entries_of_the_answer(server):
+    server.replies = [{"total": 1, "items": [{"id": "1"}]}]
+    assert iplore.search("one") == [{"id": "1"}]
+
+
 def test_items_go_through_all_pages(server):
     first = {"next": "/api/websites?page=1", "items": [{"id": "a"}]}
     server.replies = [first, {"next": None, "items": [{"id": "b"}]}]

@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: MIT
 
 use std::{
-    collections::HashSet,
+    borrow::Cow,
     hash::{DefaultHasher, Hash, Hasher},
-    sync::LazyLock,
     time::SystemTime,
 };
 
 use axum::{
     BoxError, Json,
     body::{Body, Bytes, to_bytes},
-    extract::{Query, Request, rejection::QueryRejection},
+    extract::{MatchedPath, Query, Request, rejection::QueryRejection},
     http::{
         Extensions, HeaderMap, HeaderName, HeaderValue, StatusCode,
         header::{
@@ -26,7 +25,7 @@ use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::{atlas::Format, table};
+use crate::{atlas::Format, contract::Call, table};
 
 const NEW_DATA_EVERY: u64 = 3600;
 const NEW_DATA_IS_LOADED: u64 = 20 * 60;
@@ -37,15 +36,14 @@ const JSON: HeaderValue = HeaderValue::from_static("application/json");
 const LIMIT: &str = "\"requests\";q=1000;w=10";
 const WAIT_SECONDS: &str = "60";
 const RATE_LIMIT_POLICY: HeaderName = HeaderName::from_static("ratelimit-policy");
-const UNKNOWN_PARAMETERS: HeaderName = HeaderName::from_static("x-unknown-parameters");
 
 pub const OF_VISITOR: &str = "other_address_type";
 
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub struct Failure {
     pub status: StatusCode,
     pub code: &'static str,
-    pub message: &'static str,
+    pub message: Cow<'static, str>,
 }
 
 impl Failure {
@@ -54,11 +52,15 @@ impl Failure {
         code: &'static str,
         message: &'static str,
     ) -> Self {
-        Self { status, code, message }
+        Self { status, code, message: Cow::Borrowed(message) }
     }
 
     pub const fn invalid(code: &'static str, message: &'static str) -> Self {
         Self::new(StatusCode::BAD_REQUEST, code, message)
+    }
+
+    pub fn naming(code: &'static str, message: String) -> Self {
+        Self { status: StatusCode::BAD_REQUEST, code, message: message.into() }
     }
 
     /// One of many asked at once, the others still have their answers.
@@ -131,38 +133,8 @@ struct Pages {
     next: Option<String>,
 }
 
-const UNKNOWN_FIELD: Failure = Failure::invalid(
-    "unknown_field",
-    "fields has a name that no answer has, see https://ip.tn3w.dev/docs",
-);
 const NOT_A_LIST: Failure =
     Failure::invalid("not_a_list", "only answers with a list can be CSV or text");
-
-static FIELD_NAMES: LazyLock<HashSet<String>> = LazyLock::new(|| {
-    let documents =
-        [include_str!("../static/openapi.json"), include_str!("../static/glossary.json")];
-    let documents = documents.map(|it| serde_json::from_str(it).expect("valid JSON"));
-    documents.iter().flat_map(names).collect()
-});
-
-static PARAMETERS: LazyLock<HashSet<String>> = LazyLock::new(|| {
-    let document = serde_json::from_str(include_str!("../static/openapi.json"));
-    let document: Value = document.expect("valid JSON");
-    let paths = document["paths"].as_object().into_iter().flat_map(Map::values);
-    let calls = paths.filter_map(Value::as_object).flat_map(Map::values);
-    let own = calls.filter_map(|call| call["parameters"].as_array()).flatten();
-    let shared = document["components"]["parameters"].as_object();
-    let all = own.chain(shared.into_iter().flat_map(Map::values));
-    let asked = all.filter(|parameter| parameter["in"] == "query");
-    asked.filter_map(|parameter| parameter["name"].as_str().map(String::from)).collect()
-});
-
-fn unknown_parameters(query: &str) -> Option<HeaderValue> {
-    let names = query.split('&').filter_map(|part| part.split('=').next());
-    let unknown = names.filter(|name| !name.is_empty() && !PARAMETERS.contains(*name));
-    let unknown = unknown.collect::<Vec<_>>().join(", ");
-    HeaderValue::from_str(&unknown).ok().filter(|names| !names.is_empty())
-}
 
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
@@ -173,13 +145,17 @@ pub async fn finish(request: Request, next: Next) -> Response {
     };
     let is_table = format != Format::Json;
     let is_whole = format == Format::Txt && page.is_none();
+    let path = request.extensions().get::<MatchedPath>();
+    let call = path.and_then(|path| Call::of(path.as_str(), request.method()));
+    let query = request.uri().query().unwrap_or_default();
+    if let Some(Err(failure)) = call.map(|call| call.check_parameters(query)) {
+        return failure.into_response();
+    }
     let known = request.headers().get(IF_NONE_MATCH).cloned();
-    let unknown = request.uri().query().and_then(unknown_parameters);
     let more = is_whole.then(|| (next.clone(), request.extensions().clone()));
 
     let mut response = next.run(request).await;
     response.headers_mut().insert(RATE_LIMIT_POLICY, HeaderValue::from_static(LIMIT));
-    response.headers_mut().extend(unknown.map(|names| (UNKNOWN_PARAMETERS, names)));
     let is_kept =
         response.headers().get(CACHE_CONTROL).is_some_and(|it| it != "no-store");
     if response.status().is_client_error() && !is_json(response.headers()) {
@@ -195,10 +171,10 @@ pub async fn finish(request: Request, next: Next) -> Response {
     };
     let next = next_page(&body).filter(|_| is_json(&parts.headers));
     if let Some(fields) = fields.as_ref().filter(|_| is_json(&parts.headers)) {
-        let Some(picked) = only(fields, &body) else {
-            return UNKNOWN_FIELD.into_response();
+        body = match only(fields, &body, call) {
+            Ok(picked) => picked,
+            Err(failure) => return failure.into_response(),
         };
-        body = picked;
         parts.headers.remove(CONTENT_LENGTH);
     }
     if is_table && is_json(&parts.headers) {
@@ -305,22 +281,20 @@ fn tag(body: &[u8]) -> String {
     format!("\"{:016x}\"", hasher.finish())
 }
 
-fn only(fields: &str, body: &Bytes) -> Option<Bytes> {
+fn only(fields: &str, body: &Bytes, call: Option<Call>) -> Result<Bytes, Failure> {
     let Ok(value) = serde_json::from_slice(body) else {
-        return Some(body.clone());
+        return Ok(body.clone());
     };
     let fields = fields.split(',').map(str::trim).filter(|field| !field.is_empty());
     let fields: Vec<Vec<&str>> = fields.map(|field| field.split('.').collect()).collect();
-    let answered = names(&value);
-    let is_known = |name: &&str| FIELD_NAMES.contains(*name) || answered.contains(*name);
-    if !fields.iter().flatten().all(is_known) {
-        return None;
+    if let Some(call) = call {
+        call.check_fields(&fields, &value)?;
     }
 
     let fields: Vec<Vec<&str>> =
         fields.into_iter().flat_map(|field| with_entries(&value, field)).collect();
     let fields: Vec<&[&str]> = fields.iter().map(Vec::as_slice).collect();
-    Some(pick(value, &fields).to_string().into())
+    Ok(pick(value, &fields).to_string().into())
 }
 
 /// A field of an answer with a list also means that field of every entry.
@@ -335,16 +309,6 @@ fn with_entries<'a>(value: &Value, field: Vec<&'a str>) -> Vec<Vec<&'a str>> {
 
 fn has(value: &Value, name: &str) -> bool {
     value.get(name).is_some()
-}
-
-fn names(value: &Value) -> HashSet<String> {
-    match value {
-        Value::Array(items) => items.iter().flat_map(names).collect(),
-        Value::Object(object) => {
-            object.values().flat_map(names).chain(object.keys().cloned()).collect()
-        }
-        _ => HashSet::new(),
-    }
 }
 
 fn pick(value: Value, fields: &[&[&str]]) -> Value {
@@ -421,7 +385,7 @@ mod tests {
         let value =
             json!([{ "a": { "b": 1, "c": 2 }, "d": [{ "e": 3, "f": 4 }], "g": 5 }]);
         let body = Bytes::from(value.to_string());
-        let left = |fields| only(fields, &body).unwrap();
+        let left = |fields| only(fields, &body, None).unwrap();
         assert_eq!(left("a.b, d.e,network.asn"), r#"[{"a":{"b":1},"d":[{"e":3}]}]"#);
         assert_eq!(left("a.b,a,"), r#"[{"a":{"b":1,"c":2}}]"#);
     }
@@ -430,12 +394,12 @@ mod tests {
     fn fields_of_a_list_are_those_of_its_entries() {
         let entry = json!({ "id": "a", "network": { "id": "1", "name": "One" } });
         let list = json!({ "id": "x", "total": 1, "items": [entry] }).to_string();
-        let left = |fields| only(fields, &list.clone().into()).unwrap();
+        let left = |fields| only(fields, &list.clone().into(), None).unwrap();
         assert_eq!(left("network.id"), r#"{"items":[{"network":{"id":"1"}}]}"#);
         assert_eq!(left("items.id"), r#"{"items":[{"id":"a"}]}"#);
         assert_eq!(left("id"), r#"{"id":"x","items":[{"id":"a"}]}"#);
         assert_eq!(left("total"), r#"{"total":1}"#);
-        let empty = only("name", &r#"{"total":0,"items":[]}"#.into()).unwrap();
+        let empty = only("name", &r#"{"total":0,"items":[]}"#.into(), None).unwrap();
         assert_eq!(empty, r#"{"items":[]}"#);
     }
 
@@ -451,26 +415,6 @@ mod tests {
         ] {
             let reason = format!("{start}{reason}");
             assert_eq!(message_for("invalid_request", &reason), message);
-        }
-    }
-
-    #[test]
-    fn parameters_that_do_nothing_are_named() {
-        let unknown = |query| unknown_parameters(query);
-        assert_eq!(unknown("fields=id&page=1&&not=vpn&q=a%20b"), None);
-        assert_eq!(unknown("type=NOPE&fields=id&foo").unwrap(), "type, foo");
-    }
-
-    #[tokio::test]
-    async fn misspelled_fields_are_refused() {
-        for (fields, status) in [
-            ("items.id", StatusCode::OK),
-            ("network.asn,lists.websites,ptr", StatusCode::OK),
-            ("items.id,netwrk", StatusCode::BAD_REQUEST),
-            ("network.bogus", StatusCode::BAD_REQUEST),
-        ] {
-            let response = ask(&format!("fields={fields}")).await;
-            assert_eq!(response.status(), status, "{fields}");
         }
     }
 

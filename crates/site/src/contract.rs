@@ -1,0 +1,175 @@
+// Copyright the iplore contributors
+// SPDX-License-Identifier: MIT
+
+use std::{iter::once, sync::LazyLock};
+
+use axum::http::Method;
+use serde_json::{Map, Value};
+
+use crate::Failure;
+
+static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../static/openapi.json")).expect("valid JSON")
+});
+
+/// What openapi.json promises about one request. Pages and pictures have no call.
+#[derive(Clone, Copy)]
+pub struct Call(&'static Value);
+
+impl Call {
+    pub fn of(path: &str, method: &Method) -> Option<Self> {
+        let method = if method == Method::HEAD { "get" } else { method.as_str() };
+        let call = DOCUMENT["paths"].get(path)?.get(method.to_lowercase())?;
+        Some(Self(call))
+    }
+
+    pub fn check_parameters(self, query: &str) -> Result<(), Failure> {
+        let known = self.parameters();
+        let names = query.split('&').filter_map(|part| part.split('=').next());
+        let unknown = names.filter(|it| !it.is_empty()).find(|it| !known.contains(it));
+        let Some(unknown) = unknown else { return Ok(()) };
+        let known = match known.join(", ") {
+            known if known.is_empty() => "it has none".into(),
+            known => format!("it has {known}"),
+        };
+        let message = format!("there is no parameter {unknown} here, {known}");
+        Err(Failure::naming("unknown_parameter", message))
+    }
+
+    fn parameters(self) -> Vec<&'static str> {
+        let all = self.0["parameters"].as_array().into_iter().flatten().map(target);
+        let asked = all.filter(|parameter| parameter["in"] == "query");
+        asked.filter_map(|parameter| parameter["name"].as_str()).collect()
+    }
+
+    pub fn check_fields(
+        self,
+        fields: &[Vec<&str>],
+        answer: &Value,
+    ) -> Result<(), Failure> {
+        let answered = &self.0["responses"]["200"]["content"]["application/json"];
+        let schema = of_kind(target(&answered["schema"]), &answer["kind"]);
+        let is_known = |field: &[&str]| {
+            offers(schema, field)
+                || offers(schema, &[&["items"], field].concat())
+                || has(answer, field)
+        };
+        let unknown = fields.iter().find(|field| !is_known(field));
+        unknown.map_or(Ok(()), |field| Err(unknown_field(schema, field)))
+    }
+}
+
+fn unknown_field(schema: &'static Value, field: &[&str]) -> Failure {
+    let outer = properties(schema);
+    let inner = outer.iter().find(|name| offers(schema, &[&[&name[..]], field].concat()));
+    let field = field.join(".");
+    let hint = match inner {
+        Some(name) => format!("did you mean {name}.{field}?"),
+        None => "see https://ip.tn3w.dev/docs".into(),
+    };
+    Failure::naming("unknown_field", format!("this answer has no field {field}, {hint}"))
+}
+
+/// Pages of different kinds share a path, only the schema of the answered kind counts.
+fn of_kind(schema: &'static Value, kind: &Value) -> &'static Value {
+    let pages = schema["anyOf"].as_array().into_iter().flatten().map(target);
+    let mut pages = pages.filter(|page| page["properties"]["kind"]["const"] == *kind);
+    pages.next().unwrap_or(schema)
+}
+
+fn target(value: &'static Value) -> &'static Value {
+    let path = value["$ref"].as_str().and_then(|path| path.strip_prefix('#'));
+    path.and_then(|path| DOCUMENT.pointer(path)).unwrap_or(value)
+}
+
+fn parts(schema: &'static Value) -> impl Iterator<Item = &'static Value> {
+    let referred = once(target(schema)).filter(|_| schema.get("$ref").is_some());
+    let choices =
+        ["anyOf", "allOf"].into_iter().filter_map(|name| schema[name].as_array());
+    referred.chain(choices.flatten()).chain(schema.get("items"))
+}
+
+fn offers(schema: &'static Value, field: &[&str]) -> bool {
+    let Some((name, rest)) = field.split_first() else { return true };
+    let property = schema["properties"].get(name);
+    let other = schema.get("additionalProperties").filter(|other| other.is_object());
+    let is_open = schema["type"] == "object"
+        && schema.get("properties").is_none()
+        && other.is_none();
+    is_open
+        || property.or(other).is_some_and(|inner| offers(inner, rest))
+        || parts(schema).any(|part| offers(part, field))
+}
+
+fn properties(schema: &'static Value) -> Vec<&'static String> {
+    let own = schema["properties"].as_object().into_iter().flat_map(Map::keys);
+    own.chain(parts(schema).flat_map(properties)).collect()
+}
+
+fn has(value: &Value, field: &[&str]) -> bool {
+    let Some((name, rest)) = field.split_first() else { return true };
+    match value {
+        Value::Array(items) => items.iter().any(|item| has(item, field)),
+        value => value.get(name).is_some_and(|inner| has(inner, rest)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn call(path: &str) -> Call {
+        Call::of(path, &Method::GET).unwrap()
+    }
+
+    #[test]
+    fn parameters_that_do_nothing_are_refused() {
+        let message = |path, query| {
+            let failure = call(path).check_parameters(query).err();
+            failure.map(|failure| failure.message.into_owned())
+        };
+        assert_eq!(message("/api/websites", "fields=id&page=1&&not=vpn&q"), Some(
+            "there is no parameter q here, it has category, service, dns, mail, sender, \
+             issuer, network, not, ending, page, format, fields".into()
+        ));
+        assert_eq!(message("/api/search", "q=a%20b&kind=asn"), None);
+        let none = "there is no parameter now here, it has none";
+        assert_eq!(message("/ip", "now=1"), Some(none.into()));
+        assert!(Call::of("/ipv4", &Method::GET).is_none());
+        assert!(Call::of("/ip", &Method::POST).is_none());
+    }
+
+    #[test]
+    fn fields_that_an_answer_never_has_are_refused() {
+        let message = |path: &str, kind: &str, field: &str| {
+            let field: Vec<&str> = field.split('.').collect();
+            let answer = json!({ "kind": kind, "new": [{ "one": 1 }] });
+            let failure = call(path).check_fields(&[field], &answer).err();
+            failure.map(|failure| failure.message.into_owned())
+        };
+        let page = "/api/{kind}/{id}";
+        for (path, kind, field) in [
+            (page, "asn", "facts.name"),
+            (page, "asn", "facts.company.id"),
+            (page, "asn", "lists.websites.items.id"),
+            (page, "asn", "new.one"),
+            ("/lookup/{address}", "", "place.country.code"),
+            ("/api/search", "", "id"),
+            ("/api/shared", "", "items.shared_by.thing"),
+            ("/api/network/{address}/{length}/{list}", "", "provider"),
+        ] {
+            assert_eq!(message(path, kind, field), None, "{path} {field}");
+        }
+        for (path, kind, field, hint) in [
+            (page, "asn", "name", "name, did you mean facts.name?"),
+            (page, "asn", "facts.founded", "facts.founded, see https://ip.tn3w.dev/docs"),
+            ("/lookup/{address}", "", "asn", "asn, did you mean network.asn?"),
+            ("/api/search", "", "bogus", "bogus, see https://ip.tn3w.dev/docs"),
+        ] {
+            let expected = format!("this answer has no field {hint}");
+            assert_eq!(message(path, kind, field), Some(expected), "{path} {field}");
+        }
+    }
+}

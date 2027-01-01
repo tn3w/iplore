@@ -267,7 +267,7 @@ impl Tools {
     fn search(&self, Parameters(query): Parameters<Words>) -> CallToolResult {
         let found = current(&self.data.atlas).and_then(|store| {
             let found = explore::search(&store, query.query.trim(), &query.kind)?;
-            Ok(json!({ "items": found }))
+            Ok(json!({ "total": found.len(), "items": found }))
         });
         answer(found)
     }

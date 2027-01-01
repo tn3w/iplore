@@ -218,7 +218,7 @@ class Client:
         return self._text("ip").strip()
 
     def search(self, name: str) -> list[Link]:
-        return self._json("api", "search", q=name)
+        return self._json("api", "search", q=name)["items"]
 
     def batch(self, things: Iterable[str]) -> list[BatchEntry]:
         """Main facts of any number of things, sent 1,000 at a time."""
