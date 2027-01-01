@@ -268,8 +268,9 @@ A new field, list or category needs a text in `glossary.json` and its type in `o
 Parameters and fields that are not in `openapi.json` are refused with 400 (`crates/site/src/contract.rs`).
 A new request usually also becomes a tool in `mcp.rs`.
 
-`uv run crates/site/schema.py [address]` asks a server every example of its `openapi.json` and all lists
-of nine things, and checks the answers against it. It also refuses fields that the file does not describe.
+`uv run crates/site/schema.py [address] [seed]` checks the answers of a server against its
+`openapi.json`: the examples, every category and about 600 random pages and lists that these answers
+link to, others every day. It also refuses fields that the file does not describe.
 The workflow `schema` validates the file on every pull request and checks `ip.tn3w.dev` every day: pull
 requests have no atlas to answer with, so run it yourself after a deploy.
 

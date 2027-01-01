@@ -94,6 +94,15 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50. Pages of addresses and networks then lack every field with `total` and `items`",
+                    "type": "text/plain"
+                  },
+                  "key": "lists",
+                  "value": "false"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Most entries shown of every list. The path of a list has all",
                     "type": "text/plain"
                   },
@@ -1126,7 +1135,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50. Pages of addresses and networks then lack every field with `total` and `items`",
                     "type": "text/plain"
                   },
                   "key": "lists",
@@ -1198,6 +1207,15 @@
                 "{{baseUrl}}"
               ],
               "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50. Pages of addresses and networks then lack every field with `total` and `items`",
+                    "type": "text/plain"
+                  },
+                  "key": "lists",
+                  "value": "false"
+                },
                 {
                   "disabled": true,
                   "description": {
@@ -1403,7 +1421,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50. Pages of addresses and networks then lack every field with `total` and `items`",
                     "type": "text/plain"
                   },
                   "key": "lists",
@@ -1846,7 +1864,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50. Pages of addresses and networks then lack every field with `total` and `items`",
                     "type": "text/plain"
                   },
                   "key": "lists",
@@ -2128,7 +2146,7 @@
           "request": {
             "name": "Check the DNS and mail settings of a domain",
             "description": {
-              "content": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
+              "content": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file. An answer is kept for up to 10 minutes.",
               "type": "text/plain"
             },
             "url": {
@@ -2196,7 +2214,7 @@
           "request": {
             "name": "DNS records of a host name",
             "description": {
-              "content": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
+              "content": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain. An answer is kept for up to 5 minutes, but never longer than its lowest `ttl`, which is the one of the moment of asking.",
               "type": "text/plain"
             },
             "url": {
@@ -2269,7 +2287,7 @@
           "request": {
             "name": "Is an email domain disposable?",
             "description": {
-              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few live questions, so check long lists with `POST /api/email`.",
+              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few live questions, so check long lists with `POST /api/email`. An answer is kept for up to 10 minutes.",
               "type": "text/plain"
             },
             "url": {

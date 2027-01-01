@@ -230,6 +230,9 @@ pub fn has_entity(store: &Store, kind: &str, id: &str) -> bool {
 }
 
 pub fn named(store: &Store, kind: &str, id: &str) -> Option<Value> {
+    if ["ip", "network", "domain"].contains(&kind) {
+        return Some(operator_link(kind, id));
+    }
     let id = known_id(kind, id);
     let facts = facts(store, kind, &id)?;
     let mut named = link(kind, id);
@@ -493,7 +496,7 @@ pub fn describe_domain(
             let addresses = store.table("hosts").get(host).map(raw).unwrap_or_default();
             json!({
                 "host": host,
-                "operator": operator(host).map(operator_link),
+                "operator": operator(host).map(|it| operator_link("domain", it)),
                 "addresses": located(&addresses),
             })
         });
@@ -507,7 +510,7 @@ pub fn describe_domain(
     for field in ["senders", "report_readers", "certificate_issuers"] {
         if let Some(Value::Array(names)) = facts.get_mut(field) {
             names.iter_mut().for_each(|name| {
-                *name = operator_link(name.as_str().unwrap_or_default());
+                *name = operator_link("domain", name.as_str().unwrap_or_default());
             });
         }
     }
@@ -519,7 +522,8 @@ pub fn describe_domain(
     };
     let mut lists = json!({
         "addresses": { "total": addresses.len(), "items": addresses },
-        "ranges": range_page(store, name, Page::default()),
+        "ranges": range_page(store, name, Page::default())
+            .unwrap_or_else(|| listed(0, std::iter::empty())),
     });
     let users = DOMAIN_USERS.map(|table| websites(table, operator(name).unwrap_or(name)));
     let same_name = websites("same_name", name.split('.').next().unwrap_or_default());
@@ -558,9 +562,9 @@ pub fn used_by(store: &Store, link: &Value) -> Option<u64> {
     }
 }
 
-fn operator_link(domain: &str) -> Value {
-    let mut found = link("domain", domain);
-    let name = operator_name(domain);
+fn operator_link(kind: &str, id: &str) -> Value {
+    let mut found = link(kind, id);
+    let name = operator_name(id);
     if !name.is_empty() {
         found["name"] = name.into();
     }

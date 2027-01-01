@@ -612,7 +612,10 @@ async fn check_emails(
 }
 
 async fn dns_records(State(data): State<Data>, Path(host): Path<String>) -> Found {
-    as_json(find_records(&data, &host).await?, Keep::Minutes)
+    let found = find_records(&data, &host).await?;
+    let host = found["host"].as_str().unwrap_or_default();
+    let seconds = data.live.seconds_left(host, live::ALL_RECORDS);
+    as_json(found, Keep::Seconds(seconds))
 }
 
 async fn find_path(State(data): State<Data>, Query(search): Query<Search>) -> Found {

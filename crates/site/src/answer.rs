@@ -110,6 +110,7 @@ pub enum Keep {
     Days,
     Hour,
     Minutes,
+    Seconds(u64),
     /// Caches ask each time whether it is still the same.
     Checked,
     Never,
@@ -126,6 +127,7 @@ impl Keep {
             Self::Days => "public, max-age=86400, s-maxage=604800".into(),
             Self::Hour => "public, max-age=3600".into(),
             Self::Minutes => "public, max-age=300".into(),
+            Self::Seconds(seconds) => format!("public, max-age={seconds}"),
             Self::Checked => "public, no-cache".into(),
             Self::Never => "no-store".into(),
         };
@@ -206,7 +208,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
             call.complete(&mut found);
         }
         if let Some(page) = found.as_object_mut().filter(|_| lists == Some(false)) {
-            page.shift_remove("lists");
+            // those of addresses and networks are next to their facts
+            page.retain(|name, value| name != "lists" && !is_list(value));
         }
         if let Some(shown) = shown {
             shorten_lists(&mut found, shown);
@@ -291,6 +294,10 @@ fn message_for(code: &str, reason: &str) -> String {
         }
         _ => reason.into(),
     }
+}
+
+fn is_list(value: &Value) -> bool {
+    has(value, "items") && has(value, "total")
 }
 
 fn entries_of_lists(limit: &str) -> Result<usize, ()> {

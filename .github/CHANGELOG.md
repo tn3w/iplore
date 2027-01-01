@@ -8,7 +8,7 @@ day and named by date.
 - API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
 - API 4.1.0: `nulls=false` leaves out unknown values, `limit` up to 50 shortens the lists of a page
 - API: the specification and llms.txt promise to announce breaking changes 90 days before, as the terms do
-- The Postman collection has API 4.2.0
+- The Postman collection has API 4.3.0
 - API: `nearby_websites` counts only the websites it lists, not those of the address itself
 - API: paths that do not exist are answered with JSON, browsers still get a page
 - `.mmdb` files are for generic readers such as `maxminddb`: the `geoip2` packages of MaxMind refuse them,
@@ -22,7 +22,11 @@ day and named by date.
 - API: a JSON list for `/api/batch` gets one answer for every entry in the same order, also for empty ones
 - API: after something recognized `/api/search` lists only what starts the same: no Rio de Janeiro for `DE`
 - Databases: without cities that GeoNames marks as duplicates
-- A daily check compares the answers of the API with `openapi.json`
+- API 4.3.0: `lists=false` also for addresses and blocks: 8.0.0.0/8 then has 1 KB instead of 65
+- API: records of `/api/dns/{host}` are kept for 5 minutes at most and never longer than their `ttl`, not for hours
+- API: `lists.ranges` of a domain without any is an empty list instead of null, `count` of a company or network can be null
+- API: websites have the same name everywhere, GitHub also in `/api/search` and as one of the `things` of `/api/shared`
+- A daily check compares about 700 answers of the API with `openapi.json`, others every day
 - MCP: `batch` answers `{"total": …, "items": […]}` like the API, its list was inside of a second `items`
 
 ## 0.9.0 (2027-01-01)

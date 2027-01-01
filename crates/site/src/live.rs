@@ -81,6 +81,8 @@ const DNS: Source = Source {
     most: 1_200,
     window: MINUTE,
 };
+/// The records themselves are promised as they are right now.
+const RECORDS: Source = Source { lasts: Duration::from_secs(300), ..DNS };
 const REVERSE: Source = Source { name: "reverse", ..DNS };
 const BLOCKLISTS: Source =
     Source { name: "blocklists", lasts: HOUR, most: 300, window: MINUTE };
@@ -184,11 +186,17 @@ impl Live {
         host: &str,
         types: &'static [(&str, u16)],
     ) -> Result<Value, Failure> {
+        let subject = records_of(host, types);
         let host = host.to_string();
-        let subject = format!("{} records {host}", types.len());
-        let found =
-            self.ask(subject, &DNS, move |agent, _| ask_records(agent, &host, types));
-        found.await?.ok_or(NO_ANSWER)
+        let question = move |agent: &Agent, _: &str| ask_records(agent, &host, types);
+        self.ask(subject, &RECORDS, question).await?.ok_or(NO_ANSWER)
+    }
+
+    /// How long the records of `dns` are still kept, never longer than their TTL.
+    pub fn seconds_left(&self, host: &str, types: &[(&str, u16)]) -> u64 {
+        let answers = self.answers.lock().unwrap();
+        let until = answers.get(&records_of(host, types)).map(|(until, _)| *until);
+        until.map_or(0, |it| it.saturating_duration_since(Instant::now()).as_secs())
     }
 
     pub async fn names(&self, address: IpAddr) -> Result<Vec<String>, Failure> {
@@ -243,7 +251,10 @@ impl Live {
         // remembered in here, so a late answer is there for the next visitor
         let answer = spawn_blocking(move || {
             let asked = question(&live.agent, &subject);
-            let lasts = if asked.is_some() { lasts } else { lasts.min(FAILURE_LASTS) };
+            let lasts = match &asked {
+                Some(answer) => lasts.min(lowest_ttl(answer)),
+                None => lasts.min(FAILURE_LASTS),
+            };
             // an old answer is better than none
             let answer = asked.or_else(|| live.outdated(&subject));
             live.remember(subject, Instant::now() + lasts, answer.clone());
@@ -295,6 +306,15 @@ impl Live {
         }
         is_free
     }
+}
+
+fn records_of(host: &str, types: &[(&str, u16)]) -> String {
+    format!("{} records {host}", types.len())
+}
+
+fn lowest_ttl(answer: &Value) -> Duration {
+    let lasts = items(&answer["records"]).filter_map(|record| record["ttl"].as_u64());
+    lasts.min().map_or(Duration::MAX, Duration::from_secs)
 }
 
 fn household(address: IpAddr) -> IpAddr {
@@ -663,6 +683,17 @@ mod tests {
         ] {
             assert_eq!(record_value(name, data), value, "{data}");
         }
+    }
+
+    #[test]
+    fn records_are_kept_until_the_first_runs_out() {
+        let records = json!({ "records": [{ "ttl": 300 }, { "ttl": 20 }] });
+        assert_eq!(lowest_ttl(&records), Duration::from_secs(20));
+        assert_eq!(lowest_ttl(&json!({ "records": [] })), Duration::MAX);
+        let (live, name) = (Live::default(), records_of("a.de", TEXT_RECORDS));
+        assert_eq!(live.seconds_left("a.de", TEXT_RECORDS), 0);
+        live.remember(name, Instant::now() + Duration::from_secs(20), None);
+        assert!((18..=20).contains(&live.seconds_left("a.de", TEXT_RECORDS)));
     }
 
     #[test]
