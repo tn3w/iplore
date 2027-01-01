@@ -12,6 +12,8 @@ use crate::{
     ending, texts,
 };
 
+/// Domains of one owner per line, where neither DNS nor network shows it.
+const SAME_OPERATORS: &str = include_str!("same-operators.txt");
 const LISTED: usize = 100;
 const SHORTEST_NAME: usize = 4;
 const MOST_NEIGHBOURS: u64 = 100;
@@ -218,10 +220,16 @@ fn is_same_operator(
                 && count_of(store, "report_users", reader) <= MOST_PRIVATE
     };
     operator(name) == operator(other_name)
+        || is_known_family(name, other_name)
         || is_same_name && field(other, "report_readers").iter().any(is_own_reader)
         || servers.concat().iter().any(is_own_operator)
         || servers[0].iter().any(is_shared_server)
         || share_a_place(store, facts, other, MOST_NEIGHBOURS)
+}
+
+fn is_known_family(name: &str, other: &str) -> bool {
+    let has = |line: &str, name| line.split(' ').any(|it| it == name);
+    SAME_OPERATORS.lines().any(|line| has(line, name) && has(line, other))
 }
 
 fn label_of(name: &str) -> &str {
@@ -335,6 +343,20 @@ mod tests {
             let found = is_same_operator(&store, (name, &own), (other, &others));
             assert_eq!(found, is_same, "{name} {other}");
         }
+    }
+
+    #[test]
+    fn families_are_known_by_name_and_no_domain_has_two() {
+        assert!(is_known_family("github.com", "github.dev"));
+        assert!(is_known_family("amazon.jobs", "amazon.com"));
+        assert!(!is_known_family("github.com", "amazon.jobs"));
+        assert!(!is_known_family("github.com", "githubhelp.com"));
+
+        let mut names: Vec<&str> = SAME_OPERATORS.split_whitespace().collect();
+        let listed = names.len();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), listed);
     }
 
     #[test]
