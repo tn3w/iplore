@@ -56,6 +56,11 @@ test("calls build the documented URL", () =>
     ]);
   }));
 
+test("search gives the entries of the answer", () =>
+  serve([[200, '{"total": 1, "items": [{"id": "1"}]}']], async (client) => {
+    assert.deepEqual(await client.search("one"), [{ id: "1" }]);
+  }));
+
 test("large batches are split", () =>
   serve([[200, '[{"kind": "ip"}]']], async (client, requests) => {
     const answers = await client.batch(Array(2500).fill("1.1.1.1"));

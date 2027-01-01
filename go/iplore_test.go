@@ -263,16 +263,19 @@ func TestAClientNeedsNoSettings(t *testing.T) {
 	var asked, agent string
 	handler := func(writer http.ResponseWriter, request *http.Request) {
 		asked, agent = request.URL.RequestURI(), request.UserAgent()
-		_, _ = writer.Write([]byte("[]"))
+		_, _ = writer.Write([]byte(`{"total": 1, "items": [{"id": "5511"}]}`))
 	}
 	server := httptest.NewServer(http.HandlerFunc(handler))
 	defer server.Close()
 
 	client := Client{BaseURL: server.URL + "/", UserAgent: "shop/1.0 (mail@example.org)"}
-	_, err := client.Search(t.Context(), "orange", "company", "asn")
+	found, err := client.Search(t.Context(), "orange", "company", "asn")
 
 	if err != nil || asked != "/api/search?kind=company%2Casn&q=orange" {
 		t.Errorf("got %v from %q", err, asked)
+	}
+	if len(found) != 1 || found[0].ID != "5511" {
+		t.Errorf("found %v", found)
 	}
 	if agent != client.UserAgent {
 		t.Errorf("asked as %q", agent)

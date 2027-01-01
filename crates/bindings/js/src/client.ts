@@ -163,8 +163,9 @@ export class Client {
    * Finds networks, companies, places, services and websites by their name. An address,
    * AS number, domain, URL or email address is recognized and comes first.
    */
-  search(name: string): Promise<Link[]> {
-    return this.#get(["api", "search"], { q: name });
+  async search(name: string): Promise<Link[]> {
+    const found = await this.#get<{ items: Link[] }>(["api", "search"], { q: name });
+    return found.items;
   }
 
   /** Main facts of any number of things of any kind, sent 1,000 at a time. */

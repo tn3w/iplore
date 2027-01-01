@@ -166,7 +166,7 @@ async function find(text) {
   if (text.trim().toLowerCase() === "me") return VISITOR;
   const kinds = Object.keys(FIELDS).join(",");
   const query = new URLSearchParams({ q: text, kind: kinds });
-  return (await ask(`/api/search?${query}`).catch(() => []))[0];
+  return (await ask(`/api/search?${query}`).catch(() => null))?.items[0];
 }
 
 async function choose(text) {

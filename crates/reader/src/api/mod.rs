@@ -13,7 +13,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use httpdate::{fmt_http_date, parse_http_date};
-use serde::de::DeserializeOwned;
+use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 use ureq::Agent;
 
@@ -145,7 +145,12 @@ impl Client {
     /// Finds networks, companies, places, services and websites by their name. An
     /// address, AS number, domain, URL or email address is recognized and comes first.
     pub fn search(&self, name: &str) -> Result<Vec<Link>> {
-        self.get(&["api", "search"], &[("q", name)])
+        #[derive(Deserialize)]
+        struct Found {
+            items: Vec<Link>,
+        }
+        let found: Found = self.get(&["api", "search"], &[("q", name)])?;
+        Ok(found.items)
     }
 
     /// Main facts of any number of things of any kind, sent 1,000 at a time.

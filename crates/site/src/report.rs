@@ -267,8 +267,10 @@ fn add_host(providers: &mut Providers, address: &Value, target: &Target) {
 
 fn registrar(registration: Result<Value, Failure>, target: &Target) -> Value {
     let reason = match registration {
-        Err(BUSY) => "Too many questions right now, try again later.",
-        Err(failure) if failure != UNKNOWN => "The registry did not answer.",
+        Err(ref failure) if *failure == BUSY => {
+            "Too many questions right now, try again later."
+        }
+        Err(ref failure) if *failure != UNKNOWN => "The registry did not answer.",
         _ => "The registry did not name it to us.",
     };
     let registration = registration.unwrap_or_default();

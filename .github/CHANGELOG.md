@@ -5,6 +5,14 @@ day and named by date.
 
 ## Next version
 
+- API 3.0.0: what does not exist is refused with 400 and named: parameters (`unknown_parameter`),
+  fields (`unknown_field`, with a hint such as `facts.name`), and categories, services, countries and endings in
+  filters (`unknown_value`). The header `X-Unknown-Parameters` is gone
+- API 3.0.0: `/api/search` answers `{"total": …, "items": […]}` like other lists. **`search` of the
+  packages up to 0.7.0 fails with it, update to the next version**
+- API: the 429 of the request limit is JSON with `too_many_requests`, and scripts on websites can read it
+- API: `openapi.json` has all values of the filters and says which of two paths to use and what a
+  new version means
 - API: what Wikidata knows of the maker of a service or provider is in `company_facts`, so SAP
   SuccessFactors no longer seems to be from 1972. The category `no_mail` is now `no_mail_server`,
   as mail can still go to the address of the website
