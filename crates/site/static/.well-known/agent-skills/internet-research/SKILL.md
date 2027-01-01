@@ -65,7 +65,8 @@ header `Link` names the next page. `batch` and `shared` do not guess names: writ
 4. Addresses and threats are built several times a day, websites twice a week. Only domains outside of it
    (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`, `email`,
    `detection` and `report` are asked right now.
-5. `?fields=facts.name,lists.websites` picks parts of any JSON answer, `?lists=false` leaves out all lists.
+5. `?fields=facts.name,lists.websites` picks parts of any JSON answer, `?lists=false` leaves out all lists,
+   `?limit=10` shows fewer entries of each and `?nulls=false` leaves out what is unknown.
 
 ## Reading the answer
 

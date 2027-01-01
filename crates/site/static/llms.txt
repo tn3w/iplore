@@ -37,7 +37,9 @@ Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1
 
 ## Answers
 
-- Unknown values are null, a field is never missing. `?fields=network.asn,ptr` picks parts of any JSON answer
+- Keep answers small: `?fields=network.asn,ptr` picks parts of any JSON answer, `?nulls=false` leaves out
+  what is unknown, `?limit=10` shows fewer entries of every list of a page and `?lists=false` none
+- Unknown values are null, a field is never missing unless you ask for that
 - Lists are in `items` and have 50 entries a page, `?limit=1000` is the most. `next` is the path of the next
   page. `?format=txt` answers the whole list,
   `?format=csv` stops after 50,000 entries, then the header `Link` names the next page
@@ -47,6 +49,9 @@ Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1
   for 10 seconds, with `Retry-After`. 429 `too_many_live_questions` is only about questions to DNS and
   registries, 1,000 an hour
 - Answers have an `ETag`
+- The API does not end from one day to the next. We announce an end, or a change that breaks programs, in the
+  [terms](https://ip.tn3w.dev/terms#promise) at least 90 days before. Only the law, a security problem or the
+  loss of a data source can force us to act sooner
 
 ## Say who you are
 

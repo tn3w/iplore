@@ -25,7 +25,11 @@ use futures_util::{StreamExt, TryStreamExt, stream};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::{atlas::Format, contract::Call, table};
+use crate::{
+    atlas::{Format, PAGE},
+    contract::Call,
+    table,
+};
 
 const NEW_DATA_EVERY: u64 = 3600;
 const NEW_DATA_IS_LOADED: u64 = 20 * 60;
@@ -128,15 +132,19 @@ struct Wanted {
     page: Option<String>,
     limit: Option<String>,
     lists: Option<bool>,
+    nulls: Option<bool>,
 }
 
 const NOT_A_LIST: Failure =
     Failure::invalid("not_a_list", "only answers with a list can be CSV or text");
 
+const NO_SUCH_LIMIT: Failure =
+    Failure::invalid("invalid_request", "limit is a whole number from 1 to 50 here");
+
 pub async fn finish(request: Request, next: Next) -> Response {
     let wanted: Result<Query<Wanted>, QueryRejection> =
         Query::try_from_uri(request.uri());
-    let Wanted { fields, format, page, limit, lists } = match wanted {
+    let Wanted { fields, format, page, limit, lists, nulls } = match wanted {
         Ok(Query(wanted)) => wanted,
         Err(rejection) => return explained(rejection.into_response()).await,
     };
@@ -148,6 +156,10 @@ pub async fn finish(request: Request, next: Next) -> Response {
     if let Some(Err(failure)) = call.map(|call| call.check_parameters(query)) {
         return failure.into_response();
     }
+    let shown = limit.as_deref().filter(|_| call.is_some_and(Call::is_page_of_lists));
+    let Ok(shown) = shown.map(entries_of_lists).transpose() else {
+        return NO_SUCH_LIMIT.into_response();
+    };
     let known = request.headers().get(IF_NONE_MATCH).cloned();
     let more = is_whole.then(|| (next.clone(), request.extensions().clone()));
 
@@ -177,11 +189,17 @@ pub async fn finish(request: Request, next: Next) -> Response {
         if let Some(page) = found.as_object_mut().filter(|_| lists == Some(false)) {
             page.shift_remove("lists");
         }
+        if let Some(shown) = shown {
+            shorten_lists(&mut found, shown);
+        }
         if let Some(fields) = &fields {
             found = match only(fields, found, call) {
                 Ok(picked) => picked,
                 Err(failure) => return failure.into_response(),
             };
+        }
+        if nulls == Some(false) {
+            remove_nulls(&mut found);
         }
         let (content, kind) = match format {
             Format::Json => (Some(found.to_string().into()), JSON),
@@ -244,6 +262,7 @@ fn message_for(code: &str, reason: &str) -> String {
         (_, Some("page")) => "page is a whole number, the first page is 0".into(),
         (_, Some("limit")) => "limit is a whole number from 1 to 1000".into(),
         (_, Some("lists")) => "lists is true or false".into(),
+        (_, Some("nulls")) => "nulls is true or false".into(),
         (_, Some("format")) => "format is json, csv or txt".into(),
         _ if reason.contains("unknown field") => format!("there is no option {quoted}"),
         _ if reason.contains("duplicate field") => format!("{quoted} is there twice"),
@@ -252,6 +271,30 @@ fn message_for(code: &str, reason: &str) -> String {
             "this does not work here, see https://ip.tn3w.dev/docs".into()
         }
         _ => reason.into(),
+    }
+}
+
+fn entries_of_lists(limit: &str) -> Result<usize, ()> {
+    let limit = limit.parse().map_err(|_| ())?;
+    (1..=PAGE).contains(&limit).then_some(limit).ok_or(())
+}
+
+fn shorten_lists(value: &mut Value, limit: usize) {
+    let Some(fields) = value.as_object_mut() else { return };
+    if let Some(Value::Array(items)) = fields.get_mut("items") {
+        return items.truncate(limit);
+    }
+    fields.values_mut().for_each(|field| shorten_lists(field, limit));
+}
+
+fn remove_nulls(value: &mut Value) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(remove_nulls),
+        Value::Object(fields) => {
+            fields.retain(|_, field| !field.is_null());
+            fields.values_mut().for_each(remove_nulls);
+        }
+        _ => {}
     }
 }
 
@@ -357,6 +400,29 @@ mod tests {
         };
         let body = json!({ "items": [{ "id": page }], "next": next });
         (Keep::UntilNewData.header(), Json(body)).into_response()
+    }
+
+    #[test]
+    fn limits_of_pages_shorten_every_list() {
+        let list = |items: &[u32]| json!({ "total": 3, "items": items });
+        let mut page =
+            json!({ "routes": [1, 2, 3], "lists": { "peers": list(&[1, 2, 3]) }});
+        shorten_lists(&mut page, 2);
+        let expected = json!({ "routes": [1, 2, 3], "lists": { "peers": list(&[1, 2]) }});
+        assert_eq!(page, expected);
+        let is_valid = |limit| entries_of_lists(limit).is_ok();
+        assert!(is_valid("1") && is_valid("50"));
+        assert!(!is_valid("0") && !is_valid("51") && !is_valid("ten"));
+    }
+
+    #[tokio::test]
+    async fn nulls_can_be_left_out() {
+        let mut found = json!({ "a": null, "b": [{ "c": null, "d": 0 }], "e": "" });
+        remove_nulls(&mut found);
+        assert_eq!(found, json!({ "b": [{ "d": 0 }], "e": "" }));
+        let body = to_bytes(ask("page=2&nulls=false").await.into_body(), 99).await;
+        assert_eq!(body.unwrap(), r#"{"items":[{"id":"2"}]}"#);
+        assert_eq!(ask("nulls=no").await.status(), StatusCode::BAD_REQUEST);
     }
 
     async fn ask(query: &str) -> Response {

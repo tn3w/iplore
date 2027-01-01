@@ -30,6 +30,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -85,11 +94,29 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Most entries shown of every list. The path of a list has all",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -149,6 +176,15 @@
                   },
                   "key": "fields",
                   "value": "listed,checked"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -206,6 +242,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -362,6 +407,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -511,6 +565,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -575,6 +638,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -630,6 +702,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -707,6 +788,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -762,6 +852,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -868,6 +967,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -968,6 +1076,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -1018,11 +1135,29 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Most entries shown of every list. The path of a list has all",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -1066,11 +1201,29 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Most entries shown of every list. The path of a list has all",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1168,6 +1321,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1250,11 +1412,29 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Most entries shown of every list. The path of a list has all",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1351,6 +1531,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1542,6 +1731,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -1597,6 +1795,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -1648,11 +1855,29 @@
                 {
                   "disabled": true,
                   "description": {
+                    "content": "Most entries shown of every list. The path of a list has all",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "disabled": true,
+                  "description": {
                     "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1712,6 +1937,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1771,6 +2005,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1839,6 +2082,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1898,6 +2150,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -1956,6 +2217,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -2020,6 +2290,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": [
@@ -2077,6 +2356,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -2122,7 +2410,7 @@
           "request": {
             "name": "Sources and accuracy",
             "description": {
-              "content": "When the database was built, how accurate its locations are, and the date of every source.",
+              "content": "When the database was built, how accurate its locations are, and the date of every source. `fields=built,accuracy` is enough for dates and accuracy and much smaller.",
               "type": "text/plain"
             },
             "url": {
@@ -2142,6 +2430,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -2197,6 +2494,15 @@
                   },
                   "key": "fields",
                   "value": "network.asn,place.country.code"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`false` leaves out every field that is null, so a missing field is unknown",
+                    "type": "text/plain"
+                  },
+                  "key": "nulls",
+                  "value": "false"
                 }
               ],
               "variable": []
@@ -2532,7 +2838,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n[Offline files](https://ip.tn3w.dev/downloads/) · [llms.txt](https://ip.tn3w.dev/llms.txt) · [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) · [Snippets](https://ip.tn3w.dev/snippets) · [Badges](https://ip.tn3w.dev/badges) · [Glossary](https://ip.tn3w.dev/glossary.json) · [Sources](https://ip.tn3w.dev/sources) · [Changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md) · [Status](https://status.tn3w.dev/)\n\nMCP server for AI agents: `https://ip.tn3w.dev/mcp`\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** are in `items`, with their length in `total`. They have 50 entries a page, `limit` up to 1,000. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Unknown values** are null, a field is never missing. Only two kinds of fields differ: a link has the facts of its list, such as `rank`, and a thing in `/api/batch` those of its kind.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know.",
+      "content": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n[Offline files](https://ip.tn3w.dev/downloads/) · [llms.txt](https://ip.tn3w.dev/llms.txt) · [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) · [Snippets](https://ip.tn3w.dev/snippets) · [Badges](https://ip.tn3w.dev/badges) · [Glossary](https://ip.tn3w.dev/glossary.json) · [Sources](https://ip.tn3w.dev/sources) · [Changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md) · [Status](https://status.tn3w.dev/)\n\nMCP server for AI agents: `https://ip.tn3w.dev/mcp`\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** are in `items`, with their length in `total`. They have 50 entries a page, `limit` up to 1,000. Pages with several lists show the first 50 of each, `limit=10` fewer, `lists=false` none. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Unknown values** are null, a field is never missing. `nulls=false` leaves them out, which makes long lists much smaller. Only two kinds of fields differ: a link has the facts of its list, such as `rank`, and a thing in `/api/batch` those of its kind.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know. The API does not end from one day to the next: we announce an end, or a change that breaks programs, in the [terms](https://ip.tn3w.dev/terms#promise) at least 90 days before. Only the law, a security problem or the loss of a data source can force us to act sooner.",
       "type": "text/plain"
     }
   }

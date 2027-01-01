@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 use std::{
+    collections::HashSet,
     net::{IpAddr, Ipv4Addr},
     ops::Range,
 };
@@ -15,7 +16,7 @@ use store::{
 
 use crate::{Failure, ending, items, link};
 
-const PAGE: usize = 50;
+pub const PAGE: usize = 50;
 const TABLE_PAGE: usize = 50_000;
 const LARGEST_PAGE: usize = 1000;
 const LONGEST_SEARCH: usize = 16;
@@ -357,10 +358,7 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
     let around = |table: &str| ranges_around(store, table, number, number);
     let routes = covering_routes(store, number, bits(address));
     let websites = hosted(store, address, Page::default());
-    let mut nearby = nearby(store, address, Page::default());
-    if let (Some(websites), Some(nearby)) = (&websites, &mut nearby) {
-        leave_out(nearby, websites);
-    }
+    let nearby = nearby(store, address, Page::default());
     let facts = json!({
         "routes": routes,
         "registered": around("registered"),
@@ -373,13 +371,6 @@ pub fn address(store: &Store, address: IpAddr) -> Map<String, Value> {
         "nearby_websites": nearby,
     });
     facts.as_object().cloned().unwrap_or_default()
-}
-
-fn leave_out(nearby: &mut Value, shown: &Value) {
-    let shown: Vec<&Value> = items(&shown["items"]).map(|it| &it["id"]).collect();
-    if let Some(found) = nearby["items"].as_array_mut() {
-        found.retain(|it| !shown.contains(&&it["id"]));
-    }
 }
 
 pub fn first_address(address: IpAddr, length: u8) -> IpAddr {
@@ -432,7 +423,7 @@ fn network_list(
         "clouds_inside" => within("clouds"),
         "relays" => within("relays"),
         "observed" => within("observed"),
-        "websites" => Some(websites_between(store, first, last, page)),
+        "websites" => Some(websites_between(store, first, last, &HashSet::new(), page)),
         _ => None,
     }
 }
@@ -627,18 +618,29 @@ fn hosted(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
 fn nearby(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
     let number = number(address);
     let is_v4 = address.is_ipv4();
-    is_v4.then(|| websites_between(store, number & !0xff, number | 0xff, page))
+    let own = store.table("hosted").get(number.to_be_bytes()).unwrap_or_default();
+    let own: HashSet<u32> = ranks_of(own).collect();
+    is_v4.then(|| websites_between(store, number & !0xff, number | 0xff, &own, page))
 }
 
-fn websites_between(store: &Store, first: u128, last: u128, page: Page) -> Value {
+fn ranks_of(mut packed: &[u8]) -> impl Iterator<Item = u32> {
+    read_varint(&mut packed);
+    unpack_ranks(packed)
+}
+
+fn websites_between(
+    store: &Store,
+    first: u128,
+    last: u128,
+    without: &HashSet<u32>,
+    page: Page,
+) -> Value {
     let hosted = store.table("hosted");
     let records = records_between(hosted, &first.to_be_bytes(), last);
     let mut found: Vec<(u32, usize)> = records
         .filter_map(|position| Some((position, hosted.record(position)?.1)))
-        .flat_map(|(position, mut packed)| {
-            read_varint(&mut packed);
-            unpack_ranks(packed).map(move |rank| (rank, position))
-        })
+        .flat_map(|(position, packed)| ranks_of(packed).map(move |rank| (rank, position)))
+        .filter(|(rank, _)| !without.contains(rank))
         .collect();
     found.sort_unstable();
     found.dedup_by_key(|(rank, _)| *rank);
@@ -737,11 +739,27 @@ mod tests {
 
     #[test]
     fn websites_nearby_repeat_none_of_the_address() {
-        let shown = json!({ "items": [{ "id": "a.de" }] });
-        let mut nearby =
-            json!({ "total": 2, "items": [{ "id": "a.de" }, { "id": "b.de" }] });
-        leave_out(&mut nearby, &shown);
-        assert_eq!(nearby["items"], json!([{ "id": "b.de" }]));
+        let path = std::env::temp_dir().join(format!("nearby-{}", std::process::id()));
+        let key = |address: &str| number(address.parse().unwrap()).to_be_bytes();
+        let hosted = [(key("192.0.2.1"), [2, 0, 1]), (key("192.0.2.2"), [2, 1, 1])];
+        let names = [(0u32, "a.de"), (1, "b.de"), (2, "c.de")];
+        let names = names.map(|(rank, name)| (rank.to_be_bytes(), name));
+        let mut writer = store::Writer::create(&path).unwrap();
+        writer.table("hosted", hosted).unwrap();
+        writer.table("ranks", names).unwrap();
+        writer.finish().unwrap();
+        let store = Store::open(&path).unwrap();
+        let found = |ip: &str| nearby(&store, ip.parse().unwrap(), Page::default());
+        let ids = |ip: &str| {
+            let found = found(ip).unwrap();
+            let ids: Vec<Value> =
+                items(&found["items"]).map(|it| it["id"].clone()).collect();
+            (found["total"].clone(), json!(ids))
+        };
+        assert_eq!(ids("192.0.2.1"), (json!(1), json!(["c.de"])));
+        assert_eq!(ids("192.0.2.2"), (json!(1), json!(["a.de"])));
+        assert_eq!(ids("192.0.2.3"), (json!(3), json!(["a.de", "b.de", "c.de"])));
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]
