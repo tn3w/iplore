@@ -42,6 +42,12 @@ impl Call {
         asked.filter_map(|parameter| parameter["name"].as_str()).collect()
     }
 
+    /// It shows the start of several lists, which have pages of their own.
+    pub fn is_page_of_lists(self) -> bool {
+        let known = self.parameters();
+        known.contains(&"limit") && !known.contains(&"page")
+    }
+
     fn answered(self) -> &'static Value {
         target(&self.0["responses"]["200"]["content"]["application/json"]["schema"])
     }
@@ -190,11 +196,13 @@ mod tests {
         };
         assert_eq!(message("/api/websites", "fields=id&page=1&&not=vpn&q"), Some(
             "there is no parameter q here, it has category, service, dns, mail, sender, \
-             issuer, network, not, ending, page, limit, format, fields".into()
+             issuer, network, not, ending, page, limit, format, fields, nulls".into()
         ));
         assert_eq!(message("/api/search", "q=a%20b&kind=asn"), None);
         let none = "there is no parameter now here, it has none";
         assert_eq!(message("/ip", "now=1"), Some(none.into()));
+        assert!(call("/api/{kind}/{id}").is_page_of_lists());
+        assert!(!call("/api/{kind}/{id}/{list}").is_page_of_lists());
         assert!(Call::of("/ipv4", &Method::GET).is_none());
         assert!(Call::of("/ip", &Method::POST).is_none());
     }
