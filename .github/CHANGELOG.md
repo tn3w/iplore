@@ -3,13 +3,13 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
-## Next version
+## 0.8.0 (2027-01-01)
 
 - API 3.0.0: what does not exist is refused with 400 and named: parameters (`unknown_parameter`),
   fields (`unknown_field`, with a hint such as `facts.name`), and categories, services, countries and endings in
   filters (`unknown_value`). The header `X-Unknown-Parameters` is gone
 - API 3.0.0: `/api/search` answers `{"total": …, "items": […]}` like other lists. **`search` of the
-  packages up to 0.7.0 fails with it, update to the next version**
+  packages up to 0.7.0 fails with it, update to 0.8.0**
 - API 3.0.0: links have no `note` any more, its facts have names: `rank`, `cone`, `rpki`, `purpose`, `handle`, `region`,
   `distance_km`, `date`, `from`, `to`, `country_share_percent`, `is_exit` and `bytes_per_second`, also in CSV and the packages
 - API 3.0.0: ids of providers are written like those of companies, `cloudflare-dns`. Names such as
@@ -21,7 +21,7 @@ day and named by date.
 - API: `openapi.json` has all values of the filters and says which of two paths to use and what a
   new version means
 - Databases: `confidence` of a place is measured anew, each block of an operator counts once. Higher values are
-  now more often right, before 36 and 85 held about the same
+  now more often right, while 36 and 85 used to be right about as often
 - API: what Wikidata knows of the maker of a service or provider is in `company_facts`, so SAP
   SuccessFactors no longer seems to be from 1972. The category `no_mail` is now `no_mail_server`,
   as mail can still go to the address of the website

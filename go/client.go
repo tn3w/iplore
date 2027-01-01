@@ -25,7 +25,7 @@ const (
 	mostAtOnce     = 1000
 	defaultBaseURL = "https://ip.tn3w.dev"
 	mirrorURL      = "https://github.com/tn3w/iplore/releases/latest/download"
-	userAgent      = "iplore-go/0.7.0"
+	userAgent      = "iplore-go/0.8.0"
 )
 
 // Client asks the free API of ip.tn3w.dev, which needs no key. [New] creates one with
