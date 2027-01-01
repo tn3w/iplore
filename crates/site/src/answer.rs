@@ -99,6 +99,8 @@ pub enum Keep {
     Days,
     Hour,
     Minutes,
+    /// Caches ask each time whether it is still the same.
+    Checked,
     Never,
 }
 
@@ -113,6 +115,7 @@ impl Keep {
             Self::Days => "public, max-age=86400, s-maxage=604800".into(),
             Self::Hour => "public, max-age=3600".into(),
             Self::Minutes => "public, max-age=300".into(),
+            Self::Checked => "public, no-cache".into(),
             Self::Never => "no-store".into(),
         };
         [(CACHE_CONTROL, value)]
@@ -280,11 +283,18 @@ fn entries_of_lists(limit: &str) -> Result<usize, ()> {
 }
 
 fn shorten_lists(value: &mut Value, limit: usize) {
-    let Some(fields) = value.as_object_mut() else { return };
-    if let Some(Value::Array(items)) = fields.get_mut("items") {
-        return items.truncate(limit);
+    match value {
+        Value::Array(entries) => {
+            entries.iter_mut().for_each(|entry| shorten_lists(entry, limit));
+        }
+        Value::Object(fields) => {
+            if let Some(Value::Array(items)) = fields.get_mut("items") {
+                return items.truncate(limit);
+            }
+            fields.values_mut().for_each(|field| shorten_lists(field, limit));
+        }
+        _ => {}
     }
-    fields.values_mut().for_each(|field| shorten_lists(field, limit));
 }
 
 fn remove_nulls(value: &mut Value) {
@@ -404,11 +414,12 @@ mod tests {
 
     #[test]
     fn limits_of_pages_shorten_every_list() {
-        let list = |items: &[u32]| json!({ "total": 3, "items": items });
-        let mut page =
-            json!({ "routes": [1, 2, 3], "lists": { "peers": list(&[1, 2, 3]) }});
+        let page = |items: &[u32]| {
+            let list = json!({ "total": 3, "items": items });
+            json!({ "routes": [{ "websites": list }, {}], "lists": { "peers": list } })
+        };
+        let (mut page, expected) = (page(&[1, 2, 3]), page(&[1, 2]));
         shorten_lists(&mut page, 2);
-        let expected = json!({ "routes": [1, 2, 3], "lists": { "peers": list(&[1, 2]) }});
         assert_eq!(page, expected);
         let is_valid = |limit| entries_of_lists(limit).is_ok();
         assert!(is_valid("1") && is_valid("50"));
