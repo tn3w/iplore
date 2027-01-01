@@ -466,6 +466,14 @@ mod tests {
     }
 
     #[test]
+    fn every_feed_has_a_file_of_its_own() {
+        let feeds = serde_json::from_str(include_str!("../../../data/feeds.json"));
+        let feeds: Vec<Feed> = feeds.expect("feeds");
+        let names: HashSet<_> = feeds.iter().map(|feed| &feed.name).collect();
+        assert_eq!(names.len(), feeds.len());
+    }
+
+    #[test]
     fn a_section_is_the_first_list_of_its_name() {
         let text =
             r#"{"cdn":{"one":["192.0.2.0/24"],"two":["a","b"]},"all":{"two":["c"]}}"#;
