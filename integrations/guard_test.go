@@ -6,7 +6,9 @@ package iplore
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -278,15 +280,16 @@ func TestUpdateDownloadsAndRefreshes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	conditional := make(chan string, 1)
+	checks := make(chan struct{}, 2)
 	server := httptest.NewServer(http.HandlerFunc(
 		func(writer http.ResponseWriter, request *http.Request) {
 			if strings.HasSuffix(request.URL.Path, "SHA256SUMS") {
-				http.NotFound(writer, request)
+				checks <- struct{}{}
+				fmt.Fprintf(writer, "%x  iplore-country.ipl\n", sha256.Sum256(content))
 				return
 			}
-			if since := request.Header.Get("If-Modified-Since"); since != "" {
-				conditional <- request.URL.Path
+			if request.URL.Path != "/downloads/iplore-country.ipl" {
+				t.Errorf("asked for %s", request.URL.Path)
 			}
 			http.ServeContent(writer, request, "", time.Unix(1e9, 0), bytes.NewReader(content))
 		}))
@@ -305,8 +308,12 @@ func TestUpdateDownloadsAndRefreshes(t *testing.T) {
 	if info, err := guard.Inspect("1.1.1.1"); err != nil || info.Country != "AU" {
 		t.Errorf("got %+v %v", info, err)
 	}
-	if asked := <-conditional; asked != "/downloads/iplore-country.ipl" {
-		t.Errorf("asked for %s", asked)
+	for range 2 {
+		select {
+		case <-checks:
+		case <-time.After(10 * time.Second):
+			t.Fatal("did not look for a newer file")
+		}
 	}
 }
 
