@@ -14,6 +14,7 @@ day and named by date.
 - Databases: about 4,500 more networks have a category, that of the other networks of their company
 - Databases: mobile customers of T-Mobile Austria and tele.ring are `cellular`
 - Databases: servers of Surfshark and hide.me in one block with ProtonVPN no longer have its name
+- Databases: about 500 more servers of ProtonVPN are known one by one
 - Website: Tencent sits in Shenzhen and no longer in the Cayman Islands, and closed companies such
   as Jet.com are no subsidiaries
 - Go: `Download` fails with `no_checksums` where no list of checksums can tell a damaged file
