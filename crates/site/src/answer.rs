@@ -170,19 +170,22 @@ pub async fn finish(request: Request, next: Next) -> Response {
     let Ok(mut body) = to_bytes(body, usize::MAX).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    if lists == Some(false) && is_json(&parts.headers) {
-        body = without_lists(&body);
+    let is_json = is_json(&parts.headers);
+    let is_changed = lists == Some(false) || fields.is_some() || is_table;
+    if is_json && is_changed {
         parts.headers.remove(CONTENT_LENGTH);
     }
-    let next = next_page(&body).filter(|_| is_json(&parts.headers));
-    if let Some(fields) = fields.as_ref().filter(|_| is_json(&parts.headers)) {
+    if is_json && lists == Some(false) {
+        body = without_lists(&body);
+    }
+    let next = next_page(&body).filter(|_| is_json);
+    if let Some(fields) = fields.as_ref().filter(|_| is_json) {
         body = match only(fields, &body, call) {
             Ok(picked) => picked,
             Err(failure) => return failure.into_response(),
         };
-        parts.headers.remove(CONTENT_LENGTH);
     }
-    if is_table && is_json(&parts.headers) {
+    if is_json && is_table {
         let (table, kind) = match format {
             Format::Txt => (table::lines(&body), TEXT),
             _ => (table::from_json(&body, fields.as_deref()), CSV),
@@ -192,7 +195,6 @@ pub async fn finish(request: Request, next: Next) -> Response {
         };
         body = table;
         parts.headers.insert(CONTENT_TYPE, kind);
-        parts.headers.remove(CONTENT_LENGTH);
     }
     if let (Some(path), Some((next, extensions))) = (&next, more) {
         let body = with_other_pages(body, path.clone(), next, extensions);

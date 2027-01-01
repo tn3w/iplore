@@ -52,8 +52,9 @@ for website in itertools.islice(websites, 200):
     print(website["id"])
 ```
 
-A misspelled filter is named in `unknown` of the answer. A whole list of ids comes at once, however
-long, such as all blocks of a network for a firewall or all hosts of a domain:
+Domains and AS numbers that no website uses are named in `unknown`, other misspelled filters fail. A
+whole list of ids comes at once, however long, such as all blocks of a network for a firewall or all
+hosts of a domain:
 
 ```python
 iplore.entry_ids("asn", "3320", "prefixes")  # ["2.58.100.0/24", ...]

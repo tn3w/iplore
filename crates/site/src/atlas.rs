@@ -260,12 +260,8 @@ fn filled(store: &Store, kind: &str, id: &str, list: &str, page: Page) -> Option
     let ranks = match (kind, list) {
         ("ip", list) if ADDRESS_LISTS.contains(&list) => {
             let address: IpAddr = id.parse().ok()?;
-            let is_exact = list == "websites";
-            return if is_exact {
-                hosted(store, address, page)
-            } else {
-                nearby(store, address, page)
-            };
+            let found = if list == "websites" { hosted } else { nearby };
+            return found(store, address, page);
         }
         ("network", list) => {
             let (address, length) = id.split_once('/')?;
@@ -376,16 +372,13 @@ fn leave_out(nearby: &mut Value, shown: &Value) {
     }
 }
 
-fn size_of(address: IpAddr, length: u8) -> u128 {
-    u128::MAX.checked_shr(u32::from(128 - bits(address) + length)).unwrap_or(0)
-}
-
 pub fn first_address(address: IpAddr, length: u8) -> IpAddr {
-    address_of(number(address) & !size_of(address, length))
+    address_of(ends(address, length).0)
 }
 
 fn ends(address: IpAddr, length: u8) -> (u128, u128) {
-    let size = size_of(address, length);
+    let fixed = u32::from(128 - bits(address) + length);
+    let size = u128::MAX.checked_shr(fixed).unwrap_or(0);
     let first = number(address) & !size;
     (first, first | size)
 }
@@ -503,9 +496,14 @@ pub fn describe_domain(
     json!({ "kind": "domain", "id": name, "facts": facts, "lists": lists })
 }
 
+/// How many a packed list holds, without reading it.
+pub fn count(store: &Store, table: &str, key: impl AsRef<[u8]>) -> Option<u64> {
+    read_varint(&mut store.table(table).get(key)?)
+}
+
 pub fn used_by(store: &Store, link: &Value) -> Option<u64> {
     let (kind, id) = (link["kind"].as_str()?, link["id"].as_str()?);
-    let count = |table: &str, key: &[u8]| read_varint(&mut store.table(table).get(key)?);
+    let count = |table: &str, key: &[u8]| count(store, table, key);
     match kind {
         "domain" => {
             let id = operator(id).unwrap_or(id);
@@ -566,7 +564,7 @@ fn range(first: u32, last: u32) -> String {
     if first == last { first.to_string() } else { format!("{first}-{last}") }
 }
 
-fn listed(total: usize, items: impl Iterator<Item = Value>) -> Value {
+pub fn listed(total: usize, items: impl Iterator<Item = Value>) -> Value {
     json!({ "total": total, "items": items.collect::<Vec<_>>() })
 }
 

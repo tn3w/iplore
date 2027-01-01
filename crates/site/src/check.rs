@@ -5,7 +5,10 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use store::{host_name, operator, registrable};
 
-use crate::{Data, Failure, NOT_A_DOMAIN, UNKNOWN, items};
+use crate::{
+    Data, Failure, NOT_A_DOMAIN, UNKNOWN, items,
+    live::{ALL_RECORDS, TEXT_RECORDS},
+};
 
 const FEWEST_NAME_SERVERS: usize = 2;
 
@@ -19,11 +22,13 @@ struct Check {
 pub async fn find(data: &Data, name: &str) -> Result<Value, Failure> {
     let name = host_name(name);
     let name = registrable(&name).ok_or(NOT_A_DOMAIN)?;
+    let [dmarc, mta_sts, tls_reports] =
+        ["_dmarc", "_mta-sts", "_smtp._tls"].map(|start| format!("{start}.{name}"));
     let (own, dmarc, mta_sts, tls_reports) = tokio::join!(
-        data.live.dns(name),
-        data.live.dns_text(format!("_dmarc.{name}")),
-        data.live.dns_text(format!("_mta-sts.{name}")),
-        data.live.dns_text(format!("_smtp._tls.{name}")),
+        data.live.dns(name, ALL_RECORDS),
+        data.live.dns(&dmarc, TEXT_RECORDS),
+        data.live.dns(&mta_sts, TEXT_RECORDS),
+        data.live.dns(&tls_reports, TEXT_RECORDS),
     );
     let own = own?;
     if values(&own, "NS").is_empty() {
@@ -76,14 +81,7 @@ fn judge(own: &Value, [dmarc, mta_sts, tls_reports]: [&Value; 3]) -> Vec<Check> 
     vec![
         check(
             "name_servers",
-            (
-                if name_servers.len() >= FEWEST_NAME_SERVERS {
-                    "passed"
-                } else {
-                    "failed"
-                },
-                joined(&name_servers),
-            ),
+            (or_failed(name_servers.len() >= FEWEST_NAME_SERVERS), joined(&name_servers)),
             "Use at least two name servers, or one failure takes the domain offline.",
         ),
         check(
@@ -140,6 +138,10 @@ fn judge(own: &Value, [dmarc, mta_sts, tls_reports]: [&Value; 3]) -> Vec<Check> 
     ]
 }
 
+fn or_failed(is_fine: bool) -> &'static str {
+    if is_fine { "passed" } else { "failed" }
+}
+
 pub fn judge_spf(policies: &[&String]) -> (&'static str, Option<String>) {
     let result = match policies {
         [policy] => {
@@ -148,7 +150,7 @@ pub fn judge_spf(policies: &[&String]) -> (&'static str, Option<String>) {
             let is_strict = parts.any(|part| {
                 ["-all", "~all"].contains(&part) || part.starts_with("redirect=")
             });
-            if is_strict { "passed" } else { "failed" }
+            or_failed(is_strict)
         }
         _ => "failed",
     };

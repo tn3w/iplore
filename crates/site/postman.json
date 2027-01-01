@@ -1,660 +1,9 @@
 {
   "item": [
     {
-      "name": "Connect the dots",
-      "description": "Everything known about addresses, networks, companies, domains and places, and how they belong together. Every answer links to the next with kind and id.",
+      "name": "Addresses",
+      "description": "Place, network, operator, risk and names of any address, and who is in a log",
       "item": [
-        {
-          "id": "f258ce31-fc3f-479a-8aae-8d3e4e8009ab",
-          "name": "Recognize anything and search by name",
-          "request": {
-            "name": "Recognize anything and search by name",
-            "description": {
-              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. The first entry is the best guess: ask `/api/{kind}/{id}` about it. `total` is 0 if nothing was found.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "search"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "What to look for. Names need at least 2 letters",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "deutsche tel"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these kinds. Others are refused with 400: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "kind",
-                  "value": "company,asn"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "9ca7c1d0-7fc2-47fe-9a5f-55c5b85f03f0",
-          "name": "Many things at once",
-          "request": {
-            "name": "Many things at once",
-            "description": {
-              "content": "Main facts of up to 50 things, separated by commas, spaces or line breaks. More are refused with 400. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "batch"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "The things",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "1.1.1.1,AS3320,github.com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "72d5e814-99c8-4da2-ad3f-46571b8372f2",
-          "name": "Up to 1,000 things at once",
-          "request": {
-            "name": "Up to 1,000 things at once",
-            "description": {
-              "content": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "batch"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "POST",
-            "body": {
-              "mode": "raw",
-              "raw": "[\n  \"1.1.1.1\",\n  \"AS3320\",\n  \"github.com\"\n]",
-              "options": {
-                "raw": {
-                  "headerFamily": "json",
-                  "language": "json"
-                }
-              }
-            },
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "795bc3c5-5bf7-45d1-a76b-0adc7c7df60f",
-          "name": "What things have in common",
-          "request": {
-            "name": "What things have in common",
-            "description": {
-              "content": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized or not known is in `unknown`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "shared"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "2 to 10 things. Fewer or more are refused with 400",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "github.com,npmjs.com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "2e7ee1ef-5474-462f-94e0-2fc5c5921116",
-          "name": "Find websites by what they use",
-          "request": {
-            "name": "Find websites by what they use",
-            "description": {
-              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas: all of them must match, but only one `ending`. At least one filter besides `not` is needed, at most 10 values together. Domains and AS numbers that nothing is known about are named in `unknown`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "websites"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "Categories, the website has all of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "category",
-                  "value": "dmarc_enforced"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "service",
-                  "value": "stripe"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Domains of the companies that run its name servers. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "dns",
-                  "value": "cloudflare.com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Domains of the companies that receive its mail. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "mail",
-                  "value": "google.com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Domains its SPF record allows to send mail. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "sender",
-                  "value": "sendgrid.net"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Domains of the certificate authorities its CAA record allows. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "issuer",
-                  "value": "letsencrypt.org"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "AS numbers of the networks that host it. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "network",
-                  "value": "13335"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Categories, the website has none of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "not",
-                  "value": "government"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Endings, the name has one of them. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "ending",
-                  "value": "com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
-                    "type": "text/plain"
-                  },
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "b13941ab-3a44-4768-a363-33c24d19e57b",
-          "name": "Find networks by category and country",
-          "request": {
-            "name": "Find networks by category and country",
-            "description": {
-              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "networks"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "Categories, the network has all of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "category",
-                  "value": "hosting"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Two-letter codes of countries, the network is in any of them. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "country",
-                  "value": "DE,NL"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Categories, the network has none of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "not",
-                  "value": "risky"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
-                    "type": "text/plain"
-                  },
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "3fe636e5-6ca6-4ace-8567-50cbd0e2342f",
-          "name": "Find companies by category and country",
-          "request": {
-            "name": "Find companies by category and country",
-            "description": {
-              "content": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "companies"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "Categories, the company has all of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "category",
-                  "value": "banking"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Two-letter codes of countries, the company is in any of them. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "country",
-                  "value": "DE,AT"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Categories, the company has none of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
-                    "type": "text/plain"
-                  },
-                  "key": "not",
-                  "value": "hosting"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
-                    "type": "text/plain"
-                  },
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "0e64ee35-827f-4329-92bc-10f5df17e8c7",
-          "name": "How data gets from one network to another",
-          "request": {
-            "name": "How data gets from one network to another",
-            "description": {
-              "content": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "path"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "Exactly 2 things, separated by a comma: AS number, address, network or domain",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "AS3320,github.com"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
         {
           "id": "4cbaebc7-73bb-44bb-860f-0cf49e0423a1",
           "name": "Who is in a log",
@@ -676,7 +25,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -715,199 +64,6 @@
           }
         },
         {
-          "id": "c6067699-1057-4cdb-8ad6-0df67002f181",
-          "name": "Where to report a website",
-          "request": {
-            "name": "Where to report a website",
-            "description": {
-              "content": "Finds the providers responsible for a phishing, scam or malware website (platform, host, registrar, registry, DNS, mail) and where to report it: first their pages, then email addresses. Also lists blocklists such as Google Safe Browsing, and authorities. The website itself is never opened.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "report"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
-                    "type": "text/plain"
-                  },
-                  "key": "q",
-                  "value": "https://example.pages.dev/login"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "68243a13-50f9-46e2-8028-d3301df15478",
-          "name": "Counts, rankings and categories",
-          "request": {
-            "name": "Counts, rankings and categories",
-            "description": {
-              "content": "Where to start browsing. More of a list: /api/overview/all/{list}.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "overview"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "c1c0f7bd-c551-4b0c-8c3d-8d90f2b0aac8",
-          "name": "Sources and accuracy",
-          "request": {
-            "name": "Sources and accuracy",
-            "description": {
-              "content": "When the database was built, how accurate its locations are, and the date of every source.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "sources"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "60f6e19d-3dbb-4dea-a6e4-e6ec81f7a199",
-          "name": "Files to download",
-          "request": {
-            "name": "Files to download",
-            "description": {
-              "content": "The databases and lists for offline use, with size, date and checksum. All are free and most are built several times a day. `?format=csv` makes a table.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "downloads"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
           "id": "6bfb9885-7dec-4ec8-9927-62f2f08a9e52",
           "name": "An address with all its connections",
           "request": {
@@ -929,7 +85,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -988,7 +144,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1025,822 +181,6 @@
           }
         },
         {
-          "id": "0319d560-1d74-4009-8c45-2c6dc8c15e66",
-          "name": "A block of addresses",
-          "request": {
-            "name": "A block of addresses",
-            "description": {
-              "content": "IPv4 from /8, IPv6 from /16. The address is rounded down to the start of the block.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "network",
-                ":address",
-                ":length"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "1.1.1.1",
-                  "key": "address",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) IPv4 or IPv6 address",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "24",
-                  "key": "length",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Prefix length",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "79636675-58cf-458f-8199-9dd25fa6d3c8",
-          "name": "A whole list of a block of addresses",
-          "request": {
-            "name": "A whole list of a block of addresses",
-            "description": {
-              "content": "Lists of `/api/network/{address}/{length}` page by page, whole with `format=txt`, or with `format=csv` up to 50,000 entries at once.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "network",
-                ":address",
-                ":length",
-                ":list"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
-                    "type": "text/plain"
-                  },
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "1.1.1.1",
-                  "key": "address",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) IPv4 or IPv6 address",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "24",
-                  "key": "length",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Prefix length",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "websites",
-                  "key": "list",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Name of the list",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "889f29a4-878a-4886-a6ea-1c570755422f",
-          "name": "A domain",
-          "request": {
-            "name": "A domain",
-            "description": {
-              "content": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the data are looked up in DNS.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "github.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain or host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "488929d1-6343-4abc-9f13-0cd723d3f0fd",
-          "name": "Who registered a domain",
-          "request": {
-            "name": "Who registered a domain",
-            "description": {
-              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 503 with `no_answer` if the registry did not answer: some refuse servers that ask often.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name",
-                "registration"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "github.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain or host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "ca6b2015-f0f8-4005-a2d8-a091ee8d2d11",
-          "name": "How many security filters block a domain",
-          "request": {
-            "name": "How many security filters block a domain",
-            "description": {
-              "content": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name. Answers are remembered for 6 hours. Those that do not answer are left out. They can be wrong. The website itself is never opened. 0 does not mean safe: new phishing is often not listed yet.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name",
-                "detection"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "github.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain or host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "0b246ba1-e7f2-4536-b213-71e0c360e7a4",
-          "name": "Names that can be mistaken for a domain",
-          "request": {
-            "name": "Names that can be mistaken for a domain",
-            "description": {
-              "content": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof of phishing: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name",
-                "similar"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "paypal.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain or host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "dc73e4ec-53fb-48b7-8fd8-14fc1dff0c3e",
-          "name": "Check the DNS and mail settings of a domain",
-          "request": {
-            "name": "Check the DNS and mail settings of a domain",
-            "description": {
-              "content": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "domain",
-                ":name",
-                "check"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "example.com",
-                  "key": "name",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain or host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "b6b4c030-a8b7-4c7f-b384-1b726bbf2a5a",
-          "name": "Is an email domain disposable?",
-          "request": {
-            "name": "Is an email domain disposable?",
-            "description": {
-              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few of the 1,000 live questions an hour that each visitor has, so check long lists with `POST /api/email`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "email",
-                ":address"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "yopmail.com",
-                  "key": "address",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Domain, or an address with one",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "0f22d83b-3a29-4d7b-96c4-9481cbf552de",
-          "name": "Check a list of email domains",
-          "request": {
-            "name": "Check a list of email domains",
-            "description": {
-              "content": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. An array gets one answer for every entry in the same order, in text empty lines are left out. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "email"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "POST",
-            "body": {
-              "mode": "raw",
-              "raw": "yopmail.com\ngmail.com",
-              "options": {
-                "raw": {
-                  "headerFamily": "text",
-                  "language": "text"
-                }
-              }
-            },
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "10b27b6a-341e-440d-a0ea-d986616c4cef",
-          "name": "DNS records of a host name",
-          "request": {
-            "name": "DNS records of a host name",
-            "description": {
-              "content": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "dns",
-                ":host"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "www.example.com",
-                  "key": "host",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Host name",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "36b71348-1500-4fe5-ada3-420c0dbe4d2b",
-          "name": "A network, company, place or anything else",
-          "request": {
-            "name": "A network, company, place or anything else",
-            "description": {
-              "content": "Facts and the first 50 entries of every list.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                ":kind",
-                ":id"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "asn",
-                  "key": "kind",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) What it is",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "13335",
-                  "key": "id",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Its id from any link. For countries the two-letter code, for networks the AS number",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "3b3ae023-ef97-4057-b1b0-24e3d667d793",
-          "name": "A whole list",
-          "request": {
-            "name": "A whole list",
-            "description": {
-              "content": "Every list in an answer can be read whole: page by page as JSON, whole with `format=txt`, or as a table with `format=csv`, which **stops after 50,000 entries** and names the next page in the header `Link`. All blocks of a network, ready for a firewall and always complete: `/api/asn/3320/prefixes?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                ":kind",
-                ":id",
-                ":list"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Page of 50 entries, with `format` of up to 50,000. **The first is 0**, the last is `pages` - 1. One after the last is refused with 400 `unknown_page`. Without it `format=txt` gives the whole list",
-                    "type": "text/plain"
-                  },
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "`csv` answers a table instead of JSON: one row per entry, a first row with the names of the columns, inner fields as `network.id`, lists joined with `; `. Links always have the columns kind, id, name, country and count, even if they are empty, then the facts of the list such as rank. With `fields` only these columns. `txt` answers only the id, block or range of every entry, one per line, ready for a firewall, and always the whole list unless `page` is given. `csv` stops after 50,000 entries, then the header `Link` names the next page",
-                    "type": "text/plain"
-                  },
-                  "key": "format",
-                  "value": "csv"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
-                    "type": "text/plain"
-                  },
-                  "key": "fields",
-                  "value": "network.asn,place.country.code"
-                }
-              ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "asn",
-                  "key": "kind",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) What it is",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "13335",
-                  "key": "id",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Its id",
-                    "type": "text/plain"
-                  }
-                },
-                {
-                  "type": "any",
-                  "value": "websites",
-                  "key": "list",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Name of the list",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        }
-      ]
-    },
-    {
-      "name": "Any address",
-      "description": "Facts about an address in the path",
-      "item": [
-        {
           "id": "0b5f17bf-511a-4536-8b75-6c1d548f8bc8",
           "name": "Everything about an address",
           "request": {
@@ -1861,7 +201,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1995,7 +335,7 @@
     },
     {
       "name": "Your address",
-      "description": "Facts about the address the request comes from, never cached",
+      "description": "The same for the address the request comes from, never cached",
       "item": [
         {
           "id": "7e068327-4c45-49bb-a6de-6496676f3b0d",
@@ -2017,7 +357,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out, those this answer never has are refused with 400 `unknown_field`",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2115,8 +455,1692 @@
       ]
     },
     {
+      "name": "Search and compare",
+      "description": "Recognize anything, ask about many things at once and find what they share",
+      "item": [
+        {
+          "id": "f258ce31-fc3f-479a-8aae-8d3e4e8009ab",
+          "name": "Recognize anything and search by name",
+          "request": {
+            "name": "Recognize anything and search by name",
+            "description": {
+              "content": "An address, network, AS number, domain, link, email address, country code or `kind:id` is recognized and comes first, if it exists: ask `/api/{kind}/{id}` about it. Then follow networks, companies, places, providers, services, categories and websites with this name, then those whose name starts with it, the largest first. `total` is 0 if nothing was found.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "search"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "What to look for. Names need at least 2 letters",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "deutsche tel"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these kinds: `ip`, `network`, `domain`, `asn`, `company`, `country`, `city`, `provider`, `tld`, `service`, `category`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "kind",
+                  "value": "company,asn"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "9ca7c1d0-7fc2-47fe-9a5f-55c5b85f03f0",
+          "name": "Many things at once",
+          "request": {
+            "name": "Many things at once",
+            "description": {
+              "content": "Main facts of up to 50 things, separated by commas, spaces or line breaks. Things are not guessed: write a name as `kind:id`, such as `company:deutsche-telekom-ag-de`, `/api/search` finds the id. Whatever is not recognized has an `error`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "batch"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "The things",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "1.1.1.1,AS3320,github.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "72d5e814-99c8-4da2-ad3f-46571b8372f2",
+          "name": "Up to 1,000 things at once",
+          "request": {
+            "name": "Up to 1,000 things at once",
+            "description": {
+              "content": "Like GET, with the things in the body: as text, or as a JSON list of texts. From a web page send it as `text/plain`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "batch"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"1.1.1.1\",\n  \"AS3320\",\n  \"github.com\"\n]",
+              "options": {
+                "raw": {
+                  "headerFamily": "json",
+                  "language": "json"
+                }
+              }
+            },
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "795bc3c5-5bf7-45d1-a76b-0adc7c7df60f",
+          "name": "What things have in common",
+          "request": {
+            "name": "What things have in common",
+            "description": {
+              "content": "Everything that at least two of 2 to 10 things lead to: networks, companies, name servers, mail providers, certificate issuers, services, websites. Looks at the first 50 entries of every list. Things are written as in `/api/batch`. Whatever is not recognized or not known is in `unknown`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "shared"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "2 to 10 things",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "github.com,npmjs.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0e64ee35-827f-4329-92bc-10f5df17e8c7",
+          "name": "How data gets from one network to another",
+          "request": {
+            "name": "How data gets from one network to another",
+            "description": {
+              "content": "The shortest way between two networks over their business relations: customer, peer and provider. An estimate from public routing tables, not a measured route: the real one can differ and change at any time.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "path"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Exactly 2 things, separated by a comma: AS number, address, network or domain",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "AS3320,github.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Networks, companies, places",
+      "description": "Pages about them and everything else with an id. Every answer links to the next with `kind` and `id`",
+      "item": [
+        {
+          "id": "b13941ab-3a44-4768-a363-33c24d19e57b",
+          "name": "Find networks by category and country",
+          "request": {
+            "name": "Find networks by category and country",
+            "description": {
+              "content": "Networks (AS numbers) that match all filters, those with the most IPv4 addresses first. A filter can hold several values, separated by commas: all categories must match, but only one country. At least one of `category` and `country` is needed, at most 10 values together. Categories of trades such as `banking` only hold companies, find those with `/api/companies`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "networks"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories, the network has all of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "hosting"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Two-letter codes of countries, the network is in any of them. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "country",
+                  "value": "DE,NL"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories, the network has none of them: `residential`, `cellular`, `business`, `hosting`, `cdn`, `content`, `transit`, `exchange`, `infrastructure`, `education`, `government`, `military`, `non-profit`, `tier_1`, `large_transit`, `large_access`, `edge`, `multihomed`, `anycast`, `web_hosting`, `tor_exits`, `vpn_exits`, `proxies`, `risky`, `ipv6`, `ipv6_only`, `fully_signed`, `invalid_routes`, `contested_routes`, `unannounced`, `authorised_upstreams`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "risky"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "3fe636e5-6ca6-4ace-8567-50cbd0e2342f",
+          "name": "Find companies by category and country",
+          "request": {
+            "name": "Find companies by category and country",
+            "description": {
+              "content": "Companies that run networks or hold addresses and match all filters, those with the most IPv4 addresses first. The filters work as in `/api/networks`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "companies"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories, the company has all of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "banking"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Two-letter codes of countries, the company is in any of them. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "country",
+                  "value": "DE,AT"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories, the company has none of them: `banking`, `insurance`, `health`, `energy`, `media`, `advertising`, `video_games`, `gambling`, `aviation`, `aerospace_and_defence`, `automotive`, `transport`, `retail`, `travel`, `real_estate`, `software`, `cybersecurity`, `electronics`, `justice`, `research`, `culture`, `religion`, `sports`, `agriculture`, `food`, `water`, `construction`, `metals`, `chemicals`, `manufacturing`, `consulting`, `telecommunications`, `government`, `residential`, `education`, `business`, `hosting`, `content`, `military`, `non-profit`, `transit`, `cellular`, `exchange`, `infrastructure`, `cdn`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "hosting"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "68243a13-50f9-46e2-8028-d3301df15478",
+          "name": "Counts, rankings and categories",
+          "request": {
+            "name": "Counts, rankings and categories",
+            "description": {
+              "content": "Where to start browsing. More of a list: `/api/overview/all/{list}`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "overview"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0319d560-1d74-4009-8c45-2c6dc8c15e66",
+          "name": "A block of addresses",
+          "request": {
+            "name": "A block of addresses",
+            "description": {
+              "content": "IPv4 from /8, IPv6 from /16. The address is rounded down to the start of the block.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "network",
+                ":address",
+                ":length"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "24",
+                  "key": "length",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Prefix length",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "79636675-58cf-458f-8199-9dd25fa6d3c8",
+          "name": "A whole list of a block of addresses",
+          "request": {
+            "name": "A whole list of a block of addresses",
+            "description": {
+              "content": "Like `/api/{kind}/{id}/{list}`, for a block of addresses.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "network",
+                ":address",
+                ":length",
+                ":list"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "1.1.1.1",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) IPv4 or IPv6 address",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "24",
+                  "key": "length",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Prefix length",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "websites",
+                  "key": "list",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Name of the list",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "36b71348-1500-4fe5-ada3-420c0dbe4d2b",
+          "name": "A network, company, place or anything else",
+          "request": {
+            "name": "A network, company, place or anything else",
+            "description": {
+              "content": "Facts and the first 50 entries of every list.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                ":kind",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What it is",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "13335",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Its id from any link. For countries the two-letter code, for networks the AS number",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "3b3ae023-ef97-4057-b1b0-24e3d667d793",
+          "name": "A whole list",
+          "request": {
+            "name": "A whole list",
+            "description": {
+              "content": "Page by page as JSON, or as text or a table with `format`. All blocks of a network for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                ":kind",
+                ":id",
+                ":list"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "asn",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) What it is",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "13335",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Its id",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "websites",
+                  "key": "list",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Name of the list",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Domains",
+      "description": "Hosting, DNS, mail, owner and lookalikes of a domain, and where to report it",
+      "item": [
+        {
+          "id": "2e7ee1ef-5474-462f-94e0-2fc5c5921116",
+          "name": "Find websites by what they use",
+          "request": {
+            "name": "Find websites by what they use",
+            "description": {
+              "content": "Websites that match all filters, the most popular first: by category, service, DNS or mail operator, allowed sender, certificate issuer, network and ending. Covers about 5 million popular domains. A filter can hold several values, separated by commas: all of them must match, but only one `ending`. At least one filter besides `not` is needed, at most 10 values together. Domains and AS numbers that nothing is known about are named in `unknown`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "websites"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Categories, the website has all of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "category",
+                  "value": "dmarc_enforced"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Ids of services whose verification record is in its DNS, from `/api/overview/all/services`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "service",
+                  "value": "stripe"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the companies that run its name servers. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "dns",
+                  "value": "cloudflare.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the companies that receive its mail. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "mail",
+                  "value": "google.com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains its SPF record allows to send mail. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "sender",
+                  "value": "sendgrid.net"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Domains of the certificate authorities its CAA record allows. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "issuer",
+                  "value": "letsencrypt.org"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "AS numbers of the networks that host it. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "network",
+                  "value": "13335"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Categories, the website has none of them: `ipv6`, `behind_cdn`, `own_network`, `several_networks`, `own_dns`, `several_dns_operators`, `signed_dns`, `own_mail`, `no_mail_server`, `strict_senders`, `dmarc_enforced`, `dmarc_monitoring`, `limited_issuers`, `runs_a_network`, `government`, `military`, `education`, `disposable_mail`, `blocked_by_ad_blockers`. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "not",
+                  "value": "government"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Endings, the name has one of them. Several are separated by commas",
+                    "type": "text/plain"
+                  },
+                  "key": "ending",
+                  "value": "com"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c6067699-1057-4cdb-8ad6-0df67002f181",
+          "name": "Where to report a website",
+          "request": {
+            "name": "Where to report a website",
+            "description": {
+              "content": "Finds the providers responsible for a phishing, scam or malware website (platform, host, registrar, registry, DNS, mail) and where to report it: first their pages, then email addresses. Also lists blocklists such as Google Safe Browsing, and authorities. The website itself is never opened.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "report"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "URL, domain or IP address. Disarmed ones (hxxp, [.]) are understood",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "https://example.pages.dev/login"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "889f29a4-878a-4886-a6ea-1c570755422f",
+          "name": "A domain",
+          "request": {
+            "name": "A domain",
+            "description": {
+              "content": "Hosting, DNS, mail, services, popularity, and every IPv4 address whose reverse DNS name ends in it. Host names are shortened to their domain. Websites outside the data are looked up in DNS.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "488929d1-6343-4abc-9f13-0cd723d3f0fd",
+          "name": "Who registered a domain",
+          "request": {
+            "name": "Who registered a domain",
+            "description": {
+              "content": "Asks the registry (RDAP) and remembers the answer for a day. Names of people are left out. 404 if the ending has no such service or the registry does not know the name, 503 with `no_answer` if the registry did not answer: some refuse servers that ask often.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "registration"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "ca6b2015-f0f8-4005-a2d8-a091ee8d2d11",
+          "name": "How many security filters block a domain",
+          "request": {
+            "name": "How many security filters block a domain",
+            "description": {
+              "content": "Asks five DNS services that protect their users from phishing and malware (Cloudflare, Quad9, OpenDNS, DNS4EU, Control D) whether they block the name, and remembers the answers for 6 hours. Those that do not answer are left out. They can be wrong, and 0 does not mean safe: new phishing is often not listed yet. The website itself is never opened.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "detection"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "github.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0b246ba1-e7f2-4536-b213-71e0c360e7a4",
+          "name": "Names that can be mistaken for a domain",
+          "request": {
+            "name": "Names that can be mistaken for a domain",
+            "description": {
+              "content": "Names that look like the domain and exist as websites or in reverse DNS: typing errors, letters that look alike, other endings and added words such as login. For finding phishing and typosquatting. A similar name is a hint, no proof: many belong to the owner or to somebody with a similar name. Nothing is asked live.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "similar"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "paypal.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "dc73e4ec-53fb-48b7-8fd8-14fc1dff0c3e",
+          "name": "Check the DNS and mail settings of a domain",
+          "request": {
+            "name": "Check the DNS and mail settings of a domain",
+            "description": {
+              "content": "Asks DNS right now and says for ten settings whether they are fine, what was found and what to do. Looks only at DNS: it does not open the website, send mail or read the MTA-STS policy file.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "domain",
+                ":name",
+                "check"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "example.com",
+                  "key": "name",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain or host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "10b27b6a-341e-440d-a0ea-d986616c4cef",
+          "name": "DNS records of a host name",
+          "request": {
+            "name": "DNS records of a host name",
+            "description": {
+              "content": "Asks DNS right now for the A, AAAA, CNAME, NS, MX, TXT, CAA, SOA, SRV and HTTPS records of any host name. Subdomains and names that start with _ work too, and are not shortened to their domain.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "dns",
+                ":host"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "www.example.com",
+                  "key": "host",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Host name",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Email",
+      "description": "Disposable domains, mailboxes and forwarding services",
+      "item": [
+        {
+          "id": "b6b4c030-a8b7-4c7f-b384-1b726bbf2a5a",
+          "name": "Is an email domain disposable?",
+          "request": {
+            "name": "Is an email domain disposable?",
+            "description": {
+              "content": "Says whether a domain gives out throwaway addresses, forwards mail or has ordinary mailboxes, and asks DNS right now for its mail servers, SPF and DMARC. A domain on no list is still recognized as disposable if its mail goes to a throwaway service. An address works too, but only the part after the @ is used: send no more than that. It says nothing about whether the mailbox exists. A domain asked for the first time costs a few live questions, so check long lists with `POST /api/email`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "email",
+                ":address"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "yopmail.com",
+                  "key": "address",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Domain, or an address with one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0f22d83b-3a29-4d7b-96c4-9481cbf552de",
+          "name": "Check a list of email domains",
+          "request": {
+            "name": "Check a list of email domains",
+            "description": {
+              "content": "Up to 1,000 domains or addresses at once, one per line or as a JSON array of strings, without asking DNS. An array gets one answer for every entry in the same order, in text empty lines are left out. New domains of a throwaway service are missed here, ask `/api/email/{address}` about those that matter. Nothing is stored or logged.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "email"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "yopmail.com\ngmail.com",
+              "options": {
+                "raw": {
+                  "headerFamily": "text",
+                  "language": "text"
+                }
+              }
+            },
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Data",
+      "description": "Files, sources and accuracy",
+      "item": [
+        {
+          "id": "c1c0f7bd-c551-4b0c-8c3d-8d90f2b0aac8",
+          "name": "Sources and accuracy",
+          "request": {
+            "name": "Sources and accuracy",
+            "description": {
+              "content": "When the database was built, how accurate its locations are, and the date of every source.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "sources"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "60f6e19d-3dbb-4dea-a6e4-e6ec81f7a199",
+          "name": "Files to download",
+          "request": {
+            "name": "Files to download",
+            "description": {
+              "content": "The databases and lists for offline use, with size, date and checksum.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "downloads"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "network.asn,place.country.code"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
       "name": "Badges",
-      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges).",
+      "description": "Facts as an SVG picture for a README or website. [Build one](https://ip.tn3w.dev/badges)",
       "item": [
         {
           "id": "a5876343-fbe9-47f8-8318-3f6b157d8bae",
@@ -2124,7 +2148,7 @@
           "request": {
             "name": "Badge, card or banner",
             "description": {
-              "content": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Only `show=provider` names the VPN of an address, and is kept for an hour. Other options or values than these are refused with 400. Nothing known gives a grey badge.",
+              "content": "An SVG picture with facts. Browsers keep it for a day, the cache for a week, so it leaves out risk, VPN and Tor. Only `show=provider` names the VPN of an address, and is kept for an hour. Nothing known gives a grey badge.",
               "type": "text/plain"
             },
             "url": {
@@ -2427,7 +2451,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free, without a key and open to every website (CORS). Threats, proxies, Tor, networks and locations are built anew several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, so their numbers can differ for a few days, and reverse DNS names every week: [sources with dates and accuracy](https://ip.tn3w.dev/sources).\n\n**Limit:** 1,000 requests in 10 seconds per address, above that 429 with the code `too_many_requests` and `Retry-After` for 10 seconds on every path but this documentation. `RateLimit-Policy` names the limit, no header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour: then the code is `too_many_live_questions`, and everything else still works. Answers have an `ETag` and stay valid until the next build. For more, use the same data offline: [all files](https://ip.tn3w.dev/downloads/) as `.ipl` or `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore). All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Errors** are JSON with a stable code in `error`, also the 429 of the limit. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it. `fields` picks parts of any JSON answer.\n\n**Lists** have 50 entries a page as JSON. `format=txt` always gives the whole list, however long. `format=csv` has up to 50,000 entries a page: if there are more, the file is **not complete** and the header `Link` names the next page.\n\n**Versions:** paths have no version, there is one API. Its version is `info.version` here: the first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know. All changes are in the [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md).\n\n**Wrong data?** [Report it](https://github.com/tn3w/iplore/issues/new).\n\n**Without the API:** [snippets](https://github.com/tn3w/iplore/blob/master/snippets/README.md) for quick decisions about an address.\n\n**On a website:** [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges).\n\n**Status:** [uptime, response times and traffic](https://status.tn3w.dev/).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1).\n\n**For agents:** MCP server at `https://ip.tn3w.dev/mcp`, instructions at [llms.txt](https://ip.tn3w.dev/llms.txt).",
+      "content": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n## Links\n\n| For | Link |\n| --- | --- |\n| Files for offline use | [Downloads](https://ip.tn3w.dev/downloads/) as `.ipl` and `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore) |\n| On a website | [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges) |\n| AI agents | MCP server `https://ip.tn3w.dev/mcp`, [llms.txt](https://ip.tn3w.dev/llms.txt), [instructions](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md) |\n| Every request, ready to run | [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) |\n| Meaning of every field, list and category | [Glossary](https://ip.tn3w.dev/glossary.json) |\n| Age and accuracy of the data | [Sources](https://ip.tn3w.dev/sources) |\n| Uptime, response times and traffic | [Status](https://status.tn3w.dev/) |\n| Code | [GitHub](https://github.com/tn3w/iplore), [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md), [report wrong data](https://github.com/tn3w/iplore/issues/new) |\n| Legal | [Terms](https://ip.tn3w.dev/terms), [privacy](https://ip.tn3w.dev/privacy), [licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES) |\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** have 50 entries a page. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know.",
       "type": "text/plain"
     }
   }

@@ -1,41 +1,50 @@
 # ip.tn3w.dev
 
 > Free API that connects the dots of the internet: IP addresses, networks, AS numbers, companies,
-> domains, DNS, mail, places and clouds. No key, open to every
-> website, 1,000 requests in 10 seconds.
+> domains, DNS, mail, places and clouds. No key, open to every website, 1,000 requests in 10 seconds.
 
-`GET https://ip.tn3w.dev/api/search?q=github.com` recognizes anything or finds it by name, the best match
-first: `items` has the `kind` and `id` of each.
-`GET https://ip.tn3w.dev/api/{kind}/{id}` then tells everything about it, with links of the same form
-to whatever it belongs to. Fields without a value are null or missing. `?fields=network.asn,ptr` picks
-parts of any JSON answer. `GET /api/{kind}/{id}/{list}` reads a list in pages of 50, `next` is the path of the
-next one. `?format=txt` answers the whole list, such as all blocks of a network at
-`/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
-`/api/domain/github.com/ranges?format=txt`. `?format=csv` stops after 50,000 entries, then the header `Link`
-names the next page. Errors are
-JSON with a stable code in `error`. A parameter, field or value of a filter that does not exist is refused with
-400, and the message names it. Above the request limit every path but this file, `/openapi.json` and `/docs`
-answers 429 `too_many_requests` for 10 seconds, with `Retry-After`. 429 `too_many_live_questions` is only about questions
-to DNS and registries, 1,000 an hour.
-`GET /lookup` tells about your own address, `GET /lookup/{address}` is the small and fast answer about any other,
-`/api/ip/{address}` adds its connections. Answers have an `ETag`.
+## Requests
 
-`GET /api/websites?service=stripe&ending=de`, `GET /api/networks?category=hosting&country=DE` and
-`GET /api/companies?category=banking&country=DE` find what matches filters. `GET /api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of
-phishing. `GET /api/email/{domain}` says whether an email domain is disposable, a free mailbox or a forwarding service and
-whether it can receive mail, `POST /api/email` does it for up to 1,000 domains. `GET /api/domain/{name}/check` checks DNS and mail settings, `GET /api/dns/{host}` reads the
-records of any host name. `GET /api/path?q=AS3320,github.com` estimates the way between two networks.
-`POST /api/summary` takes text up to 1 MB, such as a log, and sums up its addresses without storing it.
-`GET /api/shared?q=github.com,npmjs.com` says what things have in common, with the `strength` of each
-connection. `POST /api/batch` takes up to 1,000 things. Both want names
-as `kind:id`, they do not guess. `summary` in an answer says in plain English who
-and what it is.
+Start with the first, then follow the links:
 
-`https://ip.tn3w.dev/badge/{kind}/{id}.svg` is a picture for a README or website, as badge, card or banner.
-`/badge/me.svg` shows visitors their own address.
+- `GET https://ip.tn3w.dev/api/search?q=github.com` recognizes anything or finds it by name, the best match
+  first: `items` has the `kind` and `id` of each
+- `/api/{kind}/{id}` tells everything about it, with links of the same form to whatever it belongs to.
+  `summary` says in plain English who and what it is
+- `/api/{kind}/{id}/{list}` reads a list, such as all blocks of a network at
+  `/api/asn/3320/prefixes?format=txt` or all addresses named after a domain at
+  `/api/domain/github.com/ranges?format=txt`
+- `/lookup/{address}` is the small and fast answer about an address, `/lookup` about your own
+
+More questions:
+
+- `/api/websites?service=stripe&ending=de`, `/api/networks?category=hosting&country=DE` and
+  `/api/companies?category=banking&country=DE` find what matches filters
+- `/api/shared?q=github.com,npmjs.com` says what things have in common, with the `strength` of each
+  connection, and `POST /api/batch` takes up to 1,000 things. Both want names as `kind:id`, they do not guess
+- `/api/path?q=AS3320,github.com` estimates the way between two networks
+- `/api/domain/{name}/similar` finds names that imitate a domain, a hint and no proof of phishing
+- `/api/domain/{name}/check` checks DNS and mail settings, `/api/dns/{host}` reads the records of any host name
+- `/api/email/{domain}` says whether an email domain is disposable, a free mailbox or a forwarding service and
+  whether it can receive mail, `POST /api/email` does it for up to 1,000 domains
+- `POST /api/summary` takes text up to 1 MB, such as a log, and sums up its addresses without storing it
+- `https://ip.tn3w.dev/badge/{kind}/{id}.svg` is a picture for a README or website, `/badge/me.svg` shows
+  visitors their own address
 
 Every page is markdown with `Accept: text/markdown`: `https://ip.tn3w.dev/ip/1.1.1.1`, `/network/1.1.1.0/24`,
 `/domain/github.com`, `/asn/3320` and so on have all facts and the first entries of each list.
+
+## Answers
+
+- Fields without a value are null or missing. `?fields=network.asn,ptr` picks parts of any JSON answer
+- Lists have 50 entries a page, `next` is the path of the next one. `?format=txt` answers the whole list,
+  `?format=csv` stops after 50,000 entries, then the header `Link` names the next page
+- Errors are JSON with a stable code in `error`. A parameter, field or value of a filter that does not exist is
+  refused with 400, and the message names it
+- Above the request limit every path but this file, `/openapi.json` and `/docs` answers 429 `too_many_requests`
+  for 10 seconds, with `Retry-After`. 429 `too_many_live_questions` is only about questions to DNS and
+  registries, 1,000 an hour
+- Answers have an `ETag`
 
 ## Say who you are
 
@@ -52,9 +61,9 @@ so that we can write to you if something goes wrong. The same goes for scrapers 
 - [Postman collection](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1):
   every request, ready to run
 - [MCP server](https://ip.tn3w.dev/mcp): streamable HTTP, no login, tools `describe`, `list`,
-  `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip`,
-  `reverse_dns`, `find_websites`, `find_networks`, `find_companies`, `similar_domains`, `check_domain`, `check_email`, `dns_records`,
-  `path`, `summarize` and `blocklists`, prompts `investigate`, `triage_log`, `audit_domain` and
+  `search`, `batch`, `shared`, `registration`, `where_to_report`, `explain`, `lookup_ip`, `reverse_dns`,
+  `find_websites`, `find_networks`, `find_companies`, `similar_domains`, `check_domain`, `check_email`,
+  `dns_records`, `path`, `summarize` and `blocklists`, prompts `investigate`, `triage_log`, `audit_domain` and
   `find_impersonators`
 - [Instructions for agents](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md):
   which request answers which question, and how to read the answer
@@ -63,12 +72,12 @@ so that we can write to you if something goes wrong. The same goes for scrapers 
 
 ## Data
 
-- [Downloads](https://ip.tn3w.dev/downloads/): the IP databases as `.ipl` and `.mmdb`, the reverse
-  DNS names of all IPv4 addresses and the IPv6 names found so far (`rdns-v6.tsv.zst`), for offline use
-- [Every IPv4 reverse DNS name in one file](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz): `rdns-v4.tsv.xz`,
-  about 1.6 GB, one `address<TAB>name` per line, sorted, new on Sundays. Please take it instead of the tens of thousands of
-  files in `/downloads/rdns/v4/`. The same for the IPv6 names found so far: [`rdns-v6.tsv.xz`](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz).
-  `curl` needs `-L` for both
+- [Downloads](https://ip.tn3w.dev/downloads/): the IP databases as `.ipl` and `.mmdb` and all lists below, for
+  offline use
+- Every reverse DNS name in one file, for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) (about 1.6 GB) and
+  for the [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz) names found so far: one `address<TAB>name` per line,
+  sorted, new on Sundays. Please take them instead of the tens of thousands of files in `/downloads/rdns/`.
+  `curl` needs `-L`
 - [MMDB of everything](https://ip.tn3w.dev/downloads/iplore-full.mmdb): works with every MaxMind reader.
   Smaller ones: `iplore-place`, `iplore-network`, `iplore-country`, `iplore-abuse`,
   `iplore-anonymizer`, `iplore-traffic`

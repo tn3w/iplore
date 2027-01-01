@@ -7,7 +7,7 @@ use axum::http::request::Parts;
 
 use crate::{
     Data, Failure, MOST_COMPARED, Selection, UNKNOWN, address_in,
-    atlas::Page,
+    atlas::{Page, listed},
     check, current, emails,
     explore::{self, Thing, batch, shared, things},
     filter, find_everything, find_listings, find_names, find_records, find_registration,
@@ -17,7 +17,7 @@ use crate::{
 };
 use rmcp::{
     ServerHandler,
-    handler::server::{common::Extension, wrapper::Parameters},
+    handler::server::{common::Extension, router::tool::ToolRouter, wrapper::Parameters},
     model::{
         CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig,
     },
@@ -51,6 +51,17 @@ static GLOSSARY: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../static/glossary.json")).expect("valid JSON")
 });
 
+static TOOLS: LazyLock<ToolRouter<Tools>> = LazyLock::new(|| {
+    let mut router = Tools::tool_router();
+    for tool in router.map.values_mut() {
+        let hints = tool.attr.annotations.get_or_insert_default();
+        hints.read_only_hint = Some(true);
+        hints.destructive_hint = Some(false);
+        hints.idempotent_hint = Some(true);
+    }
+    router
+});
+
 #[derive(Clone)]
 pub struct Tools {
     data: Data,
@@ -80,9 +91,9 @@ struct Subject {
 }
 
 #[derive(Deserialize, JsonSchema)]
-struct Name {
+pub struct Name {
     #[schemars(description = "Domain, for example example.org")]
-    domain: String,
+    pub domain: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -160,13 +171,7 @@ impl Tools {
         description = "Everything known about an IP address: place, network, operator, \
             abuse contact, VPN, proxy or Tor service, threats, risk from 0 to 1, and \
             reverse DNS names",
-        annotations(
-            title = "Look up an IP address",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Look up an IP address", open_world_hint = true)
     )]
     async fn lookup_ip(
         &self,
@@ -184,13 +189,7 @@ impl Tools {
 
     #[tool(
         description = "Only the reverse DNS names of an IP address, the fastest answer",
-        annotations(
-            title = "Reverse DNS names",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Reverse DNS names", open_world_hint = true)
     )]
     async fn reverse_dns(
         &self,
@@ -210,13 +209,7 @@ impl Tools {
             clouds, websites. A domain: hosting, DNS, mail, services, all its addresses. \
             A network: peers, customers, prefixes, websites. overview:all has rankings \
             and the counts of everything",
-        annotations(
-            title = "Describe anything",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Describe anything", open_world_hint = true)
     )]
     async fn describe(
         &self,
@@ -232,13 +225,7 @@ impl Tools {
 
     #[tool(
         description = "More entries of one list of a thing, 50 per page",
-        annotations(
-            title = "Read a list",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Read a list", open_world_hint = false)
     )]
     async fn list(
         &self,
@@ -256,31 +243,19 @@ impl Tools {
     #[tool(
         description = "Finds networks, companies, places, \
             providers, services, categories and websites by the start of their name",
-        annotations(
-            title = "Search by name",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Search by name", open_world_hint = false)
     )]
     fn search(&self, Parameters(query): Parameters<Words>) -> CallToolResult {
         let found = current(&self.data.atlas).and_then(|store| {
             let found = explore::search(&store, query.query.trim(), &query.kind)?;
-            Ok(json!({ "total": found.len(), "items": found }))
+            Ok(listed(found.len(), found.into_iter()))
         });
         answer(found)
     }
 
     #[tool(
         description = "The main facts of up to 100 addresses, networks or domains at once",
-        annotations(
-            title = "Describe many things",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Describe many things", open_world_hint = false)
     )]
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
         let found = async {
@@ -295,13 +270,7 @@ impl Tools {
         description = "What 2 to 10 things have in common: the networks, companies, \
             name servers, mail providers, services and websites that lead to at least \
             two of them, and in which field each was found",
-        annotations(
-            title = "Find shared connections",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Find shared connections", open_world_hint = true)
     )]
     async fn shared(
         &self,
@@ -317,13 +286,7 @@ impl Tools {
     #[tool(
         description = "Who registered a domain and when: registrar with its abuse \
             contact, dates and status, asked from the registry right now",
-        annotations(
-            title = "Registration of a domain",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Registration of a domain", open_world_hint = true)
     )]
     async fn registration(
         &self,
@@ -339,13 +302,7 @@ impl Tools {
             registry, DNS, mail) with their report pages, blocklists such as Google \
             Safe Browsing, and authorities. Also how many security filters already block \
             it. The website itself is not opened",
-        annotations(
-            title = "Where to report abuse",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Where to report abuse", open_world_hint = true)
     )]
     async fn where_to_report(
         &self,
@@ -361,13 +318,7 @@ impl Tools {
             them, ending. For example \
             government websites without IPv6 that end in de. Categories are listed by \
             describe with overview:all",
-        annotations(
-            title = "Find websites",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Find websites", open_world_hint = false)
     )]
     async fn find_websites(
         &self,
@@ -382,13 +333,7 @@ impl Tools {
     #[tool(
         description = "Networks that match all filters, most addresses first: categories such as \
             hosting, vpn_exits or tier_1, and countries",
-        annotations(
-            title = "Find networks",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Find networks", open_world_hint = false)
     )]
     async fn find_networks(
         &self,
@@ -400,13 +345,7 @@ impl Tools {
     #[tool(
         description = "Companies that match all filters, most addresses first: categories such \
             as banking, education or hosting, and countries",
-        annotations(
-            title = "Find companies",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Find companies", open_world_hint = false)
     )]
     async fn find_companies(
         &self,
@@ -419,13 +358,7 @@ impl Tools {
         description = "Existing domains that can be mistaken for a domain: typing errors, letters that \
             look alike, other endings, added words like login. A similar name is no proof \
             of phishing: check it with describe and registration",
-        annotations(
-            title = "Find similar domains",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Find similar domains", open_world_hint = false)
     )]
     async fn similar_domains(
         &self,
@@ -440,13 +373,7 @@ impl Tools {
     #[tool(
         description = "The shortest way from one network to another over providers, peers and \
             customers. An estimate from routing tables, not a measured route",
-        annotations(
-            title = "Way between networks",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Way between networks", open_world_hint = false)
     )]
     async fn path(&self, Parameters(query): Parameters<Ends>) -> CallToolResult {
         let found = self
@@ -459,13 +386,7 @@ impl Tools {
         description = "Finds up to 5,000 IP addresses in a pasted text, such as a server log, and sums \
             up their countries, networks, services, threats and the riskiest ones. \
             Nothing is stored",
-        annotations(
-            title = "Sum up a log",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Sum up a log", open_world_hint = false)
     )]
     async fn summarize(&self, Parameters(query): Parameters<Pasted>) -> CallToolResult {
         let found = self.data.in_turn(move |data| summary::find_all(data, &query.text));
@@ -475,13 +396,7 @@ impl Tools {
     #[tool(
         description = "Checks the DNS and mail settings of a domain right now: name servers, DNSSEC, \
             IPv6, CAA, SPF, DMARC, MTA-STS and TLS reports, with advice",
-        annotations(
-            title = "Check a domain",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Check a domain", open_world_hint = true)
     )]
     async fn check_domain(
         &self,
@@ -496,13 +411,7 @@ impl Tools {
             forwarding service or an internet provider, with the evidence, and whether it \
             can receive mail right now, its mail servers, SPF and DMARC. Send only the \
             part after the @",
-        annotations(
-            title = "Check an email domain",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Check an email domain", open_world_hint = true)
     )]
     async fn check_email(
         &self,
@@ -515,13 +424,7 @@ impl Tools {
     #[tool(
         description = "All DNS records of a host name right now: A, AAAA, CNAME, NS, MX, TXT, CAA, \
             SOA, SRV and HTTPS",
-        annotations(
-            title = "DNS records",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "DNS records", open_world_hint = true)
     )]
     async fn dns_records(
         &self,
@@ -533,13 +436,7 @@ impl Tools {
 
     #[tool(
         description = "Whether three public blocklists of others list an IPv4 address right now",
-        annotations(
-            title = "Ask blocklists",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = true
-        )
+        annotations(title = "Ask blocklists", open_world_hint = true)
     )]
     async fn blocklists(
         &self,
@@ -551,13 +448,7 @@ impl Tools {
 
     #[tool(
         description = "What a field, list or category of the answers means",
-        annotations(
-            title = "Explain a term",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
+        annotations(title = "Explain a term", open_world_hint = false)
     )]
     fn explain(&self, Parameters(query): Parameters<Term>) -> CallToolResult {
         let term = query.term.trim().to_lowercase().replace([' ', '-'], "_");
@@ -594,7 +485,7 @@ impl Tools {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = TOOLS)]
 #[prompt_handler]
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {

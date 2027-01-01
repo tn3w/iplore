@@ -49,7 +49,7 @@ export interface LinkList {
 
 export interface ListPage {
   total: number;
-  /** What the filters misspelled. */
+  /** Domains and AS numbers that no website uses. */
   unknown?: string[];
   listed?: number;
   page: number;

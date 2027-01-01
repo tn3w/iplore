@@ -18,6 +18,7 @@ day and named by date.
 - API 3.0.0: `addresses` of an IPv6 block is null instead of 0, and `summary.unit` says what its numbers count
 - API: `lists=false` leaves out the lists of a page, which makes that of AS13335 1 KB instead of 50
 - API: the 429 of the request limit is JSON with `too_many_requests`, and scripts on websites can read it
+- API: [the documentation](https://ip.tn3w.dev/docs) starts with links and clients, and groups its requests by topic
 - API: `openapi.json` has all values of the filters and says which of two paths to use and what a
   new version means
 - Databases: `confidence` of a place is measured anew, each block of an operator counts once. Higher values are

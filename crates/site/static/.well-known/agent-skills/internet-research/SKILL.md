@@ -6,7 +6,8 @@ description: Find out who is behind an IP address, network, AS number, company o
 # Internet research
 
 Use the free API at https://ip.tn3w.dev. It needs no key. With MCP, use https://ip.tn3w.dev/mcp: its
-tools have the names in the last column.
+tools have the names in the last column. It also has the prompts `investigate`, `triage_log`,
+`audit_domain` and `find_impersonators`.
 
 Please send a `User-Agent` with a contact link of whoever runs you, such as
 `my-app/1.0 (+https://example.com/contact)`, also when you read the web pages.
@@ -48,12 +49,10 @@ Kinds: `ip`, `network`, `asn`, `company`, `domain`, `country`, `city`, `provider
 Filters of `websites`: `category`, `service`, `dns`, `mail`, `sender`, `issuer`, `network`, `ending` and
 `not`. Of `networks` and `companies`: `category`, `country` and `not`. Separate several values with commas.
 
-Every page of a list has `page`, `pages` and `next`, the path of the next page or null. `?format=csv`
+The first page of a list is 0. `next` is the path of the next one or null. `?format=csv`
 answers batches, search, lists, `shared`, `websites`, `networks`, `companies` and `similar` as a table,
 `?format=txt` as one id or range per line, always the whole list. `csv` stops after 50,000 entries, then the
 header `Link` names the next page. `batch` and `shared` do not guess names: write them as `kind:id`.
-
-The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` and `find_impersonators`.
 
 ## How to work
 
@@ -66,7 +65,7 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 4. Addresses and threats are built several times a day, websites twice a week. Only domains outside of it
    (`is_asked_now`), their registration, names of IPv6 addresses our scan has not found, `check`, `dns`, `email`,
    `detection` and `report` are asked right now.
-5. `?fields=facts.name,lists.websites` picks parts of any JSON answer.
+5. `?fields=facts.name,lists.websites` picks parts of any JSON answer, `?lists=false` leaves out all lists.
 
 ## Reading the answer
 
@@ -100,10 +99,10 @@ The MCP server also has the prompts `investigate`, `triage_log`, `audit_domain` 
 
 ## Limits
 
-1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and
-registries are limited further, to 1,000 an hour for each visitor, and then also answer 429.
-Domains asked before do not count. Errors are JSON with a code in `error`.
-A parameter, field or value of a filter that does not exist is refused with 400, the message names it.
+1,000 requests in 10 seconds, then status 429 for 10 seconds. Questions to DNS and registries are limited
+to 1,000 an hour for each visitor, and then also answer 429. Domains asked before do not count.
+Errors are JSON with a code in `error`. A parameter, field or value of a filter that does not exist is
+refused with 400, the message names it.
 
 If requests fail, https://status.tn3w.dev/api/status says whether the service is down.
 
