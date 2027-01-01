@@ -5,6 +5,7 @@ day and named by date.
 
 ## Next version
 
+- Website: the company of a service such as Anthropic links to its page
 - API and databases: `abuse.service` is gone, only `abuse.anonymizer` is left, also in the `.ipl` and
   `.mmdb` files and as column of `anonymizers.csv.gz`. **Packages up to 0.6.1 no longer recognize
   Tor and VPNs, update to 0.7.0**
