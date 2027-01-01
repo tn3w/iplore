@@ -38,6 +38,10 @@ day and named by date.
   and no longer homes
 - API: about 90 companies that closed or were sold are no longer subsidiaries, Serbia and Cuba have
   the right neighbours, Anguilla and the Comoros the right area.
+- Data: the delivery networks Wangsu and CDNetworks and the hosters Naver Cloud and Gabia have names,
+  crawlers such as LinkupBot, Siteimprove and MJ12bot are recognized, addresses BitTorrent users
+  report have a low risk. The honeypots of James Brine are a new source of attackers. 50 networks have
+  the right category, among them Netskope and Cato Networks, which are no homes.
 
 ## 0.7.0 (2026-12-31)
 

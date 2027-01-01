@@ -337,7 +337,7 @@ private, loopback and all other reserved addresses `special` says what they are 
 
   Tested on December 29, 2026. iplore builds on the other three and adds what networks publish; the
   others may have known the hidden ranges already.
-- **Risk** comes from 1,133 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
+- **Risk** comes from 1,153 lists, weighted by threat, age and quality. It is a hint, not a verdict: of
   the addresses reported for forum spam or as malware servers elsewhere, it knows about a third.
 - **Homes and offices** are harder than the ranges above: of 24,700 RIPE Atlas probes, whose
   owners told where they are, 73% are within 50 km (December 24, 2026). Many providers hand out the same

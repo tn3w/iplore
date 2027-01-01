@@ -44,5 +44,19 @@
   {"provider": "YouBot", "suffix": ".search.you.com",
     "documentation": "https://you.com/docs/youbot"},
   {"provider": "Stripebot", "suffix": ".crawl.stripe.com",
-    "documentation": "https://docs.stripe.com/stripebot-crawler"}
+    "documentation": "https://docs.stripe.com/stripebot-crawler"},
+  {"provider": "Semrush", "suffix": ".bot.semrush.com",
+    "documentation": "https://www.semrush.com/bot/"},
+  {"provider": "MJ12bot", "suffix": ".mj12bot.com",
+    "documentation": "https://mj12bot.com/"},
+  {"provider": "Dr. Link Check", "suffix": ".crawler.drlinkcheck.com",
+    "documentation": "https://www.drlinkcheck.com/"},
+  {"provider": "Qwant", "suffix": ".qwant.com",
+    "documentation": "https://help.qwant.com/bot/"},
+  {"provider": "Naver Yeti", "suffix": ".naver.jp",
+    "documentation": "https://searchadvisor.naver.com/guide/seo-basic-firewall"},
+  {"provider": "BoardReader", "suffix": ".boardreader.com",
+    "documentation": "https://boardreader.com/"},
+  {"provider": "Yahoo Slurp", "suffix": ".yst.yahoo.net",
+    "documentation": "https://help.yahoo.com/kb/SLN22600.html"}
 ]

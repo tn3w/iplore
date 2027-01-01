@@ -787,7 +787,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,133 feeds: `license`, `license_url`, `ranges`, `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
+| `feeds.json` | 1,153 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -970,7 +970,17 @@ solved):
 | cl0q, Conare, Sofya, Hydrozen, CookieHub, OneUptime, IsonSearchBot | `<site>/bot/ips.json` and similar | 1–6 addresses of little known services |
 | Mozilla VPN, Mullvad app relays, Windscribe browser list, Datadog synthetics | `vpn.mozilla.org/api/v1/vpn/servers`, `api.mullvad.net/app/v1/relays` | same servers as the listed feeds, or only their entry addresses |
 | Proton VPN location | `api.protonvpn.ch/vpn/location` | shows only the address of the visitor |
-| Semrush, Brave, MJ12bot | their crawler pages | no verified reverse name found / no list or DNS check on the page |
+| Brave | its crawler page | no list or DNS check on the page |
+| cdncheck Tencent, Alibaba, Baidu, Jiasule, Yundun | `projectdiscovery/cdncheck` `sources_data.json` | typed in without a source; of the /24 that DNS answers for 250 places in China 14 to 24% are in it, none for the last two. Wangsu: 45% of 391 (2027-01-01) |
+| Netlas IOCs, rtbh.com.tr, BPH_Research, InsightFlare | `public.netlas.io/netlas_sslbl_malicious_hosts.csv`, `list.rtbh.com.tr`, GitHub | half of the "ransomware" servers are home connections / 78% have a risk of 0.4 already, 21 of 200 belong to Google / 22 of the confirmed or suspected networks are active with a risk below 0.4: some changed the owner, the others get few reports for their size / made from PeeringDB |
+| Geofeeds of Aeza, BlueVPS, Namecheap, FlokiNET, HostDare, Enzu, Spartan Host, WebHorizon | `<site>/geofeed.csv` | found through the registries already, no row in a wrong country that is not rented out |
+| HoneyLabs, Public Mosaic | `honeylabs.net/feed/exploiters`, `publicmosaic.com/feed/iocs.csv` | passing the data on or commercial use needs a paid licence |
+| SiberKapan | `siberkapan.org/api/v1/list/txt` | does not say which rows come from GreenSnow, Emerging Threats and others |
+| OpenProxyDB, badiplist | `NetworkCats` on GitHub | blocks of the single Wikipedias without a date, 2 of 3 single proxies known / 97% known |
+| Agentic Attack Detections, pop3gropers | `ThreatDefence/agentic-attack-detections`, `home.nuug.no/~peter/pop3gropers.txt` | 235 servers seen in 2026-11 / never expires, 82% home connections |
+| QQWry, ip-location-db, Merged-IP-Data | GitHub | copy of a commercial database without a licence / made from the registries, RIPE RIS and databases already read / merges the same databases |
+| Collections Open-Source-Threat-Intel-Feeds, threat-intelligence-feeds, awesome-lists, deepdarkCTI | GitHub | everything else is known, offline, needs a key or has no addresses (2027-01-01) |
+| Collections ip-radar, ipscout, NETSHIELD, ipapi.is | GitHub | the same lists again, or feeds that need a key |
 | O-X-L `net/kind_crawler`, `asn/kind_{crawler,vpn}`, `{ip,net}/kind_vpn`, `ip/kind_{maybe_hacked,scanner}`, `net/kind_scanner` | `O-X-L/risk-db-lists` | files 172–181 days old; 198 of 200 sampled "crawler" addresses are home and mobile users of VNPT, FPT and China Mobile; whole hosting networks named VPN |
 | VoIPBL | `voipbl.org/update` | contains 0.0.0.0, 7.2% unrouted addresses and the websites of Netflix and Let's Encrypt; 73% in no other list |
 | Old proxy lists: clarketm, jetkai, ShiftyTR, vakhov, r00tee, proxifly, dpangestuw, TheSpeedX, mmpx12 | GitHub | not updated for 130–1,370 days, or fresh files that repeat those old ones |
@@ -1004,7 +1014,7 @@ solved):
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,133 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,153 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap

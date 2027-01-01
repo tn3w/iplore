@@ -27,6 +27,7 @@ Credits to pass on with the data
   Trapline IOC feed (https://github.com/Zikmadol/trapline-ioc)
   acidripp.com (https://cybersecurity.acidripp.com)
   CUBL-Mail (https://github.com/cuandu/cubl-mail)
+  BTN-Collected-Rules (https://github.com/PBH-BTN/BTN-Collected-Rules), CC BY 4.0
   Contains data of Companies House (https://www.gov.uk/government/organisations/companies-house).
   Contains processed data of Urząd Komunikacji Elektronicznej (https://rejestry.uke.gov.pl).
   Contains data of Oficiul Național al Registrului Comerțului (https://data.gov.ro).
@@ -55,7 +56,7 @@ Keep the copyright notice.
   https://github.com/tmobile/tmus-geofeed/blob/main/LICENSE
     tmobile_us_geofeed
   https://github.com/tn3w/ProtonVPN-IPs/blob/master/LICENSE
-    protonvpn, protonvpn_entries, protonvpn_exits
+    protonvpn, protonvpn_exits, protonvpn_entries
   https://github.com/tn3w/TunnelBear-IPs/blob/master/LICENSE
     tunnelbear
   https://github.com/tn3w/Windscribe-IPs/blob/master/LICENSE
@@ -93,6 +94,8 @@ Name the source.
     fontaine_attackers
   https://github.com/GeroldSetz/emailondeck.com-domains
     emailondeck_domains
+  https://github.com/PBH-BTN/BTN-Collected-Rules/blob/main/LICENSE
+    btn_concurrent_downloads, btn_massive_download, btn_overdownload, btn_untrusted, btn_qbt_badpeers_detector
   https://github.com/Trontech-Inc/cyberspf-blocklists/blob/HEAD/LICENSE
     cyberspf_honeypot
   https://github.com/kubehive-net/blocklists
@@ -116,7 +119,7 @@ Name the source.
   https://www.geonames.org/about.html
     geonames_cities, geonames_admin1, geonames_admin2, geonames_countries, geonames_postal
   https://www.routeviews.org/routeviews/licenses/
-    routeviews_v4, routeviews_v6, routeviews_amsix, routeviews_linx, routeviews_sg, routeviews_gru
+    routeviews_v4, routeviews_v6, routeviews_amsix, routeviews_linx, routeviews_sg, routeviews_gru, routeviews_amsterdam, routeviews_napafrica, routeviews_sydney, routeviews_equinix
 
 CC-BY-SA-4.0 (commercial use: yes)
 Name the source and share adapted data under the same license.
@@ -260,6 +263,8 @@ Keep the copyright notice.
     monosans_http, monosans_socks5, monosans_socks4, monosans_exits
   https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE
     mcc_mnc
+  https://github.com/projectdiscovery/cdncheck/blob/main/LICENSE.md
+    wangsu_ranges, cdnetworks_ranges, navercloud_ranges, gabia_ranges
   https://github.com/qdm12/gluetun-servers/blob/main/LICENSE
     gluetun_torguard, gluetun_cyberghost, cyberghost_hosts, gluetun_expressvpn, expressvpn_hosts, gluetun_fastestvpn, gluetun_giganews, gluetun_hidemyass, gluetun_ipvanish, ipvanish_hosts, gluetun_privado, gluetun_privatevpn, gluetun_purevpn, purevpn_hosts, gluetun_slickvpn, gluetun_surfshark, gluetun_vpn_unlimited, vpn_unlimited_hosts, gluetun_vpnsecure, gluetun_vyprvpn, gluetun_windscribe
   https://github.com/sefinek/Malicious-IP-Addresses/blob/main/LICENSE
@@ -391,6 +396,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     vmheaven_http
   https://github.com/zloi-user/hideip.me
     hideip_me
+  https://jamesbrine.com.au/
+    james_brine_port_scans, james_brine_honeypots, james_brine_web_attacks
   https://knock-knock.net/blocklist
     knock_knock
   https://lists.blocklist.de/lists/all.txt
@@ -1517,6 +1524,8 @@ Operators publish their own addresses for others to use, without a license.
     qwant
   https://help.seranking.com/hc/en-us/articles/16335355751196
     seranking
+  https://help.siteimprove.com/support/solutions/articles/80000448553-siteimprove-crawler-ip-addresses-and-user-agents
+    siteimprove
   https://help.splunk.com/en/appdynamics-saas/product-announcements-and-alerts/saas-domains-and-ip-ranges
     appdynamics
   https://help.tableau.com/current/pro/desktop/en-us/publish_tableau_online_ip_authorization.htm
@@ -1639,6 +1648,8 @@ Operators publish their own addresses for others to use, without a license.
     mullvad_dns
   https://my.imperva.com/api/integration/v1/ips
     imperva
+  https://my.interserver.net/geofeed.csv
+    interserver_geofeed
   https://my.pingdom.com/probes/ipv4
     pingdom
   https://my.pingdom.com/probes/ipv6
@@ -2017,6 +2028,10 @@ Operators publish their own addresses for others to use, without a license.
     kimibot
   https://www.kuroit.com/geofeed
     kuroit_geofeed
+  https://www.linkup.so/linkup-user-ips.txt
+    linkup_user
+  https://www.linkup.so/linkupbot-ips.txt
+    linkupbot
   https://www.lumen.com/
     level3_dns
   https://www.mekongnet.com.kh/geofeed.csv
@@ -2073,12 +2088,16 @@ Operators publish their own addresses for others to use, without a license.
     ultradns
   https://www.qualys.com/support/faq/pci
     qualys
+  https://www.quantcast.com/bot
+    quantcast
   https://www.raksmart.com/ip2location.csv
     raksmart_geofeed
   https://www.ripe.net/publications/docs/ripe-822/
     exchange_pools
   https://www.safedns.com/
     safedns
+  https://www.semrush.com/kb/681-site-audit-troubleshooting
+    semrush_site_audit
   https://www.seobility.net/bots.json
     seobility
   https://www.site24x7.com/tools/public/location-ips.txt
