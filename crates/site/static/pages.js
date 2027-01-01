@@ -223,7 +223,7 @@ const MAPS = {
   tld: [["Ending of", "country"], ["Website", "websites", 4],
     ["Hosted by", "networks", 2],
     ["DNS by", "website_dns"], ["Mail by", "website_mail"]],
-  service: [["Made by", "companies"], ["Used by", "websites", 4], ["Often with", "used_together", 3],
+  service: [["Made by", "company"], ["Used by", "websites", 4], ["Often with", "used_together", 3],
     ["Like", "same_purpose", 2]],
   category: [["Network", "networks", 3], ["Company", "companies", 2],
     ["Website", "websites", 2], ["Country", "countries", 2]],
@@ -640,11 +640,13 @@ function entityPage(id, { kind, facts: given, lists, ...later }) {
   const named = kind === "domain"
     ? { addresses: lists.addresses, ranges: null, reverse: lists.ranges } : {};
   const hosts = lists.addresses?.items?.map((item) => item.network);
+  const maker = kind === "service" && lists.companies?.items[0];
 
   return {
     title: facts.name ?? id,
     facts: {
       ...facts,
+      ...(maker && { company: maker }),
       ...registered(registration),
       ...(kind === "domain" && detected(detection, id)),
       email_domain: email && emailText(email),
