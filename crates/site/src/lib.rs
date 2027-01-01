@@ -30,7 +30,7 @@ use axum::{
     Router,
     body::Bytes,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, RawQuery, Request, State},
-    http::{Extensions, HeaderName, StatusCode},
+    http::{Extensions, HeaderMap, HeaderName, StatusCode, header::CONTENT_TYPE},
     middleware::{Next, from_fn},
     response::Response,
     routing::{get, post},
@@ -428,25 +428,36 @@ async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Found
 }
 
 /// The texts of a JSON list, or nothing for plain text.
-fn posted_list(body: &str) -> Result<Option<Vec<String>>, Failure> {
-    // "[2001:db8::1]" is an address, not broken JSON
-    let is_json = body.trim_start().starts_with('{')
+fn posted_list(headers: &HeaderMap, body: &str) -> Result<Option<Vec<String>>, Failure> {
+    let content = headers.get(CONTENT_TYPE).and_then(|kind| kind.to_str().ok());
+    let start: String = body.split_whitespace().flat_map(str::chars).take(2).collect();
+    // many send JSON as text, but "[2001:db8::1]" is an address and not broken JSON
+    let is_json = content.is_some_and(|kind| kind.starts_with("application/json"))
+        || start.starts_with('{')
+        || ["[\"", "[]"].contains(&&start[..])
         || serde_json::from_str::<Vec<IgnoredAny>>(body).is_ok();
     let read = || serde_json::from_str(body).map(Some).map_err(|_| NOT_TEXTS);
     if is_json { read() } else { Ok(None) }
 }
 
 async fn batch(State(data): State<Data>, Query(search): Query<Search>) -> Found {
-    describe_batch(data, &search.q, MOST_THINGS, Keep::UntilNewData).await
+    let things = explore::things(&search.q, MOST_THINGS)?;
+    describe_batch(data, things, Keep::UntilNewData).await
 }
 
-async fn batch_posted(State(data): State<Data>, body: String) -> Found {
-    let things = posted_list(&body)?.map_or(body, |things| things.join("\n"));
-    describe_batch(data, &things, MOST_POSTED, Keep::Never).await
+async fn batch_posted(
+    State(data): State<Data>,
+    headers: HeaderMap,
+    body: String,
+) -> Found {
+    let things = match posted_list(&headers, &body)? {
+        Some(things) => explore::counted(things, MOST_POSTED)?,
+        None => explore::things(&body, MOST_POSTED)?,
+    };
+    describe_batch(data, things, Keep::Never).await
 }
 
-async fn describe_batch(data: Data, things: &str, most: usize, keep: Keep) -> Found {
-    let things = explore::things(things, most)?;
+async fn describe_batch(data: Data, things: Vec<String>, keep: Keep) -> Found {
     let found = data.in_turn(move |data| explore::batch(data, &things));
     as_json(found.await?, keep)
 }
@@ -589,8 +600,14 @@ async fn check_email(State(data): State<Data>, Path(address): Path<String>) -> F
     as_json(emails::find(&data, &address).await?, Keep::Minutes)
 }
 
-async fn check_emails(State(data): State<Data>, body: String) -> Found {
-    let found = data.in_turn(move |data| emails::find_all(data, &body, MOST_POSTED));
+async fn check_emails(
+    State(data): State<Data>,
+    headers: HeaderMap,
+    body: String,
+) -> Found {
+    let asked = posted_list(&headers, &body)?.unwrap_or_else(|| emails::lines(&body));
+    let asked = explore::counted(asked, MOST_POSTED)?;
+    let found = data.in_turn(move |data| emails::find_all(data, &asked));
     as_json(found.await?, Keep::Never)
 }
 
@@ -982,6 +999,27 @@ mod tests {
         let many = vec!["1.1.1.1"; MOST_THINGS + 1].join(",");
         let (_, body) = ask(&format!("/api/batch?q={many}"), "::1").await;
         assert!(body.contains("too_many_things"));
+    }
+
+    #[test]
+    fn broken_json_is_never_read_as_text() {
+        let read = |content: &str, body: &str| {
+            let headers =
+                HeaderMap::from_iter([(CONTENT_TYPE, content.parse().unwrap())]);
+            posted_list(&headers, body).map_err(|failure| failure.code)
+        };
+        let broken = Err(NOT_TEXTS.code);
+        for body in
+            [r#"["1.1.1.1", 5"#, r#"[ "AS1",]"#, r#"{"a": 1}"#, "{", "[1]", "[[]]"]
+        {
+            assert_eq!(read("text/plain", body), broken, "{body}");
+        }
+        for body in ["1.1.1.1", "", "[2001:db8::1]"] {
+            assert_eq!(read("application/json; charset=utf-8", body), broken, "{body}");
+            assert_eq!(read("text/plain", body), Ok(None), "{body}");
+        }
+        let texts = ["AS1,AS2", "", "a.com"].map(String::from).to_vec();
+        assert_eq!(read("text/plain", r#"["AS1,AS2", "", "a.com"]"#), Ok(Some(texts)));
     }
 
     #[tokio::test]

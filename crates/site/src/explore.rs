@@ -15,9 +15,9 @@ use store::{Store, host_name, registrable};
 use crate::{
     Data, Failure, NOT_A_DOMAIN, NOT_A_NETWORK, NOT_AN_ADDRESS, NOT_AN_ASN,
     NOTHING_ASKED, NOTHING_TO_COMPARE, TOO_MANY, TOO_SHORT, UNKNOWN, UNKNOWN_KIND,
-    address_in, atlas, contract::Call, current, describe_address, describe_domain,
-    describe_entity, describe_network, emails, inspect_network, items, link, names,
-    network_in, summarized,
+    address_in, atlas, current, describe_address, describe_domain, describe_entity,
+    describe_network, emails, inspect_network, items, link, names, network_in,
+    summarized,
 };
 
 const KINDS: [&str; 10] = [
@@ -157,7 +157,10 @@ pub fn search(store: &Store, text: &str, kinds: &str) -> Result<Vec<Value>, Fail
         "ip" | "network" | "domain" => Some(link(&kind, &id)),
         kind => atlas::named(store, kind, &id),
     });
-    let mut found = atlas::search(store, text);
+    let mut found = match &exact {
+        Some(exact) => atlas::search_exact(store, text, exact),
+        None => atlas::search(store, text),
+    };
     if let Some(exact) = exact {
         found
             .retain(|other| other["kind"] != exact["kind"] || other["id"] != exact["id"]);
@@ -192,7 +195,10 @@ pub fn things(query: &str, most: usize) -> Result<Vec<String>, Failure> {
         part.split(separator)
     });
     let things = things.filter(|thing| !thing.is_empty()).map(String::from);
-    let things: Vec<String> = things.take(most + 1).collect();
+    counted(things.take(most + 1).collect(), most)
+}
+
+pub fn counted(things: Vec<String>, most: usize) -> Result<Vec<String>, Failure> {
     match things.len() {
         0 => Err(NOTHING_ASKED),
         count if count > most => Err(TOO_MANY),
@@ -207,9 +213,7 @@ pub fn batch(data: &Data, things: &[String]) -> Result<Value, Failure> {
             return NOT_RECOGNIZED.of_entry(text);
         };
         let mut answer = match thing.describe(data) {
-            Ok(mut found) => {
-                found["kind"] = json!(thing.kind);
-                Call::describing(&thing.kind).complete(&mut found);
+            Ok(found) => {
                 json!({ "query": text, "facts": short_facts(&thing.kind, found) })
             }
             Err(failure) => failure.of_entry(text),

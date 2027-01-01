@@ -9,7 +9,7 @@ use crate::{
     Data, Failure, MOST_COMPARED, Selection, UNKNOWN, address_in,
     atlas::{Page, listed},
     check, current, emails,
-    explore::{self, Thing, batch, shared, things},
+    explore::{self, Thing, batch, counted, shared, things},
     filter, find_everything, find_listings, find_names, find_records, find_registration,
     list_page,
     live::VISITOR,
@@ -259,7 +259,7 @@ impl Tools {
     )]
     async fn batch(&self, Parameters(query): Parameters<Several>) -> CallToolResult {
         let found = async {
-            let things = things(&query.things.join("\n"), MOST_BATCHED)?;
+            let things = counted(query.things, MOST_BATCHED)?;
             self.data.in_turn(move |data| batch(data, &things)).await
         };
         answer(found.await)
