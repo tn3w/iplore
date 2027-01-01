@@ -3,6 +3,10 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
+## Next version
+
+- API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
+
 ## 0.9.0 (2027-01-01)
 
 - API 4.0.0: unknown values are always null, a field is never missing. Only links have the facts of their
