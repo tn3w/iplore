@@ -38,5 +38,5 @@ rdns-v4.rdns	Reverse DNS names of all IPv4 addresses, new on Sundays
 rdns-v4.tsv.xz	Reverse DNS names of all IPv4 addresses as text, new on Sundays
 rdns-v6.tsv.xz	Reverse DNS names of IPv6 addresses as text, as used for the databases
 rdns-v6.tsv.zst	Reverse DNS names of IPv6 addresses found so far
-abuse.json	Attackers of our own servers with score and kinds of attack, new every 5 minutes and so without checksum
-crawlers.json	Crawlers seen on our own websites with their names, new every 5 minutes and so without checksum
+abuse.json	Attackers of our own servers with score and kinds of attack, new every 5 minutes
+crawlers.json	Crawlers seen on our own websites with their names, new every 5 minutes

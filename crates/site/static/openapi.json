@@ -1708,7 +1708,7 @@
           "Data"
         ],
         "summary": "Files to download",
-        "description": "The databases and lists for offline use, with size, date and checksum.",
+        "description": "The databases and lists for offline use, with size, date and checksum. `abuse.json` and `crawlers.json` are new every 5 minutes: if their checksum does not fit, a new file came in between, so ask again.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Format"
@@ -10183,7 +10183,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "Checksum of the file, null if it is not built with the others"
+                  "description": "Checksum of the file, null if it is unknown"
                 }
               },
               "required": [

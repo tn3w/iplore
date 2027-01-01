@@ -7,10 +7,13 @@ day and named by date.
 
 - API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
 - API 4.1.0: `nulls=false` leaves out unknown values, `limit` up to 50 shortens the lists of a page
+- API: the specification and llms.txt promise to announce breaking changes 90 days before, as the terms do
+- The Postman collection has API 4.1.0
 - API: `nearby_websites` counts only the websites it lists, not those of the address itself
 - API: paths that do not exist are answered with JSON, browsers still get a page
 - `.mmdb` files are for generic readers such as `maxminddb`: the `geoip2` packages of MaxMind refuse them,
   the documentation said otherwise
+- API: `/api/downloads` has checksums of `abuse.json` and `crawlers.json`, and always their current size
 
 ## 0.9.0 (2027-01-01)
 

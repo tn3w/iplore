@@ -2465,7 +2465,7 @@
           "request": {
             "name": "Files to download",
             "description": {
-              "content": "The databases and lists for offline use, with size, date and checksum.",
+              "content": "The databases and lists for offline use, with size, date and checksum. `abuse.json` and `crawlers.json` are new every 5 minutes: if their checksum does not fit, a new file came in between, so ask again.",
               "type": "text/plain"
             },
             "url": {
