@@ -271,6 +271,7 @@ A new request usually also becomes a tool in `mcp.rs`.
 | --- | --- |
 | `crates/site/src/filter.rs` | `/api/websites` intersects the sorted website ranks of categories, services and operators; `/api/networks` reads the atlas table `networks` |
 | `crates/site/src/similar.rs` | `/api/domain/{name}/similar`: about 2,000 changed names, looked up in the atlas |
+| `crates/site/src/same-operators.txt` | domains of one owner per line, made by hand where neither DNS nor network shows it. Only add what a certificate, a redirect or the owner proves, no licensees |
 | `crates/site/src/check.rs` | `/api/domain/{name}/check`: judges DNS and mail settings asked right now |
 | `crates/site/src/emails.rs` | `/api/email`: what `emails.db` knows about a domain, and its mail servers, SPF and DMARC right now |
 | `crates/site/src/path.rs` | `/api/path`: up over providers, across at most one peering, down to customers |

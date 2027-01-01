@@ -9,7 +9,8 @@ day and named by date.
   SuccessFactors no longer seems to be from 1972. The category `no_mail` is now `no_mail_server`,
   as mail can still go to the address of the website
 - API: a search for `Allianz SE` finds Allianz, and companies on a stock exchange such as Samsung
-  Electronics come first. `is_same_operator` finds far more domains, such as microsoft.co.uk
+  Electronics come first. `is_same_operator` finds far more domains, such as microsoft.co.uk,
+  and knows families such as github.dev, githubapp.com, amazon.jobs and discordapp.com from a list
 - API: a report about a Brazilian network links to the registry, which hides the address of the operator
 - Databases: about 4,500 more networks have a category, that of the other networks of their company
 - Databases: mobile customers of T-Mobile Austria and tele.ring are `cellular`

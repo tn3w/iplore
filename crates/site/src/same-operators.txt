@@ -1,0 +1,223 @@
+adobe.com adobe.io adobe.net adobe.co.jp adobe.de adobe.fr adobe.ly adobelogin.com adobe.info
+adsrvr.org adsrvr.cn
+afip.gob.ar afip.gov.ar
+airbnb.com airbnb.io airbnb.design
+akamai.com akamai.net
+algolia.com algolia.net
+aliexpress.com aliexpress.ru aliexpress.us
+amazon.com amazon.jobs amazon.ae amazon.ca amazon.cn amazon.co.jp amazon.co.uk amazon.co.za amazon.com.au amazon.com.be amazon.com.br amazon.com.mx amazon.com.tr amazon.de amazon.dev amazon.eg amazon.es amazon.fr amazon.ie amazon.in amazon.it amazon.nl amazon.pl amazon.sa amazon.se amazon.sg
+amazonaws.com amazonaws.com.cn amazonaws.cn amazonaws.eu aws.com aws.dev api.aws
+amd.com amd.com.cn
+aol.com aol.fr
+apigee.com apigee.net
+apple-dns.net apple-dns.cn icloud-content.com icloud-content.com.cn
+apple.com apple.news icloud.com icloud.com.cn
+arcgis.com arcgisonline.com
+arstechnica.com arstechnica.co.uk
+atlassian.com atlassian.design
+auth0.com auth0app.com auth0.net
+autodesk.com autodesk.net autodesk.eu
+avast.com avast.de avast.ru
+avira.com avira.net
+avito.ru avito.company
+azure-api.net azure-api.us
+azure-dns.com azure-dns.cn
+azurecontainerapps.io azurecontainerapps.dev
+azureedge.net azureedge.us
+azurefd.net azurefd.us
+azurewebsites.net azurewebsites.us
+bbc.com bbc.co.uk bbc.in
+behance.net behance.com
+bestbuy.com bestbuy.ca
+bilibili.com bilibili.tv
+bing.com bing.net
+blackberry.com blackberry.net
+blizzard.com blizzard.net
+booking.com booking.cn
+braze.com braze.eu
+browser-intake-datadoghq.com browser-intake-datadoghq.eu
+browserleaks.com browserleaks.org browserleaks.net
+businessinsider.com businessinsider.fr
+byteoversea.com byteoversea.net
+canva.com canva.site
+capcut.com capcut.cn capcut.net
+cdn77.com cdn77.org cdn77.eu
+chatgpt.com chatgpt.site
+clerk.com clerk.services clerk.dev
+cloud.com cloud.us
+cloudflare.com cloudflare.net cloudflare.app cloudflare.dev cloudflare.co cloudflareportal.com
+cloudfront.net cloudfront.cn
+cloudinary.com cloudinary.net
+cnet.com cnet.co.uk cnet.com.au
+cnn.com cnn.io cnn.it
+contentsquare.com contentsquare.net
+costco.com costco.ca costco.com.mx costco.co.uk costco.co.jp costco.com.tw costco.com.au
+coupang.com coupang.net
+coursera.org coursera.com
+creativecommons.org creativecommons.net
+dailymail.co.uk dailymail.com
+datadoghq.com datadoghq.eu
+dbankcloud.com dbankcloud.cn dbankcloud.eu dbankcloud.asia dbankcloud.ru
+deepl.com deepl.network
+deviantart.com deviantart.net
+discord.com discord.gg discord.media discord.new discord.co discordapp.com discordapp.net discord.gift
+docker.com docker.io
+dropbox.com dropboxmail.com
+duolingo.com duolingo.cn
+dyndns.org dyndns.info dyndns.biz dyndns.tv dyndns.ws
+elastic.co elastic.cloud
+elpais.com elpais.es
+elsevier.com elsevier.es elsevier.nl elsevier.systems
+epicgames.com epicgames.dev epicgames.net
+espn.com espn.net espn.com.br espn.com.ar espn.com.mx espn.com.ve espn.ph espn.co.uk espn.com.au espn.in espn.com.do espn.com.sg espn.com.co espn.com.pe espn.cl espn.nl espn.com.ec espn.com.uy espn.com.gt espn.com.pa espn.co.cr
+etsy.com etsy.me
+example.com example.net example.org
+fc2.com fc2.net
+figma.com figma.site figma.net
+firefox.com firefox.com.cn mozilla.com mozilla.org mozilla.net
+flickr.com flickr.net
+flipkart.com flipkart.net
+fmkorea.com fmkorea.org
+fontawesome.com fontawesome.io
+garmin.com garmin.cn
+gartner.com gartner.co.jp
+gcdn.co gcdn.services
+github.com github.co github.io github.blog github.dev github.community github.net githubapp.com
+gitlab.com gitlab.io gitlab.net gitlab.org
+globo.com globo.io
+grammarly.com grammarly.io grammarly.net
+grok.com x.ai
+hetzner.com hetzner.cloud
+hilton.com hilton.io
+hm.com hm.com.br
+hostgator.com hostgator.mx hostgator.co hostgator.cl hostgator.com.br
+hostinger.com hostinger.io hostingerapp.com
+hotjar.com hotjar.io
+hstgr.net hstgr.cloud hstgr.io
+huawei.com huawei.cn
+huffingtonpost.com huffingtonpost.co.uk huffingtonpost.ca
+huffpost.com huffpost.net
+huggingface.co huggingface.com
+ibm.com ibm.net
+idealista.com idealista.it idealista.pt
+idealo.de idealo.com idealo.fr idealo.es idealo.it idealo.at idealo.co.uk
+iiko.it iiko.services iiko.cards iiko.tech
+indeed.com indeed.co.uk indeed.fr indeed.nl indeed.ca
+intercom.com intercom.io intercom.help intercom-mail.com
+intuit.com intuit.ca
+jetbrains.com myjetbrains.com jetbrains.com.cn
+jimdo.com jimdo.systems jimdoweb.com
+jquery.com jquery.org
+jra.go.jp jra.jp
+jsdelivr.net jsdelivr.com
+keenetic.io keenetic.pro keenetic.ru keenetic.link keenetic.net keenetic.name
+kicker.de kicker.at
+klaviyo.com klaviyomail.com
+kontur.ru kontur.systems
+kwai.com kwai.net
+leroymerlin.fr leroymerlin.es leroymerlin.com.br
+licdn.com licdn.cn linkedin.com linkedin.cn linkedin.biz
+macys.com macys.net
+magnific.com magnific.ai
+mailchimp.com mailchimpapp.com mailchimpapp.net
+marriott.com marriott.de marriott.co.jp
+medallia.com medallia.eu medallia.ca
+meraki.com meraki.direct
+microsoftonline.com microsoftonline.us microsoftonline.cn microsoft.com microsoftapp.net microsoftstore.com
+mixpanel.com mixpanel.org
+msappproxy.net msappproxy.us
+msidentity.com msidentity.us msidentity.cn
+msn.com msn.cn msn.co.uk msn.ca msn.co.jp msn.fr msn.net msn.de
+myhuaweicloud.com myhuaweicloud.cn myhuaweicloud.eu myhuaweicloud.ru
+nationalgeographic.com nationalgeographic.co.uk
+navitime.co.jp navitime.jp
+ndtv.com ndtv.in
+netcraze.io netcraze.net netcraze.ru netcraze.cloud
+netflix.com netflix.net
+netgear.com mynetgear.com
+netlify.app netlify.com
+nginx.com nginx.org nginx.net
+nike.com nike.com.cn
+nikkei.com nikkei.co.jp
+nintendo.com nintendo.net nintendo.co.jp nintendo.co.uk nintendo.de nintendo.fr nintendo.be nintendo.nl nintendo.es nintendo.com.au nintendo.pt
+note.com note.mu help-note.com
+nvidia.com nvidia.partners
+office.com office.net office.de office365.com office365.us office365.cn
+olx.pl olx.ua olx.ro olx.pt olx.kz olx.bg olx.uz
+onesignal.com onesignal.email
+onetrust.com onetrust.io onetrust.eu
+openai.com openai.org
+openx.com openx.net
+oraclecloud.com oraclecloud.net
+outlook.com outlook.cn
+overwolf.com overwolf.io
+perplexity.ai perplexity.com
+playstation.com playstation.net
+plesk.com plesk.page plesk.tech
+plex.tv plex.direct plex.bz plexapp.com
+pusher.com pusherapp.com
+qcloud.com myqcloud.com
+qlivecdn.com qlivecdn.cn
+quantserve.com quantserve.net
+quickconnect.to quickconnect.cn
+railway.app railway.com
+readthedocs.io readthedocs.org
+reddit.com redditmail.com
+riotgames.com riotgames.us
+salesforce.com salesforce.mil salesforce.org
+samsung.com samsung.com.cn samsung.cn samsungpay.com
+samsungcloudsolution.com samsungcloudsolution.net
+samsungosp.com samsungosp.com.cn
+sapo.pt sapo.io
+sentry.io sentry.dev getsentry.net
+sharepoint.com sharepointonline.com
+shopee.com.br shopee.co.id shopee.tw shopee.io
+shopify.com myshopify.com
+sky.com sky.it
+slack.com slack.dev slack.help
+soundcloud.com soundcloud.cloud
+spiegel.de spiegel.tv
+spotify.com spotify.net spotify.link spotify.design
+springer.com springer.de
+stanford.edu stanford.io
+stripe.com stripe.network getstripe.com
+supabase.co supabase.com supabase.io
+surveymonkey.com surveymonkey.co.uk surveymonkey.de surveymonkey.net surveymonkey.ca
+synology.com synology.me synologyupdate.com
+t.co twitter.com x.com
+tailscale.com tailscale.io
+tencent.com tencent.cn tencent.com.cn
+tesla.com tesla.cn tesla.services
+tiktok.com tiktokshop.com tiktok.me
+tiktokcdn-eu.com tiktokcdn-eu.net
+tiktokv.com tiktokv.us tiktokv.eu
+tiktokw.us tiktokw.eu
+tplinkcloud.com tplinkcloud.com.cn
+trafficmanager.net trafficmanager.cn
+trendyol.com trendyol.ae trendyol.sa
+tubi.tv tubi.io tubi.video
+twitch.tv twitchapp.net
+typekit.com typekit.net
+ubi.com ubi.li
+ups.com ups.com.cn
+usercentrics.eu usercentrics.com
+vercel.com vercel.app vercel.run vercel.sh vercel.live
+viber.com viber.me
+vimeo.com vimeo.tv
+vinted.com vinted.fr vintedapp.com
+visa.com visa.cn visa.fr visa.de visa.com.br visa.co.uk
+walmart.com walmart.ca walmart.com.mx walmart.co.cr walmart.com.gt walmart.com.sv walmart.net walmart.org
+wikipedia.org wikimedia.org
+windows.com windows.net windowsupdate.com
+wired.com wired.it wired.jp
+wordpress.com wp.com wp.me
+wordpress.org wordpress.net
+wpguardian.com wpguardian.io
+wsj.com wsj.net
+yahoo.com yahoo.net yahoo.cloud yahoo.de yahoo.fr
+yandex.ru yandex.com yandex.net yandex.com.tr
+yclients.com yclients.ru yclients.cloud yclients.tech
+yimg.jp yahoo.co.jp yahoo.jp
+zalando.de zalando.fr zalando.it zalando.be zalando.es zalando.com zalando.ch zalando.net zalando.at zalando.se zalando.dk zalando.cz zalando.ie zalando.co.uk zalando.hu zalando.lt zalando.ro zalando.sk zalando.pt zalando.si zalando.gr zalando.ee zalando.bg zalando.pl zalando.fi zalando.no zalando.lv
+zdnet.com zdnet.co.uk zdnet.de zdnet.com.au
+zoom.us zoom.com

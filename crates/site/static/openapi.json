@@ -8792,7 +8792,7 @@
           },
           "is_same_operator": {
             "type": "boolean",
-            "description": "It uses the domain's own name or mail servers, the same addresses, the company's own network or, with the same name, its reader of mail reports, so it probably belongs to the owner. False only says that nothing shows it."
+            "description": "It uses the domain's own name or mail servers, the same addresses, the company's own network or, with the same name, its reader of mail reports, or a list made by hand names both, so it probably belongs to the owner. False only says that nothing shows it."
           }
         },
         "required": [
