@@ -74,12 +74,17 @@ impl Call {
 }
 
 fn fill(schema: &'static Value, value: &mut Value) {
-    let shapes = shapes(schema, &value["kind"]);
+    // most values are texts and numbers, which have nothing to fill
+    if value.is_object() || value.is_array() {
+        fill_shapes(&shapes(schema, &value["kind"]), value);
+    }
+}
+
+fn fill_shapes(shapes: &[&'static Value], value: &mut Value) {
     match value {
         Value::Array(entries) => {
-            let inner = shapes.iter().find_map(|shape| shape.get("items"));
-            for entry in entries.iter_mut() {
-                inner.into_iter().for_each(|inner| fill(inner, entry));
+            if let Some(inner) = shapes.iter().find_map(|shape| shape.get("items")) {
+                fill_entries(inner, entries);
             }
             share_fields(entries);
         }
@@ -100,8 +105,24 @@ fn fill(schema: &'static Value, value: &mut Value) {
     }
 }
 
+/// Neighbours are mostly of one kind, so their shapes are looked up once.
+fn fill_entries(schema: &'static Value, entries: &mut [Value]) {
+    for entries in entries.chunk_by_mut(|one, other| one["kind"] == other["kind"]) {
+        let shapes = shapes(schema, &entries[0]["kind"]);
+        entries.iter_mut().for_each(|entry| fill_shapes(&shapes, entry));
+    }
+}
+
 /// Entries of one list have the same fields, as the columns of a table.
 fn share_fields(entries: &mut [Value]) {
+    let has_same = |pair: &[Value]| {
+        let names = [&pair[0], &pair[1]].map(|entry| entry.as_object().map(Map::keys));
+        let [one, other] = names.map(|names| names.into_iter().flatten());
+        one.eq(other)
+    };
+    if entries.windows(2).all(has_same) {
+        return;
+    }
     let fields = entries.iter().filter_map(Value::as_object).flat_map(Map::keys);
     let fields: Map<String, Value> =
         fields.map(|name| (name.clone(), Value::Null)).collect();

@@ -210,17 +210,28 @@ pub fn has_entity(store: &Store, kind: &str, id: &str) -> bool {
 
 pub fn named(store: &Store, kind: &str, id: &str) -> Option<Value> {
     let id = known_id(kind, id);
-    let entity = stored(store, kind, &id)?;
+    let facts = facts(store, kind, &id)?;
     let mut named = link(kind, id);
     for field in ["name", "country"] {
-        if entity["facts"][field].is_string() {
-            named[field] = entity["facts"][field].clone();
+        if facts[field].is_string() {
+            named[field] = facts[field].clone();
         }
     }
     Some(named)
 }
 
-pub fn stored(store: &Store, kind: &str, id: &str) -> Option<Value> {
+#[derive(Deserialize)]
+struct Facts {
+    facts: Value,
+}
+
+/// Skips the lists, which are nearly all of a page.
+pub fn facts(store: &Store, kind: &str, id: &str) -> Option<Value> {
+    let entity = store.table("entities").get(format!("{kind}/{id}"))?;
+    serde_json::from_slice(entity).ok().map(|Facts { facts }| facts)
+}
+
+fn stored(store: &Store, kind: &str, id: &str) -> Option<Value> {
     store.table("entities").get(format!("{kind}/{id}")).map(raw)
 }
 
@@ -518,7 +529,7 @@ pub fn used_by(store: &Store, link: &Value) -> Option<u64> {
         }
         "service" => count("service_users", id.as_bytes()),
         "asn" | "company" => {
-            let facts = stored(store, kind, id)?["facts"].take();
+            let facts = facts(store, kind, id)?;
             facts["websites"].as_u64().max(facts["addresses"].as_u64())
         }
         "network" => link["count"].as_u64(),
@@ -623,7 +634,7 @@ fn nearby(store: &Store, address: IpAddr, page: Page) -> Option<Value> {
     is_v4.then(|| websites_between(store, number & !0xff, number | 0xff, &own, page))
 }
 
-fn ranks_of(mut packed: &[u8]) -> impl Iterator<Item = u32> {
+pub fn ranks_of(mut packed: &[u8]) -> impl Iterator<Item = u32> {
     read_varint(&mut packed);
     unpack_ranks(packed)
 }

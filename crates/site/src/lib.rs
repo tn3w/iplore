@@ -24,10 +24,10 @@ mod similar;
 mod summary;
 mod table;
 
-use answer::{Failure, Keep, finish};
+use answer::{Answered, Failure, Keep, finish};
 use atlas::Page;
 use axum::{
-    Json, Router,
+    Router,
     body::Bytes,
     extract::{ConnectInfo, DefaultBodyLimit, Path, Query, RawQuery, Request, State},
     http::{Extensions, HeaderName, StatusCode},
@@ -415,10 +415,10 @@ impl Search {
     }
 }
 
-type Found = Result<Kept<Json<Value>>, Failure>;
+type Found = Result<Kept<Answered>, Failure>;
 
 fn as_json(found: Value, keep: Keep) -> Found {
-    Ok((keep.header(), Json(found)))
+    Ok((keep.header(), Answered(found)))
 }
 
 async fn search(State(data): State<Data>, Query(search): Query<Search>) -> Found {

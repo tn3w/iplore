@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
-use store::{Store, operator, read_varint};
+use store::{Store, operator};
 
 use crate::{
     Failure, NOT_A_DOMAIN,
-    atlas::{self, unpack_ranks},
+    atlas::{self, ranks_of},
     ending, texts,
 };
 
@@ -182,12 +182,9 @@ fn neighbours(letter: &str) -> impl Iterator<Item = &'static str> {
 }
 
 fn other_endings(store: &Store, label: &str) -> Vec<String> {
-    let Some(mut packed) = store.table("same_name").get(label) else {
-        return Vec::new();
-    };
-    read_varint(&mut packed);
+    let packed = store.table("same_name").get(label).unwrap_or_default();
     let names = store.table("ranks");
-    let names = unpack_ranks(packed).filter_map(|rank| names.get(rank.to_be_bytes()));
+    let names = ranks_of(packed).filter_map(|rank| names.get(rank.to_be_bytes()));
     names.map(|name| String::from_utf8_lossy(name).into_owned()).collect()
 }
 
@@ -247,9 +244,9 @@ fn share_a_place(
     let is_shared = |address: &String| {
         own.contains(address) && websites_at(store, address) <= most_websites
     };
-    let company = private_company(store, facts);
     field(other, "addresses").iter().any(is_shared)
-        || company.is_some() && company == private_company(store, other)
+        || private_company(store, facts)
+            .is_some_and(|company| private_company(store, other) == Some(company))
 }
 
 fn users_of(store: &Store, operator: &str) -> u64 {
@@ -263,7 +260,7 @@ fn count_of(store: &Store, table: &str, key: impl AsRef<[u8]>) -> u64 {
 fn private_company(store: &Store, facts: &Map<String, Value>) -> Option<Value> {
     let address = field(facts, "addresses").first()?.parse().ok()?;
     let network = atlas::origin(store, address)?["id"].as_str()?.to_string();
-    let mut facts = atlas::stored(store, "asn", &network)?["facts"].take();
+    let mut facts = atlas::facts(store, "asn", &network)?;
     let is_private = facts["websites"].as_u64().unwrap_or(0) <= MOST_PRIVATE
         && matches!(facts["category"].as_str(), Some("business" | "content"));
     is_private.then(|| facts["company"]["id"].take()).filter(Value::is_string)

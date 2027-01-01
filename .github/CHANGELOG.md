@@ -14,6 +14,7 @@ day and named by date.
 - `.mmdb` files are for generic readers such as `maxminddb`: the `geoip2` packages of MaxMind refuse them,
   the documentation said otherwise
 - API: `/api/downloads` has checksums of `abuse.json` and `crawlers.json`, and always their current size
+- API: `/api/domain/{name}/similar` takes a quarter of the time, pages and long lists about a third less
 
 ## 0.9.0 (2027-01-01)
 
