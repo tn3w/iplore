@@ -20,6 +20,8 @@ day and named by date.
 - API: the 429 of the request limit is JSON with `too_many_requests`, and scripts on websites can read it
 - API: `openapi.json` has all values of the filters and says which of two paths to use and what a
   new version means
+- Databases: `confidence` of a place is measured anew, each block of an operator counts once. Higher values are
+  now more often right, before 36 and 85 held about the same
 - API: what Wikidata knows of the maker of a service or provider is in `company_facts`, so SAP
   SuccessFactors no longer seems to be from 1972. The category `no_mail` is now `no_mail_server`,
   as mail can still go to the address of the website

@@ -53,6 +53,8 @@ impl PlaceRules {
 #[derive(Deserialize, Default)]
 struct ConfidenceRules {
     published: u32,
+    // the row of an address that lies in none of the narrower rows inside
+    published_around: u32,
     by_radius_km: Vec<RadiusConfidence>,
     wider: u32,
     agreed_km: f64,
@@ -1208,7 +1210,12 @@ fn geofeed_points(
     known: &mut Known,
 ) -> Families<u32> {
     let mut spans = Families::default();
-    for row in rows {
+    let mut rows: Vec<&GeofeedRow> = rows.iter().collect();
+    rows.sort_by_key(|row| (row.family, row.first, std::cmp::Reverse(row.last)));
+    let is_around = |row: &GeofeedRow, next: &&GeofeedRow| {
+        next.family == row.family && next.first <= row.last && next.last != row.last
+    };
+    for (index, row) in rows.iter().enumerate() {
         let Some((city, region)) = place_geofeed_row(geography, text, row) else {
             continue;
         };
@@ -1224,6 +1231,8 @@ fn geofeed_points(
             city: city.map(|index| index as u32),
             confidence: if city.is_none() && anchor.is_some() {
                 rules.confidence.without_city
+            } else if rows.get(index + 1).is_some_and(|next| is_around(row, next)) {
+                rules.confidence.published_around
             } else {
                 rules.confidence.published
             },
@@ -1467,10 +1476,10 @@ mod tests {
             confidence(&geography, &vote(Some(0), radius), other.as_ref())
         };
         assert_eq!(score(5.0, Some(1)), 94);
-        assert_eq!(score(5.0, Some(2)), 88);
-        assert_eq!(score(200.0, Some(0)), 40);
-        assert_eq!(score(200.0, None), 25);
-        assert_eq!(score(1000.0, Some(2)), 57);
+        assert_eq!(score(5.0, Some(2)), 82);
+        assert_eq!(score(200.0, Some(0)), 59);
+        assert_eq!(score(200.0, None), 24);
+        assert_eq!(score(1000.0, Some(2)), 58);
         assert_eq!(confidence(&geography, &vote(None, 1000.0), None), 55);
     }
 

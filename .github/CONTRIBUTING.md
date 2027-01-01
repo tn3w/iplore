@@ -404,7 +404,7 @@ links followed from `spine`).
 | field | meaning |
 | --- | --- |
 | `place.lat/lon/accuracy` | point (1e-4°), radius in km |
-| `place.confidence` | 0–100, agreement of sources |
+| `place.confidence` | 0–100, measured share of such addresses within 50 km |
 | `network.prefix` | announced prefix length (CIDR = address masked to it) |
 | `network.year/rir/country` | registry delegation of the block |
 | `network.users` | APNIC estimated users of the ASN |
@@ -539,10 +539,12 @@ rows inside a wider row apart from the others.
 
 `confidence` is the measured share of addresses within 50 km of the point, or without a point in the
 right country. `place.json` → `confidence` has it by the radius the source states and by whether DB-IP names
-a city within `agreed_km`, because the radius tells far more: with a radius of 10 km 88 to 94% are that
-near, with 250 km 25 to 40%. The values come from Atlas probes (2026-12-29, 13,559 v4 and 6,631 v6 blocks,
-only for testing), which are harder than published ranges. Before, only the agreement of the sources counted:
-100 held 87%, and 35, 50 and 65 all held 57 to 67%. `bench-place` prints the share for every score.
+a city within `agreed_km`, because the radius tells far more: with a radius of 10 km 82 to 94% are that
+near, with 250 km 24 to 59%. Every value is the middle of two tests, as both are biased: Atlas probes (2026-12-29, 13,559 v4
+and 6,631 v6 blocks, only for testing), which are harder than published ranges, and the ranges of `bench-place`
+(2027-01-01), where each /16 and /32 counts once for every score. Without that one operator with thousands of rows decided
+alone: a score of 36 held 91% of the rows, but 42% of the blocks. `published_around` is for a geofeed row with narrower rows
+inside, whose remaining addresses are less certain. `bench-place` prints the share for every score: it should rise with it.
 
 Where IPv4 and IPv6 of one host lie in different countries, IPv6 is wrong three times out of four: it repeats
 the country its block was registered in. The place of the network's IPv4 blocks does not help, it is right in half of

@@ -37,7 +37,7 @@
     "latitude": "Latitude in degrees.",
     "longitude": "Longitude in degrees.",
     "accuracy": "Radius in kilometers in which the address probably is, as the source states it. In tests it held 3 of 4 home connections and 9 of 10 ranges whose place their network publishes.",
-    "confidence": "How sure the point is, in percent, or without a point how sure the country is. Measured on hosts whose place is known. The daily test uses published ranges instead, so its shares differ.",
+    "confidence": "How sure the point is, from 0 to 100: about so many of 100 such addresses are within 50 km of it. Without a point how sure the country is. From 76 the city is usually right, from 40 to 75 in more than half of the cases, below that it is a guess. 10 is for addresses in many places at once (anycast) or announced by nobody: only the country of the operator is known.",
     "city": "City of the estimate or of the building.",
     "region": "State or province, for clouds the data centre region.",
     "district": "District of the city.",

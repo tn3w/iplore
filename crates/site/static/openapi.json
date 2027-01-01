@@ -3686,7 +3686,7 @@
               "integer",
               "null"
             ],
-            "description": "How sure the point is, in percent, or without a point how sure the country is. The values were measured on hosts whose place is known. The daily test in `/api/sources` (`within_50_km_percent_by_confidence`) uses published ranges instead, so its shares differ, also between IPv4 and IPv6",
+            "description": "How sure the point is, from 0 to 100: about so many of 100 such addresses are within 50 km of it. Without a point how sure the country is. From 76 the city is usually right, from 40 to 75 in more than half of the cases, below that it is a guess. 10 is for addresses in many places at once (anycast) or announced by nobody: only the country of the operator is known. Measured on hosts whose place is known and on published ranges. The daily test in `/api/sources` (`within_50_km_percent_by_confidence`) shows how well each value holds: higher is better, but expect it to be off by up to 15",
             "minimum": 0,
             "examples": [
               60
@@ -8725,7 +8725,7 @@
           "tested_blocks": {
             "type": "integer",
             "minimum": 0,
-            "description": "Blocks of /24 for IPv4 or /48 for IPv6 that the tested ranges are in"
+            "description": "Blocks of /16 for IPv4 or /32 for IPv6 that the tested ranges are in"
           },
           "each_block_once": {
             "type": [
@@ -8763,7 +8763,7 @@
           },
           "tested_by_confidence": {
             "type": "object",
-            "description": "Tested ranges for every value of `confidence`",
+            "description": "Tested blocks of /16 for IPv4 or /32 for IPv6 for every value of `confidence`",
             "additionalProperties": {
               "type": "integer",
               "minimum": 0
@@ -8771,7 +8771,7 @@
           },
           "within_50_km_percent_by_confidence": {
             "type": "object",
-            "description": "How many of them were within 50 km, in percent",
+            "description": "Share of their ranges within 50 km in percent, each block counts once",
             "additionalProperties": {
               "type": [
                 "number",
