@@ -35,6 +35,8 @@ SILENT = ("no_answer", "too_many_live_questions")
 
 def ask(path, body=None):
     headers = {"User-Agent": "schema-check", "Content-Type": "text/plain"}
+    # other addresses for the same, or Cloudflare answers as before the last deploy
+    path += ("&" if "?" in path else "?") + "&" * random.randint(1, 120)
     request = Request(SERVER + path, body and body.encode(), headers)
     with urlopen(request, timeout=60) as response:
         return json.load(response)
