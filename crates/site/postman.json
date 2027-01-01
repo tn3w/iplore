@@ -25,7 +25,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -85,7 +85,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -144,7 +144,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -201,7 +201,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -357,7 +357,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -497,7 +497,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -506,7 +506,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -561,7 +561,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -570,7 +570,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -616,7 +616,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -625,7 +625,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -693,7 +693,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -702,7 +702,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -757,7 +757,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -836,7 +836,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "content": "**The first is 0**, the last is `pages` - 1",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -845,7 +845,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Entries of a page, 1 to 1000",
+                    "content": "Entries of a page, 1 to 1,000. 50 if it is not given, with `format` up to 50,000",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -854,7 +854,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -863,7 +863,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -936,7 +936,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "content": "**The first is 0**, the last is `pages` - 1",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -945,7 +945,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Entries of a page, 1 to 1000",
+                    "content": "Entries of a page, 1 to 1,000. 50 if it is not given, with `format` up to 50,000",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -954,7 +954,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -963,7 +963,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1009,7 +1009,16 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "type": "text/plain"
+                  },
+                  "key": "lists",
+                  "value": "false"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1057,7 +1066,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1081,7 +1090,7 @@
                   "key": "length",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Prefix length",
+                    "content": "(Required) Prefix length: 8 to 32 for IPv4, 16 to 128 for IPv6",
                     "type": "text/plain"
                   }
                 }
@@ -1127,7 +1136,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "content": "**The first is 0**, the last is `pages` - 1",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1136,7 +1145,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Entries of a page, 1 to 1000",
+                    "content": "Entries of a page, 1 to 1,000. 50 if it is not given, with `format` up to 50,000",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -1145,7 +1154,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1154,7 +1163,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1178,7 +1187,7 @@
                   "key": "length",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Prefix length",
+                    "content": "(Required) Prefix length: 8 to 32 for IPv4, 16 to 128 for IPv6",
                     "type": "text/plain"
                   }
                 },
@@ -1232,7 +1241,16 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "type": "text/plain"
+                  },
+                  "key": "lists",
+                  "value": "false"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1284,7 +1302,7 @@
           "request": {
             "name": "A whole list",
             "description": {
-              "content": "Page by page as JSON, or as text or a table with `format`. All blocks of a network for a firewall: `/api/asn/3320/prefixes?format=txt`. All addresses named after a domain: `/api/domain/github.com/ranges?format=txt`. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file.",
+              "content": "Page by page as JSON, or as text or a table with `format`. All blocks of a network for a firewall: `/api/asn/3320/prefixes?format=txt`. All IPv4 addresses whose reverse DNS name ends in a domain: `/api/domain/github.com/ranges?format=txt`. **These names prove nothing**: anybody can give their addresses the name of somebody else, so never allow or trust addresses because of them. If a download breaks off, the connection ends with an error: use `curl --fail` and check that it succeeded before you load the file.",
               "type": "text/plain"
             },
             "url": {
@@ -1301,7 +1319,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "content": "**The first is 0**, the last is `pages` - 1",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1310,7 +1328,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Entries of a page, 1 to 1000",
+                    "content": "Entries of a page, 1 to 1,000. 50 if it is not given, with `format` up to 50,000",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -1319,7 +1337,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1328,7 +1346,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1362,7 +1380,7 @@
                   "key": "list",
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Name of the list",
+                    "content": "(Required) Name of the list. `ip`: websites, nearby_websites. `domain`: addresses, ranges, dns_users, mail_users, sender_users, report_users, issuer_users, same_name. `asn`: authorised_upstreams, cities, contested_prefixes, countries, customers, invalid_prefixes, peers, prefixes, relays, reverse_domains, siblings, upstreams, user_countries, website_dns, website_endings, website_mail, websites. `company`: asns, countries, products, registered, transfers, websites. `country`: cities, neighbours, networks, networks_by_users, websites. `city`: nearby, networks. `provider`: cities, companies, countries, networks, ranges. `tld`: networks, website_dns, website_mail, websites. `service`: companies, same_purpose, used_together, website_endings, websites. `category`: companies, countries, networks, websites. `overview`: categories, cities, countries, dns_operators, latest_transfers, mail_operators, networks_by_addresses, networks_by_customers, networks_by_risk, networks_by_users, networks_by_websites, newest_networks, providers, services, website_endings",
                     "type": "text/plain"
                   }
                 }
@@ -1492,7 +1510,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "**The first is 0**, the last is `pages` - 1. A page has 50 entries, with `format` up to 50,000",
+                    "content": "**The first is 0**, the last is `pages` - 1",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1501,7 +1519,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Entries of a page, 1 to 1000",
+                    "content": "Entries of a page, 1 to 1,000. 50 if it is not given, with `format` up to 50,000",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -1510,7 +1528,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1519,7 +1537,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1574,7 +1592,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1621,7 +1639,16 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "`false` leaves out all lists: the page of AS13335 then has 1 KB instead of 50",
+                    "type": "text/plain"
+                  },
+                  "key": "lists",
+                  "value": "false"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1680,7 +1707,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1739,7 +1766,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1798,7 +1825,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
                     "type": "text/plain"
                   },
                   "key": "format",
@@ -1807,7 +1834,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1866,7 +1893,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1924,7 +1951,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -1988,7 +2015,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2045,7 +2072,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2110,7 +2137,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2156,7 +2183,16 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. Fields without a value are left out",
+                    "content": "`txt`: only the id, block or range of every entry, one per line, and always the whole list unless `page` or `limit` is given. `csv`: a table with the names of the columns in the first row, inner fields as `network.id` and lists joined with `; `. Links always have the columns kind, id, name, country and count, then the facts of the list such as rank, or only those in `fields`. It **stops after 50,000 entries**, then the header `Link` names the next page",
+                    "type": "text/plain"
+                  },
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields, separated by commas, with dots for inner fields: `facts.name`. In lists they apply to every entry: `id` is the same as `items.id`. A field without a value is null",
                     "type": "text/plain"
                   },
                   "key": "fields",
@@ -2209,7 +2245,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner",
+                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner. One of `badge`, `card`, `banner`",
                     "type": "text/plain"
                   },
                   "key": "size",
@@ -2236,7 +2272,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks. `service`: websites, purpose. What is not known is left out",
+                    "content": "Fields in your order, separated by commas, up to 4, in a card 6. `ip`: company, asn, name, provider, websites, block, country. `network`: company, addresses, asn, country, websites. `asn`: name, websites, addresses, country, customers, upstreams, peers, prefixes, registered. `company`: networks, websites, addresses, founded, country, employees. `domain`: rank, network, dns, mail, services, linked. `country`: networks, websites, addresses, users. `provider`: countries, cities, addresses, networks, purpose, company. `service`: websites, purpose, company. What is not known is left out",
                     "type": "text/plain"
                   },
                   "key": "show",
@@ -2263,7 +2299,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Radius, 4 for badges, 8 for cards and banners",
+                    "content": "Radius, 4 for badges, 8 for cards and banners. One of `0`, `4`, `8`, `12`",
                     "type": "text/plain"
                   },
                   "key": "corner",
@@ -2272,7 +2308,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only badges",
+                    "content": "Only badges. One of `20`, `24`, `28`",
                     "type": "text/plain"
                   },
                   "key": "height",
@@ -2281,7 +2317,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200",
+                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200. One of `320`, `420`, `520`, `800`, `1000`, `1200`",
                     "type": "text/plain"
                   },
                   "key": "width",
@@ -2366,7 +2402,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner",
+                    "content": "A line of 20 pixels, a card with up to 6 facts or a wide banner. One of `badge`, `card`, `banner`",
                     "type": "text/plain"
                   },
                   "key": "size",
@@ -2420,7 +2456,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Radius, 4 for badges, 8 for cards and banners",
+                    "content": "Radius, 4 for badges, 8 for cards and banners. One of `0`, `4`, `8`, `12`",
                     "type": "text/plain"
                   },
                   "key": "corner",
@@ -2429,7 +2465,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only badges",
+                    "content": "Only badges. One of `20`, `24`, `28`",
                     "type": "text/plain"
                   },
                   "key": "height",
@@ -2438,7 +2474,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200",
+                    "content": "Cards 320, 420 or 520, banners 800, 1000 or 1200. The default is 420 and 1200. One of `320`, `420`, `520`, `800`, `1000`, `1200`",
                     "type": "text/plain"
                   },
                   "key": "width",
@@ -2496,7 +2532,7 @@
     "name": "IP and Domain Lookup",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n## Links\n\n| For | Link |\n| --- | --- |\n| Files for offline use | [Downloads](https://ip.tn3w.dev/downloads/) as `.ipl` and `.mmdb` (MaxMind format), [how to use them](https://github.com/tn3w/iplore) |\n| On a website | [JavaScript snippets](https://ip.tn3w.dev/snippets) for the address and country of a visitor, [badges](https://ip.tn3w.dev/badges) |\n| AI agents | MCP server `https://ip.tn3w.dev/mcp`, [llms.txt](https://ip.tn3w.dev/llms.txt), [instructions](https://ip.tn3w.dev/.well-known/agent-skills/internet-research/SKILL.md) |\n| Every request, ready to run | [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) |\n| Meaning of every field, list and category | [Glossary](https://ip.tn3w.dev/glossary.json) |\n| Age and accuracy of the data | [Sources](https://ip.tn3w.dev/sources) |\n| Uptime, response times and traffic | [Status](https://status.tn3w.dev/) |\n| Code | [GitHub](https://github.com/tn3w/iplore), [changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md), [report wrong data](https://github.com/tn3w/iplore/issues/new) |\n| Legal | [Terms](https://ip.tn3w.dev/terms), [privacy](https://ip.tn3w.dev/privacy), [licenses of the data](https://github.com/tn3w/iplore/blob/master/data/LICENSES) |\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** have 50 entries a page. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know.",
+      "content": "Free JSON API. **No API key, no sign-up**, also for commercial use and from every website (CORS).\n\n[Offline files](https://ip.tn3w.dev/downloads/) · [llms.txt](https://ip.tn3w.dev/llms.txt) · [Postman](https://www.postman.com/tn3w-dev/tn3w/collection/60993900-3bff541e-f669-4221-a410-90ee3b35fee1) · [Snippets](https://ip.tn3w.dev/snippets) · [Badges](https://ip.tn3w.dev/badges) · [Glossary](https://ip.tn3w.dev/glossary.json) · [Sources](https://ip.tn3w.dev/sources) · [Changelog](https://github.com/tn3w/iplore/blob/master/.github/CHANGELOG.md) · [Status](https://status.tn3w.dev/)\n\nMCP server for AI agents: `https://ip.tn3w.dev/mcp`\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install iplore` | [PyPI](https://pypi.org/project/iplore/) |\n| JavaScript, TypeScript | `npm install iplore-js` | [npm](https://www.npmjs.com/package/iplore-js) |\n| Go | `go get github.com/tn3w/iplore/go` | [pkg.go.dev](https://pkg.go.dev/github.com/tn3w/iplore/go) |\n| Rust | `cargo add iplore` | [crates.io](https://crates.io/crates/iplore) |\n\n```python\nimport iplore\n\nanswer = iplore.lookup(\"1.1.1.1\")\nprint(answer[\"network\"][\"asn\"], answer[\"ptr\"])\n```\n\nThey have typed answers and automatic retries, and also read the files offline.\n\n## Conventions\n\n**Say who you are:** please put a contact link in your `User-Agent`, such as `my-app/1.0 (+https://example.com/contact)`, so that we can write to you if something goes wrong. The same goes for scrapers of the web pages. Thank you!\n\n**Limits:** 1,000 requests in 10 seconds per address, named in `RateLimit-Policy`. No header counts what is left. Questions that DNS or a registry must answer have a limit of their own, 1,000 an hour. Above a limit the answer is 429 with `Retry-After`. For more, use the files. All reverse DNS names are one file for [IPv4](https://ip.tn3w.dev/downloads/rdns-v4.tsv.xz) and one for [IPv6](https://ip.tn3w.dev/downloads/rdns-v6.tsv.xz), please do not fetch `/downloads/rdns/` file by file.\n\n**Errors** are JSON with a stable code in `error` and an explanation in `message`. A parameter, field or value of a filter that does not exist is refused with 400, the message names it. A valid address always gets 200, even if nothing is known about it.\n\n**Lists** are in `items`, with their length in `total`. They have 50 entries a page, `limit` up to 1,000. `format` turns them into text or CSV, `fields` picks parts of any JSON answer.\n\n**Unknown values** are null, a field is never missing. Only two kinds of fields differ: a link has the facts of its list, such as `rank`, and a thing in `/api/batch` those of its kind.\n\n**Age:** threats, proxies, Tor, networks and locations are built several times a day, the pages of networks, companies and websites (`/api/{kind}`) twice a week, reverse DNS names every week, so numbers can differ for a few days. Answers have an `ETag` and stay valid until the next build.\n\n**Versions:** there is one API, its version is `info.version` here. The first number changes if programs can break, the second if something is added. New fields and new values of a list of values can come at any time, ignore those you do not know.",
       "type": "text/plain"
     }
   }
