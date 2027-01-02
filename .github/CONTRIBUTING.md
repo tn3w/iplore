@@ -813,7 +813,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,171 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
+| `feeds.json` | 1,202 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -923,6 +923,10 @@ former (its `replace` only serves local builds).
   streets for 136 more Canadian networks, the town agrees for 43 of 48 companies (5 name another office); peerings
   129,095 → 131,313, sales and cones the same; city as in the geofeeds of Logic 60 → 95 of 96 and Greenlight
   220 → 251 of 269; of 150,000 random v4 addresses 3 have another place and 3 another user.
+- 2027-01-02, registers of Croatia and the Australian charities, 29 feeds, pools of exchanges, same inputs before →
+  after: streets for 39 more networks in Croatia and 62 in Australia, the town agrees for 14 of 14 and for 37 of 62
+  known before (the others mostly name a suburb); blocks for exchanges typed as such, ARIN 50 → 187 of 241 v4 and
+  45 → 166 of 169 v6, the other v4 blocks are routed by networks; of 100,000 random v4 addresses none has another user.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -942,7 +946,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,238 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,271 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1102,17 +1106,24 @@ solved):
 | Geofeeds of Great Plains, Ellijay, Bigleaf, MTA Alaska, Wikstrom, IU13, Emerald, CANIX | their sites, GitHub | 18 of 1,959, 197 of 40,220 and 21 of 250 ranges change / 2 to 12 |
 | Geofeed of Fusion | `FusionWebmaster/geofeed-source` | names the state where the city belongs |
 | Copy of the geofeed of Amazon Leo, `opengeoip/geofeed-builder` | GitHub | the operators' own files are read |
-| Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators | not found (2027-01-02) |
+| Geofeeds of 38 European operators, among them Gcore, Digi Romania, AS6461, Delta, Syn, Hydracom, Blacknight, Softnet, brsk, Freedom, Eweka, Hostup, Konica Minolta, eir, 84grams | their sites | as above: read by way of the registries already, or up to 25 ranges with another place (2027-01-02) |
+| Geofeeds of Giganet, Connect Fibre, Orion Telekom, adsl.cat, TerraTransit | their sites | one city / Belgrade for all, also for ranges of others / leased space |
+| Mail senders Acumbamail, TOM, 139.com, 21CN, part of Sina's | their SPF records | whole ranges shared with others |
+| Mail servers of Rediff, WP, Libero, Interia, Nate, abv.bg, mail.bg, manitu | their SPF records | own networks, which carry their names already |
+| Webkernel, Muse, Mysterium, LaunchDarkly US government, MongoDB government | their sites | 3 addresses / no addresses / empty / refused |
+| Full postcodes of Great Britain, the Netherlands and Canada | `download.geonames.org/export/zip/*_full.csv.zip` | one code stands for a few houses, wrong for nearly all addresses of a city; the short codes are read |
+| Names of mobile gateways (`epdg.epc.mnc*.pub.3gppnetwork.org`) | 3GPP TS 23.003, DNS | the gateway's address, no ranges; would give 69 networks a mobile code, needs code |
+| Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators, geofeeds of Uninett, EOLO, Wavenet, 31173, dyon-network, ipv.net.pl, netgo | not found or refused (2027-01-02) |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, ip2region, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,171 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,202 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 31 of them. Left out so far, with the number of AS
+**More company registers.** `registers.json` reads 33 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -1122,7 +1133,6 @@ numbers that would gain a street (2026-12-28):
 | Finland, PRH | 131 | 1.5 GB of nested JSON |
 | US, E-Rate providers of USAC | | where Texas or Colorado agrees, only 18 to 31% are in the town GLEIF names, those two together 82% |
 | Indonesia, members of APJII | 1,720 | 87 pages of a website, no license stated: ask first |
-| Australia, charities of the ACNC | 108 | usable (CC BY 3.0 AU), but data.gov.au did not answer on 2026-12-30 and 2027-01-02 |
 | Cyprus, registrar | 109 | streets only in Greek, the known cities in Latin letters |
 | Mexico, other sectors of the DENUE | | the server broke off, finance (52) lists branches |
 | Brazil, CNPJ of the Receita Federal | 700 | 7 GB in twenty files |
@@ -1146,4 +1156,10 @@ numbers that would gain a street (2026-12-28):
 | Hong Kong, licensed trust companies | | no networks |
 | Kenya, licensees of the CA; Paraguay, CONATEL and RUC; Indonesia, Komdigi | | post boxes or towns only |
 | South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
+| Greece, licensees of the EETT | 78 | no terms for reuse stated: ask first |
+| Belgium, operators of the BIPT | 61 | personal use only |
+| Moldova, ARCOM; Albania, AKEP; Malta, MCA | 60, 54 | PDF, no license stated or all rights reserved |
+| Australia, ABN and ASIC; Netherlands, ACM; Ukraine, companies | | no street in the files |
+| Italy, AGCOM; Portugal, ANACOM; Iceland; Bulgaria | | refuse programs or are gone |
+| Spain, CNMC; Hungary, NMHH; Luxembourg, ILR; North Macedonia, AEK | | search pages, no file |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |

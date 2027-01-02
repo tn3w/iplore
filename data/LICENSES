@@ -48,6 +48,8 @@ Credits to pass on with the data
   Contains data of the International Trade Administration, Ministry of Economic Affairs, Taiwan (https://data.gov.tw/dataset/79641), Open Government Data License 1.0.
   Contains data of INEGI, Directorio Estadístico Nacional de Unidades Económicas (https://www.inegi.org.mx/app/descarga/?ti=6).
   Contains information licensed under the Open Government Licence - Canada.
+  Contains data of Hrvatska regulatorna agencija za mrežne djelatnosti (https://data.gov.hr).
+  Contains data of the Australian Charities and Not-for-profits Commission (https://www.acnc.gov.au).
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -72,6 +74,11 @@ Keep the copyright notice.
     fakefilter
   https://github.com/O-X-L/risk-db-lists/blob/main/LICENSE
     riskdb_asn_hosting, riskdb_asn_education, riskdb_net_hosting, riskdb_asn_isp, riskdb_net_education
+
+CC-BY-3.0-AU (commercial use: yes)
+Name the source.
+  https://publicdata.au/d/acnc-register/
+    acnc
 
 CC-BY-3.0-US (commercial use: yes)
 Name the source.
@@ -325,6 +332,8 @@ Name the source.
     bgptools_asns, tag_mobile, tag_dsl, tag_satnet, tag_biznet, tag_corp, tag_uni, tag_gov, tag_cdn, tag_icrit, tag_vpsh, tag_perso
   https://bip.uke.gov.pl/informacja-publiczna/ponowne-wykorzystanie-informacji/
     uke
+  https://data.gov.hr/ckan/dataset/popis-operatora
+    hakom
   https://data.gov.sg/open-data-licence
     acra
   https://data.gov.tw/license
@@ -592,6 +601,10 @@ Operators publish their own addresses for others to use, without a license.
     wlvpn
   https://apidocs.bitrix24.com/settings/cloud-and-on-premise/network-access.html
     bitrix24
+  https://app.eu.launchdarkly.com/api/v2/public-ip-list
+    launchdarkly_eu
+  https://app.eu.terraform.io/api/meta/ip-ranges
+    hcp_terraform_eu
   https://app.keenable.ai/bot
     keenablebot, keenable_user
   https://app.launchdarkly.com/api/v2/public-ip-list
@@ -774,6 +787,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_centrum
   https://dns.google/resolve?name=_spf.createsend.com&type=TXT
     spf_campaign_monitor
+  https://dns.google/resolve?name=_spf.daum.net&type=TXT
+    spf_daum
   https://dns.google/resolve?name=_spf.eu.mailgun.org&type=TXT
     spf_mailgun_eu
   https://dns.google/resolve?name=_spf.forpsi.com&type=TXT
@@ -810,8 +825,12 @@ Operators publish their own addresses for others to use, without a license.
     spf_mailfence
   https://dns.google/resolve?name=_spf.mailspamprotection.com&type=TXT
     spf_siteground
+  https://dns.google/resolve?name=_spf.mdp.comcast.net&type=TXT
+    spf_comcast
   https://dns.google/resolve?name=_spf.mlsend.com&type=TXT
     spf_mailerlite
+  https://dns.google/resolve?name=_spf.muc.ec-messenger.com&type=TXT
+    spf_mapp
   https://dns.google/resolve?name=_spf.perfora.net&type=TXT
     spf_ionos_us
   https://dns.google/resolve?name=_spf.protonmail.ch&type=TXT
@@ -870,6 +889,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_alibaba_mail_1
   https://dns.google/resolve?name=a.spf.163.com&type=TXT
     spf_netease_1
+  https://dns.google/resolve?name=a.spf.sinamail.sina.com.cn&type=TXT
+    spf_sina_1
   https://dns.google/resolve?name=ab.sendgrid.net&type=TXT
     spf_sendgrid_2
   https://dns.google/resolve?name=amazonses.com&type=TXT
@@ -888,6 +909,10 @@ Operators publish their own addresses for others to use, without a license.
     spf_alibaba_mail_2
   https://dns.google/resolve?name=b.spf.163.com&type=TXT
     spf_netease_2
+  https://dns.google/resolve?name=bbox.fr&type=TXT
+    spf_bouygues
+  https://dns.google/resolve?name=bgc.spf.secure-mail.be&type=TXT
+    spf_proximus_2
   https://dns.google/resolve?name=bigpond.com&type=TXT
     spf_bigpond
   https://dns.google/resolve?name=biz-a.mail.qq.com&type=TXT
@@ -914,6 +939,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_mimecast_de
   https://dns.google/resolve?name=docomo.ne.jp&type=TXT
     spf_docomo
+  https://dns.google/resolve?name=e.spf.sinamail.sina.com.cn&type=TXT
+    spf_sina_2
   https://dns.google/resolve?name=e2ma.net&type=TXT
     spf_emma
   https://dns.google/resolve?name=email-od.com&type=TXT
@@ -944,6 +971,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_helpscout
   https://dns.google/resolve?name=ips1.privateemail.com&type=TXT
     spf_namecheap_2
+  https://dns.google/resolve?name=ispmail.spf.secure-mail.be&type=TXT
+    spf_proximus_1
   https://dns.google/resolve?name=mail.zendesk.com&type=TXT
     spf_zendesk
   https://dns.google/resolve?name=mailbox.org&type=TXT
@@ -954,6 +983,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_discourse
   https://dns.google/resolve?name=mktomail.com&type=TXT
     spf_marketo
+  https://dns.google/resolve?name=msgfocus.com&type=TXT
+    spf_adestra
   https://dns.google/resolve?name=mx1.forwardemail.net&type=TXT
     spf_forward_email_1
   https://dns.google/resolve?name=mx2.forwardemail.net&type=TXT
@@ -994,8 +1025,14 @@ Operators publish their own addresses for others to use, without a license.
     spf_simplelogin
   https://dns.google/resolve?name=smtp.forwardemail.net&type=TXT
     spf_forward_email_3
+  https://dns.google/resolve?name=spf-a.actito.com&type=TXT
+    spf_actito_1
+  https://dns.google/resolve?name=spf-b.actito.com&type=TXT
+    spf_actito_2
   https://dns.google/resolve?name=spf-bg.im.kddi.ne.jp&type=TXT
     spf_biglobe_3
+  https://dns.google/resolve?name=spf-c.actito.com&type=TXT
+    spf_actito_3
   https://dns.google/resolve?name=spf-msg.au.com&type=TXT
     spf_au_1
   https://dns.google/resolve?name=spf-msmx-relay.au.com&type=TXT
@@ -1018,6 +1055,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_constant_contact
   https://dns.google/resolve?name=spf.crsend.com&type=TXT
     spf_cleverreach
+  https://dns.google/resolve?name=spf.dolist.net&type=TXT
+    spf_dolist
   https://dns.google/resolve?name=spf.dotdigital.com&type=TXT
     spf_dotdigital
   https://dns.google/resolve?name=spf.dynect.net&type=TXT
@@ -1036,6 +1075,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_barracuda_de
   https://dns.google/resolve?name=spf.ess.uk.barracudanetworks.com&type=TXT
     spf_barracuda_uk
+  https://dns.google/resolve?name=spf.flowmailer.net&type=TXT
+    spf_flowmailer
   https://dns.google/resolve?name=spf.getresponse.com&type=TXT
     spf_getresponse
   https://dns.google/resolve?name=spf.hornetsecurity.com&type=TXT
@@ -1068,6 +1109,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_fastmail
   https://dns.google/resolve?name=spf.migadu.com&type=TXT
     spf_migadu
+  https://dns.google/resolve?name=spf.mindbox.ru&type=TXT
+    spf_mindbox
   https://dns.google/resolve?name=spf.mtasv.net&type=TXT
     spf_postmark
   https://dns.google/resolve?name=spf.mxthunder.com&type=TXT
@@ -1096,6 +1139,10 @@ Operators publish their own addresses for others to use, without a license.
     spf_smtp2go
   https://dns.google/resolve?name=spf.smxemail.com&type=TXT
     spf_smx
+  https://dns.google/resolve?name=spf.splio.com&type=TXT
+    spf_splio
+  https://dns.google/resolve?name=spf.srv2.de&type=TXT
+    spf_optimizely
   https://dns.google/resolve?name=spf.startmail.com&type=TXT
     spf_startmail
   https://dns.google/resolve?name=spf.surveymonkey.com&type=TXT
@@ -1302,6 +1349,12 @@ Operators publish their own addresses for others to use, without a license.
     duckduckbot
   https://dudns.baidu.com/intro/publicdns/
     baidu_dns
+  https://endpoints.office.com/endpoints/China?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
+    microsoft_365_china
+  https://endpoints.office.com/endpoints/USGOVDoD?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
+    microsoft_365_dod
+  https://endpoints.office.com/endpoints/USGOVGCCHigh?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
+    microsoft_365_gcc_high
   https://endpoints.office.com/endpoints/worldwide?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
     microsoft_365
   https://esc.net.au/geofeed.csv
@@ -1592,14 +1645,26 @@ Operators publish their own addresses for others to use, without a license.
     aws_geofeed
   https://ip-ranges.amazonaws.com/ip-ranges.json
     aws
+  https://ip-ranges.ap1.datadoghq.com/
+    datadog_ap1
+  https://ip-ranges.ap2.datadoghq.com/
+    datadog_ap2
   https://ip-ranges.atlassian.com/
     atlassian
   https://ip-ranges.datadoghq.com/
     datadog
+  https://ip-ranges.datadoghq.eu/
+    datadog_eu
+  https://ip-ranges.ddog-gov.com/
+    datadog_gov
   https://ip-ranges.mollie.com/ips.txt
     molliewebhook
   https://ip-ranges.salesforce.com/ip-ranges.json
     salesforce
+  https://ip-ranges.us3.datadoghq.com/
+    datadog_us3
+  https://ip-ranges.us5.datadoghq.com/
+    datadog_us5
   https://ip-ranges.vercel-infra.com/geofeed.csv
     vercel_infra_geofeed
   https://ipgeo.akamai.com/edgecompute-geofeed.csv
@@ -1802,6 +1867,8 @@ Operators publish their own addresses for others to use, without a license.
     new_relic_synthetics
   https://s3.amazonaws.com/okta-ip-ranges/ip_ranges.json
     okta
+  https://sandbox-api.paddle.com/ips
+    paddle_sandbox
   https://sapphire-networks.com/geofeed.csv
     sapphire_networks_geofeed
   https://scalr.io/.well-known/allowlist.txt
@@ -1956,8 +2023,12 @@ Operators publish their own addresses for others to use, without a license.
     alidns
   https://www.antboxnetworks.com/geofeed.csv
     antboxnetworks_geofeed
+  https://www.apnic.net/manage-ip/manage-resources/address-status/apnic-resource-range/
+    exchange_pools_apnic
   https://www.appveyor.com/docs/build-environment/
     appveyor
+  https://www.arin.net/reference/research/statistics/microallocations/
+    exchange_pools_arin
   https://www.arvancloud.ir/en/ips.txt
     arvancloud
   https://www.as12637.net/geofeed.csv
