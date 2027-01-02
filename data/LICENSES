@@ -47,6 +47,7 @@ Credits to pass on with the data
   Contains data of AJPES (https://podatki.gov.si).
   Contains data of the International Trade Administration, Ministry of Economic Affairs, Taiwan (https://data.gov.tw/dataset/79641), Open Government Data License 1.0.
   Contains data of INEGI, Directorio Estadístico Nacional de Unidades Económicas (https://www.inegi.org.mx/app/descarga/?ti=6).
+  Contains information licensed under the Open Government Licence - Canada.
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -122,7 +123,7 @@ Name the source.
   https://www.geonames.org/about.html
     geonames_cities, geonames_admin1, geonames_admin2, geonames_countries, geonames_postal
   https://www.routeviews.org/routeviews/licenses/
-    routeviews_v4, routeviews_v6, routeviews_amsix, routeviews_linx, routeviews_sg, routeviews_gru, routeviews_amsterdam, routeviews_napafrica, routeviews_sydney, routeviews_equinix
+    routeviews_v4, routeviews_v6, routeviews_amsix, routeviews_linx, routeviews_sg, routeviews_gru, routeviews_amsterdam, routeviews_napafrica, routeviews_sydney, routeviews_equinix, routeviews_santiago
 
 CC-BY-SA-4.0 (commercial use: yes)
 Name the source and share adapted data under the same license.
@@ -337,7 +338,7 @@ Name the source.
   https://inegi.org.mx/inegi/terminos.html
     denue_51, denue_93
   https://open.canada.ca/en/open-government-licence-canada
-    corporations_canada, cra_charities
+    corporations_canada, cra_charities, crtc
   https://opendata.swiss/de/dataset/zefix-zentraler-firmenindex
     zefix
   https://stats.labs.apnic.net/aspop
@@ -1403,6 +1404,8 @@ Operators publish their own addresses for others to use, without a license.
     latitude_geofeed
   https://geofeed.limestonenetworks.com/geofeed.csv
     limestonenetworks_geofeed
+  https://geofeed.logic.ky/geofeed.csv
+    logic_geofeed
   https://geofeed.network.island.io/
     island_geofeed
   https://geofeed.network.strln.net/
@@ -1577,8 +1580,6 @@ Operators publish their own addresses for others to use, without a license.
     iframely_v6
   https://imagekit.io/public-ip-list
     imagekit
-  https://imoncommunications.github.io/geofeed/geofeed.csv
-    imon_geofeed
   https://index.commoncrawl.org/ccbot.json
     ccbot
   https://info1.ccidns.net/geofeed/isp-external.csv
@@ -1747,6 +1748,8 @@ Operators publish their own addresses for others to use, without a license.
     comms_group_geofeed
   https://raw.githubusercontent.com/CoxEngineering/cxa-geofeed/main/cxa-geo-ip.txt
     cox_geofeed
+  https://raw.githubusercontent.com/FBF-AC-1088/fbf-1088-geofeed/HEAD/geofeed.csv
+    greenlight_geofeed
   https://raw.githubusercontent.com/LightningIP/geofeed/HEAD/geofeed.csv
     lightning_ip_geofeed
   https://raw.githubusercontent.com/NineStar-Connect/ns-geoip/refs/heads/main/geofeed.csv
@@ -1995,6 +1998,8 @@ Operators publish their own addresses for others to use, without a license.
     dimensione_geofeed
   https://www.dnspod.cn/products/publicdns
     dnspod
+  https://www.docomo.ne.jp/service/developer/smart_phone/spmode/index.html
+    docomo_mobile
   https://www.docusign.com/trust/security/esignature
     docusign
   https://www.dolsat.pl/dolsat-geo-ip.txt

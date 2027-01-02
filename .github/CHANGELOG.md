@@ -11,6 +11,11 @@ day and named by date.
 - Databases: cities for three of four IPv4 addresses in mainland China, before for one of seven
 - Databases: the networks of Yahsat, Anuvu, Iridium Communications and Panasonic Avionics are satellites
 - Databases: names of operators such as "PJSC" or "FZCO" are whole again
+- Databases: streets of about 140 more networks in Canada, from the lists of its telecom authority CRTC
+- Databases: 2,200 more peerings, seen at an exchange in Santiago de Chile
+- Databases: all ranges Docomo gives to phones are mobile, also those it does not announce
+- Databases: the exchanges of AMS-IX in Chicago and San Francisco are in the US, not in the Netherlands
+- Databases: places from the geofeeds of Logic (Cayman Islands) and Greenlight Networks
 
 ## 0.10.0 (2027-01-02)
 
