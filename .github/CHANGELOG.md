@@ -3,6 +3,12 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
+## Next version
+
+- Databases: places from LACNIC's geofeed service, which covers Latin America and the Caribbean, and from the
+  geofeeds of 12 more operators, among them TEC in Mexico
+- Databases: the mail filters of SMX and MailGuard are named
+
 ## 0.10.0 (2027-01-02)
 
 - API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
