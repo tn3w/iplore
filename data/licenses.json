@@ -13,6 +13,7 @@
   "own scan": {"commercial_use": "yes"},
   "CC-BY-4.0": {"commercial_use": "yes", "terms": "Name the source."},
   "CC-BY-3.0-US": {"commercial_use": "yes", "terms": "Name the source."},
+  "CC-BY-3.0-AU": {"commercial_use": "yes", "terms": "Name the source."},
   "free with credit": {"commercial_use": "yes", "terms": "Name the source."},
   "Spamhaus DROP terms": {"commercial_use": "yes", "terms": "Name the source."},
   "CC-BY-SA-4.0": {

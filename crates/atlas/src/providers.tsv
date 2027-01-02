@@ -6,10 +6,12 @@
 A10 Networks	scan of the internet	a10networks.com	A10 Networks	
 Academicbot	check for plagiarism	academicbot.rtu.lv	Riga Technical University	Q411895
 Academy for Internet Research	scan of the internet			
+Actito	email marketing	actito.com	Actito	
 Active24	web hosting	active24.com	Active24	
 ActiveCampaign	email marketing	activecampaign.com	ActiveCampaign	Q65063411
 ActiveTrail	email marketing	activetrail.com	ActiveTrail	
 addy.io	email forwarding	addy.io	addy.io	
+Adestra	email marketing	uplandsoftware.com	Upland Software	
 AdGuard DNS	DNS resolver	adguard-dns.io	AdGuard	
 Adobe Marketo	email marketing	adobe.com	Adobe	Q11463
 Adscore	crawler for marketing	adscore.com	Adscore	
@@ -79,6 +81,7 @@ BitSight	scan of the internet	bitsight.com	BitSight	Q65121483
 Blogtrottr	feed reader	blogtrottr.com	Blogtrottr	
 BoardReader	search engine	boardreader.com	BoardReader	
 Booking.com	travel	booking.com	Booking.com	Q4035313
+Bouygues Telecom	internet access	bouyguestelecom.fr	Bouygues Telecom	
 Braintree	payments	braintreepayments.com	PayPal	Q483959
 Branch	links into apps	branch.io	Branch	
 Brevo	sending email	brevo.com	Brevo	Q28484549
@@ -129,6 +132,7 @@ Coalition	scan of the internet	coalitioninc.com	Coalition
 Coc Coc	search engine	coccoc.com	Coc Coc	
 Codemagic	building and testing software	codemagic.io	Codemagic	
 Cognition CogBot	crawler for AI	cognition.com	Cognition AI	
+Comcast	internet access	comcast.net	Comcast	
 Common Crawl	web archive	commoncrawl.org	Common Crawl Foundation	
 Comodo Secure DNS	DNS resolver	comodo.com	Comodo	Q1985340
 Comss.one DNS	DNS resolver	comss.one	Comss.one	
@@ -154,6 +158,7 @@ Datadog	monitoring websites	datadoghq.com	Datadog	Q16248637
 DataForSeoBot	crawler for marketing	dataforseo.com	DataForSEO	
 DataPlane	scan of the internet	dataplane.org	Dataplane.org	
 Dataprovider	crawler for marketing	dataprovider.com	Dataprovider.com	
+Daum	web portal	daum.net	Kakao	
 dbt	data integration	getdbt.com	dbt Labs	
 Deepfield	scan of the internet	nokia.com	Nokia	Q1418
 Derak Cloud	content delivery	derak.cloud	Derak Cloud	
@@ -170,6 +175,7 @@ DNS.WATCH	DNS resolver	dns.watch	DNS.WATCH
 DNS4EU	DNS resolver	joindns4.eu	Whalebone	Q134876597
 DNSPod	DNS resolver	dnspod.com	Tencent	Q860580
 Docusign	software for teams	docusign.com	Docusign	Q5287613
+Dolist	email marketing	dolist.com	Dolist	
 Dotdigital	email marketing	dotdigital.com	Dotdigital	
 Dr. Link Check	website tools	drlinkcheck.com	Dr. Link Check	
 DreamHost	web hosting	dreamhost.com	DreamHost	Q1073188
@@ -202,6 +208,7 @@ FDN	DNS resolver	fdn.fr	French Data Network	Q3087452
 Feeder	feed reader	feeder.co	Feeder	
 Firefox VPN	VPN	mozilla.org	Mozilla Corporation	Q169925
 Fivetran	data integration	fivetran.com	Fivetran	Q109827378
+Flowmailer	sending email	flowmailer.com	Flowmailer	
 Flowroute	messages and calls for programs	flowroute.com	BCM One	
 FOFA	scan of the internet	fofa.info	Beijing Huashun Xin'an	
 Forcepoint	security gateway for companies	forcepoint.com	Forcepoint	Q1934027
@@ -358,6 +365,7 @@ Mailkit	email marketing	mailkit.com	Mailkit
 MailRoute	filtering email	mailroute.net	MailRoute	Q141143436
 Mailtrap	sending email	mailtrap.io	Railsware	
 Mandiant	scan of the internet	mandiant.com	Google	Q95
+Mapp	email marketing	mapp.com	Mapp	
 Marfeel	website tools	marfeel.com	Marfeel	Q22080888
 Marginalia	search engine	marginalia-search.com	Marginalia	Q138685230
 MasterBase	email marketing	masterbase.com	MasterBase	
@@ -371,6 +379,7 @@ Microsoft Global Secure Access	security gateway for companies	microsoft.com	Micr
 Midtrans	payments	midtrans.com	GoTo Gojek Tokopedia	Q106914877
 Migadu	mailboxes	migadu.com	Migadu	
 Mimecast	filtering email	mimecast.com	Mimecast	Q16997846
+Mindbox	email marketing	mindbox.ru	Mindbox	
 MistralAI-Index	crawler for AI	mistral.ai	Mistral AI	Q119718658
 MistralAI-User	crawler for AI	mistral.ai	Mistral AI	Q119718658
 MJ12bot	crawler for marketing	majestic.com	Majestic-12	
@@ -429,6 +438,7 @@ OpenAI ChatGPT-User	crawler for AI	openai.com	OpenAI	Q21708200
 OpenAI GPTBot	crawler for AI	openai.com	OpenAI	Q21708200
 OpenAI SearchBot	crawler for AI	openai.com	OpenAI	Q21708200
 Opti9	cloud hosting	opti9tech.com	Opti9	
+Optimizely Campaign	email marketing	optimizely.com	Optimizely	
 Oracle Cloud	cloud hosting	oracle.com	Oracle	Q19900
 Oracle Dyn	sending email	oracle.com	Oracle	Q19900
 Oracle Email Delivery	sending email	oracle.com	Oracle	Q19900
@@ -469,6 +479,7 @@ PrivateVPN	VPN	privatevpn.com	PrivateVPN
 ProbeTheNet	scan of the internet	probethenet.com	mThreat Technology	
 Proton Mail	mailboxes	proton.me	Proton AG	Q30537036
 ProtonVPN	VPN	protonvpn.com	Proton AG	Q30537036
+Proximus	internet access	proximus.be	Proximus	
 Psychz Networks	bare metal servers	psychz.net	Psychz Networks	
 Pulsetic	monitoring websites	pulsetic.com	Pulsetic	
 PureVPN	VPN	purevpn.com	PureVPN	Q28957046
@@ -541,6 +552,7 @@ Shadowserver	scan of the internet	shadowserver.org	Shadowserver Foundation	Q2276
 Shodan	scan of the internet	shodan.io	Shodan	Q10788800
 SimpleLogin	email forwarding	simplelogin.io	Proton AG	Q30537036
 Simply.com	web hosting	simply.com	Simply.com	
+Sina	web portal	sina.com.cn	Sina	
 Sinch	messages and calls for programs	sinch.com	Sinch	Q22077794
 Site Search 360	search engine	sitesearch360.com	SEMKNOX	
 Site24x7	monitoring websites	site24x7.com	Zoho	Q8063247
@@ -562,6 +574,7 @@ Sotoon CDN	content delivery	sotoon.ir	Sotoon
 SpamExperts	filtering email	spamexperts.com	N-able	Q142099425
 SpamHero	filtering email	spamhero.com	SpamHero	
 Spectate	monitoring websites	spectate.net	Spectate	
+Splio	email marketing	splio.com	Splio	
 Square	payments	squareup.com	Block	
 SSD Nodes	virtual servers	ssdnodes.com	SSD Nodes	
 STACKIT	cloud hosting	stackit.de	Schwarz Gruppe	Q712034
