@@ -51,6 +51,8 @@ Credits to pass on with the data
   Contains data of Hrvatska regulatorna agencija za mrežne djelatnosti (https://data.gov.hr).
   Contains data of the Australian Charities and Not-for-profits Commission (https://www.acnc.gov.au).
   Contains data of Ministerstvo vnútra Slovenskej republiky, Register právnických osôb (https://rpo.minv.sk).
+  Contains data of the Hellenic Telecommunications and Post Commission, EETT (https://eregistry.eett.gr).
+  Contains data of RATEL, Regulatory Authority for Electronic Communications and Postal Services of Serbia (https://registar.ratel.rs).
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -384,6 +386,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     vrps
   https://cybercrime-tracker.net/
     cybercrime_tracker
+  https://data.gov.gr/dataset/mhtrwo-paroxwn-diktywn-kai-yphresiwn-hlektronikwn-epikoinwniwn
+    eett
   https://edge.sotoon.ir/ip-list.txt
     sotoon_cdn
   https://geolocatemuch.com/
@@ -440,6 +444,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     opengeofeed_public
   https://parspack.com/cdnips.txt
     parspack_cdn
+  https://registar.ratel.rs/en/reg201
+    ratel
   https://report.cs.rutgers.edu/DROP/
     rutgers_attackers
   https://rules.emergingthreats.net/blockrules/compromised-ips.txt

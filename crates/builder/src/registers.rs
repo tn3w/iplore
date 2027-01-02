@@ -38,6 +38,8 @@ struct Register {
     is_spreadsheet: bool,
     #[serde(default)]
     is_history: bool,
+    #[serde(default)]
+    is_licenses: bool,
     names: Vec<String>,
     name_pattern: Option<String>,
     website: Option<String>,
@@ -268,6 +270,9 @@ impl Register {
             let file = BufReader::new(File::open(input_path(&name))?);
             let lines = BufReader::new(MultiGzDecoder::new(file));
             Box::new(Cursor::new(table_of_current(lines)?))
+        } else if self.is_licenses {
+            let pages = BufReader::new(File::open(input_path(&name))?);
+            Box::new(Cursor::new(table_of_licenses(pages)?))
         } else if source.packed {
             archive = zip::ZipArchive::new(File::open(input_path(&name))?)?;
             Box::new(archive.by_index(0)?)
@@ -297,6 +302,28 @@ fn first_sheet(path: &Path) -> io::Result<Vec<u8>> {
     let mut table = csv::Writer::from_writer(Vec::new());
     for row in sheet.map_err(io::Error::other)?.rows() {
         table.write_record(row.iter().map(ToString::to_string))?;
+    }
+    table.into_inner().map_err(io::Error::other)
+}
+
+// Greece gives pages of licenses, each with its company
+fn table_of_licenses(pages: impl Read) -> io::Result<Vec<u8>> {
+    let mut table = csv::Writer::from_writer(Vec::new());
+    table.write_record(["name", "title", "website", "street", "postal", "town"])?;
+    for page in serde_json::Deserializer::from_reader(pages).into_iter::<Vec<Value>>() {
+        for license in page? {
+            let company = &license["company"];
+            let seat = &company["address"];
+            let fields = [
+                &company["name"],
+                &company["distinctiveTitle"],
+                &license["webSite"],
+                &seat["street"],
+                &seat["postalCode"],
+                &seat["city"],
+            ];
+            table.write_record(fields.map(|field| field.as_str().unwrap_or_default()))?;
+        }
     }
     table.into_inner().map_err(io::Error::other)
 }
@@ -552,6 +579,17 @@ mod tests {
         let table = table_of_current(lines.as_bytes()).expect("table");
         let table = String::from_utf8(table).expect("text");
         assert_eq!(table, "name,form,street,numbers,postal,town\nNew,Ltd,B,7/5,811,C\n");
+    }
+
+    #[test]
+    fn pages_of_licenses_become_a_table() {
+        let page = r#"[{"webSite":null,"company":{"name":"A","distinctiveTitle":"B",
+            "address":{"street":"C 1","city":"D","postalCode":"2"}}}]"#;
+        let pages = page.repeat(2);
+        let table = table_of_licenses(pages.as_bytes()).expect("table");
+        let table = String::from_utf8(table).expect("text");
+        let row = "A,B,,C 1,2,D\n";
+        assert_eq!(table, format!("name,title,website,street,postal,town\n{row}{row}"));
     }
 
     #[test]
