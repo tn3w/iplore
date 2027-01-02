@@ -50,6 +50,7 @@ Credits to pass on with the data
   Contains information licensed under the Open Government Licence - Canada.
   Contains data of Hrvatska regulatorna agencija za mrežne djelatnosti (https://data.gov.hr).
   Contains data of the Australian Charities and Not-for-profits Commission (https://www.acnc.gov.au).
+  Contains data of Ministerstvo vnútra Slovenskej republiky, Register právnických osôb (https://rpo.minv.sk).
 
 Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
@@ -127,6 +128,8 @@ Name the source.
     trapline_honeypot
   https://raw.githubusercontent.com/cuandu/cubl-mail/main/LICENSE
     cubl_mail
+  https://rpo.minv.sk/rpo-api-doc.html
+    rpo
   https://www.geonames.org/about.html
     geonames_cities, geonames_admin1, geonames_admin2, geonames_countries, geonames_postal
   https://www.routeviews.org/routeviews/licenses/

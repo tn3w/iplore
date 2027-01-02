@@ -378,7 +378,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
 | `builder bench-category` | agreement of domain/name/user rules with listed categories |
 | `builder operators` | write `dist/operators.jsonl.zst`: every AS number with its operator and the Wikidata item and GLEIF company found for it |
-| `builder registers` | write `inputs/company_addresses` from the company registers (`registers.json`, about 6 GB to download); a register that fails keeps its last addresses |
+| `builder registers` | write `inputs/company_addresses` from the company registers (`registers.json`, about 7 GB to download); a register that fails keeps its last addresses |
 | `builder sources` | write `dist/sources.json`: when every source was published and fetched, with `dist/accuracy.json` |
 | `builder licenses` | regenerate `data/LICENSES` from `licenses.json` and every source and feed |
 | `builder check <a.ipl> <b.ipl>` | union property: common fields answer identically |
@@ -820,7 +820,7 @@ former (its `replace` only serves local builds).
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
 | `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes with `words`, `endings` of whole names and `ranges` checked by hand |
-| `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_vague` |
+| `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_history` (Slovakia's JSON with all former names and seats), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, `unplaced` (the confidence of anycast and unannounced ranges), `widest_city_radius_km` (no city beyond it), votes, widest borrowed block, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
@@ -927,6 +927,8 @@ former (its `replace` only serves local builds).
   after: streets for 39 more networks in Croatia and 62 in Australia, the town agrees for 14 of 14 and for 37 of 62
   known before (the others mostly name a suburb); blocks for exchanges typed as such, ARIN 50 → 187 of 241 v4 and
   45 → 166 of 169 v6, the other v4 blocks are routed by networks; of 100,000 random v4 addresses none has another user.
+- 2027-01-02, Slovak register of legal entities, same inputs before → after: streets for 134 more networks, the town
+  agrees for 42 of 42 known before; 555 MB more to download once a week, read in 2.5 minutes.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -946,7 +948,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,271 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,272 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1102,7 +1104,7 @@ solved):
 | Second-hand threat lists and abuse contacts | `stamparm/blackbook`, `cybercrime-tracker.net`, `ziyadnz/threat-intel-ip-feeds`, `ip-radar-blocklist`, `packettale/dns-blocklist`, `ds-ukassel/cdns`, ELLIO, Abusix, `iptrust.co`, `internetdata.io`, `ip.cc` | domains and hacked websites, or merged from lists that are read / paid |
 | Reverse names with places | Hoiho of CAIDA, The Aleph, `ReverseDNSGeolocation`, `rDNS-Crawler`, `jp-tower.com`, `wiki.dead.jp` | terms of CAIDA / a service / programs / descriptions of the names of Japanese providers, need code |
 | Codes of telephone exchanges (CLLI) | `taginfo.openstreetmap.org/keys/clli`, `codecenter.commonlanguage.com` | no addresses / customers only |
-| Broadband coverage | FCC Form 477, `red_is_sus`, `cori.data.fcc`, ISED Canada, CRT Mexico, Arcep, Anatel stations, IBGE | streets, cells and hexagons without IP addresses |
+| Broadband coverage | FCC Form 477, FCC study areas and `broadbandmap.fcc.gov`, `red_is_sus`, `cori.data.fcc`, ISED Canada, CRT Mexico, Arcep, Anatel stations, IBGE | streets, cells and hexagons without IP addresses |
 | Geofeeds of Great Plains, Ellijay, Bigleaf, MTA Alaska, Wikstrom, IU13, Emerald, CANIX | their sites, GitHub | 18 of 1,959, 197 of 40,220 and 21 of 250 ranges change / 2 to 12 |
 | Geofeed of Fusion | `FusionWebmaster/geofeed-source` | names the state where the city belongs |
 | Copy of the geofeed of Amazon Leo, `opengeoip/geofeed-builder` | GitHub | the operators' own files are read |
@@ -1111,9 +1113,11 @@ solved):
 | Mail senders Acumbamail, TOM, 139.com, 21CN, part of Sina's | their SPF records | whole ranges shared with others |
 | Mail servers of Rediff, WP, Libero, Interia, Nate, abv.bg, mail.bg, manitu | their SPF records | own networks, which carry their names already |
 | Webkernel, Muse, Mysterium, LaunchDarkly US government, MongoDB government | their sites | 3 addresses / no addresses / empty / refused |
+| Geofeeds of iDOM, EDIS, AS290 | their sites | 13 ranges with another place / "Frankfurt" for Frankfurt am Main / 3 ranges nobody announces |
+| Mail servers of T-Online, blocks for exchanges in Africa | `postmaster.t-online.de`, `afrinic.net/consolidated-policy-manual` | 4 addresses in an example / the manual reserves a block without naming it |
 | Full postcodes of Great Britain, the Netherlands and Canada | `download.geonames.org/export/zip/*_full.csv.zip` | one code stands for a few houses, wrong for nearly all addresses of a city; the short codes are read |
 | Names of mobile gateways (`epdg.epc.mnc*.pub.3gppnetwork.org`) | 3GPP TS 23.003, DNS | the gateway's address, no ranges; would give 69 networks a mobile code, needs code |
-| Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators, geofeeds of Uninett, EOLO, Wavenet, 31173, dyon-network, ipv.net.pl, netgo | not found or refused (2027-01-02) |
+| Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators, geofeeds of Uninett, EOLO, Wavenet, 31173, dyon-network, ipv.net.pl, netgo, IKBnet | not found or refused (2027-01-02) |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, ip2region, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
@@ -1123,7 +1127,7 @@ geofeeds and 1,202 feeds. `data/LICENSES` links the license or terms of each one
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 33 of them. Left out so far, with the number of AS
+**More company registers.** `registers.json` reads 34 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -1157,6 +1161,7 @@ numbers that would gain a street (2026-12-28):
 | Kenya, licensees of the CA; Paraguay, CONATEL and RUC; Indonesia, Komdigi | | post boxes or towns only |
 | South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
 | Greece, licensees of the EETT | 78 | no terms for reuse stated: ask first |
+| Serbia, operators of the RATEL | 65 | no license stated: ask first; names and towns in Cyrillic |
 | Belgium, operators of the BIPT | 61 | personal use only |
 | Moldova, ARCOM; Albania, AKEP; Malta, MCA | 60, 54 | PDF, no license stated or all rights reserved |
 | Australia, ABN and ASIC; Netherlands, ACM; Ukraine, companies | | no street in the files |

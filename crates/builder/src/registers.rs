@@ -3,14 +3,16 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::{self, BufReader, Cursor, Read};
+use std::io::{self, BufRead, BufReader, Cursor, Read};
 use std::path::Path;
 use std::sync::Mutex;
 
 use calamine::{Reader, Xlsx, open_workbook};
 use csv::ByteRecord;
+use flate2::bufread::MultiGzDecoder;
 use regex::Regex;
 use serde::Deserialize;
+use serde_json::Value;
 
 use crate::companies::{Names, Subject, host};
 use crate::fetch::{Source, fetch_one, input_path, parallel, report_missing};
@@ -34,6 +36,8 @@ struct Register {
     unquoted: bool,
     #[serde(default)]
     is_spreadsheet: bool,
+    #[serde(default)]
+    is_history: bool,
     names: Vec<String>,
     name_pattern: Option<String>,
     website: Option<String>,
@@ -260,6 +264,10 @@ impl Register {
         let mut archive;
         let content: Box<dyn Read> = if self.is_spreadsheet {
             Box::new(Cursor::new(first_sheet(&input_path(&name))?))
+        } else if self.is_history {
+            let file = BufReader::new(File::open(input_path(&name))?);
+            let lines = BufReader::new(MultiGzDecoder::new(file));
+            Box::new(Cursor::new(table_of_current(lines)?))
         } else if source.packed {
             archive = zip::ZipArchive::new(File::open(input_path(&name))?)?;
             Box::new(archive.by_index(0)?)
@@ -289,6 +297,40 @@ fn first_sheet(path: &Path) -> io::Result<Vec<u8>> {
     let mut table = csv::Writer::from_writer(Vec::new());
     for row in sheet.map_err(io::Error::other)?.rows() {
         table.write_record(row.iter().map(ToString::to_string))?;
+    }
+    table.into_inner().map_err(io::Error::other)
+}
+
+// Slovakia lists all former names and seats of a company, one company per line
+fn table_of_current(lines: impl BufRead) -> io::Result<Vec<u8>> {
+    let mut table = csv::Writer::from_writer(Vec::new());
+    table.write_record(["name", "form", "street", "numbers", "postal", "town"])?;
+    for line in lines.lines() {
+        let line = line?;
+        let Ok(company) = serde_json::from_str::<Value>(line.trim_matches(',')) else {
+            continue;
+        };
+        let current = |list: &str| {
+            let mut entries = company[list].as_array()?.iter();
+            entries.find(|entry| entry["validTo"].is_null())
+        };
+        let (Some(name), Some(seat)) = (current("fullNames"), current("addresses"))
+        else {
+            continue;
+        };
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
+        let land = seat["regNumber"].as_u64().filter(|number| *number > 0);
+        let land = land.map(|number| number.to_string()).unwrap_or_default();
+        table.write_record([
+            text(&name["value"]),
+            current("legalForms")
+                .map(|form| text(&form["value"]["value"]))
+                .unwrap_or_default(),
+            text(&seat["street"]),
+            format!("{land}/{}", text(&seat["buildingNumber"])),
+            text(&seat["postalCodes"][0]),
+            text(&seat["municipality"]["value"]),
+        ])?;
     }
     table.into_inner().map_err(io::Error::other)
 }
@@ -490,6 +532,26 @@ mod tests {
         let table = table_of_attributes(xml).expect("table");
         let table = String::from_utf8(table).expect("text");
         assert_eq!(table, "Name,City\nA &amp; B,X\n\"C, D\",Y\n");
+    }
+
+    #[test]
+    fn only_the_current_name_and_seat_of_a_company_count() {
+        let company = |end: &str| {
+            format!(
+                r#"{{"fullNames":[{{"value":"New"{end}}},
+                {{"value":"Old","validTo":"2020-01-01"}}],
+                "legalForms":[{{"value":{{"value":"Ltd"}}}}],"addresses":[
+                {{"street":"A","validTo":"2020-01-01"}},{{"street":"B","regNumber":7,
+                "buildingNumber":"5","postalCodes":["811"],"municipality":{{"value":"C"}}
+                {end}}}]}}"#
+            )
+            .replace('\n', "")
+        };
+        let [open, closed] = ["", r#","validTo":"2021-01-01""#].map(company);
+        let lines = format!("{{\"results\":[\n{open}\n,{closed}\n]}}");
+        let table = table_of_current(lines.as_bytes()).expect("table");
+        let table = String::from_utf8(table).expect("text");
+        assert_eq!(table, "name,form,street,numbers,postal,town\nNew,Ltd,B,7/5,811,C\n");
     }
 
     #[test]
