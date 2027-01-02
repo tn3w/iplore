@@ -809,7 +809,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,153 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
+| `feeds.json` | 1,169 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -905,6 +905,12 @@ former (its `replace` only serves local builds).
   forbids naming Akamai by it. Blocklist 448,941 → 449,749 lines (+0.2%), full file +21 KB.
 - 2026-12-30, registers of Taiwan, Canada's charities and Mexico, same inputs before → after: 286 more networks
   with a street (Taiwan 181), none replaced. The town is the one in GLEIF for 8 of 8 in Taiwan and 49 of 53 in Canada, the other four only spell it differently.
+- 2027-01-02, 13 geofeeds and 3 mail senders, same inputs before → after: city as in LACNIC's geofeed service for 9,590
+  → 11,014 of 13,910 rows, TEC 4,935 → 17,219 of 21,703, ThreatOff 829 → 1,179
+  of 7,797 and right country 6,654 → 7,797. Atlas probes within 50 km: v4 10,223 → 10,223 of 13,620, v6
+  4,929 → 4,935 of 6,730. Held-out ranges v4 123,812 → 126,457, so the scores are not directly comparable:
+  country 98.5 → 98.5%, within 50 km 90.9 → 90.2%, city 85.1 → 83.6%; v6 98.8 → 98.8%, 93.4 → 93.5%,
+  79.7 → 79.8%. Full file 21.45 → 21.49 MB.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -924,7 +930,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,217 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,233 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1032,11 +1038,44 @@ solved):
 | Discord link previews | `cdn.discordapp.com/ipranges/discord.json` | all 20 are in `discord_ranges` (verified 2026-12-30) |
 | Fixed lists of single cloud addresses | Workato, Braze, Customer.io, Klarna, Make, Snyk and 30 more | on documentation pages only, rented addresses change owner unnoticed |
 | Geofeeds of Claro and Vivo Brazil, Aruba, EGIHosting | GitHub | personal accounts, 15 million addresses, ask the operators / of 2023 / broker |
+| Geofeeds of ArisKISP, zuuab, SparkTech, Des Capital, PIT Peru, MoeDove, beakonet | `ariskisp.com`, GitHub | mostly ranges that others announce, leased or of customers; few of their own change (2027-01-02, as the rows below) |
+| Geofeeds of SNTISP, Tube-Hosting, InstantNode | `sntisp.com`, `tube-hosting.com`, GitHub | one city, the same as ours already / Eygelshoven is not in GeoNames |
+| Copies of the geofeeds of NTT and Linode | `python-modules/geofeed-tools`, `tuna4ll/bitcoin-infrastructure-independence` | test data of others, the operators' own are read |
+| Geofeeds that change next to nothing | 3hcloud.com, acquirebpo.com, adamseew, allianz, arcticfoxnetworks, as-snark, as213151.net, Atomic-Networks, avondale.edu.au, capti.com.au, ccts.com.au, cflmmercer, chacal1231, cloudlink.nz, cog-ms, crystalwatersfibre.net.au, daryll-swer, datacenter-volia, ebox-as1403, edgevana.com, EIS-Engineering, emutel.com.au, entecnet, exodus.host, fastrack-technology, fbw-networks, feenix.co.nz, ffimsl, fiboss.com.au, ftp.registro.br, GalaxyDigitalPublic, gathering, giancarlo-dinardo, Gigafy-US-NOC, gohaywire, gold.net.au, grangeresources.com.au, GrapheneOS, Grupoedivaldo, hostednetwork.com.au, hut8corp-legacy, img1.wsimg.com, ImOnCommunications, innov8it.com.au, intelite.com.au, introserv.com, ip.me, ipregistry, iptelco.com.au, Ivanjuniior, ix.gu, jb3, JouanDeag, juanfrancisco-18, KawaiiNetworks, keiranchippendale, kesko-dev, knetsystem, LangYa466, lietparkas, Limon-MineDel, localpref.com.au, lolocompany, malugapy-sudo, mariix.net, MCdawanjia, megnet-in, metacrypt-networks, MiguelEduardoNunez, moesoha, mqng, MrMoreira, netbright.com.au, netinvent, Nextlink-Internet, Novanet-Studio, null31, obeone, orangejx, osi.com.au, pentanet.com.au, Perspektiva-IT, perthmint.com, pmci.pw, Potat0000, pravhjp, Purple-Cow-Internet, pwtsai, Qubitbytesltd, Ray1020-a, rbe.net.au, rbsofttechnology, redswitches.com, renylson, rileynet.stream, rotkonetworks, safercities.com, Sakarin-Network, servinga, SessionHu, siptalk.com.au, snel.com, sobornost.net, sparkedhost, splice.au, ssh-sysadmin, stepbrobd, SupremeD60193, techfutures, telair.com.au, theuscarvalho, TiekoetterNET, tsukudani0412, tuist, twofatmonkeys.com, Tyler-OBrien, uog.edu, viejojavi, wheronet.co.nz, wicnoc, x6c-co, xcdtelecom, XionCol, xqymain, yb-cs, ZellaTech, zeropointnetworks.com, zl4c.at, zulcao | read by way of the registries already, or up to 25 ranges with another place, or ranges nobody announces |
+| Geofeeds without public addresses | dn42 (`SessionHu`, `KSKBpage`), `nokia.com/geofeed.csv` | private ranges / no rows |
+| openipdata.org, ipapi.is places | `openipdata.org/download`, `ipapi.is/data`, `ipapi-is/ipapi`, Hugging Face `ipapi-is` | CC0 / CC BY-SA 4.0, but of 13,620 v4 Atlas probe blocks right within 50 km: ours 75%, theirs 66% and 36%; where they differ ours is right more often |
+| RIPE IPmap | `ftp.ripe.net/ripe/ipmap` | terms of the RIPE NCC, as for its database |
+| GeoCN, LemonDB, `metowolf/iplist`, `cn-city-iprules`, `Awkee/china-ip-list`, IP_database, `fa1seut0pia/ip2region-xdb`, ipdatacloud, old ip2region copies | GitHub | queried from closed services, copies of QQWry, GeoCN and GeoLite2, or without a license or origin / commercial |
+| Country lists of China, Iran, Vietnam, Korea | `17mon/china_ip_list`, chnroutes, `chnroutes2`, `chnroutes-alike`, `chnroute`, `chn-iplist`, `get_cnip`, `mmdb_china_ip_list`, `geolite2_china_ip_list`, `mayaxcn/china-ip-list`, `ASN-China`, `china-mainland-asn`, `china-operator-ip`, `dnsmasq-china-list`, `iran-ip-ranges`, `iran_ip_ranges`, `iran-ip`, `MPTM-Database`, `vietnam-ip-ranges`, `korea-ip-ranges`, `country-ip-blocks`, `Official-IANA-IP-blocks`, `sun-lite/firewall`, `cidre` | made from the registries, BGP or MaxMind, which are read themselves |
+| ISP lists of KRNIC | `krnic.or.kr`, `data.go.kr` 15156098, 15156100, 15156101, 15106830, 15119677, 15128323, 15143094 | allocations without places / statistics / contacts of 2023 / one-time files |
+| openwrt-isp-split | `jihebube/openwrt-isp-split` | excludes certain parties, as Sat-geoip |
+| Other databases of places | `whofrom`, `thereabouts`, `ip-geolocation-dbs`, `ip2location-lite-db11`, ProdIPData, `ipinfo/sample-database`, IP Geolocation Accuracy of OCODATA | made from DB-IP, MaxMind and IP2Location / needs a login / samples / 42 rows of statistics |
+| Places without addresses | UN/LOCODE (also `triplicatedocs.com`), airport lists, Cloudflare colos, `opencloudmodelhq/regions`, postal code files and alternate names of GeoNames, US gazetteer, GHSL and `theurban.world`, Kontur, town and postal code lists of China, Japan, India, Brazil, Argentina, Taiwan, Australia | GeoNames names the cities already; of 162 blocks that openipdata places by cloud region, 158 are right with us |
+| Place codes in router names | `pewpath`, `django-openipmap`, `openss7`, `meraki-integration-tools`, `lookout`, `Route-Hopper`, `goline-looking-glass`, `ultimate-packet-inspector`, NetworkOptimizer, MiGreedy | tables and programs without addresses, need code |
+| Speed test servers, NLNOG RING, resolvers | `public-iperf3-servers`, `russian-iperf3-servers`, `iperf3serverlist.net`, `menog-internet-study`, `xykt/Utilities`, `explore-xd/speedtest`, `librespeed.org`, `kiwisdr.com`, `api.ring.nlnog.net`, `dnscrypt.info` | single addresses of volunteers, for tests only: of the 727 v4 nodes of the RING we place 561 within 50 km |
+| Subscribers of each town and provider | Anatel, ENACOM, MinTIC Colombia (`datos.gov.co`, `postdata.gov.co`), OSIPTEL, Subtel, ARCOTEL, SUTEL | no addresses; could tell where a small provider works, needs code |
+| EdgeOne | `api.edgeone.ai/ips` | ended 2026-07-31, answers 0.0.0.0/0 |
+| Zscaler, other clouds | `config.zscaler.com/api/{zscloud,zscalerthree,zscalerbeta}.net/cenr/json` | of 1,946 ranges all but 9, shared with Zenlayer, are named already |
+| Articles, papers and overviews of geofeeds and satellites | `getfastah.com`, `ipgeolocation.io`, `ipregistry.co`, `networkdatalabs.com`, `middle.network`, `dope.security`, `made4it.com.br`, NANOG 96, `simon2026first.pdf` | no data of their own; Netskope's ranges are read from Netskope |
+| Cloud, CDN and crawler ranges, second-hand | `cloud-ip-ranges`, `ipranges`, `datacenter-ip-ranges`, `cloud-ips`, `ip-fetcher`, `cdn-ip-ranges`, `cdn-ip-database`, `CloudIPAtlas`, `ipsets`, `cloudip-db`, `databricksIPranges`, `IP-Data`, `dcip`, `googlecloud-iprange`, `ip-to-cloudprovider`, `CDN-Cloud-MagiTrickle`, `trusted-ips-whitelist`, `hexydec/ip-ranges`, `anthropic-ip-blocklist`, `openai-ip-blocklist`, `icloud-private-relay-iplist`, `icloud-private-relay-mmdb`, `myip-address.com` | collect the operators' lists that are read themselves |
+| Tor exits, second-hand | `Tor-IP-Addresses`, `lists_torexit`, `torfilter`, `tor-exit-nodes`, `torbulkexitlist`, `tor-exit-list`, `torexitnodes_simple`, `ros-tor-exits` | the Tor Project is read itself |
+| HFish copies, Pelos747, ddrimus, OneLiteFeather, botvrij | `anonymous99-Rise/honeypot-blocklist`, `PENZA84/honeypot-blocklist`, `yuexuan.cv`, `Pelos747/honeypot-blocklist`, `ddrimus/http-threat-blocklist`, `OneLiteFeatherNET/BlockedIPsList`, `botvrij.eu` | copies of a list that is read / 827 and 325 addresses, 84% of them with a risk of 0.5 already / finders of Minecraft servers / 50 addresses |
+| Agent6, summitkris, gazpitchy92, DXC-0, cercatrova21 | GitHub | 23,504 and 25,556 addresses, 2% with a risk of 0.5, without dates or a license / chosen by hand / no license |
+| Merged blocklists | `nEcOLiNhOO/ioc-feeds`, `arnsec/cti-feed`, `JuanSocTVT/ThreatFeeds`, `NETMOUNTAINS/Curated-IP-Blocklist`, `ip-blocklist-dewd`, `spydithreatintel`, `NETSHIELD`, `IP_blocklist_mikrotik`, `threat-intelligence-feeds`, `CTI-feeds`, `pfBlockerNG/feeds` | repeat lists that are read or closed / "proprietary sources" / gone / collections of links |
+| Lists of AS numbers | `bad-asn-list` (brianhama, bountyyfi), `BurrowGate-ASN-Lists`, `NullifiedCode/ASN-Lists`, `vpn-block-list`, `residential-asn-dataset`, `infrastructure-datasets`, `openasn`, `sg-mobile-asn-ranges`, `quantcdn/asn-info`, `as-ip-blocks` | whole networks chosen by hand / 1,233 of 1,390 rows "not verified" / prices of proxies / made from the same lists / names and prefixes only |
+| VPN lists, second-hand | `VPN-List` (fastasfuck-net), `vpn-ip-lists` (coocoobau), `vpn-ip-list` (SyntaxDevTeam), `open-source-vpn-ip-lists-csv` | from lists and servers that are read, or without origin |
+| SPF of providers in New Zealand, Australia and Fiji | Two Degrees, Spark, Inspire, Voyager, Optus, Aussie Broadband, Synergy Wholesale, hostedmail.net.au, mailcluster, MessageMedia, Connect, Digicel, Vodafone Fiji | their own networks, named after them already; single addresses elsewhere |
+| Xorlent, `mzyui/proxy-list`, `gfpcom/free-proxy-list`, DoH lists of dibdot and jameshas | GitHub | archived 2026-10-25 / collected from other proxy lists / public resolvers, no fitting category |
+| AS names of thyme and the CIDR report | `thyme.apnic.net`, `cidr-report.org` | names only, known from the registries and bgp.tools |
+| Critical infrastructure and leases of LACNIC | `ftp.lacnic.net/pub` | blocks of exchanges that the dump names already / 13 rows |
+| Help pages of Coc Coc and Sogou | their sites | no addresses; both crawlers are known by their reverse names |
+| Azion | `azion.com` | the page names no ranges, they need an account |
+| Programs without data | `firefart/network_info`, `rir-mcp`, `honeybt`, `LJH-angues556/honeypot-main`, `sxper123/sxp`, `kos-defense-cc-attack`, `anthropic-firewall` | programs, or rules against certain parties |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,153 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,169 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
@@ -1051,8 +1090,24 @@ numbers that would gain a street (2026-12-28):
 | Finland, PRH | 131 | 1.5 GB of nested JSON |
 | US, E-Rate providers of USAC | | where Texas or Colorado agrees, only 18 to 31% are in the town GLEIF names, those two together 82% |
 | Indonesia, members of APJII | 1,720 | 87 pages of a website, no license stated: ask first |
-| Australia, charities of the ACNC | 108 | usable (CC BY 3.0 AU), but data.gov.au did not answer on 2026-12-30 |
+| Australia, charities of the ACNC | 108 | usable (CC BY 3.0 AU), but data.gov.au did not answer on 2026-12-30 and 2027-01-02 |
 | Cyprus, registrar | 109 | streets only in Greek, the known cities in Latin letters |
 | Mexico, other sectors of the DENUE | | the server broke off, finance (52) lists branches |
 | Brazil, CNPJ of the Receita Federal | 700 | 7 GB in twenty files |
+| Chile, legal persons of the SII | 170 | no license stated: ask first; lists former offices too, the town agrees for 103 of 188 |
+| Peru, RUC of the SUNAT (copy: `tribio-padron-ruc`) | 153 | no license stated: ask first; towns only as codes |
+| Nigeria, licensees of the NCC | 75 | no license stated: ask first |
+| Australia, radio licences of the ACMA | 72 | names and addresses only for managing the radio spectrum |
+| Japan, corporate numbers of the NTA | at most 609 | free with credit, but names in Japanese and the download needs a session |
+| Mauritius, ICT companies; New Zealand, charities | 4 and 3 | too few |
+| Kazakhstan, companies by OpenSanctions | | CC BY-NC |
+| Taiwan, companies and tax register | | names only in Chinese, the networks have English ones |
+| Thailand, DBD | | refuses programs |
+| South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
+
+**Cities in China from ip2region.** `data/ipv4_source.txt` of `lionsoul2014/ip2region` (Apache-2.0 or MIT,
+from the company that makes it) names a city for 76% of 20,000 random addresses of mainland China, we
+name one for 25%. Of 93 Atlas probe blocks both are right within 50 km for 53; where we have no city
+it is right for 19 of 27, where the two differ ours is right for 15 of 16. So it should only fill
+gaps: a third source in `geo.rs`, without Hong Kong, Macau and Taiwan, as it names them as China.

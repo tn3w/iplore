@@ -448,6 +448,8 @@ The publisher offers the list to everybody and names no terms. Ask it if in doub
     gpf_comics
   https://www.lacnic.net/
     whois_lacnic
+  https://www.lacnic.net/4874/2/lacnic/lacnic-geofeeds-service
+    lacnic_geofeeds
   https://www.nro.net/
     nro_delegated
   https://www.nubi-network.com/
@@ -606,6 +608,8 @@ Operators publish their own addresses for others to use, without a license.
     airstream_geofeed
   https://as13030.net/geofeed.csv
     as13030_geofeed
+  https://as18186.nebulaglobal.com/
+    nebula_global_geofeed
   https://as20326.com/ipgeo.txt
     pair_geofeed
   https://as21723.goco.ca/geofeed.csv
@@ -1086,6 +1090,8 @@ Operators publish their own addresses for others to use, without a license.
     spf_simply
   https://dns.google/resolve?name=spf.smtp2go.com&type=TXT
     spf_smtp2go
+  https://dns.google/resolve?name=spf.smxemail.com&type=TXT
+    spf_smx
   https://dns.google/resolve?name=spf.startmail.com&type=TXT
     spf_startmail
   https://dns.google/resolve?name=spf.surveymonkey.com&type=TXT
@@ -1182,6 +1188,10 @@ Operators publish their own addresses for others to use, without a license.
     spf_netcore_6
   https://dns.google/resolve?name=spf7.263.net&type=TXT
     spf_263_7
+  https://dns.google/resolve?name=spf_a.mailguard.com.au&type=TXT
+    spf_mailguard_1
+  https://dns.google/resolve?name=spf_b.mailguard.com.au&type=TXT
+    spf_mailguard_2
   https://dns.google/resolve?name=spfa.mailendo.com&type=TXT
     spf_moosend
   https://dns.google/resolve?name=spfb.tmes.trendmicro.com&type=TXT
@@ -1290,6 +1300,8 @@ Operators publish their own addresses for others to use, without a license.
     baidu_dns
   https://endpoints.office.com/endpoints/worldwide?clientrequestid=b10c5ed1-bad1-445f-b386-b919946339a7
     microsoft_365
+  https://esc.net.au/geofeed.csv
+    escapenet_geofeed
   https://exoscale-prefixes.sos.exo.io/exoscale_geofeed
     exoscale
   https://fcconnexion.com/geofeed.csv
@@ -1360,6 +1372,8 @@ Operators publish their own addresses for others to use, without a license.
     grande_geofeed
   https://geofeed.equinixmetal.com/
     equinix_metal
+  https://geofeed.eu/threatoff.csv
+    threatoff_geofeed
   https://geofeed.fortinet.com/?export
     fortinet_geofeed
   https://geofeed.freakhosting.com/geofeed.txt
@@ -1412,6 +1426,8 @@ Operators publish their own addresses for others to use, without a license.
     somosinternet_geofeed
   https://geofeed.swatco.com/
     swatco_geofeed
+  https://geofeed.tec.com/geofeed.csv
+    tec_geofeed
   https://geofeed.teknotel.com/geofeed.csv
     teknotel_geofeed
   https://geofeed.timeweb.net/geofeed.csv
@@ -1616,6 +1632,8 @@ Operators publish their own addresses for others to use, without a license.
     linear
   https://login.tailscale.com/derpmap/default
     tailscale
+  https://login.venn.com/.well-known/geofeed
+    venn_geofeed
   https://lyrenth.com/bot/ip-ranges.json
     lyrenth
   https://mackerel.io/meta/ip-ranges.json
@@ -1708,6 +1726,8 @@ Operators publish their own addresses for others to use, without a license.
     pearlcommfiber_geofeed
   https://platform.claude.com/docs/en/api/ip-addresses
     anthropic
+  https://portal.vocphone.com/api/v2/public/geofeed.csv
+    vocphone_geofeed
   https://prefixes.infomaniak.com/json
     infomaniak_ranges
   https://prefixlists.tools.cdn77.com/public_lmax_prefixes.json
@@ -1724,14 +1744,20 @@ Operators publish their own addresses for others to use, without a license.
     comms_group_geofeed
   https://raw.githubusercontent.com/CoxEngineering/cxa-geofeed/main/cxa-geo-ip.txt
     cox_geofeed
+  https://raw.githubusercontent.com/LightningIP/geofeed/HEAD/geofeed.csv
+    lightning_ip_geofeed
   https://raw.githubusercontent.com/NineStar-Connect/ns-geoip/refs/heads/main/geofeed.csv
     ninestar_connect_geofeed
   https://raw.githubusercontent.com/SpectrumGeo/Geofeed/main/spectrum-geofeed.txt
     spectrum_geofeed
   https://raw.githubusercontent.com/Viasat/geofeed/main/geofeed.csv
     viasat_geofeed
+  https://raw.githubusercontent.com/as931/geolocation/HEAD/geofeed.csv
+    hyonix_geofeed
   https://raw.githubusercontent.com/conterranae/geofeed/main/geofeed.csv
     conterranae_geofeed
+  https://raw.githubusercontent.com/cp-rapidscale/GeoIP/HEAD/geofeed.csv
+    rapidscale_geofeed
   https://raw.githubusercontent.com/denisartika/geofeed/refs/heads/main/geofeed.csv
     vodafone_qatar_geofeed
   https://raw.githubusercontent.com/eastlink-intcore/geofeed/main/geofeed.csv
@@ -1740,6 +1766,8 @@ Operators publish their own addresses for others to use, without a license.
     equinix_geofeed
   https://raw.githubusercontent.com/evoxt/geofeed/main/geofeed.csv
     evoxt_geofeed
+  https://raw.githubusercontent.com/fast-fiber/ASN213884/HEAD/geofeed.csv
+    fast_fiber_geofeed
   https://raw.githubusercontent.com/hotwireipadmin/geofeed/HEAD/hotwi_geofeed.txt
     hotwire_geofeed
   https://raw.githubusercontent.com/notyourcommy/veesp-geo/main/geofeed.csv
@@ -1888,6 +1916,8 @@ Operators publish their own addresses for others to use, without a license.
     uptime_com
   https://uptimerobot.com/inc/files/ips/IPv4andIPv6.txt
     uptimerobot
+  https://volo.net/static/geofeed.csv
+    volo_geofeed
   https://voonami.com/geofeed.csv
     voonami_geofeed
   https://waicore.com/geofeed.csv
@@ -1904,6 +1934,8 @@ Operators publish their own addresses for others to use, without a license.
     wicam_geofeed
   https://wiedza.cert.pl/systemy-cert-polska/uslugi/artemis/
     cert_polska_scanner
+  https://wirestar.net/geofeed
+    wirestar_geofeed
   https://wm.wolnet.it/filewolnetmanagement/geofeed/geofeed.csv
     wolnet_geofeed
   https://worldvpn.net/servers
