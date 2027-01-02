@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
-use ureq::config::IpFamily;
+use ureq::config::{ConfigBuilder, IpFamily};
+use ureq::tls::{Certificate, TlsConfig};
+use ureq::typestate::AgentScope;
 
 use jiff::fmt::rfc2822;
 use jiff::tz::TimeZone;
@@ -39,6 +41,7 @@ pub struct Source {
     pub delay_seconds: u64,
     pub hosts: Option<String>,
     pub reject: Option<String>,
+    pub issuer: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -149,7 +152,11 @@ pub fn run(environment: &Environment) -> io::Result<()> {
 
 pub fn fetch_one(source: &Source, environment: &Environment) -> bool {
     let settings: Settings = load_json("sources.json");
-    fetch_source(&Client::new(&settings, environment), source)
+    let mut client = Client::new(&settings, environment);
+    if let Some(issuer) = &source.issuer {
+        client.agent = agent_trusting(issuer, &settings);
+    }
+    fetch_source(&client, source)
 }
 
 pub fn input_path(name: &str) -> PathBuf {
@@ -162,12 +169,28 @@ pub fn project_agent() -> ureq::Agent {
 }
 
 fn agent(user_agent: &str, timeout_seconds: u64, https_only: bool) -> ureq::Agent {
+    configuration(user_agent, timeout_seconds, https_only).build().into()
+}
+
+fn configuration(
+    user_agent: &str,
+    timeout_seconds: u64,
+    https_only: bool,
+) -> ConfigBuilder<AgentScope> {
     ureq::Agent::config_builder()
         .https_only(https_only)
         // the build runners have no IPv6
         .ip_family(IpFamily::Ipv4Only)
         .user_agent(user_agent)
         .timeout_global(Some(Duration::from_secs(timeout_seconds)))
+}
+
+// for servers that leave out the certificate between theirs and the root
+fn agent_trusting(issuer: &str, settings: &Settings) -> ureq::Agent {
+    let issuer = Certificate::from_pem(issuer.as_bytes()).expect("issuer");
+    let trust = TlsConfig::builder().root_certs([issuer].into()).build();
+    configuration(&settings.user_agent, settings.timeout_seconds, true)
+        .tls_config(trust)
         .build()
         .into()
 }

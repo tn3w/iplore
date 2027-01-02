@@ -820,7 +820,7 @@ former (its `replace` only serves local builds).
 | `scoring.json` | ratings, trust, network risk, blocklist, inference brands |
 | `licenses.json` | commercial use and duty of every license name |
 | `network.json` | `mailboxes` whose stated contacts stay although a carrier uses them too, route/holder limits, holder company share, reserved registries, category sources, strength, coverage share, keywords, eyeball rule, reverse name classes with `words`, `endings` of whole names and `ranges` checked by hand |
-| `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_history` (Slovakia's JSON with all former names and seats), `is_vague` |
+| `registers.json` | company registers: columns or patterns of `names`, `website` and `address`, `keep` and `drop` conditions, `rewrite`, `parts` of one download, `seats` (a second file with the addresses), `is_history` (Slovakia's JSON with all former names and seats), `is_licenses` (pages of the Greek JSON), `issuer` (the certificate a server leaves out), `is_vague` |
 | `companies.json` | `outdated_networks`: AS numbers a Wikidata item no longer holds, legal forms, words too common to match a company, GLEIF kinds left out |
 | `place.json` | snap radii, confidence, `unplaced` (the confidence of anycast and unannounced ranges), `widest_city_radius_km` (no city beyond it), votes, widest borrowed block, `postal_codes` (Taiwan), region and country fixes, countries whose districts are regions, EU, US DMA labels |
 | `text.json` | diacritic folding, placeholders, junk, street words, parser regexes |
@@ -929,6 +929,8 @@ former (its `replace` only serves local builds).
   45 → 166 of 169 v6, the other v4 blocks are routed by networks; of 100,000 random v4 addresses none has another user.
 - 2027-01-02, Slovak register of legal entities, same inputs before → after: streets for 134 more networks, the town
   agrees for 42 of 42 known before; 555 MB more to download once a week, read in 2.5 minutes.
+- 2027-01-02, registers of Greece and Serbia against the published file: streets for 57 and 56 networks without one;
+  of the 8 known before 4 have the same town or postal code. Private persons are left out.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -948,7 +950,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,272 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,274 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1117,6 +1119,8 @@ solved):
 | Mail servers of T-Online, blocks for exchanges in Africa | `postmaster.t-online.de`, `afrinic.net/consolidated-policy-manual` | 4 addresses in an example / the manual reserves a block without naming it |
 | Full postcodes of Great Britain, the Netherlands and Canada | `download.geonames.org/export/zip/*_full.csv.zip` | one code stands for a few houses, wrong for nearly all addresses of a city; the short codes are read |
 | Names of mobile gateways (`epdg.epc.mnc*.pub.3gppnetwork.org`) | 3GPP TS 23.003, DNS | the gateway's address, no ranges; would give 69 networks a mobile code, needs code |
+| Geofeeds of DeiC, Imagine, Openfactory Basel, SNT, Sewan, ACE Telecom, dsh-mirror, ncryptd, ZTel, Pacific Internet Thailand | their sites | do not answer (2027-01-02) |
+| VNNIC members and `thongkeinternet.vn`, 3CORESec, SoftBank home ranges, TANet threat list, `npanxxsource.com`, ASINT | their sites | refuse programs or do not answer (2027-01-02) |
 | Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators, geofeeds of Uninett, EOLO, Wavenet, 31173, dyon-network, ipv.net.pl, netgo, IKBnet | not found or refused (2027-01-02) |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, ip2region, GeoNames, iso-codes, Wikidata, Natural Earth,
@@ -1127,7 +1131,11 @@ geofeeds and 1,202 feeds. `data/LICENSES` links the license or terms of each one
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 34 of them. Left out so far, with the number of AS
+**Places from reverse names.** Names of AT&T, Comcast, Verizon, Cox, OCN and Orange hold a town, state or prefecture,
+by estimate in over 100 million records. Idea, untested: match codes such as `nycmny` with towns of GeoNames and
+check them against known places.
+
+**More company registers.** `registers.json` reads 36 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -1160,11 +1168,11 @@ numbers that would gain a street (2026-12-28):
 | Hong Kong, licensed trust companies | | no networks |
 | Kenya, licensees of the CA; Paraguay, CONATEL and RUC; Indonesia, Komdigi | | post boxes or towns only |
 | South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
-| Greece, licensees of the EETT | 78 | no terms for reuse stated: ask first |
-| Serbia, operators of the RATEL | 65 | no license stated: ask first; names and towns in Cyrillic |
 | Belgium, operators of the BIPT | 61 | personal use only |
 | Moldova, ARCOM; Albania, AKEP; Malta, MCA | 60, 54 | PDF, no license stated or all rights reserved |
 | Australia, ABN and ASIC; Netherlands, ACM; Ukraine, companies | | no street in the files |
 | Italy, AGCOM; Portugal, ANACOM; Iceland; Bulgaria | | refuse programs or are gone |
 | Spain, CNMC; Hungary, NMHH; Luxembourg, ILR; North Macedonia, AEK | | search pages, no file |
+| Saudi Arabia, Dubai, Iran, Algeria, Tunisia, Dominican Republic, Mexico CRT, Montenegro, Bosnia, Russia RKN, Florida, Ohio, Virginia, New Zealand schools, Australian government and schools | | refuse programs or do not answer (2027-01-02) |
+| Colombia, companies (`datos.gov.co`, `c82u-588k`); Korea, KRNIC | | not looked at closely yet |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |

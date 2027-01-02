@@ -16,7 +16,7 @@ day and named by date.
 - Databases: all ranges Docomo gives to phones are mobile, also those it does not announce
 - Databases: the exchanges of AMS-IX in Chicago and San Francisco are in the US, not in the Netherlands
 - Databases: places from the geofeeds of Logic (Cayman Islands) and Greenlight Networks
-- Databases: streets of about 230 more networks in Slovakia, Australia and Croatia
+- Databases: streets of about 350 more networks in Slovakia, Australia, Greece, Serbia and Croatia
 - Databases: the addresses of exchanges in North America and Asia are exchanges, not businesses or homes
 - Databases: all regions of Datadog, the government and China ranges of Microsoft 365 and 13 more mail
   senders are named
