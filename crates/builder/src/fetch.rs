@@ -293,7 +293,7 @@ fn download_source(
     for part in parts {
         let url = url.replace(PART, part);
         let url = match &source.listing {
-            Some(pattern) => resolve_listing(client, &url, pattern)?,
+            Some(pattern) => resolve_listing(client, &url, &pattern.replace(PART, part))?,
             None => url,
         };
         published = client.get(&url, &mut file)?;
