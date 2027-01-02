@@ -105,7 +105,7 @@
     {"name": "abuse_contacts", "license": "MIT", "license_url": "https://github.com/tn3w/asn-abuse/blob/master/LICENSE", "max_age_hours": 168,
       "url": "https://github.com/tn3w/asn-abuse/releases/latest/download/abuse-contacts.tsv"},
     {"name": "bgptools_asns", "license": "free with credit", "license_url": "https://bgp.tools/", "attribution": "bgp.tools (https://bgp.tools)", "max_age_hours": 72, "url": "https://bgp.tools/asns.csv"},
-    {"name": "apnic_aspop", "license": "free with credit", "license_url": "https://stats.labs.apnic.net/aspop", "attribution": "APNIC Labs (https://stats.labs.apnic.net/aspop)", "max_age_hours": 168,
+    {"name": "apnic_aspop", "core": true, "json": true, "license": "free with credit", "license_url": "https://stats.labs.apnic.net/aspop", "attribution": "APNIC Labs (https://stats.labs.apnic.net/aspop)", "max_age_hours": 168,
       "url": "https://stats.labs.apnic.net/cgi-bin/aspop?f=j"},
     {"name": "mcc_mnc", "license": "MIT", "license_url": "https://github.com/pbakondy/mcc-mnc-list/blob/master/LICENSE", "max_age_hours": 720,
       "url": "https://raw.githubusercontent.com/pbakondy/mcc-mnc-list/master/mcc-mnc-list.json"},

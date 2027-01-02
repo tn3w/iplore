@@ -137,6 +137,10 @@ impl Meaning {
             && self.threat.is_none()
             && self.provider.is_some()
     }
+
+    pub fn is_crawler(&self) -> bool {
+        !self.weak && self.user.as_deref() == Some("search_engine_spider")
+    }
 }
 
 impl Feed {

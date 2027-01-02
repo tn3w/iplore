@@ -181,7 +181,9 @@ at least 95% of the tested ranges. Only then the `publish` job writes `SHA256SUM
 attests build provenance, creates a draft `db-<date>` release, publishes it as latest and
 deletes all but the newest eight. Wikidata often refuses GitHub's
 servers and IP2Location allows few downloads a day, so their files, GitHub's ranges and the
-bgp.tools list are kept between runs, and a build without any copy of a `core` source stops. Required repository secrets: `MAXMIND_LICENSE_KEY`,
+bgp.tools list are kept between runs, and a build without any copy of a `core` source stops. The users of
+APNIC are fetched for every build, a copy of up to 7 days stands in if that fails or is no valid JSON (`json`).
+The country file has to agree with the full one. Required repository secrets: `MAXMIND_LICENSE_KEY`,
 `IPINFO_TOKEN`, `IP2LOCATION_TOKEN`, `BGPTOOLS_USER_AGENT`. Downloads are limited to
 `max_bytes` (optional in `sources.json`, default 4 GiB) and 4x that unpacked; sources are
 fetched over https only, unless their `url` starts with `http://`; `Text::clean` drops control characters and caps strings at 128
@@ -449,7 +451,7 @@ and `operator.peering` (PeeringDB self-description, IXP count), `city.elevation`
 `+`-joined terms; a term matches a field at dotted-segment boundaries (`place`,
 `abuse.risk`, `country`); `full` = all. `field=a,b` narrows a vocabulary field to those
 values: `builder abuse.anonymizer=tor_exit_node` builds a 5 KB Tor-exit file. Builds without
-`place.lat/lon/accuracy` snap place to /24 (v4) and /48 (v6) by address majority.
+`place.lat/lon/accuracy` or a country snap place to /24 (v4) and /48 (v6) by address majority.
 
 ## Ratings
 
@@ -917,8 +919,8 @@ former (its `replace` only serves local builds).
 - Spot checks: 1.1.1.1 Cloudflare AS13335 anycast; 185.220.101.1 tor_exit_node;
   66.249.66.1 Googlebot crawler, no risk; 172.224.226.1 private_relay published;
   98.97.0.1 Starlink satellite.
-- Union vs full (100k addresses): 0 mismatches for place, network, abuse;
-  place.country.code 27 (/24 snapping).
+- Union vs full (100k addresses): 0 mismatches for place, network, abuse and, without /24 snapping
+  since 2027-01-02, place.country.code (27 before, the file grew from 0.5 to 0.7 MB).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.

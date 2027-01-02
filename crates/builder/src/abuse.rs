@@ -192,9 +192,14 @@ impl Rater<'_> {
             let order = (!hides_visitors, !claim.meaning.trusted);
             (order, self.strength(claim))
         });
-        let user = claims
-            .iter()
-            .filter(|claim| !claim.baseline && claim.meaning.user.is_some())
+        let own = || claims.iter().filter(|claim| !claim.baseline);
+        // clouds publish smaller ranges than the crawlers in them, which would win
+        let is_crawled =
+            own().any(|claim| claim.meaning.trusted && claim.meaning.is_crawler());
+        let is_server = |claim: &Active| claim.meaning.user.as_deref() == Some("hosting");
+        let user = own()
+            .filter(|claim| claim.meaning.user.is_some())
+            .filter(|claim| !(is_crawled && is_server(claim)))
             .min_by_key(|claim| {
                 let meaning = claim.meaning;
                 let is_unnamed = meaning.provider.is_none();
@@ -223,8 +228,7 @@ impl Rater<'_> {
             record.flags |= bit.map_or(0, |bit| 1 << bit);
         }
         let is_believed = |claim: &&Active| !trusted || claim.meaning.risk == 0;
-        let own = claims.iter().filter(|claim| !claim.baseline);
-        let own: Vec<&Active> = own.filter(is_believed).collect();
+        let own: Vec<&Active> = own().filter(is_believed).collect();
         let own_service = service.filter(|claim| !claim.baseline);
         let risk = self.risk(&own, own_service);
         if risk <= 0.0 {
@@ -900,6 +904,20 @@ mod tests {
         for claims in [[cloud.clone(), edge.clone()], [edge, cloud]] {
             assert_eq!(rated(&claims).user_type.as_deref(), Some("cdn"));
         }
+    }
+
+    #[test]
+    fn a_crawler_in_a_smaller_range_of_a_cloud_is_no_server() {
+        let cloud = Meaning { user: Some("hosting".into()), ..named("Cloud") };
+        let crawler = Meaning {
+            trusted: true,
+            user: Some("search_engine_spider".into()),
+            ..named("Crawler")
+        };
+        let claims = [(&cloud, 255), (&crawler, 8191)];
+        let active = |(meaning, size)| Active { meaning, size, baseline: false };
+        let record = rated_claims(claims.map(active).into_iter());
+        assert_eq!(record.user_type.as_deref(), Some("search_engine_spider"));
     }
 
     #[test]

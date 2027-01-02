@@ -7,7 +7,7 @@ are at [ip.tn3w.dev/downloads](https://ip.tn3w.dev/downloads/).
 | --- | --- | ---: | ---: |
 | `iplore-full` | everything below | 22 MB | 309 MB |
 | `iplore-place` | geolocation, analytics | 9.7 MB | 87 MB |
-| `iplore-country` | country rules, localization | 0.5 MB | 5.5 MB |
+| `iplore-country` | country rules, localization | 0.7 MB | 8.7 MB |
 | `iplore-network` | ASN, company, abuse contact | 5.8 MB | 42 MB |
 | `iplore-traffic` | home, mobile or hosting: bot and fraud checks | 1.5 MB | 13 MB |
 | `iplore-anonymizer` | VPN, proxy, Tor, private relay | 2.3 MB | 83 MB |

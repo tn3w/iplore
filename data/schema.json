@@ -92,7 +92,7 @@
     }
   },
   "snap": {
-    "exact_when": ["place.lat", "place.lon", "place.accuracy"],
+    "exact_when": ["place.lat", "place.lon", "place.accuracy", "place.country"],
     "prefix": {"4": 24, "6": 48}
   },
   "format": {

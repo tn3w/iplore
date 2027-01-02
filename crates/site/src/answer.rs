@@ -207,9 +207,8 @@ pub async fn finish(request: Request, next: Next) -> Response {
         if let Some(call) = call.filter(|_| !is_table) {
             call.complete(&mut found);
         }
-        if let Some(page) = found.as_object_mut().filter(|_| lists == Some(false)) {
-            // those of addresses and networks are next to their facts
-            page.retain(|name, value| name != "lists" && !is_list(value));
+        if lists == Some(false) {
+            remove_lists(&mut found);
         }
         if let Some(shown) = shown {
             shorten_lists(&mut found, shown);
@@ -315,6 +314,18 @@ fn shorten_lists(value: &mut Value, limit: usize) {
                 return items.truncate(limit);
             }
             fields.values_mut().for_each(|field| shorten_lists(field, limit));
+        }
+        _ => {}
+    }
+}
+
+/// Those of addresses and networks are next to their facts and inside of routes.
+fn remove_lists(value: &mut Value) {
+    match value {
+        Value::Array(entries) => entries.iter_mut().for_each(remove_lists),
+        Value::Object(fields) => {
+            fields.retain(|name, field| name != "lists" && !is_list(field));
+            fields.values_mut().for_each(remove_lists);
         }
         _ => {}
     }
@@ -450,6 +461,16 @@ mod tests {
         let is_valid = |limit| entries_of_lists(limit).is_ok();
         assert!(is_valid("1") && is_valid("50"));
         assert!(!is_valid("0") && !is_valid("51") && !is_valid("ten"));
+    }
+
+    #[test]
+    fn pages_without_lists_have_none_inside_of_routes() {
+        let list = json!({ "total": 1, "items": [1] });
+        let mut page = json!({
+            "routes": [{ "asn": 1, "websites": list }], "names": list, "lists": {}
+        });
+        remove_lists(&mut page);
+        assert_eq!(page, json!({ "routes": [{ "asn": 1 }] }));
     }
 
     #[tokio::test]
