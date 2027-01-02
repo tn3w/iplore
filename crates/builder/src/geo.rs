@@ -15,7 +15,7 @@ use crate::interner::Interner;
 use crate::network::{Registration, Route};
 use crate::spans::{
     Address, Families, Span, add_vote, from_ip, heaviest, lookup, merged_intervals,
-    minus, narrowest, prefix_range, push_merged, slot, sweep,
+    minus, narrowest, parse_address, prefix_range, push_merged, slot, sweep,
 };
 use crate::text::{Text, decode_line};
 use crate::{load_json, log};
@@ -59,6 +59,8 @@ struct ConfidenceRules {
     wider: u32,
     agreed_km: f64,
     without_city: u32,
+    // a city only the third source names
+    filled: u32,
     // anycast and unused addresses, whose country is only that of the holder
     unplaced: u32,
     country_agrees: u32,
@@ -747,13 +749,20 @@ pub fn resolve(
     let maxmind = maxmind_votes(geography, text, &mut known, &mut metro_mass);
     let dbip =
         dbip_votes(geography, text, &mut known, geography.rules.unstated_radius_km);
+    let filler = ip2region_votes(geography, text, &mut known);
     let count = |source: &VoteSource| source.spans[0].len() + source.spans[1].len();
-    log(&format!("place votes: maxmind {} dbip {}", count(&maxmind), count(&dbip)));
+    log(&format!(
+        "place votes: maxmind {} dbip {} ip2region {}",
+        count(&maxmind),
+        count(&dbip),
+        count(&filler)
+    ));
     let arbiter = ipinfo_countries(&mut known);
     let sources = [&maxmind, &dbip];
     let mut exact: Families<u32> = [0, 1].map(|family_slot| {
         let arbiter = &arbiter[family_slot];
-        vote_family(geography, &mut known, sources, arbiter, family_slot)
+        let voted = vote_family(geography, &mut known, sources, arbiter, family_slot);
+        fill_gaps(geography, &mut known, &voted, &filler, family_slot)
     });
     let geofeed_spans = geofeed_points(geography, text, geofeeds, &mut known);
     for family_slot in 0..2 {
@@ -902,6 +911,36 @@ fn vote_family(
         }
     }
     voted
+}
+
+/// A source that is wrong more often than the others only names cities they do not.
+fn fill_gaps(
+    geography: &Geography,
+    known: &mut Known,
+    voted: &[Span<u32>],
+    filler: &VoteSource,
+    family_slot: usize,
+) -> Vec<Span<u32>> {
+    let fillers = &filler.spans[family_slot];
+    let ranges: Vec<_> = voted.iter().chain(fillers).map(Span::range).collect();
+    let mut filled = Vec::new();
+    sweep(&ranges, |first, last, active| {
+        let Some(mut id) = active.iter().find_map(|&at| voted.get(at)).map(|it| it.value)
+        else {
+            return;
+        };
+        let point = known.points.list[id as usize];
+        let mut others = active.iter().filter_map(|at| at.checked_sub(voted.len()));
+        let lender = others.next().map(|at| filler.votes[fillers[at].value as usize]);
+        let lender = lender.filter(|lender| lender.country == point.country);
+        if let Some(lender) = lender.filter(|_| point.city.is_none()) {
+            let confidence = geography.rules.confidence.filled;
+            let filled = Point { confidence, ..decide(geography, &lender, None) };
+            id = known.points.id(&filled);
+        }
+        push_merged(&mut filled, first, last, id);
+    });
+    filled
 }
 
 fn combine(geography: &Geography, winner: &Vote, other: Option<&Vote>) -> Point {
@@ -1218,6 +1257,30 @@ fn dbip_votes(
     source
 }
 
+fn ip2region_votes(geography: &Geography, text: &Text, known: &mut Known) -> VoteSource {
+    let mut source = VoteSource::default();
+    let radius = geography.rules.unstated_radius_km;
+    let file = fs::read_to_string(input_path("ip2region")).unwrap_or_default();
+    for line in file.lines() {
+        let columns: Vec<&str> = line.split('|').collect();
+        let [first, last, _, _, name, _, "CN"] = columns[..] else {
+            continue;
+        };
+        // without the ending of a city the same name is a town elsewhere too
+        let city = Some(name).filter(|name| name.ends_with('市'));
+        let city =
+            city.and_then(|name| geography.city_by_name(text, "CN", None, name, None));
+        let range = parse_address(first).zip(parse_address(last));
+        let Some((index, ((family, first), (_, last)))) = city.zip(range) else {
+            continue;
+        };
+        let center = (geography.cities[index].lat, geography.cities[index].lon);
+        let vote = make_vote(geography, known, "CN", None, city, center, radius);
+        source.push(family, first, last, vote);
+    }
+    source
+}
+
 #[derive(Clone)]
 pub struct GeofeedRow {
     pub family: usize,
@@ -1464,6 +1527,48 @@ mod tests {
     }
 
     #[test]
+    fn the_third_source_only_names_cities_where_the_others_name_none() {
+        let rules = serde_json::from_str(include_str!("../../../data/place.json"));
+        let geography = Geography {
+            rules: rules.unwrap(),
+            cities: vec![City::default(), City::default(), City::default()],
+            ..Geography::default()
+        };
+        let vote = |country, city| Vote {
+            lat: 1.0,
+            lon: 0.0,
+            radius: 0.0,
+            country,
+            region: None,
+            city,
+            is_too_wide: false,
+        };
+        let mut known = Known::default();
+        let mut id = |country, city| {
+            let point = decide(&geography, &vote(country, city), None);
+            known.points.id(&point)
+        };
+        let span = |first, last, value| Span { first, last, value };
+        let voted = [
+            span(0, 9, id(0, None)),
+            span(10, 19, id(0, Some(1))),
+            span(20, 29, id(1, None)),
+        ];
+        let mut filler = VoteSource::default();
+        filler.push(4, 5, 40, vote(0, Some(2)));
+
+        let filled = fill_gaps(&geography, &mut known, &voted, &filler, 0);
+
+        let cities: Vec<_> = filled
+            .iter()
+            .map(|span| (span.range(), known.points.list[span.value as usize].city))
+            .collect();
+        let expected =
+            [((0, 4), None), ((5, 9), Some(2)), ((10, 19), Some(1)), ((20, 29), None)];
+        assert_eq!(cities, expected);
+    }
+
+    #[test]
     fn a_circle_as_wide_as_a_country_names_no_city() {
         let rules = serde_json::from_str(include_str!("../../../data/place.json"));
         let geography = Geography { rules: rules.unwrap(), ..Geography::default() };
@@ -1523,8 +1628,13 @@ mod tests {
         let rules = &geography.rules.confidence;
         let by_radius = rules.by_radius_km.iter();
         let used = by_radius.flat_map(|row| [row.agreed, row.disputed, row.borrowed]);
-        let others =
-            [rules.published, rules.published_around, rules.wider, rules.without_city];
+        let others = [
+            rules.published,
+            rules.published_around,
+            rules.wider,
+            rules.without_city,
+            rules.filled,
+        ];
         for score in used.chain(others) {
             assert!(both(true, score)[1].is_some(), "{score} has no country");
         }

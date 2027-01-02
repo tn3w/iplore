@@ -8,6 +8,9 @@ day and named by date.
 - Databases: places from LACNIC's geofeed service, which covers Latin America and the Caribbean, and from the
   geofeeds of 12 more operators, among them TEC in Mexico
 - Databases: the mail filters of SMX and MailGuard are named
+- Databases: cities for three of four IPv4 addresses in mainland China, before for one of seven
+- Databases: the networks of Yahsat, Anuvu, Iridium Communications and Panasonic Avionics are satellites
+- Databases: names of operators such as "PJSC" or "FZCO" are whole again
 
 ## 0.10.0 (2027-01-02)
 

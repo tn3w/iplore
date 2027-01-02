@@ -127,7 +127,9 @@
         "telesat network", "telesat international", "speedcast", "marlink", "kvh industries",
         "globalstar", "project kuiper", "avanti communications", "yahsat",
         "thuraya telecommunications", "arabsat", "gilat satellite", "hispasat",
-        "sky perfect jsat", "kymeta"]
+        "sky perfect jsat", "kymeta",
+        "star satellite communications", "anuvu", "mtnsat", "iridium communications",
+        "panasonic avionics"]
     },
     "flag_asns": {"satellite": [14593, 7155, 6621, 22351]}
   }

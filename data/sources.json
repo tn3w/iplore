@@ -29,6 +29,8 @@
     {"name": "dbip_city", "license": "CC-BY-4.0", "license_url": "https://db-ip.com/db/lite.php", "attribution": "IP Geolocation by DB-IP (https://db-ip.com).", "max_age_hours": 240,
       "urls": ["https://download.db-ip.com/free/dbip-city-lite-{month}.mmdb.gz",
         "https://download.db-ip.com/free/dbip-city-lite-{previous_month}.mmdb.gz"]},
+    {"name": "ip2region", "license": "Apache-2.0", "license_url": "https://github.com/lionsoul2014/ip2region/blob/master/LICENSE.md", "attribution": "IP locations in China by ip2region (https://ip2region.net).", "max_age_hours": 240,
+      "url": "https://raw.githubusercontent.com/lionsoul2014/ip2region/HEAD/data/ipv4_source.txt"},
 
     {"name": "geonames_cities", "license": "CC-BY-4.0", "license_url": "https://www.geonames.org/about.html", "attribution": "GeoNames (https://www.geonames.org).", "core": true, "max_age_hours": 240, "member": "\\.txt$",
       "url": "https://download.geonames.org/export/dump/cities500.zip"},
