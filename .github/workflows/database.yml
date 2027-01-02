@@ -56,8 +56,11 @@ jobs:
       - name: Set older feeds aside
         run: |
           mkdir -p inputs/feeds inputs/geofeeds inputs/older/feeds inputs/older/geofeeds
+          # with a path of its own it would get a new cache, without the old files
+          [ ! -f inputs/feeds/apnic_aspop ] ||
+            cp -p inputs/feeds/apnic_aspop inputs/older/
           find inputs/feeds -type f ! -name 'github*' ! -name 'ip2proxy_*' \
-            -exec mv -t inputs/older/feeds {} +
+            ! -name apnic_aspop -exec mv -t inputs/older/feeds {} +
           find inputs/geofeeds -type f -exec mv -t inputs/older/geofeeds {} +
 
       - name: Fetch sources
@@ -70,6 +73,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           crates/target/release/builder fetch
+          cp -p inputs/apnic_aspop inputs/feeds/
           crates/target/release/builder curate
           crates/target/release/builder crawlers
           crates/target/release/builder relations
@@ -167,6 +171,8 @@ jobs:
           crates/target/release/builder check release/iplore-full.ipl release/iplore-place.ipl
           crates/target/release/builder check release/iplore-full.ipl \
             release/iplore-network.ipl
+          crates/target/release/builder check release/iplore-full.ipl \
+            release/iplore-country.ipl
           crates/target/release/iplore release/iplore-full.ipl 1.1.1.1
           crates/target/release/iplore release/rdns-v4.rdns 8.8.8.8 | grep -q dns.google
           xz -dc release/rdns-v4.tsv.xz | grep -m 1 -P '^8\.8\.8\.8\tdns\.google$'

@@ -16,6 +16,7 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, ToSpan};
 use regex::Regex;
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 
 use crate::text::Text;
 use crate::{Environment, load_json};
@@ -30,6 +31,7 @@ pub struct Source {
     pub member: Option<String>,
     pub keep: Option<String>,
     pub packed: bool,
+    pub json: bool,
     pub parts: Vec<String>,
     pub max_age_hours: Option<u64>,
     pub core: bool,
@@ -302,6 +304,9 @@ fn download_source(
         return Err(io::Error::other("empty answer"));
     }
     reject_body(&download, source.reject.as_deref())?;
+    if source.json {
+        serde_json::from_slice::<IgnoredAny>(&fs::read(&download)?)?;
+    }
     unpack(&download, target, source, client.max_bytes.saturating_mul(UNPACK_FACTOR))?;
     if let Some(pattern) = &source.hosts {
         resolve_hosts(target, pattern)?;

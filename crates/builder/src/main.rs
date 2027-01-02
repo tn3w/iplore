@@ -428,5 +428,8 @@ fn check_union(left: &str, right: &str) -> io::Result<()> {
         log(&format!("  mismatch {field}: {count}"));
     }
     log(&format!("fields with mismatches: {}", mismatches.len()));
-    Ok(())
+    match mismatches.is_empty() {
+        true => Ok(()),
+        false => Err(io::Error::other("the files disagree")),
+    }
 }

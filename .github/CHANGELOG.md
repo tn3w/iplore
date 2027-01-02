@@ -3,7 +3,7 @@
 Versions of the Python, JavaScript, Rust and Go packages. The databases are rebuilt several times a
 day and named by date.
 
-## 0.10.0 (2027-01-01)
+## 0.10.0 (not yet published)
 
 - API: lists answer every entry with any `limit`, a limit that is no multiple of 50 left some out
 - API 4.1.0: `nulls=false` leaves out unknown values, `limit` up to 50 shortens the lists of a page
@@ -41,6 +41,13 @@ day and named by date.
 - Databases, lists and API: no more Netherlands Antilles (AN) and Serbia and Montenegro (CS), which no longer exist
 - Databases, lists and API: texts of geofeeds, clouds and company registers have no broken letters such as `JosÃ©`
   and no blanks as regions, as two ranges of RAKsmart did
+- Databases: an unreadable list of users stops the build. On 2027-01-02 one lacked all `users`, so about 10,000
+  networks had another category or none
+- Databases, lists and API: crawlers inside of clouds, such as Bingbot, have the `user_type` `search_engine_spider`
+  and are no longer in `hosting.netset`
+- `iplore-country` has the country of every address as `iplore-full` does, not the most common one of its /24.
+  It grows from 0.5 to 0.7 MB, as `.mmdb` from 5.5 to 8.7 MB
+- API: `lists=false` also leaves out `websites` of the `routes` of addresses and blocks
 
 ## 0.9.0 (2027-01-01)
 

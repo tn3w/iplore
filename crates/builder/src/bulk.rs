@@ -25,7 +25,6 @@ use crate::spans::{
 use crate::write::{Schema, netset, write_netset};
 
 const FAMILIES: [usize; 2] = [4, 6];
-const CRAWLER: &str = "search_engine_spider";
 
 type Ranges = Vec<(usize, Address, Address)>;
 
@@ -111,7 +110,7 @@ pub fn write(
     not_servers.extend(selected(&reserved, |_| true));
     let clouds = owned_blocks(claims, &merged_families(not_servers), is_cloud);
     write_clouds(&clouds, File::create("dist/clouds.csv")?)?;
-    let crawlers = owned_blocks(claims, &reserved, is_crawler);
+    let crawlers = owned_blocks(claims, &reserved, Meaning::is_crawler);
     write_owners("crawler", &crawlers, File::create("dist/crawlers.csv")?)?;
     let services = owned_blocks(claims, &reserved, Meaning::is_online_service);
     write_owners("service", &services, File::create("dist/services.csv")?)?;
@@ -131,7 +130,7 @@ pub fn write(
     // many people let this list in, so only crawlers whose reports count for nothing
     let crawlers = selected(&claims.ranges, |&id| {
         let meaning = claims.meaning(id);
-        meaning.trusted && is_crawler(meaning)
+        meaning.trusted && meaning.is_crawler()
     });
     let description = "Crawlers whose addresses are published by their operator or\n\
                        verified by reverse DNS.";
@@ -162,10 +161,6 @@ fn create(path: &str) -> io::Result<BufWriter<File>> {
 
 fn is_service(record: &Record, services: &[&str]) -> bool {
     record.service.as_deref().is_some_and(|service| services.contains(&service))
-}
-
-fn is_crawler(meaning: &Meaning) -> bool {
-    !meaning.weak && meaning.user.as_deref() == Some(CRAWLER)
 }
 
 fn is_cloud(meaning: &Meaning) -> bool {

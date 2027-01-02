@@ -71,7 +71,7 @@ Offline answers have the fields of the online ones except `ip` and `ptr`, the re
 private, loopback and all other reserved addresses `special` says what they are for.
 
 It also takes a `Response` or bytes, such as `await readFile("iplore-full.ipl")`. Open it once and keep it.
-`iplore-country.ipl` has 0.5 MB, `iplore-full.ipl` everything:
+`iplore-country.ipl` has 0.7 MB, `iplore-full.ipl` everything:
 [all files](https://github.com/tn3w/iplore/blob/master/.github/DOWNLOADS.md), built several times a day.
 
 An invalid address throws a `TypeError`, a broken file a `DatabaseError`. Cloudflare Workers and Vercel

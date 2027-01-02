@@ -672,14 +672,24 @@ fn load_lacnic(sources: &mut Sources, rules: &NetworkRules) {
 }
 
 fn load_aspop(sources: &mut Sources) {
-    let text = fs::read_to_string(input_path("apnic_aspop")).unwrap_or_default();
-    let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let text = fs::read(input_path("apnic_aspop")).expect("apnic_aspop");
+    sources.users = users_by_network(&text);
+    // without them thousands of networks change their category
+    assert!(!sources.users.is_empty(), "apnic_aspop has no users");
+}
+
+fn users_by_network(text: &[u8]) -> HashMap<u32, u64> {
+    // the server promises ISO-8859-1, one such letter in a name is no reason to fail
+    let text = String::from_utf8_lossy(text);
+    let value: Value = serde_json::from_str(&text).expect("JSON of apnic_aspop");
+    let mut users = HashMap::new();
     for entry in value["Data"].as_array().into_iter().flatten() {
-        if let (Some(asn), Some(users)) = (entry["AS"].as_u64(), entry["Users"].as_u64())
+        if let (Some(asn), Some(count)) = (entry["AS"].as_u64(), entry["Users"].as_u64())
         {
-            *sources.users.entry(asn as u32).or_default() += users;
+            *users.entry(asn as u32).or_default() += count;
         }
     }
+    users
 }
 
 fn load_mmdb_asns(sources: &mut Sources) {
@@ -1520,6 +1530,14 @@ fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_letter_that_is_no_utf8_keeps_all_users() {
+        let text =
+            b"{\"Data\": [{\"AS\": 1, \"Description\": \"Telef\xf3nica\", \"Users\": 2},
+            {\"AS\": 1, \"Users\": 3}]}";
+        assert_eq!(users_by_network(text), HashMap::from([(1, 5)]));
+    }
 
     #[test]
     fn a_mobile_code_is_in_operation_and_has_the_most_bands() {
