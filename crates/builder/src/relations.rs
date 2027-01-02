@@ -18,7 +18,7 @@ pub const CONES: &str = "cones";
 const ROUTES: [(&str, &str); 2] =
     [("routeviews_v4", "routes_v4"), ("routeviews_v6", "routes_v6")];
 // one collector sees few peers, those at exchanges add the peers of their members
-const EXCHANGES: [&str; 8] = [
+const EXCHANGES: [&str; 9] = [
     "routeviews_amsix",
     "routeviews_amsterdam",
     "routeviews_linx",
@@ -27,6 +27,7 @@ const EXCHANGES: [&str; 8] = [
     "routeviews_napafrica",
     "routeviews_sydney",
     "routeviews_equinix",
+    "routeviews_santiago",
 ];
 const FEWEST_VIEWS: u32 = 3;
 const CARRIER_SALES: usize = 20;

@@ -304,7 +304,27 @@ fn open(path: &Path) -> io::Result<Box<dyn Read>> {
     file.read_to_end(&mut bytes)?;
     let units = bytes.as_chunks().0.iter().map(|pair| u16::from_le_bytes(*pair));
     let text: String = char::decode_utf16(units).filter_map(Result::ok).collect();
+    if text.contains("<?xml") {
+        return Ok(Box::new(Cursor::new(table_of_attributes(&text)?)));
+    }
     Ok(Box::new(Cursor::new(text)))
+}
+
+fn table_of_attributes(xml: &str) -> io::Result<Vec<u8>> {
+    let attribute = Regex::new(r#"(\w+)="([^"]*)""#).map_err(io::Error::other)?;
+    let mut table = csv::WriterBuilder::new().flexible(true).from_writer(Vec::new());
+    for (number, element) in xml.split("<c ").skip(1).enumerate() {
+        let (names, values): (Vec<_>, Vec<_>) = attribute
+            .captures_iter(element)
+            .map(|found| found.extract())
+            .map(|(_, [name, value])| (name, value))
+            .unzip();
+        if number == 0 {
+            table.write_record(names)?;
+        }
+        table.write_record(values)?;
+    }
+    table.into_inner().map_err(io::Error::other)
 }
 
 struct Layout {
@@ -461,6 +481,15 @@ mod tests {
         assert_eq!(one.website.as_deref(), Some("one-network.net"));
         assert_eq!(one.address, "Main St 1, 10115 Berlin");
         assert_eq!(four.address, "PO Box 1, x, 1 Y");
+    }
+
+    #[test]
+    fn attributes_of_xml_become_a_table() {
+        let xml = r#"<?xml version="1.0"?><Root><c Name="A &amp; B" City="X"/>
+            <c Name="C, D" City="Y"/></Root>"#;
+        let table = table_of_attributes(xml).expect("table");
+        let table = String::from_utf8(table).expect("text");
+        assert_eq!(table, "Name,City\nA &amp; B,X\n\"C, D\",Y\n");
     }
 
     #[test]

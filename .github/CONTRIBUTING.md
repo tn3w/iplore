@@ -372,7 +372,7 @@ crates/target/release/iplore dist/iplore-full.ipl 1.1.1.1
 | `builder curate` | split [abuse.json](https://ip.tn3w.dev/downloads/abuse.json) into the feeds `tn3w_*`, without VPNs, Tor, mobile networks, CDNs and real crawlers, as known by the previous database |
 | `builder crawlers` | write the feed `verified_crawlers`: addresses whose reverse name ends in a suffix of `crawlers.json` and leads back to them |
 | `builder wikimedia` | write the feeds `wikimedia_*`: addresses all Wikipedias have blocked in the last year as proxies or for abuse, without data centres. At most 200 requests a minute are allowed |
-| `builder relations` | read the RouteViews tables, and those of the collectors at the exchanges in Amsterdam, London, Singapore and São Paulo for peers, which only meet there: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
+| `builder relations` | read the RouteViews tables, and those of the collectors at the exchanges in Amsterdam, London, Singapore, São Paulo, Johannesburg, Sydney, Ashburn and Santiago for peers, which only meet there: `routes_*` (origin of every prefix), `relations` (who sells transit to whom: every step below two `largest_carriers`, then every step below a sale found that way. Of two opposite sales the one more observers see counts, and a buyer with 20 customers of its own needs two observers, because a leaked route turns a carrier into a customer) and `cones` (networks seen below each one, itself included). Against CAIDA in December 2026: 95% of the IPv4 sales are there too, 81% of its sales are found, 92% of the cones are equal. IPv4 decides, because some carriers give IPv6 transit away; networks with IPv6 only are taken from the IPv6 table and count in the cones of all carriers above them. Only `largest_carriers` are tier 1: others without a visible provider just hide it |
 | `builder <selection>...` | write `dist/iplore-<selection>.ipl`; `blocklist` writes `dist/blocklist.netset` |
 | `builder rdns` | pack `inputs/rdns-v4.tsv.zst`, written by `.github/fetch-rdns.sh` from [ip.tn3w.dev](https://ip.tn3w.dev/downloads/rdns/v4/), into `dist/rdns-v4.rdns`. The workflow also publishes the dump as `rdns-v4.tsv.xz` |
 | `builder bench-place` | geofeed holdout benchmark (every 10th row held out): city, country, within 50 km, within `accuracy`, error km p50/p90, written to `dist/accuracy.json`. The same ranges are looked up in GeoLite2 City, DB-IP City Lite and IPinfo Lite (`others`) |
@@ -813,7 +813,7 @@ former (its `replace` only serves local builds).
 | file | holds |
 | --- | --- |
 | `sources.json` | database fetches with `license`, `license_url` (+ `attribution`), host headers, geofeed fetch limits |
-| `feeds.json` | 1,169 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
+| `feeds.json` | 1,171 feeds: `license`, `license_url`, `ranges`, `section` (only the JSON list of this name is read), `scope`, `format`, `regex`, `hosts`, `geofeed`, `announced_by` (its rows count only where these AS numbers announce the range), `listing`, `except` (ranges the feed is wrong about), `suffix`, `provider`, `user`, `service`, `evidence`, `threat`, `window`, `quality`, `group`, `flags`, `weak`, `trusted`, `shared`, `yields_to`, `not_in` (a category of networks) |
 | `emails.json` | lists of disposable email domains and mail providers with `use`, `license`, `license_url` |
 | `crawlers.json` | reverse name suffix of every crawler, with the page of its operator that documents it |
 | `schema.json` | vocabularies, tables and column kinds, snapping, file format, natural orders |
@@ -919,6 +919,10 @@ former (its `replace` only serves local builds).
   mainland China with a city 15 → 76%, Atlas probe blocks there within 50 km 296 → 342 of 491, their
   country right for 145 of 145 new ones. `bench-place` stays the same. 43 operators get their name
   back, 8 AS numbers the satellite flag. Full file 21.45 → 21.49 MB.
+- 2027-01-02, CRTC register, RouteViews collector in Santiago, Docomo, two geofeeds, same inputs before → after:
+  streets for 136 more Canadian networks, the town agrees for 43 of 48 companies (5 name another office); peerings
+  129,095 → 131,313, sales and cones the same; city as in the geofeeds of Logic 60 → 95 of 96 and Greenlight
+  220 → 251 of 269; of 150,000 random v4 addresses 3 have another place and 3 another user.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -938,7 +942,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,234 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,238 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1032,7 +1036,7 @@ solved):
 | SPF of SoftBank, HiNet, Netvigator, Frontier, Oi, Mailganer, parts of au and Orange | `_spf.*` | also hold customers, phones or other companies by their reverse names (verified 2026-12-30) |
 | danilgpt85, 0x1-so | `danilgpt85/scanner-ip-list`, `0x1-so/honeypot-blocklist` | only 2% in no other list (verified 2026-12-30) |
 | Government domains of Software Heritage | `SoftwareHeritage/world-gov-domain-names` | CC0, but the new ones are mostly French laboratories, museums and schools without a sector |
-| RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
+| Prefixes of RouteViews São Paulo and AMS-IX, ASPA records | `archive.routeviews.org`, `console.rpki-client.org/rpki.json` | both are read for peers only; usable: 25,533 and 5,571 more prefixes, 7,292 signed provider pairs; need code |
 | Brazilian routing registry (TC) | `ftp.radb.net/radb/dbase/tc.db.gz` | cities of 11,481 prefixes, terms do not clearly allow passing them on: ask first |
 | opengeoip geofeed catalog | `opengeoip/geofeeds` | without address brokers it changes the place of 17 of 1,620 Atlas probes, 5 for the better and 11 for the worse, for 7,000 more requests (5,021 tried, 2026-12-30) |
 | ipverse categories | `ipverse/as-metadata` | CC0, but where we have none it guesses by names: "Adhesives Research" is education, "Capital City Home Loans" government (verified 2026-12-30) |
@@ -1062,7 +1066,7 @@ solved):
 | Geofeeds of South Africa and its neighbours, Venezuela | web-telecoms.co.za, zappiehost.com, smartonline.co.za, fibertime.com, telecloud.co.za, one-carrier.com, fiven.com.ve, lineserve.net, packetvis.com, econotel.co.za, Freedom-Connect, datonet.co.za, technolutions.co.za, iinet.co.za | 109 of 151 rows as ours already, 31 more are announced by nobody; the one of iinet is gone |
 | Other databases of places | `whofrom`, `thereabouts`, `ip-geolocation-dbs`, `ip2location-lite-db11`, ProdIPData, `ipinfo/sample-database`, IP Geolocation Accuracy of OCODATA | made from DB-IP, MaxMind and IP2Location / needs a login / samples / 42 rows of statistics |
 | Places without addresses | UN/LOCODE (also `triplicatedocs.com`), airport lists, Cloudflare colos, `opencloudmodelhq/regions`, postal code files and alternate names of GeoNames, US gazetteer, GHSL and `theurban.world`, Kontur, town and postal code lists of China, Japan, India, Brazil, Argentina, Taiwan, Australia | GeoNames names the cities already; of 162 blocks that openipdata places by cloud region, 158 are right with us |
-| Place codes in router names | `pewpath`, `django-openipmap`, `openss7`, `meraki-integration-tools`, `lookout`, `Route-Hopper`, `goline-looking-glass`, `ultimate-packet-inspector`, NetworkOptimizer, MiGreedy | tables and programs without addresses, need code |
+| Place codes in router names | `pewpath`, `django-openipmap`, `openss7`, `meraki-integration-tools`, `lookout`, `Route-Hopper`, `goline-looking-glass`, `mtr-ng`, `ultimate-packet-inspector`, NetworkOptimizer, MiGreedy | tables and programs without addresses, need code |
 | Speed test servers, NLNOG RING, resolvers | `public-iperf3-servers`, `russian-iperf3-servers`, `iperf3serverlist.net`, `menog-internet-study`, `xykt/Utilities`, `explore-xd/speedtest`, `librespeed.org`, `kiwisdr.com`, `api.ring.nlnog.net`, `dnscrypt.info` | single addresses of volunteers, for tests only: of the 727 v4 nodes of the RING we place 561 within 50 km |
 | Subscribers of each town and provider | Anatel, ENACOM, MinTIC Colombia (`datos.gov.co`, `postdata.gov.co`), OSIPTEL, Subtel, ARCOTEL, SUTEL | no addresses; could tell where a small provider works, needs code |
 | EdgeOne | `api.edgeone.ai/ips` | ended 2026-07-31, answers 0.0.0.0/0 |
@@ -1082,16 +1086,33 @@ solved):
 | Help pages of Coc Coc and Sogou | their sites | no addresses; both crawlers are known by their reverse names |
 | Azion | `azion.com` | the page names no ranges, they need an account |
 | Programs without data | `firefart/network_info`, `rir-mcp`, `honeybt`, `LJH-angues556/honeypot-main`, `sxper123/sxp`, `kos-defense-cc-attack`, `anthropic-firewall` | programs, or rules against certain parties |
+| eduGAIN | `mds.edugain.org/edugain-v2.xml` | ranges of 413 universities and institutes: 1,126 of 1,208 are education already |
+| Carriers of Japan, second-hand | `IP-Address-Ranges-for-Japanese-Mobile-Carrers`, `openpne/mobile_ip_list` | of 2022 and 2021; Docomo and au are read themselves |
+| Members of internet exchanges | AMS-IX, INEX, LONAP, SeattleIX, InterLAN, QIX, UIXP, `lg.de-cix.net`, `lg.ix.br`, `bgp.he.net/report/exchanges`, World Bank `PCH_IXP`, `ixp_prefixes`, `ix-prefix-scraper`, `ix-sensor`, `bdix-isp-blocks` | the address ranges of the exchanges are known, the rest are members and sessions |
+| Starlink points of presence | `geoip.starlinkisp.net/pops.csv` | where the traffic leaves, not where the users are; the geofeed is read |
+| AS numbers to organizations | `InetIntel/Dataset-AS-to-Organization-Mapping`, `IIL-AS2Org-v2`, Zenodo 18340701, `NU-AquaLab/borges` | acceptable use agreement of Georgia Tech / a program |
+| Relations and peers of bgpkit, `rpki.cloudflare.com` | `data.bgpkit.com` | made from the tables and certificates that are read already |
+| Fullbogons of Team Cymru | `team-cymru.org/Services/Bogons` | space that is not assigned, follows from the registries' statistics |
+| Disposable email domains, second-hand | `niagalves/email-domain-blocklist`, gists of bitbybit, DuncanWilder and MarcosBL | 72 of 3,437 are new, among them Windstream, Sohu, Sify and Riseup / no license |
+| Lists for blocked networks in Russia, ranges of ISPs | `russia-whitelist`, `russia-mobile-whitelist`, `FrenchOperatorAsnRange`, `isp-ip-list`, `unifi-isp-splitter`, `autorosvpn`, `nchnroutes`, `netify.ai`, `myipscan.net` | what a filter lets through / whole announced space, known from the routes |
+| Second-hand threat lists and abuse contacts | `stamparm/blackbook`, `cybercrime-tracker.net`, `ziyadnz/threat-intel-ip-feeds`, `ip-radar-blocklist`, `packettale/dns-blocklist`, `ds-ukassel/cdns`, ELLIO, Abusix, `iptrust.co`, `internetdata.io`, `ip.cc` | domains and hacked websites, or merged from lists that are read / paid |
+| Reverse names with places | Hoiho of CAIDA, The Aleph, `ReverseDNSGeolocation`, `rDNS-Crawler`, `jp-tower.com`, `wiki.dead.jp` | terms of CAIDA / a service / programs / descriptions of the names of Japanese providers, need code |
+| Codes of telephone exchanges (CLLI) | `taginfo.openstreetmap.org/keys/clli`, `codecenter.commonlanguage.com` | no addresses / customers only |
+| Broadband coverage | FCC Form 477, `red_is_sus`, `cori.data.fcc`, ISED Canada, CRT Mexico, Arcep, Anatel stations, IBGE | streets, cells and hexagons without IP addresses |
+| Geofeeds of Great Plains, Ellijay, Bigleaf, MTA Alaska, Wikstrom, IU13, Emerald, CANIX | their sites, GitHub | 18 of 1,959, 197 of 40,220 and 21 of 250 ranges change / 2 to 12 |
+| Geofeed of Fusion | `FusionWebmaster/geofeed-source` | names the state where the city belongs |
+| Copy of the geofeed of Amazon Leo, `opengeoip/geofeed-builder` | GitHub | the operators' own files are read |
+| Gone | `fardian0142/iran-network-asns`, `Artigo-19`, `carbonblack/active_c2_ioc_public`, `mobile443-filter`, `AVSISP/avsisp.com`, `stephenxxxx/awesome-threat-intelligence`, NTU blocklist, BTK operators | not found (2027-01-02) |
 
 MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, ip2region, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
-geofeeds and 1,169 feeds. `data/LICENSES` links the license or terms of each one
+geofeeds and 1,171 feeds. `data/LICENSES` links the license or terms of each one
 (generated by `builder licenses`); every built file carries the same list in its header.
 
 ## Roadmap
 
-**More company registers.** `registers.json` reads 30 of them. Left out so far, with the number of AS
+**More company registers.** `registers.json` reads 31 of them. Left out so far, with the number of AS
 numbers that would gain a street (2026-12-28):
 
 | register | gain | reason |
@@ -1114,5 +1135,15 @@ numbers that would gain a street (2026-12-28):
 | Kazakhstan, companies by OpenSanctions | | CC BY-NC |
 | Taiwan, companies and tax register | | names only in Chinese, the networks have English ones |
 | Thailand, DBD | | refuses programs |
+| India, companies of the MCA; Kazakhstan, legal persons | | `api.data.gov.in` and `data.egov.kz` need a key |
+| Suppliers of public contracts (`data.open-contracting.org`): Ghana, Zambia, Nigeria, Liberia, Tanzania | 9, 8, 4, 3 and 0 | too few; the lists of the Nigerian states, Kenya and South Africa name next to no company |
+| Alaska, corporations | 139 | the town agrees for 80% of the known ones, but the page with the terms refuses programs |
+| Seattle and Los Angeles, business licences | 186 | free, but where one agrees with Texas or Colorado only 62% are in the known town, of those two together 77%: former head offices |
+| US, intermediate providers of the FCC | 97 | the town agrees for 13 of 47 |
+| Quebec, register of enterprises | | CC BY-NC-SA |
+| Chicago, business licences | | license only "see terms of use" |
+| North Cyprus, providers of the BTHK | | with streets, no license stated: ask first |
+| Hong Kong, licensed trust companies | | no networks |
+| Kenya, licensees of the CA; Paraguay, CONATEL and RUC; Indonesia, Komdigi | | post boxes or towns only |
 | South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
