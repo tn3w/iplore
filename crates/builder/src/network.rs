@@ -28,6 +28,7 @@ const HOSTING: &str = "hosting";
 const CDN: &str = "cdn";
 const CONTENT: &str = "content";
 const DASH: &str = " - ";
+const LEGAL_FORM: usize = 4;
 const SHORTEST_BRAND: usize = 4;
 const AS112: u32 = 112;
 
@@ -600,6 +601,10 @@ fn split_description(text: &str, known_names: &[&str]) -> (String, String) {
     let is_repeated = half > 0 && text.get(..half) == text.get(half + DASH.len()..);
     let (handle, company) = match text.split_once(DASH) {
         Some(_) if is_repeated => ("", &text[..half]),
+        // so few letters are the legal form of the name before: "ES1 Star - PJSC"
+        Some((before, after)) if before.contains(' ') && after.len() <= LEGAL_FORM => {
+            text.split_once(' ').unwrap_or_default()
+        }
         Some(parts) => parts,
         None if known_names.contains(&text) => ("", text),
         None => text.split_once(' ').unwrap_or((text, "")),
@@ -1871,6 +1876,11 @@ mod tests {
         assert_eq!(split("Maren - Net - Maren - Net"), "|Maren - Net");
         assert_eq!(split("Gait Ltd - Gait Ltd"), "|Gait Ltd");
         assert_eq!(split("SKYNET"), "SKYNET|");
+        assert_eq!(split("ES1 Star Satellite - PJSC"), "ES1|Star Satellite - PJSC");
+        assert_eq!(
+            split("RANGE CLOUD - Range Cloud Inc."),
+            "RANGE CLOUD|Range Cloud Inc."
+        );
     }
 
     #[test]

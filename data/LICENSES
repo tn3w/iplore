@@ -7,6 +7,7 @@ Credits to pass on with the data
   This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com.
   IP address data powered by IPinfo (https://ipinfo.io).
   IP Geolocation by DB-IP (https://db-ip.com).
+  IP locations in China by ip2region (https://ip2region.net).
   GeoNames (https://www.geonames.org).
   Made with Natural Earth.
   This product utilizes data provided by RouteViews (www.routeviews.org). Use of this data is subject to the CC BY 4.0 license.
@@ -51,6 +52,8 @@ Apache-2.0 (commercial use: yes)
 Keep the copyright notice.
   https://github.com/dprosper/cidr-calculator/blob/main/LICENSE
     ibm_cloud
+  https://github.com/lionsoul2014/ip2region/blob/master/LICENSE.md
+    ip2region
   https://github.com/ramit-mitra/blocklist-ipsets/blob/main/LICENSE
     rotten_ips
   https://github.com/tmobile/tmus-geofeed/blob/main/LICENSE

@@ -542,6 +542,9 @@ network published and `unstated_radius_km` where DB-IP leads, which states none.
 agrees on country and region: MaxMind keeps its radius, and `confidence` has its own column, `borrowed`. It lends every city of its smaller ranges, not one for the whole MaxMind range.
 Blocks wider than `widest_borrowed_block` (/15) lend none: DB-IP puts them at the seat of the holder.
 Districts in its names, "Bonn (Beuel)", count as their city.
+Where neither names a city of mainland China, `ip2region` does (`fill_gaps`): only IPv4, as it was right
+within 50 km for 88 of 145 such Atlas probe blocks (2027-01-02, `confidence` → `filled`), but for 17 of 61 in
+IPv6, which it mostly calls Beijing. It only counts names ending in 市, short ones are towns elsewhere too.
 
 A range of MaxMind with a radius up to `sharp_radius_km` that is narrower than a geofeed row
 of the same country names its city instead: rows inside a wider one were right 62% (IPv4) and
@@ -598,6 +601,7 @@ coordinates only if the country is small (MaxMind radius up to `country_radius_k
 
 Operator per ASN: handle and company come from the iptoasn description, else from bgp.tools and
 IPinfo Lite; names in `text.json` → `placeholders` (`IDDQD-AS`) give way to the next source.
+Where at most four letters follow the dash, they are the legal form and no name: "ES1 Star Satellite - PJSC".
 The country is that of the registry; `network.json` → `regions` (`EU`, `AP`) are no countries.
 `websites` lists domains that never name a company (`shared`), those of mail providers and other
 services that count only for a company of that name (`services`), and `wrong` IPinfo domains. A
@@ -911,6 +915,10 @@ former (its `replace` only serves local builds).
   4,929 → 4,935 of 6,730. Held-out ranges v4 123,812 → 126,457, so the scores are not directly comparable:
   country 98.5 → 98.5%, within 50 km 90.9 → 90.2%, city 85.1 → 83.6%; v6 98.8 → 98.8%, 93.4 → 93.5%,
   79.7 → 79.8%. Full file 21.45 → 21.49 MB.
+- 2027-01-02, `ip2region` and names with a legal form, same inputs before → after: 20,000 random v4 addresses of
+  mainland China with a city 15 → 76%, Atlas probe blocks there within 50 km 296 → 342 of 491, their
+  country right for 145 of 145 new ones. `bench-place` stays the same. 43 operators get their name
+  back, 8 AS numbers the satellite flag. Full file 21.45 → 21.49 MB.
 - Coverage of 2,000 delegated v4 / v6 addresses (2026-11-14, before → after): city
   43.5 → 95.1% / 9.6 → 94.0%, operator company 90.9 → 98.2% / 84.4 → 98.0%, abuse email
   79.0 → 88.4% / 35.9 → 65.0%, category 80.7 → 86.5% / 38.2 → 54.7%; full file +151 KB.
@@ -930,7 +938,7 @@ former (its `replace` only serves local builds).
 - Reader: open 0.4–3.5 ms; cold lookup 0.2 µs–0.58 ms; warm 360k/s (full, 2026-12-24), 700k/s (place),
   3.3M/s (country), 7.8M/s (Tor); peak RSS up to 100 MB (full). Each lookup walks every link once
   (spine → network → operator, …) and reads all fields from the resolved rows.
-- Every header carries the license list of all 1,233 sources and feeds (~5 KB).
+- Every header carries the license list of all 1,234 sources and feeds (~5 KB).
 
 ## Sources
 
@@ -1048,7 +1056,10 @@ solved):
 | GeoCN, LemonDB, `metowolf/iplist`, `cn-city-iprules`, `Awkee/china-ip-list`, IP_database, `fa1seut0pia/ip2region-xdb`, ipdatacloud, old ip2region copies | GitHub | queried from closed services, copies of QQWry, GeoCN and GeoLite2, or without a license or origin / commercial |
 | Country lists of China, Iran, Vietnam, Korea | `17mon/china_ip_list`, chnroutes, `chnroutes2`, `chnroutes-alike`, `chnroute`, `chn-iplist`, `get_cnip`, `mmdb_china_ip_list`, `geolite2_china_ip_list`, `mayaxcn/china-ip-list`, `ASN-China`, `china-mainland-asn`, `china-operator-ip`, `dnsmasq-china-list`, `iran-ip-ranges`, `iran_ip_ranges`, `iran-ip`, `MPTM-Database`, `vietnam-ip-ranges`, `korea-ip-ranges`, `country-ip-blocks`, `Official-IANA-IP-blocks`, `sun-lite/firewall`, `cidre` | made from the registries, BGP or MaxMind, which are read themselves |
 | ISP lists of KRNIC | `krnic.or.kr`, `data.go.kr` 15156098, 15156100, 15156101, 15106830, 15119677, 15128323, 15143094 | allocations without places / statistics / contacts of 2023 / one-time files |
-| openwrt-isp-split | `jihebube/openwrt-isp-split` | excludes certain parties, as Sat-geoip |
+| Sat-geoip | `ipanalytics/Sat-geoip` | 23,777 of its 25,029 ranges are flagged already; of its AS numbers many are of others: NASA JPL is Eze Castle Software, Rocket Lab a credit union, Carnival a condominium. Databases made from it must exclude Anthropic too |
+| openwrt-isp-split | `jihebube/openwrt-isp-split` | lists made from it must exclude certain parties too |
+| Lookup service of perfSONAR | its public Elasticsearch | no license stated; of 278 v4 blocks 172 are within 50 km already, the places are typed in by hand, some with a wrong sign |
+| Geofeeds of South Africa and its neighbours, Venezuela | web-telecoms.co.za, zappiehost.com, smartonline.co.za, fibertime.com, telecloud.co.za, one-carrier.com, fiven.com.ve, lineserve.net, packetvis.com, econotel.co.za, Freedom-Connect, datonet.co.za, technolutions.co.za, iinet.co.za | 109 of 151 rows as ours already, 31 more are announced by nobody; the one of iinet is gone |
 | Other databases of places | `whofrom`, `thereabouts`, `ip-geolocation-dbs`, `ip2location-lite-db11`, ProdIPData, `ipinfo/sample-database`, IP Geolocation Accuracy of OCODATA | made from DB-IP, MaxMind and IP2Location / needs a login / samples / 42 rows of statistics |
 | Places without addresses | UN/LOCODE (also `triplicatedocs.com`), airport lists, Cloudflare colos, `opencloudmodelhq/regions`, postal code files and alternate names of GeoNames, US gazetteer, GHSL and `theurban.world`, Kontur, town and postal code lists of China, Japan, India, Brazil, Argentina, Taiwan, Australia | GeoNames names the cities already; of 162 blocks that openipdata places by cloud region, 158 are right with us |
 | Place codes in router names | `pewpath`, `django-openipmap`, `openss7`, `meraki-integration-tools`, `lookout`, `Route-Hopper`, `goline-looking-glass`, `ultimate-packet-inspector`, NetworkOptimizer, MiGreedy | tables and programs without addresses, need code |
@@ -1072,7 +1083,7 @@ solved):
 | Azion | `azion.com` | the page names no ranges, they need an account |
 | Programs without data | `firefart/network_info`, `rir-mcp`, `honeybt`, `LJH-angues556/honeypot-main`, `sxper123/sxp`, `kos-defense-cc-attack`, `anthropic-firewall` | programs, or rules against certain parties |
 
-MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, GeoNames, iso-codes, Wikidata, Natural Earth,
+MaxMind GeoLite2 City, DB-IP City Lite, IPinfo Lite, ip2region, GeoNames, iso-codes, Wikidata, Natural Earth,
 IANA special registries, RouteViews, GLEIF, ROR, iptoasn, rpki-client VRPs,
 NRO and LACNIC dumps, bgp.tools, APNIC aspop, asn-abuse, MCC-MNC lists, operator
 geofeeds and 1,169 feeds. `data/LICENSES` links the license or terms of each one
@@ -1105,9 +1116,3 @@ numbers that would gain a street (2026-12-28):
 | Thailand, DBD | | refuses programs |
 | South Africa ICASA, PITA and TIO members, Colombia RUES, Ecuador RUC, Hong Kong new companies and OFCA, Chile new companies, Turkey ESB and TELKODER, VNNIC members, Japan registered carriers (`soumu.go.jp`, `kakuyasu-sim`) | | no street in the files |
 | Oregon, Connecticut, Pennsylvania, New York | | wrong too often: agents and branches |
-
-**Cities in China from ip2region.** `data/ipv4_source.txt` of `lionsoul2014/ip2region` (Apache-2.0 or MIT,
-from the company that makes it) names a city for 76% of 20,000 random addresses of mainland China, we
-name one for 25%. Of 93 Atlas probe blocks both are right within 50 km for 53; where we have no city
-it is right for 19 of 27, where the two differ ours is right for 15 of 16. So it should only fill
-gaps: a third source in `geo.rs`, without Hong Kong, Macau and Taiwan, as it names them as China.
